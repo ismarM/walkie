@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pointsOfInterest>
+    <pointOfInterest id="POI001" trailId="T001">
+        <name>Scenic viewpoint</name>
+        <type>viewpoint</type>
+        <distanceFromStartKm>2.5</distanceFromStartKm>
+        <description>View of Maribor and the surrounding area.</description>
+    </pointOfInterest>
+
+    <pointOfInterest id="POI002" trailId="T001">
+        <name>Drinking water point</name>
+        <type>drinking_water</type>
+        <distanceFromStartKm>3.8</distanceFromStartKm>
+        <description>A designated water refill point.</description>
+    </pointOfInterest>
+
+    <pointOfInterest id="POI003" trailId="T002">
+        <name>Forest rest area</name>
+        <type>shelter</type>
+        <distanceFromStartKm>3.2</distanceFromStartKm>
+        <description>A place to take a short break.</description>
+    </pointOfInterest>
+
+    <pointOfInterest id="POI004" trailId="T003">
+        <name>Mountain hut near Boč</name>
+        <type>mountain_hut</type>
+        <distanceFromStartKm>4.5</distanceFromStartKm>
+        <description>A rest stop on the way to the summit.</description>
+    </pointOfInterest>
+
+    <pointOfInterest id="POI005" trailId="T004">
+        <name>Donačka gora viewpoint</name>
+        <type>viewpoint</type>
+        <distanceFromStartKm>4.0</distanceFromStartKm>
+        <description>A scenic view of the surrounding landscape.</description>
+    </pointOfInterest>
+
+    <pointOfInterest id="POI006" trailId="T005">
+        <name>Trail bench</name>
+        <type>rest_area</type>
+        <distanceFromStartKm>1.5</distanceFromStartKm>
+        <description>A place to rest during the ascent.</description>
+    </pointOfInterest>
+
+    <pointOfInterest id="POI007" trailId="T006">
+        <name>Information board</name>
+        <type>information</type>
+        <distanceFromStartKm>2.3</distanceFromStartKm>
+        <description>Information about local natural attractions.</description>
+    </pointOfInterest>
+
+    <pointOfInterest id="POI008" trailId="T007">
+        <name>Dom v Tamarju</name>
+        <type>mountain_hut</type>
+        <distanceFromStartKm>7.0</distanceFromStartKm>
+        <description>A mountain hut in the Tamar Valley.</description>
+    </pointOfInterest>
+
+    <pointOfInterest id="POI009" trailId="T008">
+        <name>Traditional shepherd hut</name>
+        <type>mountain_hut</type>
+        <distanceFromStartKm>7.2</distanceFromStartKm>
+        <description>A traditional hut on Velika planina.</description>
+    </pointOfInterest>
+
+    <pointOfInterest id="POI010" trailId="T009">
+        <name>Nanos viewpoint</name>
+        <type>viewpoint</type>
+        <distanceFromStartKm>8.5</distanceFromStartKm>
+        <description>View of the Vipava Valley.</description>
+    </pointOfInterest>
+
+    <pointOfInterest id="POI011" trailId="T010">
+        <name>Slavnik shelter</name>
+        <type>shelter</type>
+        <distanceFromStartKm>5.1</distanceFromStartKm>
+        <description>A place for a short break.</description>
+    </pointOfInterest>
+
+    <pointOfInterest id="POI012" trailId="T011">
+        <name>Drinking water point</name>
+        <type>drinking_water</type>
+        <distanceFromStartKm>4.6</distanceFromStartKm>
+        <description>A water refill point along the trail.</description>
+    </pointOfInterest>
+
+    <pointOfInterest id="POI013" trailId="T012">
+        <name>Mountain hut on Kum</name>
+        <type>mountain_hut</type>
+        <distanceFromStartKm>10.0</distanceFromStartKm>
+        <description>A mountain hut near the summit of Kum.</description>
+    </pointOfInterest>
+
+    <pointOfInterest id="POI014" trailId="T013">
+        <name>Pokljuka viewpoint</name>
+        <type>viewpoint</type>
+        <distanceFromStartKm>5.5</distanceFromStartKm>
+        <description>A scenic viewpoint along the forest trail.</description>
+    </pointOfInterest>
+
+    <pointOfInterest id="POI015" trailId="T014">
+        <name>Rest area below Črna prst</name>
+        <type>rest_area</type>
+        <distanceFromStartKm>9.2</distanceFromStartKm>
+        <description>A rest stop before the final ascent.</description>
+    </pointOfInterest>
+</pointsOfInterest>

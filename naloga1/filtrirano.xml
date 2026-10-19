@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<filteredTrails>
+  <trail id="T005">
+    <name>Šmarna gora</name>
+    <region>Central Slovenia</region>
+    <startPoint>Tacen</startPoint>
+    <endPoint>Šmarna gora</endPoint>
+    <distanceKm>3.4</distanceKm>
+    <durationMin>90</durationMin>
+    <difficulty>easy</difficulty>
+    <elevationGainM>360</elevationGainM>
+    <dateAdded>2026-10-15</dateAdded>
+    <note>A popular hiking destination near Ljubljana.</note>
+    <weather id="F005" trailId="T005">
+      <date>2026-10-15</date>
+      <temperatureC>16</temperatureC>
+      <precipitationProbability>10</precipitationProbability>
+      <windSpeedKmh>6</windSpeedKmh>
+      <description>Sunny</description>
+    </weather>
+    <pointsOfInterest>
+      <pointOfInterest id="POI006" trailId="T005">
+        <name>Trail bench</name>
+        <type>rest_area</type>
+        <distanceFromStartKm>1.5</distanceFromStartKm>
+        <description>A place to rest during the ascent.</description>
+      </pointOfInterest>
+    </pointsOfInterest>
+  </trail>
+  <trail id="T006">
+    <name>Logarska dolina</name>
+    <region>Savinja</region>
+    <startPoint>Logarska dolina</startPoint>
+    <endPoint>Slap Rinka</endPoint>
+    <distanceKm>8.1</distanceKm>
+    <durationMin>140</durationMin>
+    <difficulty>easy</difficulty>
+    <elevationGainM>230</elevationGainM>
+    <dateAdded>2026-10-15</dateAdded>
+    <note>A scenic walk through an alpine valley.</note>
+    <weather id="F006" trailId="T006">
+      <date>2026-10-15</date>
+      <temperatureC>12</temperatureC>
+      <precipitationProbability>15</precipitationProbability>
+      <windSpeedKmh>7</windSpeedKmh>
+      <description>Partly sunny</description>
+    </weather>
+    <pointsOfInterest>
+      <pointOfInterest id="POI007" trailId="T006">
+        <name>Information board</name>
+        <type>information</type>
+        <distanceFromStartKm>2.3</distanceFromStartKm>
+        <description>Information about local natural attractions.</description>
+      </pointOfInterest>
+    </pointsOfInterest>
+  </trail>
+  <trail id="T007">
+    <name>Tamar</name>
+    <region>Upper Carniola</region>
+    <startPoint>Planica</startPoint>
+    <endPoint>Dom v Tamarju</endPoint>
+    <distanceKm>7.2</distanceKm>
+    <durationMin>135</durationMin>
+    <difficulty>easy</difficulty>
+    <elevationGainM>180</elevationGainM>
+    <dateAdded>2026-10-15</dateAdded>
+    <note>A walk through the Tamar Valley.</note>
+    <weather id="F007" trailId="T007">
+      <date>2026-10-15</date>
+      <temperatureC>9</temperatureC>
+      <precipitationProbability>30</precipitationProbability>
+      <windSpeedKmh>9</windSpeedKmh>
+      <description>Variable cloud cover</description>
+    </weather>
+    <pointsOfInterest>
+      <pointOfInterest id="POI008" trailId="T007">
+        <name>Dom v Tamarju</name>
+        <type>mountain_hut</type>
+        <distanceFromStartKm>7</distanceFromStartKm>
+        <description>A mountain hut in the Tamar Valley.</description>
+      </pointOfInterest>
+    </pointsOfInterest>
+  </trail>
+  <trail id="T015">
+    <name>Polhograjska Grmada</name>
+    <region>Central Slovenia</region>
+    <startPoint>Topol pri Medvodah</startPoint>
+    <endPoint>Polhograjska Grmada</endPoint>
+    <distanceKm>4.1</distanceKm>
+    <durationMin>95</durationMin>
+    <difficulty>easy</difficulty>
+    <elevationGainM>310</elevationGainM>
+    <dateAdded>2026-10-15</dateAdded>
+    <note>A short recreational hike.</note>
+    <weather id="F015" trailId="T015">
+      <date>2026-10-15</date>
+      <temperatureC>15</temperatureC>
+      <precipitationProbability>15</precipitationProbability>
+      <windSpeedKmh>8</windSpeedKmh>
+      <description>Mostly sunny</description>
+    </weather>
+    <pointsOfInterest></pointsOfInterest>
+  </trail>
+</filteredTrails>

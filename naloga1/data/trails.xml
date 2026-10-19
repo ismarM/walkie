@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<trails>
+    <trail id="T001">
+        <name>Mariborsko Pohorje</name>
+        <region>Styria</region>
+        <startPoint>Spodnja postaja Pohorske vzpenjače</startPoint>
+        <endPoint>Bellevue</endPoint>
+        <distanceKm>5.2</distanceKm>
+        <durationMin>120</durationMin>
+        <difficulty>moderate</difficulty>
+        <elevationGainM>680</elevationGainM>
+        <dateAdded>2026-10-15</dateAdded>
+        <note></note>
+    </trail>
+
+    <trail id="T002">
+        <name>Slap Šumik</name>
+        <region>Styria</region>
+        <startPoint>Dom na Osankarici</startPoint>
+        <endPoint>Slap Šumik</endPoint>
+        <distanceKm>7.8</distanceKm>
+        <durationMin>165</durationMin>
+        <difficulty>moderate</difficulty>
+        <elevationGainM>350</elevationGainM>
+        <dateAdded>2026-10-15</dateAdded>
+    </trail>
+
+    <trail id="T003">
+        <name>Boč</name>
+        <region>Styria</region>
+        <startPoint>Zgornje Poljčane</startPoint>
+        <endPoint>Boč</endPoint>
+        <distanceKm>6.2</distanceKm>
+        <durationMin>155</durationMin>
+        <difficulty>moderate</difficulty>
+        <elevationGainM>570</elevationGainM>
+        <dateAdded>2026-10-15</dateAdded>
+        <note>There is an observation tower near the summit.</note>
+    </trail>
+
+    <trail id="T004">
+        <name>Donačka gora</name>
+        <region>Styria</region>
+        <startPoint>Rudijev dom</startPoint>
+        <endPoint>Donačka gora</endPoint>
+        <distanceKm>4.7</distanceKm>
+        <durationMin>120</durationMin>
+        <difficulty>moderate</difficulty>
+        <elevationGainM>420</elevationGainM>
+        <dateAdded>2026-10-15</dateAdded>
+        <note>The trail includes some steeper sections.</note>
+    </trail>
+
+    <trail id="T005">
+        <name>Šmarna gora</name>
+        <region>Central Slovenia</region>
+        <startPoint>Tacen</startPoint>
+        <endPoint>Šmarna gora</endPoint>
+        <distanceKm>3.4</distanceKm>
+        <durationMin>90</durationMin>
+        <difficulty>easy</difficulty>
+        <elevationGainM>360</elevationGainM>
+        <dateAdded>2026-10-15</dateAdded>
+        <note>A popular hiking destination near Ljubljana.</note>
+    </trail>
+
+    <trail id="T006">
+        <name>Logarska dolina</name>
+        <region>Savinja</region>
+        <startPoint>Logarska dolina</startPoint>
+        <endPoint>Slap Rinka</endPoint>
+        <distanceKm>8.1</distanceKm>
+        <durationMin>140</durationMin>
+        <difficulty>easy</difficulty>
+        <elevationGainM>230</elevationGainM>
+        <dateAdded>2026-10-15</dateAdded>
+        <note>A scenic walk through an alpine valley.</note>
+    </trail>
+
+    <trail id="T007">
+        <name>Tamar</name>
+        <region>Upper Carniola</region>
+        <startPoint>Planica</startPoint>
+        <endPoint>Dom v Tamarju</endPoint>
+        <distanceKm>7.2</distanceKm>
+        <durationMin>135</durationMin>
+        <difficulty>easy</difficulty>
+        <elevationGainM>180</elevationGainM>
+        <dateAdded>2026-10-15</dateAdded>
+        <note>A walk through the Tamar Valley.</note>
+    </trail>
+
+    <trail id="T008">
+        <name>Velika planina</name>
+        <region>Central Slovenia</region>
+        <startPoint>Stahovica</startPoint>
+        <endPoint>Velika planina</endPoint>
+        <distanceKm>8.6</distanceKm>
+        <durationMin>185</durationMin>
+        <difficulty>moderate</difficulty>
+        <elevationGainM>750</elevationGainM>
+        <dateAdded>2026-10-15</dateAdded>
+        <note>The plateau is known for its traditional shepherd huts.</note>
+    </trail>
+
+    <trail id="T009">
+        <name>Nanos</name>
+        <region>Primorska</region>
+        <startPoint>Razdrto</startPoint>
+        <endPoint>Vojkova koča na Nanosu</endPoint>
+        <distanceKm>9.8</distanceKm>
+        <durationMin>235</durationMin>
+        <difficulty>hard</difficulty>
+        <elevationGainM>820</elevationGainM>
+        <dateAdded>2026-10-15</dateAdded>
+        <note>Some exposed areas may be windy.</note>
+    </trail>
+
+    <trail id="T010">
+        <name>Slavnik</name>
+        <region>Coastal-Karst</region>
+        <startPoint>Podgorje</startPoint>
+        <endPoint>Slavnik</endPoint>
+        <distanceKm>6.8</distanceKm>
+        <durationMin>165</durationMin>
+        <difficulty>moderate</difficulty>
+        <elevationGainM>480</elevationGainM>
+        <dateAdded>2026-10-15</dateAdded>
+        <note>Views of the coast and surrounding hills.</note>
+    </trail>
+
+    <trail id="T011">
+        <name>Krim</name>
+        <region>Central Slovenia</region>
+        <startPoint>Iška vas</startPoint>
+        <endPoint>Krim</endPoint>
+        <distanceKm>11.2</distanceKm>
+        <durationMin>250</durationMin>
+        <difficulty>hard</difficulty>
+        <elevationGainM>790</elevationGainM>
+        <dateAdded>2026-10-15</dateAdded>
+        <note>A longer hike with significant elevation gain.</note>
+    </trail>
+
+    <trail id="T012">
+        <name>Kum</name>
+        <region>Central Sava</region>
+        <startPoint>Trbovlje</startPoint>
+        <endPoint>Kum</endPoint>
+        <distanceKm>10.5</distanceKm>
+        <durationMin>250</durationMin>
+        <difficulty>hard</difficulty>
+        <elevationGainM>900</elevationGainM>
+        <dateAdded>2026-10-15</dateAdded>
+        <note>A hike to the highest peak in Zasavje.</note>
+    </trail>
+
+    <trail id="T013">
+        <name>Blejska koča</name>
+        <region>Upper Carniola</region>
+        <startPoint>Pokljuka</startPoint>
+        <endPoint>Blejska koča na Lipanci</endPoint>
+        <distanceKm>7.6</distanceKm>
+        <durationMin>185</durationMin>
+        <difficulty>moderate</difficulty>
+        <elevationGainM>430</elevationGainM>
+        <dateAdded>2026-10-15</dateAdded>
+        <note>A forest trail leading to a mountain hut.</note>
+    </trail>
+
+    <trail id="T014">
+        <name>Črna prst</name>
+        <region>Upper Carniola</region>
+        <startPoint>Bohinjska Bistrica</startPoint>
+        <endPoint>Črna prst</endPoint>
+        <distanceKm>12.6</distanceKm>
+        <durationMin>335</durationMin>
+        <difficulty>hard</difficulty>
+        <elevationGainM>1250</elevationGainM>
+        <dateAdded>2026-10-15</dateAdded>
+        <note>A challenging ascent with a large elevation gain.</note>
+    </trail>
+
+    <trail id="T015">
+        <name>Polhograjska Grmada</name>
+        <region>Central Slovenia</region>
+        <startPoint>Topol pri Medvodah</startPoint>
+        <endPoint>Polhograjska Grmada</endPoint>
+        <distanceKm>4.1</distanceKm>
+        <durationMin>95</durationMin>
+        <difficulty>easy</difficulty>
+        <elevationGainM>310</elevationGainM>
+        <dateAdded>2026-10-15</dateAdded>
+        <note>A short recreational hike.</note>
+    </trail>
+</trails>

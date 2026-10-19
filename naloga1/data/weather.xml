@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<weatherForecasts>
+    <forecast id="F001" trailId="T001">
+        <date>2026-10-15</date>
+        <temperatureC>13</temperatureC>
+        <precipitationProbability>20</precipitationProbability>
+        <windSpeedKmh>12</windSpeedKmh>
+        <description>Partly cloudy</description>
+    </forecast>
+
+    <forecast id="F002" trailId="T002">
+        <date>2026-10-15</date>
+        <temperatureC>10</temperatureC>
+        <precipitationProbability>55</precipitationProbability>
+        <windSpeedKmh>15</windSpeedKmh>
+        <description>Cloudy with a chance of rain</description>
+    </forecast>
+
+    <forecast id="F003" trailId="T003">
+        <date>2026-10-15</date>
+        <temperatureC>9</temperatureC>
+        <precipitationProbability>35</precipitationProbability>
+        <windSpeedKmh>23</windSpeedKmh>
+        <description>Windy and partly cloudy</description>
+    </forecast>
+
+    <forecast id="F004" trailId="T004">
+        <date>2026-10-15</date>
+        <temperatureC>11</temperatureC>
+        <precipitationProbability>25</precipitationProbability>
+        <windSpeedKmh>11</windSpeedKmh>
+        <description>Mostly clear</description>
+    </forecast>
+
+    <forecast id="F005" trailId="T005">
+        <date>2026-10-15</date>
+        <temperatureC>16</temperatureC>
+        <precipitationProbability>10</precipitationProbability>
+        <windSpeedKmh>6</windSpeedKmh>
+        <description>Sunny</description>
+    </forecast>
+
+    <forecast id="F006" trailId="T006">
+        <date>2026-10-15</date>
+        <temperatureC>12</temperatureC>
+        <precipitationProbability>15</precipitationProbability>
+        <windSpeedKmh>7</windSpeedKmh>
+        <description>Partly sunny</description>
+    </forecast>
+
+    <forecast id="F007" trailId="T007">
+        <date>2026-10-15</date>
+        <temperatureC>9</temperatureC>
+        <precipitationProbability>30</precipitationProbability>
+        <windSpeedKmh>9</windSpeedKmh>
+        <description>Variable cloud cover</description>
+    </forecast>
+
+    <forecast id="F008" trailId="T008">
+        <date>2026-10-15</date>
+        <temperatureC>8</temperatureC>
+        <precipitationProbability>65</precipitationProbability>
+        <windSpeedKmh>20</windSpeedKmh>
+        <description>Cloudy with occasional rain</description>
+    </forecast>
+
+    <forecast id="F009" trailId="T009">
+        <date>2026-10-15</date>
+        <temperatureC>7</temperatureC>
+        <precipitationProbability>80</precipitationProbability>
+        <windSpeedKmh>34</windSpeedKmh>
+        <description>Rainy and windy</description>
+    </forecast>
+
+    <forecast id="F010" trailId="T010">
+        <date>2026-10-15</date>
+        <temperatureC>14</temperatureC>
+        <precipitationProbability>30</precipitationProbability>
+        <windSpeedKmh>21</windSpeedKmh>
+        <description>Partly cloudy and windy</description>
+    </forecast>
+
+    <forecast id="F011" trailId="T011">
+        <date>2026-10-15</date>
+        <temperatureC>10</temperatureC>
+        <precipitationProbability>40</precipitationProbability>
+        <windSpeedKmh>14</windSpeedKmh>
+        <description>Cloudy</description>
+    </forecast>
+
+    <forecast id="F012" trailId="T012">
+        <date>2026-10-15</date>
+        <temperatureC>6</temperatureC>
+        <precipitationProbability>60</precipitationProbability>
+        <windSpeedKmh>26</windSpeedKmh>
+        <description>Cold and windy</description>
+    </forecast>
+
+    <forecast id="F013" trailId="T013">
+        <date>2026-10-15</date>
+        <temperatureC>5</temperatureC>
+        <precipitationProbability>45</precipitationProbability>
+        <windSpeedKmh>18</windSpeedKmh>
+        <description>Mostly cloudy</description>
+    </forecast>
+
+    <forecast id="F014" trailId="T014">
+        <date>2026-10-15</date>
+        <temperatureC>2</temperatureC>
+        <precipitationProbability>85</precipitationProbability>
+        <windSpeedKmh>43</windSpeedKmh>
+        <description>Strong winds and precipitation</description>
+    </forecast>
+
+    <forecast id="F015" trailId="T015">
+        <date>2026-10-15</date>
+        <temperatureC>15</temperatureC>
+        <precipitationProbability>15</precipitationProbability>
+        <windSpeedKmh>8</windSpeedKmh>
+        <description>Mostly sunny</description>
+    </forecast>
+</weatherForecasts>

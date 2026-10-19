@@ -1,0 +1,121 @@
+[
+  {
+    "id": "T005",
+    "name": "Šmarna gora",
+    "region": "Central Slovenia",
+    "startPoint": "Tacen",
+    "endPoint": "Šmarna gora",
+    "distanceKm": 3.4,
+    "durationMin": 90,
+    "difficulty": "easy",
+    "elevationGainM": 360,
+    "dateAdded": "2026-10-15",
+    "note": "A popular hiking destination near Ljubljana.",
+    "weather": {
+      "id": "F005",
+      "trailId": "T005",
+      "date": "2026-10-15",
+      "temperatureC": 16,
+      "precipitationProbability": 10,
+      "windSpeedKmh": 6,
+      "description": "Sunny"
+    },
+    "pointsOfInterest": [
+      {
+        "id": "POI006",
+        "trailId": "T005",
+        "name": "Trail bench",
+        "type": "rest_area",
+        "distanceFromStartKm": 1.5,
+        "description": "A place to rest during the ascent."
+      }
+    ]
+  },
+  {
+    "id": "T006",
+    "name": "Logarska dolina",
+    "region": "Savinja",
+    "startPoint": "Logarska dolina",
+    "endPoint": "Slap Rinka",
+    "distanceKm": 8.1,
+    "durationMin": 140,
+    "difficulty": "easy",
+    "elevationGainM": 230,
+    "dateAdded": "2026-10-15",
+    "note": "A scenic walk through an alpine valley.",
+    "weather": {
+      "id": "F006",
+      "trailId": "T006",
+      "date": "2026-10-15",
+      "temperatureC": 12,
+      "precipitationProbability": 15,
+      "windSpeedKmh": 7,
+      "description": "Partly sunny"
+    },
+    "pointsOfInterest": [
+      {
+        "id": "POI007",
+        "trailId": "T006",
+        "name": "Information board",
+        "type": "information",
+        "distanceFromStartKm": 2.3,
+        "description": "Information about local natural attractions."
+      }
+    ]
+  },
+  {
+    "id": "T007",
+    "name": "Tamar",
+    "region": "Upper Carniola",
+    "startPoint": "Planica",
+    "endPoint": "Dom v Tamarju",
+    "distanceKm": 7.2,
+    "durationMin": 135,
+    "difficulty": "easy",
+    "elevationGainM": 180,
+    "dateAdded": "2026-10-15",
+    "note": "A walk through the Tamar Valley.",
+    "weather": {
+      "id": "F007",
+      "trailId": "T007",
+      "date": "2026-10-15",
+      "temperatureC": 9,
+      "precipitationProbability": 30,
+      "windSpeedKmh": 9,
+      "description": "Variable cloud cover"
+    },
+    "pointsOfInterest": [
+      {
+        "id": "POI008",
+        "trailId": "T007",
+        "name": "Dom v Tamarju",
+        "type": "mountain_hut",
+        "distanceFromStartKm": 7,
+        "description": "A mountain hut in the Tamar Valley."
+      }
+    ]
+  },
+  {
+    "id": "T015",
+    "name": "Polhograjska Grmada",
+    "region": "Central Slovenia",
+    "startPoint": "Topol pri Medvodah",
+    "endPoint": "Polhograjska Grmada",
+    "distanceKm": 4.1,
+    "durationMin": 95,
+    "difficulty": "easy",
+    "elevationGainM": 310,
+    "dateAdded": "2026-10-15",
+    "note": "A short recreational hike.",
+    "weather": {
+      "id": "F015",
+      "trailId": "T015",
+      "date": "2026-10-15",
+      "temperatureC": 15,
+      "precipitationProbability": 15,
+      "windSpeedKmh": 8,
+      "description": "Mostly sunny"
+    },
+    "pointsOfInterest": []
+  }
+]
