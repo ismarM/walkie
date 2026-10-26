@@ -1,0 +1,2472 @@
+{
+  "source": "https://en.wikipedia.org/wiki/List_of_mountains_in_Slovenia",
+  "license": "CC BY-SA 4.0",
+  "retrievedAt": "2026-10-26T19:31:38.821Z",
+  "count": 352,
+  "peaks": [
+    {
+      "name": "Triglav",
+      "elevationM": 2864,
+      "mountainRange": "Julian Alps",
+      "municipality": "Bovec",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Triglav"
+    },
+    {
+      "name": "Škrlatica",
+      "elevationM": 2740,
+      "mountainRange": "Julian Alps",
+      "municipality": "Kranjska Gora",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/%C5%A0krlatica"
+    },
+    {
+      "name": "Mali Triglav",
+      "elevationM": 2725,
+      "mountainRange": "Julian Alps",
+      "municipality": "Bovec",
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Mangart",
+      "elevationM": 2679,
+      "mountainRange": "Julian Alps",
+      "municipality": "Bovec",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Mangart"
+    },
+    {
+      "name": "Visoki Rokav",
+      "elevationM": 2646,
+      "mountainRange": "Julian Alps",
+      "municipality": "Kobarid",
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Jalovec",
+      "elevationM": 2645,
+      "mountainRange": "Julian Alps",
+      "municipality": "Bovec",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Jalovec_(mountain)"
+    },
+    {
+      "name": "Veliki Oltar",
+      "elevationM": 2621,
+      "mountainRange": "Julian Alps",
+      "municipality": "Kranjska Gora",
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Velika (Martuljška) Ponca",
+      "elevationM": 2602,
+      "mountainRange": "Julian Alps",
+      "municipality": "Kranjska Gora",
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Razor",
+      "elevationM": 2601,
+      "mountainRange": "Julian Alps",
+      "municipality": "Bovec",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Razor_(mountain)"
+    },
+    {
+      "name": "Dolkova špica",
+      "elevationM": 2591,
+      "mountainRange": "Julian Alps",
+      "municipality": "Kranjska Gora",
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Srednji Rokav",
+      "elevationM": 2589,
+      "mountainRange": "Julian Alps",
+      "municipality": "Kranjska Gora",
+      "wikipediaUrl": null
+    },
+    {
+      "name": "High Kanin",
+      "elevationM": 2587,
+      "mountainRange": "Julian Alps",
+      "municipality": "Bovec",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Kanin_Mountains"
+    },
+    {
+      "name": "Mali Kanin",
+      "elevationM": 2571,
+      "mountainRange": "Julian Alps",
+      "municipality": "Bovec",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Kanin_Mountains"
+    },
+    {
+      "name": "Kanjavec",
+      "elevationM": 2569,
+      "mountainRange": "Julian Alps",
+      "municipality": "Bovec",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Kanjavec"
+    },
+    {
+      "name": "Rjavec",
+      "elevationM": 2568,
+      "mountainRange": "Julian Alps",
+      "municipality": "Bovec",
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Grintovec",
+      "elevationM": 2558,
+      "mountainRange": "Kamnik–Savinja Alps",
+      "municipality": "Preddvor",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Grintovec"
+    },
+    {
+      "name": "Glava v Zaplanji",
+      "elevationM": 2556,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Prisojnik",
+      "elevationM": 2547,
+      "mountainRange": "Julian Alps",
+      "municipality": "Kranjska Gora",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Prisojnik"
+    },
+    {
+      "name": "Rogljica",
+      "elevationM": 2547,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Rakova špica",
+      "elevationM": 2545,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Srednji Vršič",
+      "elevationM": 2543,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Dovški križ",
+      "elevationM": 2542,
+      "mountainRange": "Julian Alps",
+      "municipality": "Kranjska Gora",
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Kredarica",
+      "elevationM": 2539,
+      "mountainRange": "Julian Alps",
+      "municipality": "Gorje",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Triglav_Lodge_at_Kredarica"
+    },
+    {
+      "name": "Spodnja Dolkova špica",
+      "elevationM": 2541,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Kočna",
+      "elevationM": 2540,
+      "mountainRange": "Kamnik–Savinja Alps",
+      "municipality": "Preddvor",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Ko%C4%8Dna"
+    },
+    {
+      "name": "Rž",
+      "elevationM": 2538,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Rjavina",
+      "elevationM": 2532,
+      "mountainRange": "Julian Alps",
+      "municipality": "Gorje",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Rjavina"
+    },
+    {
+      "name": "Skuta",
+      "elevationM": 2532,
+      "mountainRange": "Kamnik–Savinja Alps",
+      "municipality": "Jezersko",
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Skuta"
+    },
+    {
+      "name": "Kaninski Vršič",
+      "elevationM": 2530,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Mali Oltar",
+      "elevationM": 2521,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Kokrska Kočna",
+      "elevationM": 2520,
+      "mountainRange": "Kamnik–Savinja Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Mala (Martuljška) Ponca",
+      "elevationM": 2502,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Stenar",
+      "elevationM": 2501,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Stenar"
+    },
+    {
+      "name": "Spodnji Rokav",
+      "elevationM": 2500,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Prestreljenik",
+      "elevationM": 2499,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Prestreljenik"
+    },
+    {
+      "name": "Široka peč",
+      "elevationM": 2497,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Poprovec",
+      "elevationM": 2496,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Vrh Žlebičev",
+      "elevationM": 2486,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Na Križu",
+      "elevationM": 2484,
+      "mountainRange": "Kamnik–Savinja Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Veliki Ozebnik",
+      "elevationM": 2480,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Hudi Vršič",
+      "elevationM": 2478,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Dolgi hrbet",
+      "elevationM": 2473,
+      "mountainRange": "Kamnik–Savinja Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Špik",
+      "elevationM": 2472,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/%C5%A0pik"
+    },
+    {
+      "name": "Zvoniki",
+      "elevationM": 2472,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Vrh Zelenic",
+      "elevationM": 2468,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Mišeljski Konec",
+      "elevationM": 2464,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Peči",
+      "elevationM": 2464,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Begunjski vrh",
+      "elevationM": 2461,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Štruca",
+      "elevationM": 2457,
+      "mountainRange": "Kamnik–Savinja Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Kranjska Rinka",
+      "elevationM": 2453,
+      "mountainRange": "Kamnik–Savinja Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Planja",
+      "elevationM": 2453,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Vrh Laške planje",
+      "elevationM": 2448,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Vršaki",
+      "elevationM": 2448,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Škrnatarica",
+      "elevationM": 2448,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Mali Grintovec",
+      "elevationM": 2447,
+      "mountainRange": "Kamnik–Savinja Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Pelc nad Klonicami (Pinja, Kloniški Pelc)",
+      "elevationM": 2442,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Dovški Gamsovec",
+      "elevationM": 2440,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Carinthia Mount Rinka (Cross)",
+      "elevationM": 2433,
+      "mountainRange": "Kamnik–Savinja Alps",
+      "municipality": null,
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Carinthia_Mount_Rinka"
+    },
+    {
+      "name": "Pod Kaninom",
+      "elevationM": 2429,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Kukova špica",
+      "elevationM": 2427,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Glava",
+      "elevationM": 2426,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Črni vogel",
+      "elevationM": 2422,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "(Zadnjiški) Pihavec",
+      "elevationM": 2419,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Lipnica",
+      "elevationM": 2418,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Križ",
+      "elevationM": 2410,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Visoka Vrbanova špica",
+      "elevationM": 2408,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Lopa",
+      "elevationM": 2406,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Gubno",
+      "elevationM": 2404,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Veliko špičje",
+      "elevationM": 2398,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Goličica",
+      "elevationM": 2394,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Planjava",
+      "elevationM": 2394,
+      "mountainRange": "Kamnik–Savinja Alps",
+      "municipality": null,
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Planjava"
+    },
+    {
+      "name": "Turn pod Razorjem",
+      "elevationM": 2394,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Cmir",
+      "elevationM": 2393,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Koritniški Mali Mangart",
+      "elevationM": 2393,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Bovški Gamsovec",
+      "elevationM": 2392,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Zadnji Prisank",
+      "elevationM": 2392,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Debeli vrh",
+      "elevationM": 2390,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Veliki Pelc",
+      "elevationM": 2388,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Vrh Hribaric",
+      "elevationM": 2388,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Šplevta",
+      "elevationM": 2382,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Turn pod Črnim voglom",
+      "elevationM": 2380,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Travnik",
+      "elevationM": 2379,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Kotova špica",
+      "elevationM": 2376,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Štajerska Rinka",
+      "elevationM": 2374,
+      "mountainRange": "Kamnik–Savinja Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Kucelj",
+      "elevationM": 2372,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Vrh Osojnic",
+      "elevationM": 2371,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Velika Mojstrovka",
+      "elevationM": 2366,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Kriški rob",
+      "elevationM": 2366,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Glava za žlebom",
+      "elevationM": 2365,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Rjavčeve glave",
+      "elevationM": 2365,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Vrh nad Kamnom (Pihavec)",
+      "elevationM": 2365,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Vrh Snežne konte",
+      "elevationM": 2361,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Skutniki",
+      "elevationM": 2360,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Šmarjetna glava",
+      "elevationM": 2358,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Plaski Vogel",
+      "elevationM": 2356,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Spodnji Stenar",
+      "elevationM": 2356,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Zadnja Mojstrovka",
+      "elevationM": 2354,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Mišelj vrh",
+      "elevationM": 2350,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Ojstrica",
+      "elevationM": 2350,
+      "mountainRange": "Kamnik–Savinja Alps",
+      "municipality": null,
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Ojstrica"
+    },
+    {
+      "name": "Kol",
+      "elevationM": 2350,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "V Koncu špica",
+      "elevationM": 2350,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Bavški Grintavec",
+      "elevationM": 2347,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Briceljk",
+      "elevationM": 2346,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Hudi Vršič",
+      "elevationM": 2344,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Vevnica",
+      "elevationM": 2340,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Grdi Vršič",
+      "elevationM": 2340,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Srednji Pelc",
+      "elevationM": 2338,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Vrh Žlebi",
+      "elevationM": 2335,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Velika Črnelska špica",
+      "elevationM": 2332,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Mala Mojstrovka",
+      "elevationM": 2332,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Škodela",
+      "elevationM": 2331,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Zadnji Vogel",
+      "elevationM": 2327,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Grdi Vršič",
+      "elevationM": 2327,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Vrh Labrja",
+      "elevationM": 2326,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Mali Ozebnik",
+      "elevationM": 2324,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Turn pod Laško planjo",
+      "elevationM": 2323,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Velika Zelnarica",
+      "elevationM": 2320,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Zadnji Pelc",
+      "elevationM": 2315,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Kamen",
+      "elevationM": 2315,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Vzhodne glave",
+      "elevationM": 2314,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Malo špičje",
+      "elevationM": 2312,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Kraj sten",
+      "elevationM": 2311,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Visoka glava",
+      "elevationM": 2311,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Mala Zelnarica",
+      "elevationM": 2310,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Škednjovec",
+      "elevationM": 2309,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Oltarji",
+      "elevationM": 2308,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Šite",
+      "elevationM": 2305,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Spodnja Vrbanova špica",
+      "elevationM": 2299,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Konjske police",
+      "elevationM": 2297,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Mali Grintavec",
+      "elevationM": 2294,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Konjc",
+      "elevationM": 2289,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Mala Rinka",
+      "elevationM": 2289,
+      "mountainRange": "Kamnik–Savinja Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Vršiči pod Lopo",
+      "elevationM": 2285,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Frdamane police",
+      "elevationM": 2284,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Veliki Talir",
+      "elevationM": 2281,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Vrh Zelenic",
+      "elevationM": 2278,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Tosc",
+      "elevationM": 2275,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Tosc_(mountain)"
+    },
+    {
+      "name": "Na Nizkem",
+      "elevationM": 2275,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Visoka (Rateška) Ponca",
+      "elevationM": 2274,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Mala Črnelska špica",
+      "elevationM": 2273,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Mišeljska glava",
+      "elevationM": 2273,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Šplevta",
+      "elevationM": 2272,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Glave nad Grabnom",
+      "elevationM": 2268,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Slovenski turnc",
+      "elevationM": 2267,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Nad Kuhinjo špica",
+      "elevationM": 2266,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Strug (Strmi)",
+      "elevationM": 2265,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Prestreljeniški Vršič",
+      "elevationM": 2262,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Morež",
+      "elevationM": 2261,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Strugove špice",
+      "elevationM": 2260,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Rateški Mali Mangart",
+      "elevationM": 2259,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Travnik",
+      "elevationM": 2256,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Brana",
+      "elevationM": 2253,
+      "mountainRange": "Kamnik–Savinja Alps",
+      "municipality": null,
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Brana_(mountain)"
+    },
+    {
+      "name": "Turska gora",
+      "elevationM": 2251,
+      "mountainRange": "Kamnik–Savinja Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Luknja peč",
+      "elevationM": 2249,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Oblica",
+      "elevationM": 2246,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Vrh Rup",
+      "elevationM": 2245,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Krn",
+      "elevationM": 2244,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Krn"
+    },
+    {
+      "name": "Lučka Baba",
+      "elevationM": 2244,
+      "mountainRange": "Kamnik–Savinja Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Veliki Draški vrh",
+      "elevationM": 2243,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Zadnja Ponca",
+      "elevationM": 2242,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Hudičev steber",
+      "elevationM": 2237,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Stol",
+      "elevationM": 2236,
+      "mountainRange": "Karawanks",
+      "municipality": null,
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Stol_(Karawanks)"
+    },
+    {
+      "name": "Vrh Krnice",
+      "elevationM": 2234,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Čelo",
+      "elevationM": 2228,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Prevčev stolp",
+      "elevationM": 2228,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Srednja Ponca",
+      "elevationM": 2228,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Rob Velike Dnine",
+      "elevationM": 2228,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Srednji Vogel",
+      "elevationM": 2227,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Vrh nad Mužici",
+      "elevationM": 2227,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Vernar",
+      "elevationM": 2225,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Kalce Ridge",
+      "elevationM": 2224,
+      "mountainRange": "Kamnik–Savinja Alps",
+      "municipality": null,
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Kalce_Ridge"
+    },
+    {
+      "name": "Šplevta (Pihavec)",
+      "elevationM": 2224,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Dovški Pihavec",
+      "elevationM": 2216,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Mali Prisank",
+      "elevationM": 2215,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Kanceljni",
+      "elevationM": 2213,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Rombon",
+      "elevationM": 2208,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Cold Mountain",
+      "elevationM": 2203,
+      "mountainRange": "Kamnik–Savinja Alps",
+      "municipality": null,
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Cold_Mountain_(Slovenia)"
+    },
+    {
+      "name": "Kopice",
+      "elevationM": 2202,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Travnik (Strmi Nos)",
+      "elevationM": 2200,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Mali Stol",
+      "elevationM": 2198,
+      "mountainRange": "Karawanks",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Špica v Planji",
+      "elevationM": 2198,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Votli vrh",
+      "elevationM": 2197,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Bedinji vrh",
+      "elevationM": 2196,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "(Vodnikov) Vršac",
+      "elevationM": 2194,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Špiček",
+      "elevationM": 2192,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Veliki kup",
+      "elevationM": 2192,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Mali Razor",
+      "elevationM": 2191,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Kopica",
+      "elevationM": 2190,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Bavh",
+      "elevationM": 2186,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Nad steno",
+      "elevationM": 2186,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Mali Pihavec",
+      "elevationM": 2185,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Plešivec (Loška stena)",
+      "elevationM": 2184,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Vrtača",
+      "elevationM": 2181,
+      "mountainRange": "Karawanks",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Prvi Vogel",
+      "elevationM": 2181,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Vrh nad Peski",
+      "elevationM": 2176,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Mali Bedinji vrh",
+      "elevationM": 2175,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Mali Talir",
+      "elevationM": 2174,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Skutnik",
+      "elevationM": 2172,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Zelene čuklje",
+      "elevationM": 2170,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Špičica",
+      "elevationM": 2169,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Brda",
+      "elevationM": 2169,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Male Špice",
+      "elevationM": 2167,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Veliki Stador",
+      "elevationM": 2165,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Batognica",
+      "elevationM": 2164,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Nizki vrh",
+      "elevationM": 2162,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Velika Baba",
+      "elevationM": 2160,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Visoka špica",
+      "elevationM": 2159,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Turn pod Stenarjem",
+      "elevationM": 2154,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Vrh Brda",
+      "elevationM": 2152,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Kepa (Mittagskogel)",
+      "elevationM": 2145,
+      "mountainRange": "Karawanks",
+      "municipality": null,
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Mittagskogel"
+    },
+    {
+      "name": "Krnčica",
+      "elevationM": 2142,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Travniški rob",
+      "elevationM": 2142,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Sravnik",
+      "elevationM": 2140,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Kljuka",
+      "elevationM": 2137,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Sklep",
+      "elevationM": 2136,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Teme",
+      "elevationM": 2136,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Srednji vrh",
+      "elevationM": 2134,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Košutnikov turn",
+      "elevationM": 2133,
+      "mountainRange": "Karawanks",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Skala",
+      "elevationM": 2133,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Mali Draški vrh",
+      "elevationM": 2132,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Storžič",
+      "elevationM": 2132,
+      "mountainRange": "Kamnik–Savinja Alps",
+      "municipality": null,
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Stor%C5%BEi%C4%8D"
+    },
+    {
+      "name": "Pelc za Rušo",
+      "elevationM": 2133,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Glava za bajto",
+      "elevationM": 2131,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Velika Baba",
+      "elevationM": 2127,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Najvišji rob Zeleniških špic",
+      "elevationM": 2127,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Jerebica",
+      "elevationM": 2126,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Jerebica"
+    },
+    {
+      "name": "Peca - Kordež Head",
+      "elevationM": 2126,
+      "mountainRange": "Karawanks",
+      "municipality": null,
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Petzen"
+    },
+    {
+      "name": "Macesje",
+      "elevationM": 2124,
+      "mountainRange": "Karawanks",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Činkelman",
+      "elevationM": 2124,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Veliki Babanski Skedenj",
+      "elevationM": 2121,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Vrh Goleževice",
+      "elevationM": 2119,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Šmihelovec",
+      "elevationM": 2117,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Krkotnik",
+      "elevationM": 2116,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Trentski Pelc",
+      "elevationM": 2116,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Zadnja Lopa",
+      "elevationM": 2115,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Velika Zelenica",
+      "elevationM": 2114,
+      "mountainRange": "Kamnik–Savinja Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Veliki Jelenk",
+      "elevationM": 2114,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Velika Gnila glava",
+      "elevationM": 2114,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Vrh Male krnice",
+      "elevationM": 2114,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Mali Skedenj",
+      "elevationM": 2112,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Vršac",
+      "elevationM": 2112,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Veliki vrh",
+      "elevationM": 2110,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Končnikov vrh",
+      "elevationM": 2109,
+      "mountainRange": "Karawanks",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Suhi vrh",
+      "elevationM": 2109,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "(Goličica)",
+      "elevationM": 2108,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Vrh nad Rudo",
+      "elevationM": 2108,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Ledinski vrh",
+      "elevationM": 2108,
+      "mountainRange": "Kamnik–Savinja Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Celovška špica",
+      "elevationM": 2105,
+      "mountainRange": "Karawanks",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Vrh Police",
+      "elevationM": 2105,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Dimniki",
+      "elevationM": 2104,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Ostrv",
+      "elevationM": 2104,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Vajnež",
+      "elevationM": 2102,
+      "mountainRange": "Karawanks",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Koštrunovec",
+      "elevationM": 2102,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Veliki Grad",
+      "elevationM": 2102,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Goličica",
+      "elevationM": 2101,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Srebrnjak",
+      "elevationM": 2100,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Gladki lašt",
+      "elevationM": 2100,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Kogel",
+      "elevationM": 2100,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Debeli lašt",
+      "elevationM": 2098,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Cesar",
+      "elevationM": 2098,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Kobila",
+      "elevationM": 2098,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Rušica",
+      "elevationM": 2096,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Veliko Kladivo",
+      "elevationM": 2094,
+      "mountainRange": "Karawanks",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Mrzli vrh",
+      "elevationM": 2094,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Planja",
+      "elevationM": 2092,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Velika Tičarica",
+      "elevationM": 2091,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Veliki Pihavec",
+      "elevationM": 2090,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Zagorelec",
+      "elevationM": 2090,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Veliki vrh",
+      "elevationM": 2088,
+      "mountainRange": "Karawanks",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Ogradi",
+      "elevationM": 2087,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Nad Šitom glava",
+      "elevationM": 2087,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Mala Gnila glava",
+      "elevationM": 2086,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Tolminski Kuk",
+      "elevationM": 2085,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Zadnjiški Ozebnik",
+      "elevationM": 2084,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Krofička",
+      "elevationM": 2083,
+      "mountainRange": "Kamnik–Savinja Alps",
+      "municipality": null,
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Krofi%C4%8Dka"
+    },
+    {
+      "name": "Užnik",
+      "elevationM": 2079,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Sleme (Vrtaško)",
+      "elevationM": 2077,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Slatna",
+      "elevationM": 2077,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Velika glava",
+      "elevationM": 2077,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Dovška Mala Kepa",
+      "elevationM": 2077,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Prevalski Stog",
+      "elevationM": 2075,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Tičarica",
+      "elevationM": 2075,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Mali Pihavec",
+      "elevationM": 2074,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Rigljica",
+      "elevationM": 2074,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Skutnik",
+      "elevationM": 2074,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Mala Tičarica",
+      "elevationM": 2071,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Gamsovke",
+      "elevationM": 2065,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Mali peski",
+      "elevationM": 2063,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Raduha",
+      "elevationM": 2062,
+      "mountainRange": "Kamnik–Savinja Alps",
+      "municipality": null,
+      "wikipediaUrl": "https://en.wikipedia.org/wiki/Raduha_(mountain)"
+    },
+    {
+      "name": "Podrta gora",
+      "elevationM": 2061,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Krnička gora",
+      "elevationM": 2061,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Veliki vrh (Begunjščica)",
+      "elevationM": 2060,
+      "mountainRange": "Karawanks",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Kalška gora",
+      "elevationM": 2058,
+      "mountainRange": "Kamnik–Savinja Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Tolsta Košuta",
+      "elevationM": 2057,
+      "mountainRange": "Karawanks",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Veliki Pršivec",
+      "elevationM": 2056,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Pri Banderi",
+      "elevationM": 2055,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Vrh nad Škrbino",
+      "elevationM": 2054,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Zeleni vrh",
+      "elevationM": 2052,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Germlajt",
+      "elevationM": 2051,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Viševnik",
+      "elevationM": 2050,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Jelenk",
+      "elevationM": 2050,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Votlo Sleme",
+      "elevationM": 2049,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Veliko Ušje",
+      "elevationM": 2048,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Spodnja Šplevta",
+      "elevationM": 2046,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Tegoška gora",
+      "elevationM": 2044,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Veliki Lemež",
+      "elevationM": 2043,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Jezerski Stog",
+      "elevationM": 2040,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Turn",
+      "elevationM": 2040,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Na Pečeh",
+      "elevationM": 2039,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Plaski Kuk",
+      "elevationM": 2038,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Malo Kladivo",
+      "elevationM": 2036,
+      "mountainRange": "Karawanks",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Gubno",
+      "elevationM": 2035,
+      "mountainRange": "Karawanks",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Kačarjeva glava",
+      "elevationM": 2034,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Veliki Konj",
+      "elevationM": 2034,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Kreda",
+      "elevationM": 2033,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Srednji vrh",
+      "elevationM": 2032,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Mala Raduha",
+      "elevationM": 2029,
+      "mountainRange": "Kamnik–Savinja Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Travnik",
+      "elevationM": 2029,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Kurica",
+      "elevationM": 2028,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Poljske device",
+      "elevationM": 2028,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Palec",
+      "elevationM": 2026,
+      "mountainRange": "Karawanks",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Obliči",
+      "elevationM": 2026,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Pungrat",
+      "elevationM": 2025,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Stador",
+      "elevationM": 2025,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Vrh Ribežnov (Ribežnov vrh)",
+      "elevationM": 2024,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Zelenjak",
+      "elevationM": 2024,
+      "mountainRange": "Karawanks",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Lučki Dedec",
+      "elevationM": 2023,
+      "mountainRange": "Kamnik–Savinja Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Eva",
+      "elevationM": 2019,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Mala Kalška gora",
+      "elevationM": 2019,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Mala Baba",
+      "elevationM": 2018,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Mala Ojstrica",
+      "elevationM": 2017,
+      "mountainRange": "Kamnik–Savinja Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Mali vrh",
+      "elevationM": 2017,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Velika Baba",
+      "elevationM": 2016,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Mali vrh",
+      "elevationM": 2015,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Debela peč",
+      "elevationM": 2014,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Potoški Stol",
+      "elevationM": 2014,
+      "mountainRange": "Karawanks",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Vrh konte",
+      "elevationM": 2014,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Škofič",
+      "elevationM": 2013,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Adam",
+      "elevationM": 2012,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Lopatnik",
+      "elevationM": 2012,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Brda",
+      "elevationM": 2009,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Krivi rob",
+      "elevationM": 2009,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Mahavšček",
+      "elevationM": 2008,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Plešivec",
+      "elevationM": 2008,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Rušje",
+      "elevationM": 2008,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Grad",
+      "elevationM": 2008,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Malo Ušje",
+      "elevationM": 2007,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Glava pod Planjo",
+      "elevationM": 2006,
+      "mountainRange": null,
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Ablanca",
+      "elevationM": 2004,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Lanževica",
+      "elevationM": 2003,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Kal",
+      "elevationM": 2001,
+      "mountainRange": "Julian Alps",
+      "municipality": null,
+      "wikipediaUrl": null
+    },
+    {
+      "name": "Toplar",
+      "elevationM": 2000,
+      "mountainRange": "Karawanks",
+      "municipality": null,
+      "wikipediaUrl": null
+    }
+  ]
+}
