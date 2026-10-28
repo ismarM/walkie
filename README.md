@@ -55,9 +55,9 @@ External API keys are stored on the backend.
 
 ## Repository Structure
 
-- `apps/mobile/` – Mobile application (planned)
-- `apps/api/` – Integration backend (planned)
-- `packages/shared/` – Shared TypeScript contracts (planned)
+- `apps/mobile/` – Expo mobile foundation
+- `apps/api/` – Express backend foundation
+- `packages/shared/` – Shared TypeScript contracts and validation
 - `docs/` – Project documentation
 - `specs/` – Feature specifications and implementation tasks
 - `naloga1/` – XML and JSON assignment
@@ -75,7 +75,9 @@ External API keys are stored on the backend.
 
 ## Development Status
 
-Planning and specification phase.
+Specification 001 foundation is implemented. Device acceptance remains required.
+
+See [Foundation development guide](docs/FOUNDATION.md) for installation, configuration, checks, and scope.
 
 The university assignments are separate from the main mobile application implementation.
 

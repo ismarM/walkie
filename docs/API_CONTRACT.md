@@ -242,3 +242,17 @@ Changes to required fields, names, or response structure must update:
 3. Validation schemas.
 4. API tests.
 5. Mobile API client code.
+
+### Specification 001 fixture behavior
+
+The foundation fixture is available only in `NODE_ENV=development` (the local default).
+Successful fixture responses include the HTTP header
+`X-Walkie-Data-Source: development-mock`; the JSON body retains the v1 shape.
+The fixture uses request endpoints as synthetic line geometry, fixed synthetic
+statistics, unavailable weather/POIs, and no warnings. It is not a calculated route.
+Other environments return HTTP 503 with `ROUTING_UNAVAILABLE` until real routing is implemented.
+
+Shared vocabulary for the proposed contract uses POI types `mountain_hut`,
+`drinking_water`, `shelter`, and `viewpoint`, and warning severities `info` and
+`warning`. Review this vocabulary before the corresponding later milestones;
+Specification 001 activates neither POIs nor warning rules.
