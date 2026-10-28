@@ -16,3 +16,9 @@ build/
 
 # Editor files
 .vscode/
+
+# Expo local state and generated native projects
+.expo/
+apps/mobile/android/
+apps/mobile/ios/
+*.tsbuildinfo
