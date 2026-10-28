@@ -1,0 +1,101 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1" />
+
+  <title>Walkie – Open Data</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 960px;
+      margin: 40px auto;
+      padding: 0 20px;
+      color: #222;
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin: 24px 0;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    select {
+      padding: 10px;
+      min-width: 150px;
+    }
+
+    .chart-container {
+      height: 400px;
+    }
+
+    #summary {
+      font-weight: bold;
+      margin: 20px 0;
+    }
+
+    #status {
+      color: #555;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>Walkie – Tourism Open Data</h1>
+
+  <p>
+    Explore tourist overnight stays in different
+    types of Slovenian municipalities.
+  </p>
+
+  <div class="filters">
+    <label>
+      Municipality type
+      <select id="category"></select>
+    </label>
+
+    <label>
+      From year
+      <select id="fromYear"></select>
+    </label>
+
+    <label>
+      To year
+      <select id="toYear"></select>
+    </label>
+  </div>
+
+  <p id="status">Loading PC-Axis data...</p>
+
+  <div class="chart-container">
+    <canvas id="tourismChart"></canvas>
+  </div>
+
+  <p id="summary"></p>
+
+  <p>
+    Source:
+    <a href="https://podatki.gov.si/dataset/sursh073s">
+      Statistical Office of the Republic of Slovenia
+    </a>
+    (CC BY 4.0)
+  </p>
+
+  <script
+    src="/vendor/chart/chart.umd.js"
+    defer>
+  </script>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
