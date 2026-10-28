@@ -1,0 +1,244 @@
+# Walkie – API Contract
+
+Status: Proposed v1 contract. Implement shared validation and types before real integrations.
+
+Base path: `/api`
+
+## 1. Health Check
+
+### GET /api/health
+
+Successful response (HTTP 200):
+
+```json
+{
+  "status": "ok"
+}
+```
+
+This endpoint confirms that the backend is running. It does not guarantee that third-party services are available.
+
+## 2. Plan a Hike
+
+### POST /api/hikes/plan
+
+Request:
+
+```json
+{
+  "start": {
+    "latitude": 46.53,
+    "longitude": 15.60
+  },
+  "end": {
+    "latitude": 46.52,
+    "longitude": 15.59
+  },
+  "date": "2026-11-05"
+}
+```
+
+### Validation
+
+- `start` and `end` are required.
+- Latitude must be between -90 and 90.
+- Longitude must be between -180 and 180.
+- Coordinates must be finite numbers.
+- Start and end must not be identical.
+- `date` must be a valid ISO calendar date in YYYY-MM-DD format.
+- Unsupported forecast dates must not produce fabricated weather values.
+- Route availability is determined by the routing provider.
+
+### Successful Response (HTTP 200)
+
+The following is a **mock schema example**, not a real hiking route.
+
+```json
+{
+  "route": {
+    "distanceMeters": 5200,
+    "durationSeconds": 7200,
+    "elevationGainMeters": null,
+    "geometry": {
+      "type": "LineString",
+      "coordinates": [
+        [15.60, 46.53],
+        [15.59, 46.52]
+      ]
+    }
+  },
+  "weather": {
+    "status": "available",
+    "samples": [
+      {
+        "latitude": 46.525,
+        "longitude": 15.595,
+        "date": "2026-11-05",
+        "temperatureC": 8,
+        "precipitationProbability": 30,
+        "windSpeedKmh": 12
+      }
+    ]
+  },
+  "pointsOfInterest": {
+    "status": "available",
+    "items": [
+      {
+        "id": "osm-node-123",
+        "name": "Example Viewpoint",
+        "type": "viewpoint",
+        "latitude": 46.526,
+        "longitude": 15.596
+      }
+    ]
+  },
+  "warnings": []
+}
+```
+
+### Route
+
+Required fields:
+
+- `distanceMeters`: number
+- `durationSeconds`: number
+- `geometry.type`: `"LineString"`
+- `geometry.coordinates`: array of `[longitude, latitude]`
+
+Optional information:
+
+- `elevationGainMeters`: number or null
+
+### Weather
+
+`status` must be one of:
+- `available`
+- `unavailable`
+
+`samples` is an array of normalized weather observations or forecasts.
+
+If weather information cannot be retrieved or the requested date is unsupported:
+
+```json
+{
+  "status": "unavailable",
+  "samples": []
+}
+```
+
+### Points of Interest
+
+`status` must be one of:
+- `available`
+- `unavailable`
+
+`items` is an array.
+
+An empty array with `status: "available"` means the query succeeded but no relevant POIs were found.
+
+### Warnings
+
+Each warning has:
+
+```json
+{
+  "code": "RAIN_POSSIBLE",
+  "severity": "info",
+  "message": "Rain is possible."
+}
+```
+
+Warning codes and thresholds must be specified and tested before activation.
+
+Do not create warnings from unavailable information.
+
+## 3. Error Response
+
+All API errors use:
+
+```json
+{
+  "error": {
+    "code": "ROUTE_NOT_FOUND",
+    "message": "No hiking route was found."
+  }
+}
+```
+
+### Error Codes
+
+| Code | Meaning |
+|---|---|
+| INVALID_REQUEST | The request is malformed or fails validation |
+| ROUTE_NOT_FOUND | The routing provider found no suitable route |
+| ROUTING_UNAVAILABLE | The routing provider is unavailable |
+| INTERNAL_ERROR | Unexpected backend error |
+
+Use appropriate HTTP status codes.
+
+Do not expose internal stack traces, API keys, or third-party credentials.
+
+## 4. Partial Availability
+
+Weather and POI data are supplementary.
+
+When a route is valid but weather or POI retrieval fails:
+
+- Return HTTP 200 with the valid route.
+- Set the affected section's status to `unavailable`.
+- Return an empty array for the affected section.
+- Display an informative message in the mobile UI.
+
+Do not treat a successful but empty POI response as a service failure.
+
+## 5. Shared Types
+
+Implement shared TypeScript types for:
+
+- GeoPoint
+- HikePlanRequest
+- RouteGeometry
+- PlannedRoute
+- WeatherSample
+- WeatherResult
+- PointOfInterest
+- PointsOfInterestResult
+- HikingWarning
+- HikePlanResponse
+- ApiError
+
+Shared runtime validation schemas are recommended for API boundaries.
+
+## 6. Coordinate Conventions
+
+Application coordinates:
+
+```text
+{ latitude, longitude }
+```
+
+GeoJSON coordinates:
+
+```text
+[longitude, latitude]
+```
+
+Conversion must be tested.
+
+## 7. Development Fixtures
+
+During project setup, development fixtures may be used to demonstrate the mobile/backend connection.
+
+Fixtures must be clearly identified as mock data.
+
+Production responses must never silently substitute mock results for failed external API calls.
+
+## 8. Contract Changes
+
+Changes to required fields, names, or response structure must update:
+
+1. This document.
+2. Shared TypeScript types.
+3. Validation schemas.
+4. API tests.
+5. Mobile API client code.

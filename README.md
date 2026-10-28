@@ -1,142 +1,86 @@
-# Walkie – Assignment 1: XML and JSON
+# Walkie – Smart Hiking Assistant
 
-## Project Description
+Walkie is a mobile application for planning and following hiking routes in Slovenia.
 
-Walkie is a Smart Hiking Assistant application that aims to help users plan hiking trips by combining trail information, weather forecasts, and points of interest.
+The application combines route planning, weather forecasts, and nearby points of interest into a single hiking experience.
 
-For this assignment, I created a TypeScript program that reads data from three XML files, connects related records using IDs, and allows users to filter hiking trails based on different conditions.
+## Features
 
-The filtered results are displayed in the console and exported to JSON and XML files.
+### Core MVP
 
-## Technologies Used
+- Select starting and destination points on a map
+- Select a hiking date
+- Calculate a hiking route
+- Display the route on an interactive map
+- View route distance, duration, and available elevation data
+- Check weather forecasts along the route
+- Discover nearby mountain huts, viewpoints, shelters, and drinking water
+- Receive basic informational weather warnings
 
-- Node.js
+### Planned Extensions
+
+- Follow a planned route using foreground GPS tracking
+- Display the user's current position on the route
+- Start and stop a hiking session
+- Export a route map as a PDF
+- Export routes in GPX format
+
+The initial version will not include offline interactive maps, voice-guided navigation, user accounts, or background GPS tracking.
+
+## Technology Stack
+
+**Mobile**
+- React Native
+- Expo
 - TypeScript
-- fast-xml-parser
-- fast-xml-validator
-- fast-xml-builder
+- react-native-maps
 
-## XML Data Files
+**Backend**
+- Node.js
+- Express
+- TypeScript
 
-The application uses three XML files stored in the `data` directory.
+**External Services**
+- openrouteservice – hiking routes
+- Open-Meteo – weather forecasts
+- OpenStreetMap / Overpass – points of interest
 
-### 1. trails.xml
+## Architecture
 
-Contains 15 hiking trails in Slovenia.
+The mobile application communicates with the Walkie REST API.
 
-Each trail includes information such as its name, region, starting point, destination, distance, duration, difficulty, elevation gain, and date added.
+The backend integrates third-party services and returns normalized data to the mobile application.
 
-Each trail has a unique ID (e.g. `T001`).
+External API keys are stored on the backend.
 
-### 2. weather.xml
+## Repository Structure
 
-Contains 15 weather forecasts.
+- `apps/mobile/` – Mobile application (planned)
+- `apps/api/` – Integration backend (planned)
+- `packages/shared/` – Shared TypeScript contracts (planned)
+- `docs/` – Project documentation
+- `specs/` – Feature specifications and implementation tasks
+- `naloga1/` – XML and JSON assignment
+- `naloga2/` – Web parser assignment
+- `naloga3/` – Open data assignment
 
-Each forecast includes a date, temperature, precipitation probability, wind speed, and weather description.
+## Documentation
 
-Weather forecasts are connected to hiking trails using the `trailId` attribute.
+- [Project Brief](docs/PROJECT_BRIEF.md)
+- [Product Requirements](docs/PRD.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [API Contract](docs/API_CONTRACT.md)
+- [Development Plan](docs/DEVELOPMENT_PLAN.md)
+- [Agent Instructions](AGENTS.md)
 
-### 3. points_of_interest.xml
+## Development Status
 
-Contains 15 points of interest, including viewpoints, mountain huts, drinking water points, and rest areas.
+Planning and specification phase.
 
-Each point of interest has its own unique ID and references a hiking trail using `trailId`.
+The university assignments are separate from the main mobile application implementation.
 
-A trail can have multiple points of interest or none.
+## Safety
 
-## Application Functionality
+Walkie is an informational hiking assistant and does not guarantee route safety, GPS accuracy, or weather conditions.
 
-The program performs the following operations:
-
-1. Reads and validates all three XML files.
-2. Converts XML data into TypeScript objects.
-3. Connects trails with weather forecasts and points of interest using IDs.
-4. Allows filtering trails by difficulty, distance, and precipitation probability.
-5. Displays the filtered trails in a console table.
-6. Exports the filtered data to JSON and XML.
-
-The application also checks for duplicate IDs and invalid references between XML files.
-
-## Installation
-
-Node.js and npm are required.
-
-Open the `naloga1` directory and install dependencies:
-
-`npm install`
-
-## Running the Application
-
-To display all hiking trails:
-
-`npm start`
-
-To filter easy trails:
-
-`npm start -- --difficulty=easy`
-
-To find trails shorter than or equal to 5 km:
-
-`npm start -- --maxDistance=5`
-
-To find trails with a maximum precipitation probability of 20%:
-
-`npm start -- --maxPrecipitation=20`
-
-Multiple filters can also be combined:
-
-`npm start -- --difficulty=easy --maxDistance=10 --maxPrecipitation=40`
-
-## Example Output
-
-Using the combined filter above, the program returns four trails:
-
-| Trail | Distance | Difficulty | Precipitation |
-|---|---|---|---|
-| Šmarna gora | 3.4 km | easy | 10% |
-| Logarska dolina | 8.1 km | easy | 15% |
-| Tamar | 7.2 km | easy | 30% |
-| Polhograjska Grmada | 4.1 km | easy | 15% |
-
-## Exported Files
-
-After running the program, two files are generated:
-
-- `filtrirano.json` – contains the filtered trails as JSON objects.
-- `filtrirano.xml` – contains the same filtered trails in XML format.
-
-Both files also include related weather data and points of interest.
-
-The files are overwritten each time the program runs.
-
-## Testing
-
-To check the TypeScript code:
-
-`npm run check`
-
-The XML files are validated when the application starts. The exported JSON and XML files can also be checked using JSON and XML parsers.
-
-## Project Structure
-
-```text
-naloga1/
-├── data/
-│   ├── trails.xml
-│   ├── weather.xml
-│   └── points_of_interest.xml
-├── src/
-│   └── index.ts
-├── package.json
-├── package-lock.json
-├── tsconfig.json
-├── README.md
-├── filtrirano.json
-└── filtrirano.xml
-```
-
-## Notes
-
-All hiking trail information, weather forecasts, and points of interest are sample data prepared for this assignment, not verified navigation data.
-
-In future development, Walkie will use external APIs such as openrouteservice, Open-Meteo, and OpenStreetMap to retrieve real data.
+Always follow official trail markings and local safety recommendations.
