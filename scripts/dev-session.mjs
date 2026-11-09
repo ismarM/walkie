@@ -6,10 +6,15 @@ import { mkdirSync, writeFileSync, readFileSync, unlinkSync } from 'node:fs';
 import { root, checkHealth, validateUrl } from './dev-config.mjs';
 
 export const sessionFile = `${root}/.expo/walkie-dev.json`;
-export function publicEnvironment(env) {
-  const result = {...env};
-  delete result.ORS_API_KEY;
-  return result;
+// Backend provider configuration is never inherited by public-facing children.
+const backendSecret = /^(?:EXPO_PUBLIC_)?(ORS|MISTRAL|OPENAI|ANTHROPIC|GEMINI|GOOGLE)_API_KEY$/i;
+export function publicEnvironment(env, privateEnv = env) {
+  const secrets = [env, privateEnv].flatMap(source => Object.entries(source)
+    .filter(([key, value]) => backendSecret.test(key) && typeof value === 'string' && value.trim())
+    .map(([, value]) => value));
+  return Object.fromEntries(Object.entries(env).filter(([key, value]) =>
+    !backendSecret.test(key) && key !== 'PREPARATION_MODE' &&
+    !(typeof value === 'string' && secrets.some(secret => value.includes(secret)))));
 }
 export function assertFreePort(port) {
   return new Promise((resolve,reject) => {
@@ -106,14 +111,14 @@ export async function startSession({port,expoPort,apiEnv,mode,url,onFailure = ()
     await waitHealth(`http://127.0.0.1:${port}`,10);
     if (mode === 'tunnel') {
       console.log('API ready. Creating Cloudflare API tunnel…');
-      const cloudflare = launch('cloudflared',['tunnel','--url',`http://127.0.0.1:${port}`,'--no-autoupdate'],root,publicEnvironment(process.env),['ignore','pipe','pipe']);
+      const cloudflare = launch('cloudflared',['tunnel','--url',`http://127.0.0.1:${port}`,'--no-autoupdate'],root,publicEnvironment(process.env,apiEnv),['ignore','pipe','pipe']);
       // Raw Cloudflare logs (including generated URLs) stay out of terminal output.
       url = await tunnelUrl(cloudflare,30000,controller.signal);
       console.log('Cloudflare URL received. Waiting for public API health…');
       await waitHealth(url,90,1000,90000);
     }
     if (stopping) throw Error('Development session stopped.');
-    const mobileEnv = {...publicEnvironment(process.env),EXPO_PUBLIC_API_URL:url,EXPO_NO_DOTENV:'1'};
+    const mobileEnv = publicEnvironment({...process.env,EXPO_PUBLIC_API_URL:url,EXPO_NO_DOTENV:'1'},apiEnv);
     if (mode === 'lan') mobileEnv.REACT_NATIVE_PACKAGER_HOSTNAME = new URL(url).hostname;
     else delete mobileEnv.REACT_NATIVE_PACKAGER_HOSTNAME;
     save({pid:process.pid,port,url});

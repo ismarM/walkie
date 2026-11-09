@@ -134,3 +134,46 @@ test('checker session metadata accepts a live owner and rejects stale or invalid
   writeFileSync(file,'invalid');assert.equal(readSession(file),undefined);
  }finally{rmSync(directory,{recursive:true});}
 });
+
+test('public child filtering removes private provider keys and aliases without mutating backend configuration',()=>{
+ const env={PATH:'/bin',ORS_API_KEY:'synthetic-ors-private',MISTRAL_API_KEY:'synthetic-llm-private',
+  OPENAI_API_KEY:'synthetic-future-private',PREPARATION_MODE:'mock',
+  EXPO_PUBLIC_BAD:'prefix-synthetic-llm-private-suffix',EXPO_PUBLIC_OTHER:'synthetic-future-private',EXPO_PUBLIC_OK:'ordinary'};
+ const copy={...env};
+ assert.deepEqual(publicEnvironment(env),{PATH:'/bin',EXPO_PUBLIC_OK:'ordinary'});
+ assert.deepEqual(env,copy);
+});
+
+test('launcher isolates shell and file credentials from Cloudflare/Expo; backend receives private configuration',async()=>{
+ const directory=mkdtempSync(`${tmpdir()}/walkie-secret-test-`);
+ const inherited={ORS_API_KEY:'synthetic-shell-ors',MISTRAL_API_KEY:'synthetic-shell-mistral',
+  EXPO_PUBLIC_SHELL_ALIAS:'synthetic-shell-mistral',EXPO_PUBLIC_FILE_ALIAS:'prefix-synthetic-file-mistral'};
+ const previous=Object.fromEntries(Object.keys(inherited).map(key=>[key,process.env[key]]));
+ const {readEnvironment}=await import('../dev-config.mjs');
+ try {
+  writeFileSync(`${directory}/.env`,'ORS_API_KEY=synthetic-file-ors\nMISTRAL_API_KEY=synthetic-file-mistral\nPREPARATION_MODE=mock\nNODE_ENV=development\n');
+  Object.assign(process.env,inherited);
+  for(const shell of [false,true]) {
+   const apiEnv=readEnvironment(directory,['.env'],shell?inherited:{});
+   process.env.EXPO_PUBLIC_FILE_ALIAS=`prefix-${apiEnv.MISTRAL_API_KEY}`;
+   const h=harness();
+   const session=await startSession({...h.config,apiEnv},h.options);
+   try {
+    assert.equal(h.launches[0].env.MISTRAL_API_KEY,shell?'synthetic-shell-mistral':'synthetic-file-mistral');
+    assert.equal(h.launches[0].env.ORS_API_KEY,shell?'synthetic-shell-ors':'synthetic-file-ors');
+    assert.equal(h.launches[0].env.PREPARATION_MODE,'mock');
+    for(const child of h.launches.slice(1)) {
+     assert.equal(child.env.ORS_API_KEY,undefined);assert.equal(child.env.MISTRAL_API_KEY,undefined);
+     assert.equal(child.env.PREPARATION_MODE,undefined);
+     const serialized=JSON.stringify(child.env);
+     for(const sentinel of ['synthetic-shell-ors','synthetic-shell-mistral','synthetic-file-ors','synthetic-file-mistral']) {
+      assert.equal(serialized.includes(sentinel),false);
+     }
+    }
+   }finally{session.stop();}
+  }
+ }finally{
+  for(const [key,value] of Object.entries(previous)) {if(value===undefined)delete process.env[key];else process.env[key]=value;}
+  rmSync(directory,{recursive:true});
+ }
+});

@@ -3,10 +3,16 @@ import { HikePlanRequestSchema, type ApiError, type HealthResponse } from '@walk
 import { createRouter, RoutingError } from './routing/ors';
 
 import { createWeather, createPois } from './enrichment';
+import { createPreparationService, PreparationError } from './preparation/service';
 
-export function createApp(route = createRouter(), weather = createWeather(), pois = createPois()) {
+export function createApp(route = createRouter(), weather = createWeather(), pois = createPois(),
+  preparationOptions?: Parameters<typeof createPreparationService>[3]) {
   const app = express();
   app.disable('x-powered-by');
+  const prepare = createPreparationService(route, weather, pois, preparationOptions);
+  app.post('/api/hikes/preparation', express.json({limit: '2kb'}), async (req, res) => {
+    res.json(await prepare(req.body));
+  });
   app.use(express.json({limit: '16kb'}));
   app.get('/api/health', (_req, res) => { res.json({status: 'ok'} satisfies HealthResponse); });
   app.post('/api/hikes/plan', async (req, res) => {
@@ -21,6 +27,11 @@ export function createApp(route = createRouter(), weather = createWeather(), poi
   });
   app.use((_req, res) => { res.status(404).json({error: {code: 'INVALID_REQUEST', message: 'Endpoint not found.'}} satisfies ApiError); });
   const errorHandler: ErrorRequestHandler = (error: unknown, _req, res, _next) => {
+    if (error instanceof PreparationError) {
+      if (error.retryAfter !== undefined) res.set('Retry-After', String(error.retryAfter));
+      res.status(error.status).json({error: {code: error.code, message: error.message}} satisfies ApiError);
+      return;
+    }
     if (error instanceof RoutingError) {
       res.status(error.code === 'ROUTE_NOT_FOUND' ? 404 : 503).json({error: {code: error.code, message: error.message}} satisfies ApiError);
       return;

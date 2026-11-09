@@ -510,3 +510,182 @@ no worktree integration, merge or branch switch is needed. The pre-existing
 environment-example modification is excluded and its fingerprint is checked
 before/after the commit. Step 3 and all previously recorded live/device checks
 remain pending; no push is authorized or performed.
+
+## Implementation Step 3A — mock provider, backend integration and development security, 2026-11-09
+
+Status: **Implemented; offline automated verification passed; ready for review.**
+This is the user-authorized Step 3A subset, not completion or acceptance of the
+whole Step 3, Specification 007 or the university assignment.
+
+### Baseline and exact change scope
+
+Linux, Node v24.22.2, npm 11.19.1; branch `main`, initial HEAD
+`a6d2eaa7549be3b15f4824ec1417e5973d63555a`. Initial status contained only the
+pre-existing `apps/api/.env.example` modification, preserved untouched. Private
+before/after fingerprint checks confirm both existing API environment files are
+unchanged. No secrets or fingerprints printed, dependencies installed, mobile or
+assignment directories changed, or staging/commit/merge/push performed.
+
+Files changed by Step 3A:
+
+- `apps/api/src/preparation/mock.ts` (new)
+- `apps/api/src/preparation/service.ts` (new)
+- `apps/api/src/app.ts`
+- `apps/api/test/preparation-service.test.ts` (new)
+- `scripts/dev-session.mjs`
+- `scripts/test/dev-session.test.mjs`
+- `specs/007-ai-hiking-preparation/verification.md` (this existing record)
+
+### Design, acceptance mapping and actual evidence
+
+Tests derive from approved R2 contracts and T1/T4/T5/T7/T8/T11/T12, with T2
+regressions retained. The 43 new API cases are named with the corresponding test
+plan IDs in `preparation-service.test.ts`; two launcher regressions extend the
+existing dev-session test file. External boundaries use explicitly synthetic
+fixtures; no fixture is served by runtime routing/enrichment as a fallback.
+
+- **T1/T8 retrieval and isolation:** Express validates the strict shared request,
+  then the service checks configuration and atomically reserves an attempt before
+  routing. It reuses the same injected ORS/weather/POI functions as planning,
+  validates the route before starting enrichments in parallel, and calls the
+  existing context projection and prompt builder. No loopback HTTP, stored plan,
+  duplicated provider adapters or generic provider framework. Rejected or timed
+  out enrichment becomes independently unavailable; malformed successful normalized
+  data fails safely. Tests assert exact statistics, correlation, fresh retrieval,
+  no generation after routing failure, and unchanged original planning behavior.
+- **T4/T5 mock and output processing:** a small deterministic function validates
+  context and returns Slovenian example JSON reflecting the real date/statistics,
+  optional time/experience, weather availability and supplied POI IDs. It performs
+  no network/configuration access and makes no unavailable factual claims.
+  The service bounds content, constructs an actual `PreparationDto` from JSON,
+  creates ordered context-derived notices and validates the complete envelope,
+  including contextual POI membership/uniqueness and unavailable-weather rules.
+  Backend-assigned `source: 'mock'` identifies synthetic generation. Generated
+  provenance fields, broken/fenced JSON, blank/oversized prose, extra fields,
+  unknown/duplicate POIs and unsupported weather output fail with safe 502.
+  All weather/POI availability combinations, available-empty and truncated/sorted
+  POIs are covered. Authoritative context stays separate from suggestions.
+- **T8 modes:** unset/disabled/unknown modes return safe 503; key presence never
+  enables generation. Mock requires exact NODE_ENV=development or test. Production,
+  unset, empty and other environments reject it before retrieval/reservation.
+  Mock does not read Mistral credentials (a throwing getter verifies this).
+  `mistral` is reserved and always unavailable in Step 3A, including when a
+  synthetic nonblank key is present; there is no real adapter or fallback.
+- **T1/T4 bounds:** the preparation route uses its own 2 KiB JSON parser before
+  the unchanged 16 KiB planning parser. Exact 2048-byte JSON with whitespace is
+  accepted; +1 and multibyte excess return 413 before retrieval. Existing 12 KiB
+  context and 24 KiB prompt guards execute before generation. Model content is
+  bounded at 16 KiB UTF-8 before JSON.parse (exact boundary/+1 tested); serialized
+  final success is bounded at 32 KiB, mapped to 502. A direct boundary test covers
+  the defensive final-size guard; strict valid context/suggestion fields normally
+  fit below that cap. The mock has no upstream HTTP body; the 64 KiB provider-body,
+  complete Mistral wire-body and token limits await its future adapter.
+- **T7/T8 deadlines and limits:** routing 10s, each parallel enrichment 8s,
+  generation 20s, overall 40s. Bounded races settle even if injected operations
+  ignore cancellation; expiry prevents subsequent stages and aborts generation's
+  signal. Existing external adapters retain their own abort/body deadlines.
+  Monotonic elapsed-time checks also cover time spent in synchronous processing.
+  Fake-timer tests assert exactly 20s/40s, controlled shorter tests cover routing,
+  partial enrichment and late completions; HTTP timeout is safe 504. In-flight
+  slots release in finally on success/failure/timeout. A process-wide guard across
+  service instances permits one in flight, six attempts per rolling minute and
+  100 per UTC day, with integer Retry-After and midnight reset. Invalid/configuration
+  failures consume no attempts; failed dispatched routing/generation does.
+  These restartable single-process limits are not a monetary hard cap.
+- **T11 credentials:** public child filtering strips ORS/Mistral and explicitly
+  recognized future provider key variables, their EXPO_PUBLIC aliases and backend
+  mode configuration. It also removes variables whose values contain known shell
+  or effective backend credential values. API configuration is preserved. Tests
+  load temporary synthetic files, exercise file-only and shell precedence, inject
+  process spawning, and inspect both Cloudflare and Expo environments. This
+  recognizes configured credentials, not arbitrary secrets in unrelated text.
+  Service tests prohibit global fetch and capture console calls: zero LLM network
+  requests, no logs and no synthetic keys in success/error envelopes. Real plan
+  retrieval remains network-backed outside disconnected tests.
+
+### Executed commands and results
+
+- `npm run test -w @walkie/api`: passed; final suite **98 tests** (55 existing,
+  43 new), zero failures/skips, also run within final verify below.
+- `npm run test:dev`: passed, **19 tests** (17 existing, 2 new), no failures/skips.
+- `npm run typecheck`: passed for API, mobile and shared.
+- `npm run verify`: passed strict workspace types, **19 tooling + 98 API +
+  13 mobile unit + 10 mobile UI + 33 shared = 173 tests**, zero failures/skips,
+  and backend build.
+- `git diff --check`: passed; new untracked source/test files also checked
+  individually against `/dev/null` with `git diff --no-index --check`.
+- Protected API environment file fingerprints unchanged; staging remains empty.
+
+During development, type checking identified that the injected environment type
+needed optional properties to represent unset configuration; this was corrected
+without changing mode behavior. One launcher fixture initially retained an alias
+of an overridden file credential unavailable in the effective backend environment.
+The fixture now aliases the effective key in each file/shell precedence case;
+all assertions that known synthetic keys are absent from public child environments
+remain. No approved behavior, existing assertion or shared contract was weakened.
+
+### Safe local endpoint smoke procedure (not executed as a live-provider check)
+
+Use the already configured backend ORS key; no Mistral key is needed and no
+existing environment file needs editing. Start only the backend from root:
+
+```sh
+NODE_ENV=development PREPARATION_MODE=mock npm run dev:api
+```
+
+Then submit the approved selection-only shape, choosing actual endpoints/date
+for the intended hike (the selections below are illustrative):
+
+```sh
+curl --fail-with-body http://127.0.0.1:3000/api/hikes/preparation \
+  -H 'Content-Type: application/json' \
+  --data '{"schemaVersion":1,"requestId":"local_1","hike":{"start":{"latitude":46.53,"longitude":15.60},"end":{"latitude":46.52,"longitude":15.59},"date":"2026-11-12"},"preferences":{"experience":"beginner","availableMinutes":180}}'
+```
+
+Expect HTTP 200 with `source: "mock"` only if real routing succeeds. Weather/POIs
+may independently be unavailable. Missing ORS configuration or a routing failure
+returns safe 503. Start without PREPARATION_MODE (or with disabled) to check safe
+503; production mock and reserved Mistral also return 503. Health and ordinary
+planning retain their previous behavior. For entirely disconnected verification,
+run the automated API tests; they inject labelled synthetic route/enrichment
+boundaries as well as mock generation. Do not interpret their fixtures as live
+route or model evidence. Stop the backend after the smoke check.
+
+### Remaining scope and decisions
+
+No specification contradiction, dependency addition or approval decision arose.
+Mistral HTTP request/envelope/refusal/truncation parsing, upstream 429 cooldown,
+provider-specific limits and live compatibility/access are deliberately deferred
+with the real adapter, as requested for Step 3A. Mobile UI/client, fixed Slovenian
+notice rendering and freshness checks remain the subsequent mobile step. Native
+artifact scans and real-provider/device demonstrations remain pending; none was
+claimed or run. Source metadata is present now; no mock heading/UI is implemented
+in this backend-only step. Previous 002/003 pending live/device acceptance is
+unchanged. Step 3A is ready for review and a separately authorized commit.
+
+### Step 3A final review and authorized commit — 2026-11-09
+
+The user authorized final review and exactly the seven Step 3A files above for
+one scoped commit, without push or Step 3B implementation. Reviewed all seven
+files against approved Specification 007 R2 and the narrower Step 3A scope;
+no blocking finding, contract contradiction or implementation correction found.
+Confirmed disabled default independent of key presence, exact development/test
+mock allowlist and production rejection before retrieval, deterministic
+context-based Slovenian JSON with backend-owned mock provenance, strict DTO and
+contextual checks, byte/deadline/concurrency/rate boundaries, safe errors and
+preserved planning behavior. Reviewed Expo/Cloudflare filtering, effective
+backend and shell credential aliases, and retention of private API configuration.
+Default application wiring contains no real LLM adapter/request path; Mistral
+mode always rejects safely. Existing routing/enrichment network access is distinct
+from LLM access and remains unchanged.
+
+Re-ran `npm run verify`: passed strict workspace types, all **173 tests**
+(19 tooling, 98 API, 13 mobile unit, 10 mobile UI, 33 shared), and backend build.
+`git diff --check` passed. No assertions changed or additional dependencies added.
+Checked the exact seven-file staged scope and staged whitespace before committing;
+protected API environment fingerprints are checked before and after the commit.
+The current checkout is already `main` at Step 2's `a6d2eaa`, so the scoped commit
+advances main directly without merge, cherry-pick or worktree integration.
+The unrelated environment-example modification is excluded. No push, live LLM
+request or Step 3B work is authorized or performed. Step 3B can be separately
+scoped and authorized; live execution still requires its approved preflight gate.
