@@ -2,7 +2,9 @@ import express, { type ErrorRequestHandler } from 'express';
 import { HikePlanRequestSchema, type ApiError, type HealthResponse } from '@walkie/shared';
 import { createRouter, RoutingError } from './routing/ors';
 
-export function createApp(route = createRouter()) {
+import { createWeather, createPois } from './enrichment';
+
+export function createApp(route = createRouter(), weather = createWeather(), pois = createPois()) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({limit: '16kb'}));
@@ -14,7 +16,8 @@ export function createApp(route = createRouter()) {
       return;
     }
     const plannedRoute = await route(parsed.data);
-    res.json({route: plannedRoute, weather: {status: 'unavailable', samples: []}, pointsOfInterest: {status: 'unavailable', items: []}, warnings: []});
+    const [forecast, pointsOfInterest] = await Promise.all([weather(plannedRoute, parsed.data.date), pois(plannedRoute)]);
+    res.json({route: plannedRoute, weather: forecast, pointsOfInterest, warnings: []});
   });
   app.use((_req, res) => { res.status(404).json({error: {code: 'INVALID_REQUEST', message: 'Endpoint not found.'}} satisfies ApiError); });
   const errorHandler: ErrorRequestHandler = (error: unknown, _req, res, _next) => {

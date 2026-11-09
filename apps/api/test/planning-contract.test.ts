@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import request from 'supertest';
-import { createApp } from '../src/app';
+import { createApp as realApp } from '../src/app';
+import { createWeather, createPois } from '../src/enrichment';
+const offline: typeof fetch = async () => { throw new Error('Mock upstream unavailable'); };
+const createApp = (route?: Parameters<typeof realApp>[0]) => realApp(route, createWeather(offline), createPois(offline));
 import { createRouter } from '../src/routing/ors';
 import { requestPlan } from '../../mobile/src/api';
 

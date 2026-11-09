@@ -1,6 +1,6 @@
 import { ApiErrorSchema, HikePlanRequestSchema, HikePlanResponseSchema, type HikePlanRequest, type HikePlanResponse } from '@walkie/shared';
 
-export async function requestPlan(baseUrl: string, input: HikePlanRequest, fetcher: typeof fetch = fetch, timeoutMs = 15000): Promise<HikePlanResponse> {
+export async function requestPlan(baseUrl: string, input: HikePlanRequest, fetcher: typeof fetch = fetch, timeoutMs = 25000): Promise<HikePlanResponse> {
   const url = new URL(baseUrl);
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) throw new Error('Configure EXPO_PUBLIC_API_URL as an HTTP(S) backend URL.');
   const body = HikePlanRequestSchema.parse(input);

@@ -171,3 +171,16 @@ written. Do not begin future functionality as part of verification work.
   JSON/schema failures, timeout/quota/auth handling and server-only credentials.
   Mock provider responses, verify results in the app and record a separate live
   smoke test. Do not accept fabricated route/weather/POI data from model output.
+
+## 003 implemented coverage (acceptance pending)
+
+Specification and detailed case matrix: specs/003-weather-and-pois. Backend
+apps/api/test/enrichment.test.ts covers sampling, daily normalization, Ljubljana
+horizon, malformed/missing data, bounded queries and results, corridor distances,
+header/body timeouts, independent failures and parallel startup. Existing contract
+tests now inject unavailable external adapters instead of contacting live services.
+App.ui.test.tsx covers forecast values/units, all marker categories, empty versus
+unavailable sections and clearing enrichment on edits; existing stale-request
+checks still apply to the whole response. api.test.ts expects the approved
+25-second deadline, superseding 002's 15-second expectation.
+Manual cases D1–D5 remain pending; automated maps are native-boundary doubles.

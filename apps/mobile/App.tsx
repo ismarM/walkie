@@ -57,6 +57,7 @@ export default function App() {
       }}>
       {start && <Marker coordinate={start} title="Start" pinColor="green" />}
       {end && <Marker coordinate={end} title="Destination" pinColor="red" />}
+      {plan?.pointsOfInterest.items.map(poi => <Marker key={poi.id} coordinate={poi} title={poi.name} description={poi.type.replaceAll('_', ' ')} pinColor="purple" />)}
       {coordinates.length > 0 && <Polyline coordinates={coordinates} strokeColor="#2455b0" strokeWidth={5} />}
     </MapView>
     <Text>Start: {start ? start.latitude.toFixed(5) + ', ' + start.longitude.toFixed(5) : 'Not selected'}</Text>
@@ -74,7 +75,11 @@ export default function App() {
       <Text>Distance: {(plan.route.distanceMeters / 1000).toFixed(1)} km</Text>
       <Text>Estimated duration: {Math.round(plan.route.durationSeconds / 60)} minutes</Text>
       <Text>Elevation gain: {plan.route.elevationGainMeters == null ? 'Unavailable' : plan.route.elevationGainMeters.toFixed(0) + ' m'}</Text>
-      <Text>Weather and points of interest are not integrated yet.</Text>
+      <Text>Weather forecast — daily maxima</Text>
+      {plan.weather.status === 'available' ? plan.weather.samples.map((sample, index) => <Text key={index}>{sample.date} at {sample.latitude.toFixed(4)}, {sample.longitude.toFixed(4)}: temperature {sample.temperatureC} °C; precipitation probability {sample.precipitationProbability}%; wind {sample.windSpeedKmh} km/h</Text>) : <Text>Weather unavailable. Forecasts support today through six days ahead; the service may also be unavailable.</Text>}
+      <Text>Points of interest</Text>
+      {plan.pointsOfInterest.status === 'unavailable' ? <Text>Points of interest unavailable. The route remains usable.</Text> : plan.pointsOfInterest.items.length === 0 ? <Text>No nearby points of interest found.</Text> : plan.pointsOfInterest.items.map(poi => <Text key={poi.id}>{poi.name} ({poi.type.replaceAll('_', ' ')})</Text>)}
+      <Text>Forecasts: Open-Meteo. POIs: © OpenStreetMap contributors. Water markers do not establish water safety.</Text>
       <Text accessibilityRole="link" onPress={() => { void Linking.openURL('https://openrouteservice.org/'); }}>Routing: © openrouteservice.org by HeiGIT | Map data © OpenStreetMap contributors</Text>
       <Text>Informational hiking plan. Check local trail conditions before departure.</Text>
     </View>}

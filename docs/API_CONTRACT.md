@@ -259,3 +259,22 @@ All use the documented error envelope.
 
 The old fixture is retained solely for automated tests. Shared vocabulary remains
 mountain_hut, drinking_water, shelter, viewpoint, with info/warning severities.
+
+### Specification 003 enrichment behavior
+
+003 supersedes 002's unavailable-only weather and POI sections. Shared response
+shapes remain unchanged. Weather samples contain daily maximum temperature,
+precipitation probability and wind speed for the selected Europe/Ljubljana date;
+their coordinates identify requested route samples, not provider grid centers.
+Forecasts support today through six days ahead. Unsupported dates still produce
+routes and POIs, with unavailable weather. Failed sample coverage makes the whole
+weather section unavailable. No unavailable values are replaced with zero.
+
+POIs use a 500m route corridor; routes exceeding 500 vertices or 100km return
+unavailable POIs without an Overpass call. Successful empty queries are available
+with empty items. Node coordinates and way/relation centers are markers, not
+verified entrances. No opening-hours or drinking-water safety claims are made.
+
+After routing, both enrichments run independently in parallel with eight-second
+end-to-end deadlines. Either failure preserves HTTP 200 and the route. Warnings
+remain empty. The mobile deadline is now 25 seconds (replacing 002's 15 seconds).

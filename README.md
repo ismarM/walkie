@@ -79,13 +79,13 @@ Use the [current phone setup guide](docs/ROUTE_PLANNING.md#confirmed-phone-setup
 for the three-terminal tunnel setup, exact working directories, environment files,
 and troubleshooting. The backend does not automatically load `.env` files.
 
-Route planning is implemented. Weather, POIs, warnings, navigation, PDF export,
-and LLM remain planned. The user confirmed the phone setup works; full manual
+Route planning, weather forecasts and POIs are implemented. Warnings, navigation,
+PDF export and LLM remain planned. The user confirmed the phone setup works; full manual
 acceptance on Android and iOS remains outstanding.
 
 ## Development Status
 
-Specifications 001 and 002 are implemented. Detailed device acceptance remains required.
+Specifications 001, 002 and 003 are implemented. Detailed device acceptance remains required.
 
 See the [route planning guide](docs/ROUTE_PLANNING.md) for current installation and configuration. The [foundation guide](docs/FOUNDATION.md) records the earlier mock milestone.
 

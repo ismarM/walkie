@@ -56,14 +56,14 @@ test('002 generic HTTP failures retain status without exposing unknown provider 
   await assert.rejects(requestPlan('https://host',input,mockFetch(Response.json({secret:'private detail'},{status:502}))),{message:'Backend returned HTTP 502.'});
 });
 
-test('002 client deadline allows fifteen seconds, longer than upstream deadline', async context => {
+test('003 client deadline allows twenty-five seconds for routing and enrichment', async context => {
   context.mock.timers.enable({apis:['setTimeout']});
   let aborted = false;
   const fetcher: typeof fetch = async (_url, options) => new Promise((_resolve,reject) => {
     options?.signal?.addEventListener('abort',() => {aborted=true; reject(new Error('aborted'));});
   });
   const rejected = assert.rejects(requestPlan('https://host',input,fetcher),/timed out/);
-  context.mock.timers.tick(14999); assert.equal(aborted,false);
+  context.mock.timers.tick(24999); assert.equal(aborted,false);
   context.mock.timers.tick(1); assert.equal(aborted,true);
   await rejected;
 });

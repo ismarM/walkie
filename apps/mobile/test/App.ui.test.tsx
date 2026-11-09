@@ -81,7 +81,7 @@ test('002 AC3/4/5: shows loading, suppresses duplicate taps, then displays accur
   expect(screen.getByText('Distance: 4.3 km')).toBeTruthy();
   expect(screen.getByText('Estimated duration: 113 minutes')).toBeTruthy();
   expect(screen.getByText('Elevation gain: Unavailable')).toBeTruthy();
-  expect(screen.getByText('Weather and points of interest are not integrated yet.')).toBeTruthy();
+  expect(screen.getByText('Weather forecast — daily maxima')).toBeTruthy();
   expect(screen.getByRole('link')).toBeTruthy();
   const points = [{latitude:46,longitude:14},{latitude:46.4,longitude:14.2},{latitude:47,longitude:15}];
   expect(screen.getByTestId('route-line').props.coordinates).toEqual(points);
@@ -151,4 +151,31 @@ test('002: missing backend configuration gives an actionable error and makes no 
   await userEvent.press(screen.getByRole('button',{name:'Plan hike'}));
   expect(screen.getByRole('alert')).toHaveTextContent(/Set EXPO_PUBLIC_API_URL/);
   expect(request).not.toHaveBeenCalled();
+});
+
+test('003 U1 forecasts and category markers preserve route fit; edits clear enrichment', async () => {
+  const enriched: HikePlanResponse = {...plan,
+    weather:{status:'available',samples:[{latitude:46,longitude:14,date:'2026-11-09',temperatureC:8,precipitationProbability:30,windSpeedKmh:12}]},
+    pointsOfInterest:{status:'available',items:(['mountain_hut','drinking_water','shelter','viewpoint'] as const).map((type,index)=>({id:String(index),name:`Place ${index}`,type,latitude:46.1,longitude:14.1}))},
+  };
+  request.mockResolvedValueOnce(enriched);
+  await mountReady();await userEvent.press(screen.getByRole('button',{name:'Plan hike'}));
+  expect(screen.getByText(/2026-11-09 at 46.0000, 14.0000: temperature 8 °C; precipitation probability 30%; wind 12 km\/h/)).toBeTruthy();
+  const markers=screen.getAllByTestId('marker');expect(markers).toHaveLength(6);
+  expect(markers.slice(2).map(marker=>marker.props.title)).toEqual(['Place 0','Place 1','Place 2','Place 3']);
+  expect(markers[2].props.coordinate.latitude).toBe(46.1);
+  expect(screen.getByText(/Forecasts: Open-Meteo/)).toBeTruthy();
+  expect(fit).toHaveBeenCalledWith([{latitude:46,longitude:14},{latitude:46.4,longitude:14.2},{latitude:47,longitude:15}],expect.anything());
+  await fireEvent.changeText(screen.getByLabelText('Hiking date YYYY-MM-DD'),'2026-11-10');
+  expect(screen.getAllByTestId('marker')).toHaveLength(2);expect(screen.queryByText(/temperature 8 °C/)).toBeNull();
+});
+
+test('003 U2 distinguishes empty POIs from unavailable enrichment while retaining route',async()=>{
+  request.mockResolvedValueOnce({...plan,pointsOfInterest:{status:'available',items:[]}});
+  await mountReady();await userEvent.press(screen.getByRole('button',{name:'Plan hike'}));
+  expect(screen.getByText('No nearby points of interest found.')).toBeTruthy();
+  expect(screen.getByText(/Weather unavailable/)).toBeTruthy();expect(screen.getByTestId('route-line')).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('Hiking date YYYY-MM-DD'),'2026-11-10');
+  request.mockResolvedValueOnce(plan);await userEvent.press(screen.getByRole('button',{name:'Plan hike'}));
+  expect(screen.getByText('Points of interest unavailable. The route remains usable.')).toBeTruthy();expect(screen.getByTestId('route-line')).toBeTruthy();
 });

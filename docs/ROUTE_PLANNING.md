@@ -136,7 +136,7 @@ follow https://docs.expo.dev/versions/latest/sdk/map-view/ . iOS uses Apple Maps
 by default. This milestone does not configure standalone distribution.
 
 Routing uses the fixed ORS foot-hiking GeoJSON endpoint, a 10-second timeout,
-validated provider responses, and no retry/fallback. The client waits 15 seconds.
+validated provider responses, and no retry/fallback. The client waits 25 seconds, including parallel weather/POI enrichment.
 ORS codes 2009 and 2010 with HTTP 404 map to ROUTE_NOT_FOUND; other provider
 failures are ROUTING_UNAVAILABLE. Elevation coordinates are reduced to lon/lat.
 
@@ -158,4 +158,10 @@ Check visible map/provider attribution. Record each platform's actual result.
 A real route requires a privately configured ORS key and must not use a test fixture.
 Automated mocked tests and bundle exports cannot establish device acceptance.
 
-Weather, POIs, GPS, PDF, and LLM remain later work. No claims of route safety are made.
+Weather and POIs are implemented under specification 003. Both use public APIs
+without additional keys, with independent eight-second deadlines after routing.
+Forecasts cover today through six days ahead in Europe/Ljubljana; other dates
+still produce routes. POIs use a 500m corridor, limited to 500 route vertices and
+100km. Provider failure preserves the route and displays unavailable information.
+See specs/003-weather-and-pois for policies and pending manual cases.
+GPS, PDF, warnings and LLM remain later work. No route safety claims are made.
