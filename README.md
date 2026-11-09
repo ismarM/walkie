@@ -86,3 +86,5 @@ The university assignments are separate from the main mobile application impleme
 Walkie is an informational hiking assistant and does not guarantee route safety, GPS accuracy, or weather conditions.
 
 Always follow official trail markings and local safety recommendations.
+
+Specification 002 route planning is implemented; see [Route planning guide](docs/ROUTE_PLANNING.md) for current setup and pending acceptance. The foundation guide describes the previous mock milestone.
