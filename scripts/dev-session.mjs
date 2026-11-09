@@ -1,0 +1,111 @@
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { createServer } from 'node:net';
+import { setTimeout as delay } from 'node:timers/promises';
+import { mkdirSync, writeFileSync, readFileSync, unlinkSync } from 'node:fs';
+import { root, checkHealth, validateUrl } from './dev-config.mjs';
+
+export const sessionFile = `${root}/.expo/walkie-dev.json`;
+export function publicEnvironment(env) {
+  const result = {...env};
+  delete result.ORS_API_KEY;
+  return result;
+}
+export function assertFreePort(port) {
+  return new Promise((resolve,reject) => {
+    const server = createServer();
+    server.once('error', () => reject(Error('A development port is occupied. Stop the previous API/Expo session, or configure PORT / WALKIE_EXPO_PORT.')));
+    server.listen(port,'0.0.0.0', () => server.close(resolve));
+  });
+}
+export function tunnelUrl(child, timeout = 30000, signal) {
+  return new Promise((resolve,reject) => {
+    let buffer = '';
+    const clean = () => {
+      clearTimeout(timer);
+      child.stdout?.off('data',onData);child.stderr?.off('data',onData);
+      child.off('error',onError);child.off('exit',onExit);
+      signal?.removeEventListener('abort',onAbort);
+    };
+    const onAbort = () => {clean();reject(Error('Development session stopped.'));};
+    const onError = () => { clean();reject(Error('Cannot start cloudflared. Install it and ensure it is on PATH.')); };
+    const onExit = () => { clean();reject(Error('Cloudflare exited before creating the API tunnel. Check network access and cloudflared configuration.')); };
+    const onData = chunk => {
+      buffer = (buffer + chunk.toString()).slice(-16384);
+      const match = buffer.match(/https:\/\/[a-z0-9]+(?:-[a-z0-9]+)*\.trycloudflare\.com\b/);
+      if (match) {clean();resolve(match[0]);}
+    };
+    const timer = setTimeout(() => {clean();reject(Error('Cloudflare did not provide an API tunnel URL within 30 seconds.'));},timeout);
+    child.stdout?.on('data',onData);child.stderr?.on('data',onData);
+    child.once('error',onError);child.once('exit',onExit);
+    signal?.addEventListener('abort',onAbort,{once:true});
+    if (signal?.aborted) onAbort();
+  });
+}
+export function readSession(file = sessionFile) {
+  try {
+    const state = JSON.parse(readFileSync(file,'utf8'));
+    if (!Number.isInteger(state.pid) || state.pid <= 0 || !Number.isInteger(state.port) || state.port < 1 || state.port > 65535) return undefined;
+    process.kill(state.pid,0);
+    return {...state,url:validateUrl(state.url)};
+  } catch {return undefined;}
+}
+
+export async function startSession({port,expoPort,apiEnv,mode,url,onFailure = () => {}}, {
+  spawnProcess = spawn, health = checkHealth, sleep = delay,
+  save = state => {mkdirSync(`${root}/.expo`,{recursive:true});writeFileSync(sessionFile,JSON.stringify(state),{mode:0o600});},
+  clear = () => {try {if (JSON.parse(readFileSync(sessionFile,'utf8')).pid === process.pid) unlinkSync(sessionFile);} catch {}},
+  kill = child => {
+    if (process.platform !== 'win32' && child.pid) {
+      try {process.kill(-child.pid,'SIGTERM');} catch {}
+    } else child.kill('SIGTERM');
+  },
+} = {}) {
+  const children = [];
+  const controller = new AbortController();
+  let stopping = false;
+  const stop = () => {
+    if (stopping) return;
+    stopping = true;controller.abort();clear();
+    for (const child of children) kill(child);
+  };
+  const launch = (command,args,cwd,env,stdio = 'inherit') => {
+    const child = spawnProcess(command,args,{cwd,env,stdio,detached:process.platform !== 'win32'});
+    children.push(child);
+    child.on('error', () => { if (!stopping) {stop();onFailure(Error('A development process could not start. Check Node, cloudflared and Expo dependencies.'));} });
+    child.on('exit', () => { if (!stopping) {stop();onFailure(Error('A development process exited. The session has been stopped; restart npm run dev.'));} });
+    return child;
+  };
+  const waitHealth = async (address, attempts, interval = 500, timeout = 15000) => {
+    const deadline = Date.now() + timeout;
+    for (let attempt=0; attempt<attempts && !stopping && Date.now() < deadline; attempt++) {
+      try {await health(address);if (!stopping) return;} catch {}
+      if (!stopping) await sleep(interval,undefined,{signal:controller.signal});
+    }
+    throw Error('Development service did not become healthy. Check the network and restart the session.');
+  };
+  // Register cleanup before the first asynchronous step, including Ctrl+C during startup.
+  const interrupt = () => stop();
+  process.once('SIGINT',interrupt);process.once('SIGTERM',interrupt);
+  const dispose = () => {stop();process.off('SIGINT',interrupt);process.off('SIGTERM',interrupt);};
+  try {
+    launch(process.execPath,['--env-file-if-exists=.env',fileURLToPath(import.meta.resolve('tsx/cli')),'watch','src/server.ts'],`${root}/apps/api`,apiEnv);
+    await waitHealth(`http://127.0.0.1:${port}`,10);
+    if (mode === 'tunnel') {
+      console.log('API ready. Creating Cloudflare API tunnel…');
+      const cloudflare = launch('cloudflared',['tunnel','--url',`http://127.0.0.1:${port}`,'--no-autoupdate'],root,publicEnvironment(process.env),['ignore','pipe','pipe']);
+      // Raw Cloudflare logs (including generated URLs) stay out of terminal output.
+      url = await tunnelUrl(cloudflare,30000,controller.signal);
+      console.log('Cloudflare URL received. Waiting for public API health…');
+      await waitHealth(url,90,1000,90000);
+    }
+    if (stopping) throw Error('Development session stopped.');
+    const mobileEnv = {...publicEnvironment(process.env),EXPO_PUBLIC_API_URL:url,EXPO_NO_DOTENV:'1'};
+    if (mode === 'lan') mobileEnv.REACT_NATIVE_PACKAGER_HOSTNAME = new URL(url).hostname;
+    else delete mobileEnv.REACT_NATIVE_PACKAGER_HOSTNAME;
+    save({pid:process.pid,port,url});
+    console.log('API ready. Starting Expo. Scan the new QR code; no API URL editing is needed.');
+    launch(process.execPath,[`${root}/node_modules/expo/bin/cli`,'start','--go','--clear','--port',String(expoPort),...(mode === 'tunnel' ? ['--tunnel','ngrok'] : ['--lan'])],`${root}/apps/mobile`,mobileEnv);
+    return {stop:dispose,url};
+  } catch (error) {dispose();throw error;}
+}

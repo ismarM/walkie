@@ -1,10 +1,13 @@
 import { assertNode, apiEnvironment, mobileEnvironment, validateApi, validateUrl, lanUrl, checkHealth } from './dev-config.mjs';
+import { readSession } from './dev-session.mjs';
 try {
   assertNode();
-  const port = validateApi(apiEnvironment());
+  let port = validateApi(apiEnvironment());
   const args = process.argv.slice(2);
   if (args.some(arg => arg !== '--lan')) throw Error('Usage: npm run dev:check -- [--lan]');
-  const url = args.includes('--lan') ? lanUrl(port, process.env.WALKIE_DEV_HOST) : validateUrl(mobileEnvironment().EXPO_PUBLIC_API_URL);
+  const session = args.includes('--lan') ? undefined : readSession();
+  if (session) port = session.port;
+  const url = args.includes('--lan') ? lanUrl(port, process.env.WALKIE_DEV_HOST) : session?.url ?? validateUrl(mobileEnvironment().EXPO_PUBLIC_API_URL);
   console.log('Node version and required configuration: OK (values hidden).');
   await checkHealth(`http://127.0.0.1:${port}`);
   console.log('Local API health: OK.');

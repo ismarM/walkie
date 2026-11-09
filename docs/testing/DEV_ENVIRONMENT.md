@@ -65,3 +65,46 @@ precedence, missing tooling, invalid output and non-local route sources. Actual
 host auto-selection succeeded. npm run verify passed all 67 tests, strict checks
 and backend build; git diff --check passed. Phone connectivity and full combined
 Expo startup remain pending; this verifies address selection, not Wi-Fi isolation.
+
+## Confirmed-network workflow correction — 2026-11-09
+
+The user's working setup requires two tunnels because direct Wi-Fi access fails.
+The earlier LAN-oriented default did not address that requirement. npm run dev
+now defaults to the API + Cloudflare + Expo/ngrok workflow. --tunnel is equivalent;
+--lan remains optional, and --configured retains a separately managed API URL.
+
+The launcher captures Cloudflare's fresh URL, waits for public API health, then
+passes it directly to Expo with --clear and dotenv loading disabled. No manual
+mobile URL edits are needed. Ignored .expo session metadata lets dev:check find
+the active URL without printing it. Dead/invalid metadata is ignored. API/Expo
+port checks avoid disturbing existing services; WALKIE_EXPO_PORT supports an
+explicit alternate Metro port. Child failure or Ctrl+C cleans up the owned API,
+Cloudflare and Expo process groups on the tested Linux host.
+
+Initial live attempts received Cloudflare URLs but public DNS was not ready in
+the short retry window. A diagnostic confirmed ENOTFOUND. Public readiness now
+waits up to 90 seconds (plus any in-flight bounded request); Expo never starts
+with an unhealthy URL. The initial Node --watch process also asserted on shutdown;
+returned to the original tsx watch runner, retaining explicit Node env-file loading.
+
+Added mocked tests for split URL log chunks, missing binary, premature exit,
+timeout/cancellation, process startup order, fresh-URL injection, stale mobile URL
+override, delayed public readiness, secret exclusion from public child processes,
+cleanup on public failure/child exit, optional modes and checker session metadata.
+Automated tests make no live provider/tunnel requests.
+
+Final actual results:
+
+- npm run verify: passed strict checks, 75 tests (13 development tooling,
+  33 API, 13 mobile unit, 10 screen, 6 shared), and backend build; none skipped.
+- Live combined smoke using a synthetic key and unused ports: API ready,
+  Cloudflare public health ready, real Expo/ngrok tunnel connected and Metro
+  health ready. SIGINT closed API and Metro ports. Synthetic key absent from logs.
+  No ORS routing call was made. Existing processes were preserved.
+- git diff --check: passed.
+- Hash comparison: all pre-existing environment files/templates unchanged.
+
+These local live-process results do not establish Android/iOS phone acceptance.
+Scan the new Expo QR and request a real route to verify the user's device path.
+Milestone 003 D1–D5 remain pending. Cloudflare/ngrok availability and network
+policy remain external dependencies; failures stop the session with safe errors.

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "node --env-file-if-exists=.env --import tsx --watch src/server.ts",
+    "dev": "node --env-file-if-exists=.env ../../node_modules/tsx/dist/cli.mjs watch src/server.ts",
     "build": "esbuild src/server.ts --bundle --platform=node --target=node22 --external:express --outfile=dist/server.js",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",

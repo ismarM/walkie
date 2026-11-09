@@ -1,16 +1,26 @@
 # Route planning development guide
 
-## Standard local workflow
+## Standard phone workflow: one command, two tunnels
+
+Wi-Fi device isolation prevents direct LAN access in the confirmed development
+setup. The default workflow therefore reproduces the working three-terminal
+setup automatically: the local API, a Cloudflare API tunnel, and Expo Go with an
+ngrok Metro tunnel. The API calls openrouteservice; ORS is not a separate local
+process. The two tunnels serve different purposes and are both needed.
 
 Use **Node.js 24.22.2**, pinned in `.nvmrc`, root package engines and CI.
-With nvm installed, run `nvm install` then `nvm use` from the repository root.
-Other version managers may install the exact version in `.nvmrc`.
+With nvm installed, run `nvm install` and `nvm use`, then:
 
 ```sh
 npm ci --include=dev
 ```
 
-Configure `apps/api/.env` privately, without overwriting an existing file:
+Ensure `cloudflared` is installed and on PATH (`cloudflared --version`). Expo's
+optional ngrok helper must also be installed if Expo prompts for it. These are the
+same tools used by the previously working setup; no new repository dependencies
+are added.
+
+Configure `apps/api/.env` privately once, without overwriting an existing file:
 
 ```dotenv
 NODE_ENV=development
@@ -19,133 +29,96 @@ ORS_API_KEY=replace-with-your-private-key
 ```
 
 Replace the placeholder in your editor. Never put the key in a mobile file.
-The existing locally modified API `.env.example` is deliberately preserved and
-must not be copied or committed while it contains a real credential. The committed
-template is a reference; the dev scripts never load `.env.example`.
+The existing locally modified API `.env.example` is preserved and must not be
+copied or committed while it contains a real credential. Scripts never load it.
+Shell variables override API `.env` values. `dev:api` loads this file explicitly
+before imports, also on watch restarts. Restart after changing configuration.
+Production startup still uses its process environment.
 
-### One command for a phone on shared Wi-Fi
-
-```sh
-npm run dev -- --lan
-```
-
-This starts the API, waits for its health endpoint, and starts Expo Go in LAN mode.
-On Linux it selects the IPv4 address used by the system route (ignoring unrelated
-VMware/Docker addresses), then supplies the matching public API URL to
-Expo for this session. Existing `.env` files are not rewritten. This explicit mode
-overrides any stored mobile API URL for this session only. Ctrl+C stops both child
-processes. Stop existing API/Expo processes before using the combined launcher.
-
-If route detection is unavailable and multiple addresses exist, or a VPN selects
-a route your phone cannot reach, select the
-computer address reachable by the phone:
-
-```sh
-WALKIE_DEV_HOST=192.168.1.20 npm run dev -- --lan
-```
-
-That address must belong to a local interface. Windows PowerShell users can set
-`$env:WALKIE_DEV_HOST` first. Phone and computer must share a reachable network;
-allow API port 3000 (or configured PORT) and Expo's port through the firewall.
-LAN discovery is not a connectivity guarantee. Scan the Expo QR code on Android
-or iOS using Expo Go compatible with the installed SDK.
-
-In another terminal:
-
-```sh
-npm run dev:check -- --lan
-```
-
-Use the same WALKIE_DEV_HOST override if needed. This checks the exact Node
-version, non-placeholder ORS key presence, port, local API health and chosen mobile
-API URL health with a three-second request deadline. It prints no configuration
-values or credentials. Failure exits nonzero. It does not contact ORS or validate
-key permissions, and computer connectivity does not establish phone connectivity.
-Open the chosen API address followed by `/api/health` in the phone browser too.
-Expected response: `{"status":"ok"}`.
-
-### Preserve a configured URL or use a simulator
-
-For a stable backend address, set EXPO_PUBLIC_API_URL in `apps/mobile/.env` (create
-only if absent). Android emulator uses `http://10.0.2.2:3000`; iOS simulator uses
-`http://127.0.0.1:3000`. Then run:
+Stop your previous manually launched API, Cloudflare and Expo terminals, then run:
 
 ```sh
 npm run dev
+```
+
+The launcher:
+
+1. Checks Node, API configuration and free API/Expo ports.
+2. Starts the API and waits for local `/api/health`.
+3. Starts `cloudflared tunnel --url http://127.0.0.1:3000` (using configured PORT).
+4. Captures the new HTTPS URL and waits for public API health.
+5. Passes that URL to Expo as EXPO_PUBLIC_API_URL for this session and starts
+   `expo start --go --clear --tunnel ngrok`.
+
+Scan the new Expo QR code. No LAN address, Cloudflare URL copying, mobile `.env`
+editing or second/third terminal is needed. `npm run dev -- --tunnel` is an
+explicit alias for the same flow. Ctrl+C stops all session processes. If a child
+process exits, the launcher stops the session; fix the cause and rerun the command
+rather than continuing with a stale URL. Tunnel startup can take several seconds.
+
+The generated API URL overrides old mobile `.env` settings for this session only.
+No `.env` file is rewritten. Raw Cloudflare logs and generated API URLs are not
+printed by the launcher; Expo still prints its own QR/connection URL as usual.
+A private local `.expo/walkie-dev.json` stores the active API URL and process ID
+for the checker; it is ignored by Git and removed on normal shutdown. It contains
+no API key. If interrupted uncleanly, a dead process ID makes the checker ignore it.
+
+In a second terminal, optionally run:
+
+```sh
 npm run dev:check
 ```
 
-Run the checker in a second terminal once startup finishes. The combined launcher
-uses only the configured public API URL from mobile environment files. It disables
-Expo dotenv loading and passes that URL explicitly, so an existing tunnel URL
-cannot override the chosen session URL. Other mobile file settings are not loaded
-by this launcher; use the separate Expo command if additional settings are needed.
-Restart the development session after changing configuration.
-
-### Separate processes remain supported
-
-```sh
-npm run dev:api
-npm run dev:mobile
-```
-
-`dev:api` explicitly loads `apps/api/.env` with Node's environment-file support
-before importing the API, including on watch restarts. Shell variables take
-precedence; the file is optional when configuration is already exported. This is
-a development command; production `npm start -w @walkie/api` still relies on the
-process environment. The combined launcher/checker apply the same API precedence.
-Mobile file priority is `.env`, `.env.development`, `.env.local`, then
-`.env.development.local`, with shell variables overriding files.
-
-The separate Expo command retains Expo's standard environment-file behavior.
-Neither health nor a configured key guarantees a successful live route. Without
-an ORS key the separately started API still serves health but returns routing 503;
-the combined launcher/checker fail early on missing configuration.
-
-## Restricted networks: tunnel fallback
-
-LAN may fail on campus Wi-Fi due to device isolation. Expo's tunnel exposes Metro,
-not the API: these are two independent connections. Keep the API Cloudflare tunnel
-in a second terminal:
-
-```sh
-cloudflared tunnel --url http://127.0.0.1:3000
-```
-
-Change the port if configured. Copy its generated HTTPS origin into your local
-mobile `.env` as EXPO_PUBLIC_API_URL, without `/api`, credentials or query strings.
-Then use the combined command:
-
-```sh
-npm run dev -- --tunnel
-```
-
-This starts API plus Expo with the previously working explicit ngrok tunnel mode.
-Install the optional Expo ngrok helper only if Expo requests it. Cloudflared remains
-an external prerequisite; no tunnel dependency is added to the repository.
-
-Quick Tunnel URLs change when the tunnel restarts, so update the local URL and
-restart Expo in that case. For fewer changes without new infrastructure, prefer
-LAN auto-selection. A stable named tunnel is an optional separately managed setup;
-this task does not configure accounts, DNS or hosting. Tunnels publicly expose
-these development services while running; stop them when finished.
-
-Run `npm run dev:check` and open the API `/api/health` URL on the phone. Successful
-local checks cannot prove the phone can reach either tunnel. Stop the external
-tunnel separately with Ctrl+C.
+The checker uses the active session URL automatically. It validates required
+configuration, local API health and the public API health response with bounded
+requests and without printing values. It does not validate ORS key permissions or
+prove phone connectivity. Select a real route in Expo to verify the complete
+mobile-to-API-to-provider flow. Milestone 003 manual cases remain pending.
 
 ## Troubleshooting
 
-- Wrong Node: run `nvm use` or install the exact `.nvmrc` version.
-- Missing dependencies: stop processes and run `npm ci --include=dev` at root.
-- Multiple LAN addresses: supply WALKIE_DEV_HOST as above.
-- Stale tsx preload error: remove the stale NODE_OPTIONS setting in the terminal;
-  on POSIX shells use `env -u NODE_OPTIONS npm run dev -- --lan`. Scripts do not
-  silently discard Node options you may intentionally need.
-- Health works but planning fails: verify the private ORS key and provider quota;
-  restart the API after environment changes.
-- URL changes: restart Expo and reload the app; no local files are auto-overwritten.
-- Port occupied: stop the prior service before starting the combined launcher.
+- Port occupied: stop previous development processes; do not start this launcher
+  alongside the old three-terminal session. PORT selects the API port;
+  WALKIE_EXPO_PORT optionally selects another Expo port (default 8081).
+- Cloudflared missing: install it using the provider's supported instructions and
+  ensure it is on PATH. No account is required for a temporary Quick Tunnel.
+- Cloudflare URL/public health fails: check internet access and retry the session.
+  The launcher will not start Expo with a failed/stale API tunnel.
+- Expo ngrok fails: check Expo's reported error and the installed ngrok helper.
+  Cloudflare and ngrok availability remain outside the app's control.
+- Stale tsx preload error: remove stale NODE_OPTIONS in your terminal. On POSIX
+  shells, `env -u NODE_OPTIONS npm run dev` preserves the previous workaround.
+- Health works but planning fails: verify your private ORS key/quota and restart
+  after changing it. Health is not a live routing check.
+- Scan the current QR after restarting. Both tunnels are publicly reachable only
+  while running; stop the session when finished.
+
+## Optional direct LAN / simulator workflows
+
+LAN is optional and does not fix Wi-Fi isolation. Use it only on a network where
+the phone can reach the computer directly:
+
+```sh
+npm run dev -- --lan
+npm run dev:check -- --lan
+```
+
+On Linux, the launcher prefers the system-route IPv4 address, ignoring unrelated
+VMware/Docker interfaces. If selection is unavailable or a VPN chooses the wrong
+route, use WALKIE_DEV_HOST with the local IPv4 address reachable by your phone.
+
+For a separately managed stable API address or simulator, configure
+EXPO_PUBLIC_API_URL in mobile `.env`, then run `npm run dev -- --configured`.
+This starts local API plus Expo in LAN mode without creating Cloudflare.
+Android emulator uses `http://10.0.2.2:3000`; iOS simulator uses
+`http://127.0.0.1:3000`. The configured-URL mode is not the default phone workflow.
+
+Separate `npm run dev:api` and `npm run dev:mobile` commands remain available.
+The combined launcher supplies the selected API URL explicitly and disables Expo
+dotenv loading to prevent a stored URL overriding it. Other mobile file settings
+are not loaded by this launcher. Separate Expo startup uses standard file priority:
+`.env`, `.env.development`, `.env.local`, `.env.development.local`, then shell
+variables override files. Never add private credentials to EXPO_PUBLIC variables.
 
 ## Maps and attribution
 

@@ -77,12 +77,13 @@ External API keys are stored on the backend.
 
 Use Node **24.22.2** (`nvm install` and `nvm use`), run `npm ci --include=dev`,
 and configure the private backend key in `apps/api/.env`.
-Then `npm run dev -- --lan` starts API and Expo with an automatically selected LAN
-API address, without rewriting environment files. Run `npm run dev:check -- --lan`
-in another terminal to check configuration and backend health.
+With cloudflared and Expo's ngrok helper available, run **`npm run dev`**.
+It starts the API, creates the Cloudflare API tunnel, and starts Expo's ngrok tunnel
+with the fresh API URL automatically. Scan the QR; no mobile URL editing is needed.
+Ctrl+C stops the session. `npm run dev:check` checks the active session's API.
 
-See the [development setup guide](docs/ROUTE_PLANNING.md) for multi-interface host
-selection, configured URLs, simulators and the restricted-network tunnel fallback.
+See the [development setup guide](docs/ROUTE_PLANNING.md) for prerequisites,
+troubleshooting and optional direct LAN/simulator modes.
 
 Route planning, weather forecasts and POIs are implemented. Warnings, navigation,
 PDF export and LLM remain planned. The user confirmed the phone setup works; full manual
