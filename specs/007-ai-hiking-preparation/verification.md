@@ -689,3 +689,307 @@ advances main directly without merge, cherry-pick or worktree integration.
 The unrelated environment-example modification is excluded. No push, live LLM
 request or Step 3B work is authorized or performed. Step 3B can be separately
 scoped and authorized; live execution still requires its approved preflight gate.
+
+## Implementation Step 3B — Mistral adapter and offline readiness, 2026-11-09
+
+Status: **Offline implementation verified; ready for review and a separately
+approved commit. Live schema compatibility/preflight and runtime activation pending.**
+This checkpoint does not declare Specification 007 Verified/Accepted. The user
+explicitly authorized one read-only authenticated model-list check, implementation
+and mocked verification, but no billable generation or Git mutation.
+
+### Baseline and files
+
+Linux, Node v24.22.2, npm 11.19.1; branch `main`, initial HEAD
+`0380d9a0b01f56d2c36f8d48e01632d1a6219b5c`. Initial status contained only the
+unrelated `apps/api/.env.example` modification. Both API environment files were
+preserved; private before/after fingerprint comparisons passed without printing
+contents, keys or fingerprints. No dependencies, mobile/assignment code,
+environment files, staging, commits, merge or push changed.
+
+Exact Step 3B file scope:
+
+- Added `apps/api/src/preparation/provider.ts`.
+- Updated `apps/api/src/preparation/service.ts`.
+- Added `apps/api/test/preparation-provider.test.ts`.
+- Updated this existing `verification.md`.
+
+### Provider readiness — read-only results
+
+- Parsed `apps/api/.env` privately: nonblank MISTRAL_API_KEY configured. The key
+  was used only in the Authorization header, never printed or passed on a CLI.
+- **One GET** `https://api.eu.mistral.ai/v1/models`, redirects rejected, 15s
+  timeout: **HTTP 200**. Exact `mistral-small-2603` present; reported context
+  limit **262144 tokens**, chat completion and reasoning capabilities true.
+  This proves accepted authentication and EU model-list visibility at check time;
+  it does not prove generation authorization, capacity or exact schema acceptance.
+- No other authenticated provider request, global/US endpoint, model fallback,
+  generation, billing configuration change or credit purchase occurred. The
+  reported EUR 10 balance is user supplied, not independently verified.
+- Official [model documentation](https://docs.mistral.ai/models/mistral-small-4-0-26-03)
+  lists structured outputs and standard USD 0.15 input / 0.60 output per million
+  tokens. [Regional documentation](https://docs.mistral.ai/inference/regional-inference)
+  specifies regional model listing and a 1.1x premium: EU estimates USD 0.165 /
+  0.66 per million tokens. Regional inference does not regionalize all metadata.
+- Rechecked the [chat API](https://docs.mistral.ai/api/endpoint/chat),
+  [official raw OpenAPI](https://docs.mistral.ai/openapi.yaml) and
+  [custom structured output guide](https://docs.mistral.ai/inference/conversations/structured-output/custom).
+  Raw REST format is `response_format: {type: 'json_schema', json_schema:
+  {name, strict: true, schema}}`, not the SDK's `schema_definition` spelling.
+  OpenAPI was fetched read-only through Python urllib because the web reader
+  rejected YAML content. No new dependency was installed.
+- [Model-specific reasoning documentation](https://docs.mistral.ai/inference/conversations/reasoning)
+  confirms `reasoning_effort: 'none'` for Small 4, with plain string content;
+  high effort returns thinking chunks and costs additional tokens. Request uses
+  none, temperature 0, n=1, stream=false, max_tokens=4096, no tools/history.
+  [Standard tier](https://docs.mistral.ai/inference/priority-tier) is explicit via
+  `service_tier: 'standard_only'`. Prompt tokens plus max_tokens must fit context.
+- Account-specific model rate limits, spending settings, usage visibility,
+  privacy/retention settings and exact generated schema keyword support remain
+  **pending**. The model-list response contains no account quotas. Official
+  [usage-limit documentation](https://docs.mistral.ai/admin/billing-usage/usage-limits)
+  places model TPM/request limits in the account admin panel; no assumed quota,
+  balance, retention setting or separate model maximum-output allowance is claimed.
+
+### Implementation and acceptance mapping
+
+Before implementation, mapped this scope to existing T3/T4/T5/T6/T7/T8/T11:
+fixed authenticated EU/schema request; completed bounded JSON -> DTO -> contextual
+validation; safe error/deadline mappings; provider cooldown; zero calls in other
+modes; credential isolation and single-attempt/no-fallback assertions.
+
+- Native fetch adapter accepts an injected fetch and explicit key, with no network
+  or environment read at construction. It uses the existing dynamic prompt/schema
+  builder. Complete serialized request <=24 KiB; upstream streamed body <=64 KiB
+  counted from actual bytes regardless of Content-Length; JSON content <=16 KiB.
+  Invalid UTF-8/JSON/envelope, wrong model/index/role, zero/multiple choices,
+  non-stop finishes, refusal, tool/function calls, empty/chunk content and invalid
+  DTO output fail safely. No JSON repair or partial output.
+- Deadline is 20 seconds including headers/body and cancellation. A bounded race
+  settles even if fetch ignores abort; stalled readers are canceled, late headers
+  discarded, timers/listeners cleared. Caller/overall cancellation also aborts.
+  HTTP/network/body transport failures map to safe 503; invalid output to 502;
+  timeout to 504. Raw provider errors and causes never enter the public error.
+- Provider 429 accepts only positive integer Retry-After, clamps to 1..86400,
+  otherwise 60. Service applies a process-wide cooldown before retrieval/reservation;
+  existing one-in-flight, six/minute and 100/day guards remain. No queue, retries,
+  fallback model/region/mock, background generation or automatic top-up.
+- Service accepts a distinct explicitly injected `mistralGenerate` only in exact
+  Mistral mode with a nonblank key; mock uses its existing independent generator
+  without reading credentials. DTO validation and shared contextual response checks
+  enforce fresh POI subset/uniqueness, weather availability and ordered notices;
+  only backend configuration assigns `source: 'mistral'`.
+- **Activation boundary:** default `createApp`/server wiring has no real adapter
+  injection and continues to return safe 503 for Mistral even with mode/key set.
+  Disabled/mock and ordinary planning remain unchanged. Runtime default activation
+  is deliberately deferred until exact schema preflight passes, per R2's live gate;
+  no environment activation flag, public endpoint behavior expansion or UI added.
+
+### Executed verification
+
+- `node_modules/.bin/tsx --test apps/api/test/preparation-provider.test.ts apps/api/test/preparation-service.test.ts`:
+  **101 passed** (58 new provider cases + 43 retained service cases), no failures/skips.
+- `npm run typecheck`: passed all workspaces.
+- `npm run verify`: passed strict types, **19 tooling + 156 API + 13 mobile unit
+  + 10 mobile UI + 33 shared = 231 tests**, zero failures/skips; backend build passed.
+- `git diff --check`: passed. Added untracked source/test files also checked
+  against `/dev/null` with `git diff --no-index --check`.
+- Private environment-file fingerprint comparison: passed; staging empty.
+
+The initial new size test incorrectly assumed a valid maximal escaped POI context
+would exceed the byte cap. It fits the approved cap. Corrected the harness to
+assert that maximal valid input fits, independently exercise the exact 24576/+1
+UTF-8 serialization boundaries, and retain zero-fetch assertions for invalid or
+missing configuration. No application bounds/expected specification behavior or
+existing assertions were weakened. Final request includes explicit standard tier;
+all gates above were rerun on that final payload.
+
+### ONE proposed live preflight — NOT EXECUTED; explicit approval required
+
+Send exactly one POST to `https://api.eu.mistral.ai/v1/chat/completions` with
+`model: 'mistral-small-2603'`, using `buildMistralRequest` and the implemented
+adapter. No endpoint activation, routing/weather/Overpass calls or follow-up calls.
+Synthetic context (not real hiking/provider evidence):
+
+```json
+{
+  "hike": {
+    "start": {"latitude": 46.53, "longitude": 15.6},
+    "end": {"latitude": 46.52, "longitude": 15.59},
+    "date": "2026-11-12"
+  },
+  "route": {"distanceMeters": 5200, "durationSeconds": 7200, "elevationGainMeters": null},
+  "weather": {"status": "unavailable", "samples": []},
+  "pointsOfInterest": {"status": "unavailable", "items": [], "omittedCount": 0},
+  "preferences": {"experience": null, "availableMinutes": null}
+}
+```
+
+The complete builder payload is **4890 UTF-8 bytes**, including dynamic messages,
+exact shared schema and adapter parameters. Enforced caps: 24 KiB request,
+4096 output tokens, one completion, no reasoning trace, standard tier, 20s total,
+64 KiB upstream body, 16 KiB content. No tools, redirects, retries or fallback.
+The existing 4096 cap is preserved to exercise the exact adapter without a second
+preflight-only request configuration; concise output is explicitly prompted.
+
+At the reviewed EU rates, the 24 KiB byte-as-token heuristic plus full output cap
+estimates **USD 0.0067584**. Bytes are not exact tokens and provider schema prompt
+injection can add overhead. A deliberately conservative successful-request upper
+estimate uses the entire 262144-token context window, reserving 4096 output:
+`258048 * 0.165 / 1e6 + 4096 * 0.66 / 1e6 = USD 0.04528128`.
+Proposed one-request authorization ceiling: **USD 0.05 before applicable taxes**;
+no EUR conversion or provider-enforced monetary ceiling is claimed. Expected actual
+cost is substantially lower; a timeout/cancellation can still be billed. Review
+account balance/limits before execution and usage/billing afterward; stop after
+this one request regardless of success. Delayed billing remains a limitation.
+
+Expected validation: exact schema accepted; one stop-completed assistant string;
+JSON -> actual PreparationDto; all seven required fields with closed objects and
+bounds; no POI suggestions/weather considerations for this context; shared
+contextual checks pass. Manually review all prose for Slovenian, unknown-data
+handling and absence of invented facts/safety claims. Record sanitized model,
+usage/cost and latency only; never Authorization, raw provider errors or key.
+The private key will be loaded from the existing API environment file in-process,
+used only in the fixed EU Authorization header, without shell arguments, logs,
+file edits or exposure to mobile/Cloudflare. Synthetic coordinates contain no
+personal hiking/GPS data. EU listing success does not replace this live check.
+
+Remaining work: user approval for this one billable request; account-specific
+quota/privacy/billing review and exact schema/latency/usage/language verification;
+then separately scoped runtime activation. Expo UI/client, artifact scans, real
+plan demonstrations and previous 002/003 live/device checks remain pending.
+No billable generation was sent in this checkpoint.
+
+## Step 3B authorized single live preflight — 2026-11-09
+
+Status: **Technical API/schema preflight passed; content-quality review has
+concerns; full feature acceptance remains pending.** The user explicitly approved
+exactly one generation request with maximum estimated USD 0.05 before tax, the
+prepared synthetic context, fixed EU endpoint/model, strict schema, 4096 output
+tokens and 20s timeout. No retry, fallback or additional paid request was authorized.
+
+### Actual execution and validation
+
+A temporary runner outside the repository invoked the existing unmodified
+`createMistralProvider`, `buildMistralRequest`, `PreparationDto.fromJson` and
+`PreparationResponseSchema.parse`. It used the exact prepared synthetic context
+above. A fetch wrapper observed allowlisted diagnostics from the same bounded
+response stream, without another request. An exclusive attempt marker and a
+single-dispatch guard prevented rerunning the paid attempt. No application code,
+environment file, runtime activation, dependency or Git index was changed.
+
+The initial runner stopped during local ESM module loading because the shared
+workspace package did not expose the requested named export in that runner mode.
+This happened before credential loading, attempt reservation or network access.
+The temporary runner was corrected to use the existing tsx CommonJS loader; no
+application fix or provider retry was involved.
+
+- Generation requests sent: **exactly 1**; retries/fallbacks/additional paid
+  requests: **0**. No new model-list, routing, weather or POI request was made.
+- Endpoint: `https://api.eu.mistral.ai/v1/chat/completions`.
+- Request/response model: **mistral-small-2603**, exact match.
+- Complete request: **4890 bytes**; strict shared JSON Schema; max_tokens=4096;
+  reasoning_effort=none; n=1; stream=false; service_tier=standard_only;
+  redirects rejected; adapter deadline 20s.
+- HTTP **200**; elapsed **7710 ms** including body/validation; headers arrived
+  at **7693 ms**. Upstream body **2441 bytes**, within the 64 KiB cap.
+- Exactly one choice; index/assistant role accepted; finish reason **stop**;
+  no refusal or tool call; completed content is a plain JSON string.
+- `PreparationDto.fromJson`: **passed**, actual class instance confirmed.
+- Shared `PreparationResponseSchema` and contextual checks: **passed**; all
+  seven suggestion fields valid; unavailable weather/POIs correctly produced
+  empty `weatherConsiderations` and `poiSuggestions`; context-derived notices
+  matched WEATHER_UNAVAILABLE, POIS_UNAVAILABLE and ELEVATION_UNAVAILABLE.
+- Usage reported: **755 prompt + 637 completion = 1392 total tokens**;
+  cached input **0**, reasoning tokens **0**; service tier **standard**.
+- API-reported monetary cost: **not supplied** (no numeric cost field observed).
+  Token-based calculation at the reviewed EU rates:
+  `(755 * 0.165 + 637 * 0.66) / 1000000 = USD 0.000544995 before tax`,
+  well below the authorized USD 0.05 estimate. This is a calculated estimate,
+  not a billing receipt. Account usage/billing reconciliation remains pending;
+  no dashboard balance, final debit or account quota was independently verified.
+
+### Manual Slovenian and content review
+
+Generated prose is recognizably Slovenian with unchanged English JSON keys.
+It correctly describes the supplied 5.2 km distance, leaves unavailable-weather
+and POI suggestion lists empty, and acknowledges missing weather, POI and
+elevation information. No specific invented forecast or named POI was observed.
+
+Quality concerns prevent treating this as polished/accepted hiking advice:
+several grammatical errors and typos occur, for example “Za varno hoje”,
+“med hoje” and “Poteha”. The output includes rescue-signaling and first-aid
+packing suggestions despite the prompt's restriction on emergency/medical advice;
+these require scope/content review rather than a claim of full prompt compliance.
+General precautionary wording does not establish factual reliability or safety.
+No prompt, validator, schema or test was changed to hide these concerns, and no
+second generation was attempted.
+
+### Security, verification and remaining work
+
+Key loaded privately from the existing API environment file and used only in
+Authorization to the fixed EU endpoint; no key, header or raw error body printed.
+The sanitized result was checked against the actual key before printing/writing
+its temporary diagnostic record. Before/after fingerprints confirmed both API
+environment files and the two application source files unchanged. Only this
+verification record was appended in the repository. `git diff --check` passed;
+Git staging remained empty. No commit or push performed.
+
+The prior offline gates (231 tests, workspace types and backend build) remain
+recorded passes; they were not rerun for a documentation-only live checkpoint.
+The exact EU/model/schema combination is now demonstrated by one successful live
+call. Step 3B adapter implementation is ready for review and a separately
+approved scoped implementation commit, with these content limitations recorded.
+This does not authorize runtime activation or constitute full content/feature
+acceptance. Any prompt/content change, further live request, runtime activation,
+Expo implementation and real-plan/device demonstrations remain separate work.
+
+## Step 3B final review and authorized implementation commit — 2026-11-09
+
+The user authorized final review and one scoped implementation commit of only
+`apps/api/src/preparation/provider.ts`, `apps/api/src/preparation/service.ts`,
+`apps/api/test/preparation-provider.test.ts` and this verification record, using
+`feat(007): integrate Mistral provider with validated JSON responses`. No push,
+additional live request, runtime activation or Step 4 implementation was authorized.
+
+Reviewed the four files against approved R2 and the narrower Step 3B scope.
+No blocking implementation finding or specification conflict was identified;
+no application/test correction was needed. Confirmed the fixed EU endpoint and
+versioned model, exact structural JSON Schema, non-streaming single completion,
+4096-token cap, no reasoning trace, request/body/content/final-envelope bounds,
+20s provider and existing 40s overall deadlines, strict completed-answer parsing,
+DTO validation and shared contextual checks. Invalid JSON/schema, refusal,
+truncation, transport/HTTP/quota failures and timeouts produce safe errors.
+Credential data is confined to upstream Authorization; no provider body/cause
+or prompt logging, retry, model/region fallback or mock fallback was introduced.
+Existing launcher isolation remains covered by its regression tests.
+
+Disabled/default and development/test-only mock behavior remains unchanged;
+mock does not read the Mistral key. Mistral requires explicit mode, nonblank key
+and the distinct injected real generator; default application wiring supplies
+no real generator. Key presence alone cannot activate it. Ordinary planning
+remains independent. The documented single live result accurately distinguishes
+successful technical API/schema validation from Slovenian/content acceptance
+and calculated cost from unreported actual billing cost.
+
+Re-ran `npm run verify`: **passed** workspace strict types, **231 tests**
+(19 tooling, 156 API, 13 mobile unit, 10 mobile UI, 33 shared), no failed/skipped
+tests, and backend build. `git diff --check` passed; added untracked source/test
+files were also checked individually against `/dev/null`. Exact four-file staged
+scope and staged whitespace are checked before committing; both protected API
+environment-file fingerprints are checked before and after the commit without
+printing their contents or hashes. Existing environment-example changes are
+excluded. Current checkout is `main`; no branch change or merge is needed.
+No additional live provider request was made during this review.
+
+Remaining acceptance concerns: Slovenian grammar/typos; potentially inappropriate
+or unsupported emergency/first-aid/safety advice; live factual grounding with
+available weather/POIs and different real plans; account-specific quotas,
+privacy/retention and billing reconciliation; native artifact scans and device
+acceptance. One successful preflight cannot establish universal model compliance
+or continued availability. Specification 007 is not marked fully accepted.
+
+Step 4 is ready to begin as separately authorized offline/mock Expo UI/client
+work against the approved shared contracts and endpoint. Default Mistral runtime
+activation and further paid/live demonstrations remain separate authorized work.
+No Step 4 code was implemented in this commit.

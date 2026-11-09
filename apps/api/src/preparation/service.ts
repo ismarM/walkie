@@ -40,10 +40,24 @@ export function createPreparationUsageGuard() {
 }
 const reserveProcessAttempt = createPreparationUsageGuard();
 
+export function createPreparationCooldown() {
+  let until = 0;
+  return {
+    check(now: number) {
+      if (now < until) throw new PreparationError(429, 'PREPARATION_RATE_LIMITED', Math.ceil((until - now) / 1000));
+    },
+    block(now: number, seconds: number) {until = Math.max(until, now + seconds * 1000);},
+  };
+}
+const processCooldown = createPreparationCooldown();
+
 type Generation = (context: PreparationContext, signal: AbortSignal) => Promise<string>;
 type Options = {
-  env?: Partial<Pick<NodeJS.ProcessEnv, 'PREPARATION_MODE' | 'NODE_ENV'>>;
+  env?: Partial<Pick<NodeJS.ProcessEnv, 'PREPARATION_MODE' | 'NODE_ENV' | 'MISTRAL_API_KEY'>>;
   generate?: Generation;
+  // Explicit injection only until the separately authorized live preflight passes.
+  mistralGenerate?: Generation;
+  cooldown?: ReturnType<typeof createPreparationCooldown>;
   clock?: () => Date;
   reserve?: ReturnType<typeof createPreparationUsageGuard>;
   deadlines?: Partial<{overall: number; route: number; enrichment: number; generation: number}>;
@@ -72,14 +86,19 @@ export function createPreparationService(
   pois: ReturnType<typeof createPois>, options: Options = {},
 ) {
   const {env = process.env, generate = generateMockPreparation, clock = () => new Date(),
-    reserve = reserveProcessAttempt} = options;
+    reserve = reserveProcessAttempt, cooldown = processCooldown} = options;
   const deadlines = {overall: 40000, route: 10000, enrichment: 8000, generation: 20000, ...options.deadlines};
   return async (input: unknown): Promise<PreparationResponse> => {
     const parsed = PreparationRequestSchema.safeParse(input);
     if (!parsed.success) throw new PreparationError(400, 'INVALID_REQUEST');
-    // Mistral is deliberately unavailable in Step 3A, even with a configured key.
-    // Never read credentials, auto-enable a provider, or fall back to synthetic output.
-    if (env.PREPARATION_MODE !== 'mock' || !['development', 'test'].includes(env.NODE_ENV ?? '')) {
+    let source: PreparationResponse['source'];
+    let generation: Generation;
+    if (env.PREPARATION_MODE === 'mock' && ['development', 'test'].includes(env.NODE_ENV ?? '')) {
+      source = 'mock'; generation = generate;
+    } else if (env.PREPARATION_MODE === 'mistral' && env.MISTRAL_API_KEY?.trim() && options.mistralGenerate) {
+      source = 'mistral'; generation = options.mistralGenerate;
+      cooldown.check(clock().getTime());
+    } else {
       throw unavailable();
     }
     const release = reserve(clock().getTime());
@@ -113,8 +132,12 @@ export function createPreparationService(
       let json: string;
       try {
         checkDeadline();
-        json = await bounded(() => generate(context, signal), deadlines.generation, signal, timeout);
+        json = await bounded(() => generation(context, signal), deadlines.generation, signal, timeout);
       } catch (error) {
+        if (source === 'mistral' && error instanceof PreparationError && error.status === 429) {
+          cooldown.block(clock().getTime(), error.retryAfter ?? 60);
+        }
+        if (error instanceof PreparationSizeError) throw new PreparationError(413, 'INVALID_REQUEST');
         if (error instanceof PreparationError) throw error;
         throw unavailable();
       }
@@ -131,7 +154,7 @@ export function createPreparationService(
           }
         });
         const response = PreparationResponseSchema.parse({schemaVersion: 1, requestId: parsed.data.requestId,
-          source: 'mock', context, suggestions, noticeCodes});
+          source, context, suggestions, noticeCodes});
         serializeBoundedJson(response, 32 * 1024);
         checkDeadline();
         return response;
