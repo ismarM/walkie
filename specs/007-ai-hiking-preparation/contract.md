@@ -1,10 +1,22 @@
 # 007 preparation contract
 
 Status: **Approved — functional contract approved on 2026-11-09.**
-Exact provider schema compatibility is pending live preflight. Examples and code
+Exact Mistral schema compatibility is pending live preflight; offline contract/DTO
+implementation does not depend on that check. Examples and code
 blocks are design artifacts, not application implementation. This document
 defines the approved 007 fields;
 the existing planning endpoint and contracts remain unchanged.
+
+## Approved revision R2 — Mistral with offline development, 2026-11-09
+
+The user approved R2 on 2026-11-09, withdrawing the uncommitted R1 migration.
+R2 restores the committed Mistral direction and replaces the all-implementation
+live-preflight gate with separate offline and live gates. Specification 007 and
+R2 are Approved; application implementation and real-provider acceptance remain
+pending. Approval authorizes finalization and one documentation-only commit of
+these six files on main, preserving unrelated changes; no push is authorized.
+No live LLM calls, credentials, billing setup or application changes are authorized
+in this task. Offline development needs no LLM account or API key.
 
 ## Request — POST /api/hikes/preparation
 
@@ -173,6 +185,7 @@ const PreparationNoticeCodeSchema = z.enum([
 const PreparationResponseSchema = z.strictObject({
   schemaVersion: z.literal(1),
   requestId: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
+  source: z.enum(['mock', 'mistral']),
   context: PreparationContextSchema,
   suggestions: PreparationSuggestionsSchema,
   noticeCodes: z.array(PreparationNoticeCodeSchema).max(5),
@@ -205,9 +218,9 @@ and all property names in `required`. Use string/array/object types and bounds
 above. The custom nonblank refinement is a local semantic check, not a provider
 JSON Schema keyword: export the structural schema without that refinement and
 keep the refined runtime validator; test structural parity. This is a small
-validation distinction, not a second hand-maintained contract. Validate provider
-support of generated keywords before approving a real integration; never silently
-fall back to unstructured text or remove application bounds for compatibility.
+validation distinction, not a second hand-maintained contract. Validate Mistral
+support of generated keywords before enabling real calls/claiming compatibility;
+never silently fall back to unstructured text or remove application bounds for compatibility.
 
 Provider input uses schema-based JSON mode, not only a “return JSON” instruction.
 Provider returns only the `suggestions` object. Adapter extracts its content from
@@ -232,15 +245,39 @@ After Zod parsing, require:
   forecasts, deterministic warnings or authoritative route data. Preserve original
   sections; show model warnings under “Opozorila UI” and keep a fixed safety notice.
 
+## Mock provenance and backend mode boundary
+
+`source` is a required R2 envelope addition, assigned by backend configuration,
+never trusted from the LLM and never accepted in client input. Suggestions remain
+exactly the seven approved fields. Missing/unknown source fails mobile envelope
+validation. Runtime mode configuration is defined in spec.md: disabled by default,
+explicit mock or Mistral, no automatic fallback. Unset mode stays disabled even
+with a key. Mock is accepted only with exact NODE_ENV=development|test; production,
+unset/unknown NODE_ENV rejects mock with safe 503 and no provider access. Mistral
+requires a nonblank backend-only MISTRAL_API_KEY. PreparationDto owns suggestions
+only; mode, source, credentials and HTTP metadata do not enter its wire shape.
+
+Mock generation returns a JSON string passed through the same validating factories
+and contextual checks. Test fixtures may exercise malformed output and errors,
+but must never masquerade as successful real-provider responses. Production
+Mistral output is schema-mode JSON as above; offline mocked fetch proves only
+request/parser behavior. A mock result carries source=mock and the mandatory
+Slovenian mock notice/heading; source=mistral is used only for actual Mistral
+responses, never a fixture replay. Automated fixture envelopes with mistral source
+are labelled test fixtures and never served as real development generations.
+Missing live configuration/mode disabled returns 503, not mock success.
+
 ## Illustrative HTTP 200
 
 Synthetic schema fixture only; not real route, forecast, POI or LLM evidence.
-Assumes unavailable weather/POIs and missing elevation in refreshed context.
+Assumes unavailable weather/POIs and missing elevation in synthetic context;
+source=mock prevents this fixture being presented as real LLM evidence.
 
 ```json
 {
   "schemaVersion": 1,
   "requestId": "preparation_1",
+  "source": "mock",
   "context": {
     "hike": {
       "start": {"latitude": 46.53, "longitude": 15.60},

@@ -4,14 +4,26 @@ Status: **Approved specification companion — 2026-11-09.**
 Mistral Small 4 remains provisional until live preflight succeeds. Approval of
 functional requirements does not verify account access, quotas, EU regional
 model availability or exact JSON Schema compatibility.
-Public documentation review only; the earlier research is not live verification. No accounts,
-keys, billing setup, authenticated model-list calls or live generations performed.
+Historical Mistral public-documentation review only; not fresh/live verification.
+No Mistral account/key/billing setup, authenticated model-list call or live
+generation has been verified by this record. No API calls are made in R2.
 Prices below are standard text USD per million input/output tokens, excluding
 taxes, caching, tools and regional premiums. They are observations on this date,
 not guaranteed quotes. This comparison intentionally covers three options, not
 a benchmark or a commitment to implement three adapters.
 
-## Candidates
+## Approved revision R2 — Mistral with offline development, 2026-11-09
+
+The user approved R2 on 2026-11-09, withdrawing the uncommitted R1 migration.
+R2 restores the committed Mistral direction and replaces the all-implementation
+live-preflight gate with separate offline and live gates. Specification 007 and
+R2 are Approved; application implementation and real-provider acceptance remain
+pending. Approval authorizes finalization and one documentation-only commit of
+these six files on main, preserving unrelated changes; no push is authorized.
+No live LLM calls, credentials, billing setup or application changes are authorized
+in this task. Offline development needs no LLM account or API key.
+
+## Historical candidates — background only
 
 | Candidate | Structured output / backend fit | Observed pricing and quotas | Slovenia/EU and tradeoffs |
 |---|---|---|---|
@@ -53,7 +65,9 @@ Retain **one provisional Mistral Small 4 adapter, preferring EU inference**
 schema-based response format and non-streaming mode, where the selected model
 and account support them. Account access, regional model availability, quotas
 and the exact generated JSON Schema compatibility require an authorized live
-preflight before application implementation. No silent model/region downgrade.
+preflight before real requests or compatibility/acceptance claims. Offline
+implementation with injected mocks/fetch does not require access or preflight.
+No silent model/region downgrade.
 This is an engineering judgment based on small integration scope, documented structured output, low
 price and explicit regional processing choice. It is not a measured claim about
 quality, latency or hiking expertise. Good JSON still needs semantic checks.
@@ -77,8 +91,11 @@ estimate, not an actual measured prompt or a hard upper bound. Prompt size,
 schema overhead, output and any billed reasoning affect actual usage. The
 4,096-token output cap and 24 KiB serialized upstream cap limit exposure;
 byte counts are not exact token counts. Review returned usage during live smoke.
-The user set **USD 5 as the initial demonstration budget**. This is a planning
-budget, not a guaranteed hard provider spending limit. Bound the complete LLM
+The committed baseline set **USD 5 as the initial live demonstration budget**.
+R2 retains this as future planning, not current permission to spend: offline
+work makes no LLM calls, requires no key/payment and incurs no LLM API spend.
+Reconfirm access, budget and explicit live authorization before any future call.
+This is a planning budget, not a guaranteed hard provider spending limit. Bound the complete LLM
 request to 24 KiB and output to 4,096 tokens; limit complete preparation attempts
 to six per rolling minute, 100 per UTC day and one in flight before any repeated
 route/enrichment retrieval. No automatic retries or fallback calls.
@@ -101,14 +118,39 @@ guaranteed to respond within the 20-second LLM deadline; fresh routing/enrichmen
 adds up to 18s, with a 40s endpoint and 45s preparation-client deadline. These
 deadlines do not change existing planning timeouts.
 
-## Live verification gate before application implementation
+## Offline implementation boundary
+
+Use one provider-independent service accepting an injected generation function,
+one Mistral adapter accepting injected fetch, and one explicit development/test
+mock; no provider registry or extra provider integrations. Implement contracts,
+DTO, prompts, adapter bounds/errors, service/HTTP DI, Expo presentation and all
+mocked automated checks without keys or live LLM requests. Select backend mock
+mode explicitly, label source=mock in the response and Slovenian UI, and never
+fallback from Mistral failure to a successful fixture. Mock is server-allowed only
+with exact NODE_ENV=development|test; production/unset/unknown environments reject
+it safely with no provider calls. Mistral requires a nonblank backend-only key.
+Default disabled (even with a configured key) and real mode boundaries are defined in spec.md. Existing real route/enrichment retrieval
+is not replaced by fabricated context; disconnected tests inject labelled fixtures.
+
+Build the Mistral request against the committed fixed model/EU/schema design as
+provisional. Mocked assertions establish intended request fields and local
+validation, not actual keyword/model/region compatibility. Adapt incompatibilities
+through specification review after authorized preflight, never weaken bounds.
+
+No new provider documentation/account checks were performed during R2. Restored
+pricing/availability references in this document remain dated observations from the committed
+baseline; they must be rechecked before live use, not assumed current access.
+Historical comparison candidates are background only, not adapters to implement.
+
+## Live verification gate before real requests and acceptance
 
 - Recheck exact model availability, retirement notices, EU endpoint support and
   account eligibility in Slovenia. Do not silently choose a moving `latest` alias
   or substitute another model/provider when access fails.
 - Confirm raw chat API payload, schema-field names, strict schema keyword support,
   output-token accounting, non-reasoning mode and completion/refusal semantics.
-  The exact schema must be accepted in an authorized live preflight before coding;
+  The exact schema must be accepted in an authorized live preflight before real
+  mode is enabled or compatibility is claimed, not before offline coding;
   resolve incompatible schema design through review, not weakened validation.
 - Inspect organization/project/model RPM, TPM and daily quotas, available credit,
   billing requirements, usage visibility, billing alert options and the USD 5
@@ -124,10 +166,12 @@ deadlines do not change existing planning timeouts.
   Zod validates the structure, not whether the language is Slovenian.
 
 Functional specification approval was recorded on 2026-11-09; this live gate
-remains pending and must precede application implementation.
+remains pending and must precede real execution/acceptance only. Offline work
+may proceed after R2 approval and implementation authorization, without a key.
 The present task authorizes documentation only, so account/key creation and live
 preflight require a later authorized step. Missing live verification blocks
-implementation readiness; it does not revoke functional specification approval.
+real-provider readiness/acceptance only; it does not block offline development
+or revoke functional specification approval.
 
 Google pages returned an unsupported text/markdown error in the web reader;
 their official content was fetched read-only through Python urllib as fallback.

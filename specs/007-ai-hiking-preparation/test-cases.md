@@ -8,6 +8,42 @@ from the approved functional specification and are future implementation targets
 Provider-specific compatibility and all execution evidence remain pending. Mock
 external/native boundaries, never the prompt/validation behavior under test.
 
+## Approved revision R2 — Mistral with offline development, 2026-11-09
+
+The user approved R2 on 2026-11-09, withdrawing the uncommitted R1 migration.
+R2 restores the committed Mistral direction and replaces the all-implementation
+live-preflight gate with separate offline and live gates. Specification 007 and
+R2 are Approved; application implementation and real-provider acceptance remain
+pending. Approval authorizes finalization and one documentation-only commit of
+these six files on main, preserving unrelated changes; no push is authorized.
+No live LLM calls, credentials, billing setup or application changes are authorized
+in this task. Offline development needs no LLM account or API key.
+
+## Offline execution and provenance coverage
+
+All T1–T12 are implementable without live LLM access or an API key. Mistral fetch,
+other external APIs and native boundaries are mocked as appropriate; business
+logic, DTO factories, prompts and UI remain real code under test. Tooling/native
+exports may have their own prerequisites; no passing result is inferred here.
+
+Add explicit mode assertions to T3/T8/T9: disabled default => safe 503; invalid
+mode => configuration failure; explicit mock => zero Mistral key access/network.
+Unset mode with a configured key still stays disabled and makes zero calls.
+Explicit mock is accepted only with exact NODE_ENV=development or test; production,
+unset and unknown NODE_ENV each return safe 503, zero provider calls and no mock
+success. Mistral missing/blank key => safe 503 with no mock fallback. Client
+source/mode/model fields are rejected. Backend assigns required source, model cannot override it,
+and missing/unknown source fails client parsing. Mock source always displays
+“Demonstracijska priprava” and the mandatory Slovenian mock notice; real-source
+fixtures preserve real labels but remain labelled synthetic test evidence.
+
+Mock-generated JSON traverses the same Zod/DTO/semantic pipeline, including bad
+JSON, extra fields, unknown POIs, unavailable-weather violations, refusal, timeout,
+429 and failure recovery. Test injected fetch request bounds/errors without keys.
+Mode switching cannot turn a failed real call into fixture success. Existing
+T1–T12 assertions and all response limits remain mandatory; these additions do
+not replace the planned real-provider/device D1–D5 checks.
+
 ## Automated cases
 
 Planned filenames are targets, not files added in this documentation change.
@@ -78,8 +114,9 @@ upstream headers, JSON schema response format with closed nested objects,
 non-streaming/no-tools request, 4096 output cap, dynamic messages and one fetch.
 Structural JSON Schema/runtime parity, all required keys and bounds are tested;
 nonblank refinements stay local. Missing configuration and oversize prompt make
-zero calls. Inject fetch/clock; no real key/network. Check documented non-reasoning
-configuration only after provider compatibility is confirmed.
+zero calls. Inject fetch/clock; no real key/network. Test proposed non-reasoning
+configuration with mocked fetch; mark live acceptance/accounting unverified until
+authorized Mistral preflight. Never infer it from a matching mock payload.
 
 ### T4 — Output parser and schema (A4)
 
@@ -217,6 +254,11 @@ backend environment, scan both complete export trees (including maps/manifests)
 for the sentinel and private credential variable references; fail if found.
 Never scan/print actual private .env values. Synthetic absence supports exercised
 builds; code review is also required, not a universal absence proof.
+Add launcher tests using synthetic private keys and injected process spawning:
+API gets backend credentials, Expo/Cloudflare get none, including MISTRAL_API_KEY
+inherited from the shell. Check file-only and inherited cases, reject private
+sentinels in EXPO_PUBLIC values, preserve ordinary required launcher variables.
+No real key/network/process export is needed for this regression suite.
 Assert provider request contains only documented bounded context and no logging
 of locations/names/prompts. UI disclosure matches fields actually sent.
 
@@ -232,7 +274,13 @@ runtime/platform/date, actual counts/failures and pending manual checks. Do not
 alter/skip existing assertions to pass, including 002/003 date/staleness and
 partial-availability behavior. A mocked green gate does not prove live integration.
 
-## Manual cases and demonstration — all pending
+## Manual cases and demonstration — live acceptance pending
+
+An explicitly labelled mock-mode device walkthrough may verify presentation and
+state behavior without an LLM key; record that limited result separately. It does
+not pass D1 real integration, live-language/grounding checks in D2/D3 or the live
+quota/privacy/cost portions of D5. Required Android/iOS and real-plan checks stay
+pending until individually executed. No synthetic route/forecast is live evidence.
 
 - **D1 / real dynamic integration:** after separately authorized live access and
   successful preflight within the settled USD 5 budget, privately

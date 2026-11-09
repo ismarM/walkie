@@ -2,9 +2,22 @@
 
 Status: **Approved functional specification — user approval dated 2026-11-09.**
 Provider preflight, application implementation and feature verification remain
-pending. Earlier Draft checkpoints below are historical, not the current status.
+pending. Earlier checkpoints below are historical, not current execution gates. R2
+supersedes their requirement to finish live preflight before any coding; Mistral
+and the original functional baseline remain, with live acceptance still pending.
 This is a documentation-only checkpoint under docs/TESTING.md's M0 rule. Writing
 a test plan is not executing tests or implementing the feature.
+
+## Approved revision R2 — Mistral with offline development, 2026-11-09
+
+The user approved R2 on 2026-11-09, withdrawing the uncommitted R1 migration.
+R2 restores the committed Mistral direction and replaces the all-implementation
+live-preflight gate with separate offline and live gates. Specification 007 and
+R2 are Approved; application implementation and real-provider acceptance remain
+pending. Approval authorizes finalization and one documentation-only commit of
+these six files on main, preserving unrelated changes; no push is authorized.
+No live LLM calls, credentials, billing setup or application changes are authorized
+in this task. Offline development needs no LLM account or API key.
 
 ## Baseline inspection — passed
 
@@ -53,7 +66,6 @@ backend-only credentials, honest live/device evidence and explicit open decision
   instructor class/deadline decisions: pending.
 - No dependencies installed, environment changes, application implementation,
   `naloga4/`, commits, pushes, submission or UI redesign performed.
-
 
 ## Final refinement checkpoint — Draft, formal approval pending
 
@@ -129,7 +141,6 @@ Documentation checks passed; ready for formal approval. Status remains Draft.
 No source/dependency/environment/previous-spec changes, `naloga4/`, staging,
 commit, merge or push are authorized or performed by this refinement.
 
-
 ## Approval and integration checkpoint — 2026-11-09
 
 The user explicitly approved the functional scope and authorized one commit of
@@ -170,3 +181,118 @@ After staging the six explicit paths, `git diff --cached --check` passed and
 No application typechecks/tests/builds or provider calls were run for this
 Markdown-only task. Recheck the staged diff after recording this evidence and
 before the authorized commit; report actual commit/main verification separately.
+
+## Historical R2 preparation checkpoint — 2026-11-09, before approval
+
+Status: specification revision prepared for approval; no application implemented.
+Reviewed the uncommitted six-document provider migration against HEAD. Restored
+only those documents from the committed Mistral baseline in memory, then applied
+R2. Pre-revision copies were saved outside the repository for review. No blanket
+reset/checkout, staging, merge or destructive Git operation was used. The withdrawn
+provider's model/routing/billing/key assumptions and preflight recipe are removed
+from the active specification; no former account result establishes Mistral access.
+
+Changes: intended Mistral adapter/model/EU/schema direction restored; offline
+contracts/DTO/prompts/mock/adapter/service/HTTP/Expo tests no longer depend on live
+preflight. Live requests and acceptance still require access, explicit approval
+and actual compatibility/quality/usage evidence. No new external research or
+provider/API request was performed in this revision; restored public provider
+notes are historical observations, not fresh verification. USD 5 remains future
+live planning only; no current spend/credential/payment authorization.
+
+Simple architecture: provider-independent service + one injected generation
+function, one injectable Mistral fetch adapter, explicit mock implementation.
+Backend modes disabled(default)/mock/mistral never auto-fallback; client cannot
+activate live mode. R2 adds required backend-owned source=mock|mistral to the HTTP
+envelope and mock-specific Slovenian labels, preserving all seven suggestion
+fields/bounds, safety/state behavior and model content. Mock JSON goes through
+the same DTO and contextual validation. Tests with source=mistral remain synthetic
+fixtures, not real-provider evidence. Mocking generation does not fabricate live
+route/weather/POIs; fully disconnected tests inject labelled context fixtures.
+
+Launcher hardening and file/shell inheritance/synthetic public-variable regression
+tests are planned before credential-bearing development. No key is required now.
+Existing API planning and prior pending acceptance remain unchanged. All A/T/D
+mappings remain and mocked passes cannot satisfy the live gates.
+
+Verification results follow after execution. Application tests/types/builds,
+Mistral preflight and real/device demonstrations have not run in this task.
+Only the six existing specification documents may change; unrelated environment
+changes are preserved. No new dependencies, environment edits, naloga4/,
+application code, credentials, live LLM request, commit, merge or push.
+
+R2 documentation checks executed — passed:
+
+- `git diff --check`: no whitespace errors.
+- Read-only Python checks over all six existing Markdown files: R2 status present;
+  withdrawn-provider identifiers/URLs absent; balanced fences, no trailing
+  whitespace, relative links resolved and both JSON examples parsed.
+- Compared contract TypeScript blocks against HEAD: identical after removing only
+  the documented new response source enum. All original request/context/model
+  fields, bounds/refinements and DTO design retained; seven suggestion fields,
+  matching example selections/preferences and mock provenance verified.
+- A1–A10, T1–T12 and D1–D5 remain mapped; offline/live mode assertions added
+  without deleting original failure, bounds or semantic checks.
+- Private SHA-256 comparisons before/after: apps/api/.env.example and apps/api/.env
+  unchanged. No hash or secret printed. Changed tracked paths are exactly the
+  six specification documents plus the pre-existing environment-example change;
+  `git diff --cached --name-only` remains empty.
+
+Application tests/typechecks/builds were not run for this documentation-only
+change. Mistral requests, compatibility, real Slovenian quality, cost/latency and
+required device checks remain pending. R2 is ready for approval; offline task 1
+can follow revision approval and implementation authorization without API access.
+
+## R2 approval and main integration checkpoint — 2026-11-09
+
+The user approved R2 and authorized one commit of only the six existing 007
+documents, followed by safe main integration. Specification 007 and R2 remain
+Approved; no implementation checkbox is completed. All implementation, real
+provider/schema compatibility, language quality and required device/live checks
+remain pending. No live request, credential/account setup or application change.
+
+Final review confirms: unset mode is disabled even if a key exists; mock must be
+explicit and server-allowed only for exact NODE_ENV=development|test. Production,
+unset or unknown environments reject mock with safe 503 and no provider call.
+Mistral requires a nonblank backend-only key. Source=mock and persistent Slovenian
+mock heading/notice distinguish synthetic responses. Failure never falls back
+to mock; all offline generation uses injected mocks/fetch and makes no live LLM
+request. Full shared Zod/DTO/bounds/semantic/state/safety requirements remain.
+Launcher filtering and regression cases remain planned, not implemented.
+
+The six documents were checked against the committed functional baseline:
+seven suggestions fields and bounds, strict request/context validation, DTO
+factories, Slovenian text, real authoritative context retrieval, weather/POI
+semantics, separate plan state, revision protection, all byte/deadline limits,
+error mappings and A1–A10/T1–T12/D1–D5 are retained. R2 explicitly adds response
+source and execution-mode provenance, not fabricated route or LLM evidence.
+
+Initial current branch and local main both point to cf5a57035f2b59f7f699036892c32f8b5996b574.
+This thread is already in main's checkout; the approved single commit directly
+advances main, so no merge/cherry-pick or branch switch is necessary. Recheck main
+and scope before committing; stop if the baseline unexpectedly changes. No remote
+fetch/push or destructive Git operation is needed. Preserve environment file
+contents with private before/after hash checks; never print secrets or hashes.
+Actual commit/main HEAD and final status are reported after the commit rather
+than recording a self-referential hash here.
+
+
+Final approval/integration verification executed before commit:
+
+- `git diff --check` and `git diff --cached --check`: passed. Staged diff reviewed
+  across all six files; only the six explicit 007 paths are staged.
+- Read-only Python checks: all six retain Approved specification status and dated
+  Approved R2; links/fences/whitespace and both JSON examples passed; original
+  contract TypeScript blocks unchanged except documented response source enum.
+- A1–A10/T1–T12/D1–D5 mappings retained; no checked implementation items. Disabled
+  default, production mock rejection, backend-key requirement, labelled synthetic
+  results and pending live acceptance agree across specification/contract/tests.
+- Local main/current HEAD rechecked against the original baseline before commit.
+  Protected environment-file content hashes unchanged; unrelated environment
+  example remains unstaged. Recheck scope and whitespace after this evidence is
+  staged, then create exactly the authorized documentation commit.
+- No application tests/typechecks/builds run for this documentation-only commit;
+  no dependencies, application code, credentials or live requests introduced.
+
+Offline task 1 (shared strict Zod contracts and PreparationDto) is ready for a
+separate implementation task without Mistral access. No task is marked complete.

@@ -1,37 +1,74 @@
 # 007 implementation breakdown
 
 Status: **Approved implementation plan — functional specification approved 2026-11-09.**
-All application tasks below remain unstarted and unchecked. The current task
-only authorizes finalizing and integrating the six specification documents.
-Slovenian output, provisional Mistral Small 4, versioned model/EU preference,
-USD 5 initial demonstration budget, stateless backend retrieval and the validating
-DTO class are approved functional requirements. Provider-specific validation
-remains pending. Existing Zod 4 and Node fetch are sufficient; no dependency
-installation or application work is authorized now.
+All application tasks remain unstarted. This task authorizes documentation
+finalization, one scoped commit and main integration only; no application changes.
+Mistral Small 4, versioned model/EU preference and schema-based JSON are restored
+from the committed baseline; live compatibility/access remain unverified. No LLM key,
+payment or live LLM request is needed to implement offline behavior. Existing Node
+fetch and Zod 4 suffice; no new dependencies or multi-provider framework.
 
-## Gates before application implementation
+## Approved revision R2 — Mistral with offline development, 2026-11-09
 
-Functional specification approval is recorded on 2026-11-09; it is not an
-implementation completion checkbox. Remaining gates:
-- [ ] Arrange a separately authorized live provider preflight: account access,
-  regional versioned-model availability, quotas and exact generated JSON Schema
-  compatibility must be verified before application implementation. Verify raw
-  REST fields, completion/refusal behavior, token accounting and Slovenian output.
-  Do not create accounts/keys or make live calls under this documentation task.
-- [ ] Record usage visibility, manual billing alerts/checkpoints and the USD 5
-  initial demo budget. Alerts and application limits are not a guaranteed hard
-  provider spending limit. Unsupported region/model/schema requires review.
-- [ ] Establish the Phase A.1 implementation baseline without unauthorized staging,
-  merging or overwriting changes, especially main's modified environment example.
-  The deadline stays unknown until the university provides the presentation date;
-  class and Expo frontend suitability are resolved, not gates to ask about again.
+The user approved R2 on 2026-11-09, withdrawing the uncommitted R1 migration.
+R2 restores the committed Mistral direction and replaces the all-implementation
+live-preflight gate with separate offline and live gates. Specification 007 and
+R2 are Approved; application implementation and real-provider acceptance remain
+pending. Approval authorizes finalization and one documentation-only commit of
+these six files on main, preserving unrelated changes; no push is authorized.
+No live LLM calls, credentials, billing setup or application changes are authorized
+in this task. Offline development needs no LLM account or API key.
 
-## First implementation step — shared contracts and validating DTO
+## A — Offline development, no live preflight prerequisite
 
-After the gates above, begin commit 1 below. Define and test the contract/DTO
-before provider, Express or UI work. This is the first application change; the
-live preflight is a prerequisite verification step, not an extra product feature.
-Each numbered item proposes a small logical commit, not authorization to commit.
+R2 is approved. After separate implementation authorization, complete
+steps 1–4 below using injected provider/fetch and external-service mocks. Begin
+with strict shared contracts and PreparationDto. Include source=mock|mistral in
+the strict server response and persistent Slovenian mock labels; keep suggestion
+fields/bounds unchanged. No missing-key failure may silently become mock success.
+Explicit backend modes: disabled (default), mock, mistral. Client cannot select
+mode/model; real mode/key presence alone never authorizes live calls. Unset mode
+stays disabled even with a key. Mock requires exact NODE_ENV=development|test;
+production/unset/unknown NODE_ENV rejects mock with safe 503 and zero provider
+calls. Implement/test this backend allowlist before enabling mock development.
+Mistral requires a nonblank backend-only MISTRAL_API_KEY; offline tests inject
+synthetic credentials only when testing real-adapter configuration.
+
+Add launcher filtering and regression tests to step 3: API retains backend
+credentials, Expo/Cloudflare receive no private provider variables from files or
+inherited shell; public variables must not contain synthetic secret sentinels.
+Use mocked process spawning, no real tunnel/provider. Current publicEnvironment
+removes only ORS_API_KEY. Include MISTRAL_API_KEY and other private provider keys
+in a narrow backend-secret policy; no need to introduce any credential now.
+
+Fully disconnected tests inject routing/weather/POI fixtures and clearly identify
+them as synthetic. Normal development may mock only generation while keeping
+existing real retrieval. Do not add mock planning endpoints or fake context
+fallbacks; existing planning and its pending live checks remain unchanged.
+
+## B — Live integration and acceptance, blocked on access
+
+- [ ] Obtain Mistral account/key access privately; no key/payment setup now.
+- [ ] Recheck exact model/EU/schema/raw payload support, quotas, terms/privacy,
+  usage visibility and an explicitly approved live budget. The committed USD 5
+  is planning only, not current spending approval or a promised hard ceiling.
+- [ ] Explicitly authorize a bounded live preflight. Verify exact schema acceptance,
+  completion/refusal/token accounting, Slovenian generation and actual latency.
+- [ ] Enable real mode only for authorized sessions after preflight succeeds;
+  perform real-plan/provider/device demonstrations and record actual usage/cost.
+- [ ] Complete A1–A10/T1–T12/D1–D5 before feature/university acceptance. Mocked
+  green checks do not satisfy real-provider requirements or live/device evidence.
+
+Current baseline already includes Phase A.1 and committed specification 007;
+preserve unrelated local/environment changes. Deadline remains unknown; class
+and Expo suitability are resolved. Only the six-document R2 commit/main
+integration is authorized now; no implementation commit or push is authorized.
+
+## Offline phases and first implementation step
+
+Steps 1–4 are offline-capable, followed by the offline portion of step 5. The
+live portion of step 5 waits for gate B. Each step is a reviewable change proposal,
+not authorization to commit. No application code is implemented in this task.
 
 ## 1. feat(shared): define preparation contracts and validating DTO
 
@@ -59,7 +96,10 @@ context, partial enrichment, no-route, prompt differences and untrusted names
 
 Proposed files: `apps/api/src/preparation/provider.ts`, `service.ts`, existing
 `app.ts`, provider and HTTP integration tests, approved development/API docs.
-Implement fixed verified model/EU endpoint/schema, DTO deserialization, bounded
+Implement provider-independent service with an injected generation function,
+Mistral-specific adapter with injected fetch and provisional fixed model/EU/schema,
+and explicit mock provider/mode with no key/network. Test the real adapter through
+mocked fetch only until gate B. Add backend-owned source, DTO deserialization, bounded
 body and 20s LLM/40s total deadlines, atomic usage limits before any retrieval,
 manual-retry/cooldown mappings, fixed notices and returned authoritative context.
 Keep `/api/hikes/plan` unchanged. Cover T3–T8/T11 with mocked external boundaries
@@ -70,7 +110,9 @@ must preserve unrelated user changes and follow its then-authorized scope.
 ## 4. feat(mobile): display Slovenian typed preparation with freshness protection
 
 Proposed files: dedicated preparation client/revision helpers, focused component,
-minimal `App.tsx` addition and tests.
+minimal `App.tsx` addition and tests. Validate response source and render the
+persistent mock notice/heading; test both mock and real-source fixture states
+without claiming the latter came from live Mistral.
 Send captured selections/preferences; validate response through schema/DTO,
 resolve POIs from refreshed context, show its compact facts/difference notice,
 Slovenian generated sections/labels, fixed safety notices and explicit retry.
@@ -81,7 +123,8 @@ workspace verify. No redesign, whole-app translation or native dependency.
 
 ## 5. docs(testing): record verification and university evidence
 
-Run T12, native exports and sentinel scans. Perform D1–D5 with separately
+Run T12, native exports and sentinel scans offline where the platform permits;
+record remaining tooling/device dependencies. Perform D1–D5 only with separately
 authorized provider access/devices and actual budget reviews. Record Slovenian
 language checks, exact schema access, DTO deserialization and meaningful Expo
 processing. Update README/roadmap/testing/API ownership docs consistently with

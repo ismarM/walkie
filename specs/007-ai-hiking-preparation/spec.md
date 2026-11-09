@@ -1,10 +1,21 @@
 # Specification 007 — AI Hiking Preparation Assistant
 
 Status: **Approved — functional specification approved by the user on 2026-11-09.**
-Provider-specific validation remains pending; no application implementation is
-authorized by this approval-and-integration task.
+Mistral live access/compatibility remain pending. R2 permits offline development
+in a subsequent implementation task; this task authorizes documentation only.
 Prepared: 2026-11-09. Roadmap: Phase A.2 specification for Phase F / mandatory
 TEH Naloga 4. This number is a specification ID, not product milestone M7.
+
+## Approved revision R2 — Mistral with offline development, 2026-11-09
+
+The user approved R2 on 2026-11-09, withdrawing the uncommitted R1 migration.
+R2 restores the committed Mistral direction and replaces the all-implementation
+live-preflight gate with separate offline and live gates. Specification 007 and
+R2 are Approved; application implementation and real-provider acceptance remain
+pending. Approval authorizes finalization and one documentation-only commit of
+these six files on main, preserving unrelated changes; no push is authorized.
+No live LLM calls, credentials, billing setup or application changes are authorized
+in this task. Offline development needs no LLM account or API key.
 
 ## Goal and boundaries
 
@@ -32,7 +43,8 @@ availability, exact JSON Schema compatibility, implementation or feature accepta
   separately, without checking out, cherry-picking, or changing either checkout.
   Integrate the specification-only commit on top of Phase A.1 before any
   implementation; the eight-file difference is documentation only, not a runtime
-  dependency. Integration is authorized in the current task; preserve those changes.
+  dependency. That integration is complete on the current baseline; preserve it.
+  This historical checkout description does not authorize new Git operations.
 - Tracked specifications are 001–003. Main also has empty historical
   `003-weather-integration`, `004-points-of-interest`, `005-recommendations`, and
   `006-mobile-integration` directories. They contain no files; no history for
@@ -161,9 +173,14 @@ Use existing Node fetch and Zod 4; no SDK, agent framework, provider registry or
 automatic failover. Mistral Small 4 is the provisional selection, preferring
 versioned `mistral-small-2603` and EU regional inference where verified supported.
 Account access, regional model availability, quotas and exact JSON Schema
-compatibility require an authorized live preflight before application implementation.
+compatibility require an authorized live preflight before enabling real calls
+or claiming real-provider compatibility/acceptance, not before offline coding.
 No account/key is created now. See [provider notes](provider-notes.md). Only one
-adapter is planned; comparison candidates are not extra integrations.
+real-provider adapter is planned; comparison candidates are not integrations.
+Use a provider-independent preparation service with one small injected generation
+function, a Mistral-specific adapter with injectable fetch, and a clearly separate
+mock implementation for tests/development. No multi-provider framework, registry,
+automatic failover or runtime model-selection UI.
 
 **F5 — Processing.** Consume a bounded response body; check provider envelope,
 completion status and refusal before parsing content with `JSON.parse` and Zod.
@@ -215,6 +232,57 @@ Abort obsolete HTTP calls where possible; ignoring late completions is mandatory
 Cancellation does not guarantee the provider stops billing. Never use requestId
 alone as proof of freshness or data provenance.
 
+## Explicit execution modes and offline scope
+
+Backend-only `PREPARATION_MODE` has `disabled`, `mock`, `mistral` values; default
+is `disabled` when unset, even if a key exists; key presence never auto-enables a
+provider. Unknown values reject preparation configuration safely. Client
+requests cannot select the mode/model or activate live calls. Mock mode is
+explicitly selected and allowed only when NODE_ENV is exactly `development` or
+`test`. Reject mock mode with safe 503 and zero provider calls in `production`,
+unset or any other NODE_ENV; never silently serve mock output there. This server
+allowlist is mandatory, independent of client configuration or a bundled flag.
+Mock mode is never automatic on missing keys or failure.
+Tests inject mock generation and external fetch boundaries without credentials.
+
+- `disabled`: preparation returns safe 503; ordinary planning still works.
+- `mock`: no Mistral key is read or required and no LLM network call occurs.
+  Deterministic Slovenian synthetic suggestions use validated context; they pass
+  the same JSON.parse, Zod/DTO and semantic checks as real responses. Mocked error,
+  timeout and invalid-output cases exercise the real service's failure handling.
+- `mistral`: requires a nonblank backend-only MISTRAL_API_KEY; missing/blank
+  credentials return safe 503 before any provider call. Selecting this mode or
+  finding a key alone does not authorize calls.
+  Live use remains gated on explicit user authorization, account access and the
+  separately approved preflight/session. Missing key/configuration => safe 503;
+  provider failures never switch to mock. Application wiring can be built and
+  tested now using injected fetch with no network or credential.
+
+The backend, not the model, adds required response `source: 'mock' | 'mistral'`.
+This is R2's explicit envelope addition; suggestion/request/context fields and
+bounds stay unchanged. Mobile validates source and always displays a persistent
+Slovenian mock notice for mock output: **“Demonstracijski podatki — odgovor ni bil
+ustvarjen z resničnim modelom UI.”** Use mock heading **“Demonstracijska priprava”**
+instead of the real AI-generated heading. Real mode retains the original labels;
+loading, retry, safety, freshness and plan preservation rules remain unchanged.
+Never infer provenance from generated prose or fabricate a provider model/usage.
+
+Preparation still retrieves authoritative context using existing routing and
+parallel enrichment adapters in normal development. Mocking the LLM does not
+invent route/weather/POIs or change `/api/hikes/plan`. Fully disconnected automated
+and screen tests inject explicitly synthetic routing/enrichment fixtures too;
+fixture demonstrations must label the whole context synthetic and cannot prove
+real-route or live-LLM integration. No new mock planning endpoint or fixture
+fallback is authorized. Offline here guarantees no LLM connectivity/key dependency;
+real-route development still needs the existing routing/enrichment connectivity.
+
+Shared strict schemas/DTO, schema export, dynamic prompts, bounded Mistral request
+construction/parsing, provider-independent service/HTTP DI, structured Expo UI,
+mock scenarios and automated regression tests may all be completed offline.
+Mock passes establish application behavior only. Exact Mistral schema acceptance,
+account/model/region access, actual usage/cost/latency, live Slovenian quality and
+real grounded demonstrations remain pending until live verification.
+
 ## Nonfunctional, security and privacy requirements
 
 - Retain TypeScript strict mode, shared vocabulary, existing Expo packages and
@@ -223,6 +291,11 @@ alone as proof of freshness or data provenance.
   never selected by the client. Use a fixed HTTPS endpoint, reject redirects,
   never follow model-generated URLs or execute output. No key in EXPO_PUBLIC_*,
   mobile config, API responses, error text, logs, screenshots or submitted evidence.
+  Include launcher hardening and synthetic regression tests: strip all backend
+  provider secrets from Expo/Cloudflare children, including shell-inherited
+  MISTRAL_API_KEY. The current publicEnvironment filter removes only ORS_API_KEY;
+  EXPO_NO_DOTENV does not remove inherited secrets. Keep API credential access.
+  Do not edit existing environment files during this documentation task.
 - Do not persist prompts/results or log bodies, Authorization, exact points/date
   or POI names. Optional logs contain outcome category, duration, model ID and
   token usage only. Provider retention is distinct from Walkie's in-memory state;
@@ -251,7 +324,11 @@ alone as proof of freshness or data provenance.
   queue. Invalid requests/missing configuration do not consume attempts. Return
   local 429 on concurrency/rate limits. Reset daily count at UTC midnight using
   injected clock. Guards protect all repeated retrievals, not just paid LLM calls.
-- Initial demonstration budget is USD 5, settled by the user. Bound requests,
+- Current offline phase has zero LLM calls and zero LLM API spend. No credentials
+  or payments are needed. The committed USD 5 initial live demonstration budget
+  is retained as historical planning only, not authorization to spend or activate
+  billing; reconfirm the actual budget/access before a separately approved live
+  session. For that future session, bound requests,
   token output and attempts; manually review usage/cost before and after each
   live session and configure billing alerts where supported (target USD 1/3/4),
   otherwise use a manual spend checklist at those thresholds. Pause live calls
@@ -298,7 +375,8 @@ Each criterion has named planned assertions in [test-cases.md](test-cases.md).
 Depends on existing 002/003 runtime and shared Zod 4, Node fetch, current mobile
 screen tests and request revisions. Preserve pending prior milestone checks;
 run relevant existing tests. [Tasks](tasks.md) proposes five small implementation
-commits after formal specification approval and the live preflight gate.
+implementation steps after R2 approval, with offline work independent of access.
+Only live execution and real-provider acceptance retain the preflight gate.
 
 Completion requires A1–A10 and recorded live/device evidence. Specification approval does
 not mean implementation, verification, acceptance or university submission.
@@ -319,19 +397,20 @@ Native acceptance are resolved. No implementation tasks or feature checks are
 completed by this decision. Implementation, verification and final acceptance
 are separate lifecycle stages.
 
-Remaining implementation gates:
+Remaining gates and sequence:
 
-1. Arrange a separately authorized live provider preflight before application
-   implementation: verify account access, EU regional model availability, quotas,
-   exact schema/payload support, terms and usage visibility within the USD 5
-   budget. Mistral Small 4 remains provisional until preflight succeeds;
-   unsupported model/region/schema combinations require review, not silent fallback.
-2. Integrate this documentation-only commit on top of Phase A.1, preserving
-   existing documents and unrelated local changes. The current task authorizes
-   that integration only; begin application work only in a later authorized task.
-3. After preflight, the first recommended implementation step is shared strict
-   contracts and the validating DTO, as detailed in [tasks.md](tasks.md).
-4. Record available Android/iOS devices and required live/device evidence before
-   feature acceptance. All implementation and execution evidence remains pending.
-5. Deadline remains **unknown until the university provides the presentation
-   date**. No invented submission date or university acceptance claim.
+1. R2 is approved; a separate task may authorize offline implementation. Start
+   shared strict Zod contracts and PreparationDto; continue through prompts, mock generation,
+   bounded injectable Mistral adapter, service/HTTP DI and Expo presentation.
+   No Mistral key/account/live preflight is needed for those tasks.
+2. Complete launcher filtering/regression checks before any credential-bearing
+   integrated development. Preserve the current Phase A.1/specification baseline
+   and unrelated environment-example changes; no merge/rebase is required here.
+3. Before an explicitly authorized live preflight request: obtain account/key
+   access privately, review account/model/region/schema support, terms, quota/usage and live budget, and
+   obtain explicit authorization for the bounded Mistral preflight. No silent
+   downgrade or mocked pass substitutes for this gate.
+4. After successful live preflight, separately authorize real mode sessions and
+   perform D1–D5 on real plans/devices. Feature/university acceptance remains
+   blocked until all required automated, live and device evidence is recorded.
+5. Deadline remains unknown until the university provides the presentation date.
