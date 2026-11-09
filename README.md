@@ -75,9 +75,14 @@ External API keys are stored on the backend.
 
 ## Running on your phone
 
-Use the [current phone setup guide](docs/ROUTE_PLANNING.md#confirmed-phone-setup-with-tunnels)
-for the three-terminal tunnel setup, exact working directories, environment files,
-and troubleshooting. The backend does not automatically load `.env` files.
+Use Node **24.22.2** (`nvm install` and `nvm use`), run `npm ci --include=dev`,
+and configure the private backend key in `apps/api/.env`.
+Then `npm run dev -- --lan` starts API and Expo with an automatically selected LAN
+API address, without rewriting environment files. Run `npm run dev:check -- --lan`
+in another terminal to check configuration and backend health.
+
+See the [development setup guide](docs/ROUTE_PLANNING.md) for multi-interface host
+selection, configured URLs, simulators and the restricted-network tunnel fallback.
 
 Route planning, weather forecasts and POIs are implemented. Warnings, navigation,
 PDF export and LLM remain planned. The user confirmed the phone setup works; full manual

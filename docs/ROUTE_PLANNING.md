@@ -1,127 +1,149 @@
 # Route planning development guide
 
-Specification 002 replaces the development mock endpoint with real routing.
-M1 device acceptance remains pending; user authorized proceeding with M2.
+## Standard local workflow
 
-## Run
-
-Run npm ci in the repository root. Configure ORS_API_KEY privately in the API
-process environment, then run npm run dev:api. The server does not auto-load .env.
-Never put this key in an EXPO_PUBLIC variable or commit it.
-
-Set EXPO_PUBLIC_API_URL in apps/mobile/.env to your computer's LAN URL, including
-port 3000, then run npm run dev:mobile. Phone and computer must share a network.
-Android emulator can use http://10.0.2.2:3000. Restart Expo after configuration changes.
-
-Without an ORS key, health still returns 200 but valid planning requests return
-503. Test the UI by selecting Start, tapping the map, selecting Destination,
-tapping again, entering a valid date, and pressing Plan hike. Input edits clear
-the old route and ignore any obsolete pending response. Fit route shows the full
-polyline. No location permission is requested.
-
-## Confirmed phone setup with tunnels
-
-The user confirmed this setup works. Keep three terminals running: the API,
-Cloudflare tunnel, and Expo. Expo's tunnel delivers the app; the separate
-Cloudflare tunnel lets the phone reach the backend.
-
-### First-time setup — repository root
-
-Requirements: Node.js matching root package.json engines (Node 24.22.2 was used),
-Expo Go compatible with SDK 58, an [ORS API key](https://account.heigit.org/),
-and [cloudflared](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/).
+Use **Node.js 24.22.2**, pinned in `.nvmrc`, root package engines and CI.
+With nvm installed, run `nvm install` then `nvm use` from the repository root.
+Other version managers may install the exact version in `.nvmrc`.
 
 ```sh
 npm ci --include=dev
-cp apps/mobile/.env.example apps/mobile/.env
 ```
 
-Copy the template only if the mobile .env does not already exist. Stop development
-processes before reinstalling dependencies. Run installation from the repository
-root, where the package.json includes the apps and packages workspaces.
-
-### Terminal 1 — backend, from repository root
-
-Configure ORS_API_KEY privately in this terminal's environment using your local
-secret manager or shell configuration, then start the API:
-
-```sh
-env -u NODE_OPTIONS npm run dev:api
-```
-
-Wait for `Walkie API listening on port 3000`. Keep it running. The server does
-not load apps/api/.env automatically; apps/api/.env.example is only a reference.
-Never put this private key in apps/mobile/.env or commit it.
-
-In another terminal, verify:
-
-```sh
-curl --fail http://127.0.0.1:3000/api/health
-```
-
-Expected: `{"status":"ok"}`. Health does not check the ORS key.
-
-### Terminal 2 — backend tunnel, from any directory
-
-```sh
-cloudflared tunnel --url http://localhost:3000
-```
-
-Keep it running and copy its generated HTTPS trycloudflare.com URL. Open that
-URL followed by `/api/health` in the phone browser; confirm status ok.
-
-Edit **apps/mobile/.env**:
+Configure `apps/api/.env` privately, without overwriting an existing file:
 
 ```dotenv
-EXPO_PUBLIC_API_URL=https://YOUR-GENERATED-NAME.trycloudflare.com
+NODE_ENV=development
+PORT=3000
+ORS_API_KEY=replace-with-your-private-key
 ```
 
-Replace the example with the actual generated URL. Do not append /api or
-/api/health. Quick Tunnel URLs can change after restarting; update this file and
-restart Expo whenever the URL changes. This publicly exposes the development API
-while the tunnel runs.
+Replace the placeholder in your editor. Never put the key in a mobile file.
+The existing locally modified API `.env.example` is deliberately preserved and
+must not be copied or committed while it contains a real credential. The committed
+template is a reference; the dev scripts never load `.env.example`.
 
-### Terminal 3 — Expo, from apps/mobile
-
-Starting from the repository root:
+### One command for a phone on shared Wi-Fi
 
 ```sh
-cd apps/mobile
-env -u NODE_OPTIONS node ../../node_modules/expo/bin/cli start --go --tunnel ngrok --clear
+npm run dev -- --lan
 ```
 
-Accept the @expo/ngrok installation if prompted. Wait for the tunnel and new QR
-code, then scan it with Expo Go. The relative CLI path above requires apps/mobile
-as the working directory. To launch directly from the repository root instead:
+This starts the API, waits for its health endpoint, and starts Expo Go in LAN mode.
+It detects one external IPv4 address and supplies the matching public API URL to
+Expo for this session. Existing `.env` files are not rewritten. This explicit mode
+overrides any stored mobile API URL for this session only. Ctrl+C stops both child
+processes. Stop existing API/Expo processes before using the combined launcher.
+
+If Ethernet, Wi-Fi, VPNs or containers expose multiple addresses, select the
+computer address reachable by the phone:
 
 ```sh
-env -u NODE_OPTIONS node node_modules/expo/bin/cli start apps/mobile --go --tunnel ngrok --clear
+WALKIE_DEV_HOST=192.168.1.20 npm run dev -- --lan
 ```
 
-The explicit ngrok tunnel worked when the default connection did not. Removing
-NODE_OPTIONS for these processes avoids the observed stale tsx preload error.
-Restart Expo after changing the mobile .env.
+That address must belong to a local interface. Windows PowerShell users can set
+`$env:WALKIE_DEV_HOST` first. Phone and computer must share a reachable network;
+allow API port 3000 (or configured PORT) and Expo's port through the firewall.
+LAN discovery is not a connectivity guarantee. Scan the Expo QR code on Android
+or iOS using Expo Go compatible with the installed SDK.
 
-### Troubleshooting and shutdown
+In another terminal:
 
-- Missing tsx or node types: stop development processes and run
-  `npm ci --include=dev` from the repository root.
-- Missing tsx/preflight.cjs: use the commands with `env -u NODE_OPTIONS` above.
-- Missing expo/bin/cli: use the correct working directory and matching CLI path.
-- Expo Go cannot open Walkie: check Terminal 3's tunnel output and scan its current QR.
-- Walkie fails to fetch: keep terminals 1 and 2 running, verify the public health
-  URL on the phone, check the base URL in apps/mobile/.env, and restart Expo.
-- Health works but routing is unavailable: confirm the ORS key is configured in
-  the backend process environment and usable with the provider; restart the API
-  after changing its environment.
-- No route found: choose different points near mapped hiking paths.
+```sh
+npm run dev:check -- --lan
+```
 
-Select endpoints and a valid date, then press Plan hike. Use Fit route to see the
-complete polyline. Stop the session with Ctrl+C in all three terminals.
+Use the same WALKIE_DEV_HOST override if needed. This checks the exact Node
+version, non-placeholder ORS key presence, port, local API health and chosen mobile
+API URL health with a three-second request deadline. It prints no configuration
+values or credentials. Failure exits nonzero. It does not contact ORS or validate
+key permissions, and computer connectivity does not establish phone connectivity.
+Open the chosen API address followed by `/api/health` in the phone browser too.
+Expected response: `{"status":"ok"}`.
 
-Direct LAN access remains an alternative when the phone can reach port 3000.
-Campus Wi-Fi, device isolation, or a firewall can block this even when local curl
-succeeds. A hotspot changes your IP; update the mobile URL accordingly.
+### Preserve a configured URL or use a simulator
+
+For a stable backend address, set EXPO_PUBLIC_API_URL in `apps/mobile/.env` (create
+only if absent). Android emulator uses `http://10.0.2.2:3000`; iOS simulator uses
+`http://127.0.0.1:3000`. Then run:
+
+```sh
+npm run dev
+npm run dev:check
+```
+
+Run the checker in a second terminal once startup finishes. The combined launcher
+uses only the configured public API URL from mobile environment files. It disables
+Expo dotenv loading and passes that URL explicitly, so an existing tunnel URL
+cannot override the chosen session URL. Other mobile file settings are not loaded
+by this launcher; use the separate Expo command if additional settings are needed.
+Restart the development session after changing configuration.
+
+### Separate processes remain supported
+
+```sh
+npm run dev:api
+npm run dev:mobile
+```
+
+`dev:api` explicitly loads `apps/api/.env` with Node's environment-file support
+before importing the API, including on watch restarts. Shell variables take
+precedence; the file is optional when configuration is already exported. This is
+a development command; production `npm start -w @walkie/api` still relies on the
+process environment. The combined launcher/checker apply the same API precedence.
+Mobile file priority is `.env`, `.env.development`, `.env.local`, then
+`.env.development.local`, with shell variables overriding files.
+
+The separate Expo command retains Expo's standard environment-file behavior.
+Neither health nor a configured key guarantees a successful live route. Without
+an ORS key the separately started API still serves health but returns routing 503;
+the combined launcher/checker fail early on missing configuration.
+
+## Restricted networks: tunnel fallback
+
+LAN may fail on campus Wi-Fi due to device isolation. Expo's tunnel exposes Metro,
+not the API: these are two independent connections. Keep the API Cloudflare tunnel
+in a second terminal:
+
+```sh
+cloudflared tunnel --url http://127.0.0.1:3000
+```
+
+Change the port if configured. Copy its generated HTTPS origin into your local
+mobile `.env` as EXPO_PUBLIC_API_URL, without `/api`, credentials or query strings.
+Then use the combined command:
+
+```sh
+npm run dev -- --tunnel
+```
+
+This starts API plus Expo with the previously working explicit ngrok tunnel mode.
+Install the optional Expo ngrok helper only if Expo requests it. Cloudflared remains
+an external prerequisite; no tunnel dependency is added to the repository.
+
+Quick Tunnel URLs change when the tunnel restarts, so update the local URL and
+restart Expo in that case. For fewer changes without new infrastructure, prefer
+LAN auto-selection. A stable named tunnel is an optional separately managed setup;
+this task does not configure accounts, DNS or hosting. Tunnels publicly expose
+these development services while running; stop them when finished.
+
+Run `npm run dev:check` and open the API `/api/health` URL on the phone. Successful
+local checks cannot prove the phone can reach either tunnel. Stop the external
+tunnel separately with Ctrl+C.
+
+## Troubleshooting
+
+- Wrong Node: run `nvm use` or install the exact `.nvmrc` version.
+- Missing dependencies: stop processes and run `npm ci --include=dev` at root.
+- Multiple LAN addresses: supply WALKIE_DEV_HOST as above.
+- Stale tsx preload error: remove the stale NODE_OPTIONS setting in the terminal;
+  on POSIX shells use `env -u NODE_OPTIONS npm run dev -- --lan`. Scripts do not
+  silently discard Node options you may intentionally need.
+- Health works but planning fails: verify the private ORS key and provider quota;
+  restart the API after environment changes.
+- URL changes: restart Expo and reload the app; no local files are auto-overwritten.
+- Port occupied: stop the prior service before starting the combined launcher.
 
 ## Maps and attribution
 

@@ -184,3 +184,10 @@ unavailable sections and clearing enrichment on edits; existing stale-request
 checks still apply to the whole response. api.test.ts expects the approved
 25-second deadline, superseding 002's 15-second expectation.
 Manual cases D1–D5 remain pending; automated maps are native-boundary doubles.
+
+## Local development tooling
+
+`npm run verify` also runs `npm run test:dev` for environment-file precedence,
+configuration validation, LAN interface selection and safe health checks. See
+[development environment evidence](testing/DEV_ENVIRONMENT.md) for the actual local
+startup smoke and separate pending physical-device/tunnel checks.

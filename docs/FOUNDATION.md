@@ -1,3 +1,6 @@
+> Historical Specification 001 setup. For the supported Node version, real routing,
+> automatic API .env loading and phone workflow, use [the current guide](ROUTE_PLANNING.md).
+
 # Specification 001 development guide
 
 ## Scope and decisions

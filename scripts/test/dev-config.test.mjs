@@ -1,0 +1,32 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { readEnvironment, validateApi, validateUrl, lanUrl, checkHealth } from '../dev-config.mjs';
+test('environment files load explicitly with shell precedence and no example loading', () => {
+ const directory=mkdtempSync(`${tmpdir()}/walkie-dev-`);
+ try {
+  writeFileSync(`${directory}/.env`,'PORT=3001\nORS_API_KEY="synthetic-test-key"');
+  writeFileSync(`${directory}/.env.local`,'PORT=3002');
+  writeFileSync(`${directory}/.env.example`,'PORT=9999');
+  assert.deepEqual(readEnvironment(directory,['.env','.env.local'],{PORT:'3003'}),{PORT:'3003',ORS_API_KEY:'synthetic-test-key'});
+  assert.deepEqual(readEnvironment(directory,['missing'],{}),{});
+ } finally {rmSync(directory,{recursive:true});}
+});
+test('configuration rejects missing credentials, invalid ports and unsafe URLs without echoing values',()=>{
+ assert.equal(validateApi({ORS_API_KEY:'synthetic-test-key'}),3000);
+ for(const env of [{},{ORS_API_KEY:'replace-with-your-private-key'},{ORS_API_KEY:'synthetic-test-key',PORT:'0'}]) assert.throws(()=>validateApi(env));
+ for(const url of ['bad','ftp://host','https://user:private@host','https://host/api','https://host?secret=value']) assert.throws(()=>validateUrl(url),error=>!error.message.includes(url));
+ assert.equal(validateUrl('https://host/'),'https://host');
+});
+test('LAN selection detects one IPv4, requires override for ambiguity and ignores loopback',()=>{
+ const interfaces={lo:[{family:'IPv4',internal:true,address:'127.0.0.1'}],eth:[{family:'IPv4',internal:false,address:'192.168.1.2'}]};
+ assert.equal(lanUrl(3000,undefined,interfaces),'http://192.168.1.2:3000');
+ const multiple={...interfaces,vpn:[{family:'IPv4',internal:false,address:'10.0.0.2'}]};
+ assert.throws(()=>lanUrl(3000,undefined,multiple));assert.throws(()=>lanUrl(3000,'unknown',multiple));
+ assert.equal(lanUrl(3000,'192.168.1.2',multiple),'http://192.168.1.2:3000');
+});
+test('health validates the contract and returns safe errors for HTTP, JSON and network failures',async()=>{
+ await checkHealth('http://host',async(url,options)=>{assert.equal(url,'http://host/api/health');assert.equal(options.redirect,'error');assert.ok(options.signal);return Response.json({status:'ok'});});
+ for(const fetcher of [async()=>Response.json({status:'bad'}),async()=>Response.json({status:'ok'},{status:503}),async()=>new Response('invalid'),async()=>{throw Error('private');}]) await assert.rejects(checkHealth('http://host',fetcher),{message:'Backend health check failed. Start the API and check networking/configuration.'});
+});

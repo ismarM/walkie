@@ -7,7 +7,7 @@
     "packages/*"
   ],
   "engines": {
-    "node": "^22.13.0 || ^24.3.0 || ^26.0.0"
+    "node": "24.22.2"
   },
   "scripts": {
     "dev:api": "npm run dev -w @walkie/api",
@@ -15,7 +15,10 @@
     "build:api": "npm run build -w @walkie/api",
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm run test --workspaces --if-present",
-    "verify": "npm run typecheck && npm test && npm run build:api"
+    "verify": "npm run typecheck && npm run test:dev && npm test && npm run build:api",
+    "dev": "node scripts/dev.mjs",
+    "dev:check": "node scripts/dev-check.mjs",
+    "test:dev": "node --test scripts/test/*.test.mjs"
   },
   "devDependencies": {
     "typescript": "~6.0.3",
