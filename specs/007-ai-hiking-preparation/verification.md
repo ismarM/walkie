@@ -296,3 +296,95 @@ Final approval/integration verification executed before commit:
 
 Offline task 1 (shared strict Zod contracts and PreparationDto) is ready for a
 separate implementation task without Mistral access. No task is marked complete.
+
+## Step 1 implementation and final review checkpoint — 2026-11-09
+
+- Date/tester: 2026-11-09, Codex.
+- Platform/runtime: Linux, Node v24.22.2, npm 11.19.1; automated tests only.
+- Scope: approved implementation Step 1; no endpoint, provider, prompt builder or
+  mobile feature implemented. Specification approval remains distinct from feature
+  acceptance. No external API requests, credentials or new dependencies needed.
+- Fixtures: explicitly synthetic hike, weather, POIs and Slovenian suggestions
+  in `packages/shared/test/preparation.test.ts`; never real-provider evidence.
+
+### Requirements and evidence
+
+Expected results derive from the approved 007 R2 contract and T1/T4/T5 cases.
+
+- T1: strict selection-only request; existing calendar, finite coordinate and
+  distinct-endpoint validation; required nullable preferences; enum/minute bounds.
+  Named request/preferences tests cover accepted values and rejection of missing,
+  unknown, coerced and out-of-range fields.
+- T1: strict authoritative context with explicit nullable elevation, finite
+  statistics, 1–3 available forecast samples, date/coordinate uniqueness, empty
+  unavailable arrays, bounded unique POI subset and consistent omission counts.
+  Named context/forecast/POI tests cover failures and exact boundary values.
+- T4: seven required bounded suggestion fields and strict nested objects; text
+  nonblank checks, exact minimum/maximum text and list boundaries, invalid types,
+  missing/extra fields and invalid POI IDs. Parameterized tests name every text
+  field and array.
+- T4: both DTO factories produce actual equivalent instances; malformed/fenced
+  JSON and invalid content fail; input is parsed/cloned, and `toJSON` emits only
+  validated suggestion fields. Constructor is private and suggestions readonly.
+  Structural JSON Schema has required properties, closed objects and runtime
+  structural parity; the local nonblank refinement is preserved.
+- T4/R2: required mock/Mistral envelope provenance; request/model content cannot
+  supply provenance. Shared preparation error vocabulary is available; no runtime
+  error mapping or mode selection implemented.
+- T5: full-envelope validation rejects unknown/duplicate POI references and
+  unavailable-weather considerations; requires exact unique context-derived
+  notices in enum order. DTO validates suggestions only, not HTTP metadata.
+
+### Executed commands and actual results
+
+- `npm run test -w @walkie/shared`: passed, 33 tests (27 new, 6 existing).
+- `npm run typecheck`: passed across API, mobile and shared after correcting
+  JSON Schema test type narrowing. The initial run failed on test-only accesses
+  to boolean-or-object schema types; explicit object assertions fixed the harness
+  typing without changing expected behavior or weakening assertions.
+- `npm run verify`: passed: strict workspace types; 17 development tooling tests,
+  33 API tests, 13 mobile unit tests, 10 mobile UI tests, 33 shared tests;
+  backend build. Total: 106 passed, zero failed/skipped.
+- `git diff --check`: passed. New files also checked individually against
+  `/dev/null` with `git diff --no-index --check`.
+- Initial implementation `git diff --cached --name-only`: empty; final-review
+  staging is limited to the six Step 1 files listed in the commit.
+
+Existing shared definitions moved to `src/contracts.ts` with their public exports
+preserved via `src/index.ts`, avoiding circular imports from preparation schemas.
+Only the approved preparation error enum values extend the existing definitions.
+API ownership documentation is updated; approved functional requirements are unchanged.
+The unrelated `apps/api/.env.example` modification is preserved untouched.
+
+### Limits and remaining work
+
+Final review confirms Step 1 matches the approved R2 contract. The user authorized
+one scoped commit on main; no push or Step 2 implementation is authorized. No contract
+contradictions found. Optional preferences mean required fields holding null,
+matching the approved wire contract; there are no permissive defaults.
+
+T1 retrieval/projection, body byte limits, forecast horizon at retrieval time,
+request/response matching, prompts, provider/service/HTTP and Expo behavior remain
+for later steps. No schema proves generated language, grounding or safety.
+Mistral schema compatibility, mode enforcement, live access/quality/cost and
+Android/iOS checks remain pending; this checkpoint claims no feature acceptance
+or full T1/T4/T5 integration coverage. Previous 002/003 pending acceptance is
+unchanged. Step 2 can follow in a separately authorized task without live Mistral
+access. Backend provenance assignment/mode enforcement remain integration work;
+shared validation defines the boundary but cannot authenticate an arbitrary envelope.
+
+### Final review and documentation consolidation
+
+Reviewed the exact implementation and tests against the approved contract,
+including strict nested fields, inferred types, structural export, DTO factories,
+provenance separation and malformed/oversized-field rejection. No implementation
+correction or contract ambiguity found. Structural export makes no claim to enforce
+nonblank text, contextual semantics, language, truthfulness or raw-body byte limits.
+
+Consolidated the uncommitted `docs/testing/007_STEP_1.md` here because both documents
+serve the same checkpoint-evidence purpose; the separate file is removed. Prior
+historical checkpoints remain unchanged. Re-ran shared tests and the full verify
+gate for final review; results are recorded above and confirmed before staging.
+Reviewed staged file scope and whitespace before the authorized commit. This is
+already main's checkout; no worktree merge or branch switch is needed. Protected
+environment-file fingerprints are compared privately before and after committing.

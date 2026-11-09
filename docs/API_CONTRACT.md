@@ -285,3 +285,27 @@ verified entrances. No opening-hours or drinking-water safety claims are made.
 After routing, both enrichments run independently in parallel with eight-second
 end-to-end deadlines. Either failure preserves HTTP 200 and the route. Warnings
 remain empty. The mobile deadline is now 25 seconds (replacing 002's 15 seconds).
+
+### Specification 007 shared preparation contracts (Step 1)
+
+The approved [preparation contract](../specs/007-ai-hiking-preparation/contract.md)
+is implemented in [shared preparation schemas](../packages/shared/src/preparation.ts).
+The preparation endpoint, provider integration and mobile feature are not yet
+implemented. Existing planning behavior is unchanged.
+
+Shared exports include strict request, context, suggestions and response schemas,
+inferred TypeScript types, structural suggestions JSON Schema and the validating
+`PreparationDto.fromUnknown` / `fromJson` factories with wire-only `toJSON`.
+Unspecified preferences are required nullable fields, not omitted properties.
+The response requires backend-owned `source: 'mock' | 'mistral'`; provenance is
+excluded from request and model content. Context/envelope validation checks
+forecast dates/coordinate uniqueness, POI subset counts and references, unavailable
+weather and exact ordered notices. DTO validation covers suggestions only.
+
+The shared error vocabulary additionally includes `PREPARATION_RATE_LIMITED`,
+`PREPARATION_INVALID_RESPONSE`, `PREPARATION_UNAVAILABLE` and `PREPARATION_TIMEOUT`.
+Their future endpoint status mappings are defined in the approved contract.
+HTTP byte limits, retrieval-time forecast horizon, request/response correlation,
+timeouts and provider behavior belong to later integration steps. Structural
+JSON Schema export does not establish Mistral compatibility; nonblank text remains
+a runtime refinement. No schema proves Slovenian language or factual correctness.
