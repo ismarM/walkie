@@ -388,3 +388,125 @@ gate for final review; results are recorded above and confirmed before staging.
 Reviewed staged file scope and whitespace before the authorized commit. This is
 already main's checkout; no worktree merge or branch switch is needed. Protected
 environment-file fingerprints are compared privately before and after committing.
+
+## Implementation Step 2 — offline context and dynamic prompts, 2026-11-09
+
+Status: **Implemented; automated verification passed; ready for review.** This
+checkpoint implements only the user-authorized Step 2 transformations and prompt
+construction. It does not declare Specification 007 Verified or Accepted.
+
+### Baseline and exact file scope
+
+- Checkout: `/home/ismarm/FERI/3.letnik/1_SEMESTER/TEH/Projekt/walkie`, branch
+  `main`, HEAD `c25c1d8b2b522a88c8cc6800cb6dc170b8504265` (completed Step 1).
+- Initial status: only the pre-existing `apps/api/.env.example` modification.
+  Its contents were not read or copied; a private before/after SHA-256 comparison
+  passed. No environment files, dependencies or shared contracts changed.
+- Added `apps/api/src/preparation/context.ts` and `prompt.ts`.
+- Added `apps/api/test/preparation-context.test.ts`,
+  `preparation-prompt.test.ts` and `preparation-fixtures.ts`.
+- Updated this existing verification record; no duplicate testing document.
+
+### Design and requirement evidence
+
+- **A2 / T1 projection:** `createPreparationContext` validates the existing
+  preparation request and normalized `HikePlanResponse`, then uses small route,
+  weather and POI projection functions. It copies real statistics without
+  rounding/deriving metadata and maps absent elevation to null. Geometry, POI
+  coordinates, warnings, correlation ID and unrelated internal fields are omitted.
+  Preferences remain required nullable values. Projection performs no retrieval.
+- **T1 forecast invariants:** preserve available daily maximum samples, dates,
+  coordinates and units; use the existing Ljubljana horizon policy with explicit
+  injected retrieval time. Available out-of-horizon or malformed data is rejected,
+  not silently converted to unavailable. Unsupported dates with unavailable
+  weather remain valid. The existing retrieval adapters are unchanged.
+- **T1 POI bounds:** validate all IDs and uniqueness before selecting, including
+  omitted items; at most 1000 retrieved items, ASCII ID sort of a copy, first ten
+  selected, exact omittedCount, names at most 120 UTF-16 units without splitting
+  surrogate pairs, category fallback for blank names. Available empty and
+  unavailable remain distinct; frozen inputs prove projection does not mutate
+  the retrieved plan or selections.
+- **A2 / T2 prompts:** version 1 stable system instructions plus a separate
+  JSON-serialized, strictly validated context message and the existing shared
+  structural suggestions JSON Schema. Every generated string must be Slovenian;
+  keys/IDs stay unchanged. Instructions specify units, unknown-data semantics,
+  output field/count/length limits, 16 KiB model content, no invented facts or
+  safety guarantees, and separation of authoritative facts from AI suggestions.
+- **T2 untrusted text/privacy:** malicious POI text remains escaped JSON data in
+  the data message; static instructions cannot be changed by it. Allowlisted
+  projection excludes synthetic configuration/key/device/warning sentinels and
+  raw geometry/POI locations. Strict prompt validation rejects extra fields.
+  These assertions prove construction and the exercised field exclusion, not
+  universal model resistance to prompt injection or arbitrary secret detection
+  inside an allowed source name. Neither runtime module reads configuration,
+  logs context nor performs network I/O.
+- **T1/T2 byte bounds:** UTF-8 serialization guards enforce 12 KiB context and
+  24 KiB serialized prompt bundle including messages/schema. Independent guard
+  cases allow exactly each boundary and reject +1 using Slovenian diacritics;
+  maximal escaped-name fixtures with three forecasts fit both budgets. Current
+  structural field limits bound these fixtures below the byte ceilings. The
+  future provider adapter must recheck the complete wire body including its own
+  model/options/envelope against 24 KiB; this step cannot measure absent adapter
+  fields. No provider payload or compatibility claim is made.
+
+### Executed checks and actual results
+
+Environment: Linux, Node `v24.22.2`, npm `11.19.1`, 2026-11-09. Existing installed
+dependencies only; no LLM account, API key, provider request or network fixture
+fetch was required.
+
+- `node_modules/.bin/tsx --test apps/api/test/preparation-context.test.ts apps/api/test/preparation-prompt.test.ts`:
+  passed, **22 new tests** (13 context and 9 prompt tests), zero failures/skips.
+  Covers independent endpoint/date/statistics/preference/forecast/status changes,
+  nulls and time boundaries, exact factual values, deterministic property order
+  and requestId independence, partial availability, POI subset/name bounds,
+  malformed inputs, injected Ljubljana midnight, immutability, byte guards,
+  untrusted names, Slovenian instructions and sensitive-field exclusion.
+- `npm run typecheck`: passed for API, mobile and shared.
+- `npm run verify`: passed, workspace strict types, **17 tooling + 55 API +
+  13 mobile unit + 10 mobile UI + 33 shared = 128 tests**, zero failed/skipped;
+  backend build passed. Existing planning/regression assertions remain intact.
+- `git diff --check`: passed; new untracked source/test files additionally
+  checked using `git diff --no-index --check` against `/dev/null`.
+- Final Git scope/staging review and protected environment fingerprint check:
+  passed. No staging, commit, merge or push performed.
+
+### Scope limits, remaining work and decisions
+
+No contract ambiguity or approval decision arose within Step 2. Existing backend
+data supplies only elevation gain; no descent, difficulty, location names or
+other unavailable route metadata was invented. Nullable preferences follow the
+approved Step 1 wire contract.
+
+Step 3 remains pending: authoritative retrieval orchestration and safe HTTP error
+mapping, complete provider request byte guard, Mistral adapter/modes/mock provider,
+endpoint/deadlines/rate limits, response processing and launcher filtering. This
+step intentionally consumes already retrieved results; no new route or endpoint
+calls, HTTP handler, provider, mock generation or mobile UI was added. Existing
+tests still cover routing and enrichment sequencing/failure independently; this
+checkpoint does not claim new preparation integration coverage for those paths.
+Live Mistral schema access, Slovenian quality, factual grounding, spend and device
+acceptance remain pending, as do previous 002/003 manual checks. No LLM calls or
+API spend occurred. Step 2 is ready for review and a separately authorized commit.
+
+### Step 2 final review and authorized commit — 2026-11-09
+
+The user authorized final review and one six-file Step 2 commit, without push or
+Step 3 implementation. Reviewed the exact source/tests/documentation against R2;
+no blocking deviation or contract ambiguity found and no code correction needed.
+Confirmed preserved factual statistics, explicit unavailable/available-empty
+semantics, dynamic route/date/preferences, strict bounded context and separate
+untrusted JSON data. Only required endpoint/forecast sample coordinates remain;
+geometry, POI coordinates, correlation IDs and sensitive configuration are
+excluded. No configuration read, network call or LLM dependency exists in these
+transformations. Tests demonstrate unchanged system messages under hostile POI
+text; live model compliance remains unverified.
+
+Re-ran `npm run verify`: passed strict types, all **128 tests** (17 tooling,
+55 API, 13 mobile unit, 10 mobile UI, 33 shared), and backend build.
+`git diff --check` passed. Checked the six-file staged scope and staged whitespace
+before committing. Current checkout is already `main` at Step 1's `c25c1d8`;
+no worktree integration, merge or branch switch is needed. The pre-existing
+environment-example modification is excluded and its fingerprint is checked
+before/after the commit. Step 3 and all previously recorded live/device checks
+remain pending; no push is authorized or performed.
