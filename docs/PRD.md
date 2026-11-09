@@ -204,3 +204,12 @@ A feature is complete when:
 - Errors are handled.
 - Documentation is updated.
 - No unrelated features were introduced.
+
+## Checkpoint evidence
+
+Every acceptance criterion must have a named automated test or explicit manual
+case, as mapped in [docs/TESTING.md](TESTING.md). Failures must be fixed against
+the approved behavior; assertions must not be weakened to match current code.
+Record actual results at every checkpoint and keep pending device/live-service
+checks distinct from passing mocked tests. Future FR-05 through FR-11 require
+these tests when implemented; documenting their test plan does not implement them.

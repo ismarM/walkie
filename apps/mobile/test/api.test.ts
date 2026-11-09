@@ -33,3 +33,37 @@ test('client rejects invalid configuration and input before fetching', async () 
   await assert.rejects(requestPlan('ftp://localhost',input,fetcher),/HTTP/);
   await assert.rejects(requestPlan('http://localhost',{...input,date:'invalid'},fetcher));
 });
+
+test('002 HTTPS tunnel works without obsolete mock header', async () => {
+  let calls = 0;
+  const result = await requestPlan('https://walkie-test.trycloudflare.com',input,async (url) => {
+    calls++; assert.equal(url,'https://walkie-test.trycloudflare.com/api/hikes/plan');
+    return Response.json(plan);
+  });
+  assert.deepEqual(result,plan); assert.equal(calls,1);
+});
+
+test('002 rejects unsafe URL configuration before fetching', async () => {
+  let calls = 0;
+  const fetcher: typeof fetch = async () => {calls++; return Response.json(plan);};
+  for (const url of ['ftp://host','http://user:password@host','https://host?query=1','https://host#fragment']) {
+    await assert.rejects(requestPlan(url,input,fetcher));
+  }
+  assert.equal(calls,0);
+});
+
+test('002 generic HTTP failures retain status without exposing unknown provider payloads', async () => {
+  await assert.rejects(requestPlan('https://host',input,mockFetch(Response.json({secret:'private detail'},{status:502}))),{message:'Backend returned HTTP 502.'});
+});
+
+test('002 client deadline allows fifteen seconds, longer than upstream deadline', async context => {
+  context.mock.timers.enable({apis:['setTimeout']});
+  let aborted = false;
+  const fetcher: typeof fetch = async (_url, options) => new Promise((_resolve,reject) => {
+    options?.signal?.addEventListener('abort',() => {aborted=true; reject(new Error('aborted'));});
+  });
+  const rejected = assert.rejects(requestPlan('https://host',input,fetcher),/timed out/);
+  context.mock.timers.tick(14999); assert.equal(aborted,false);
+  context.mock.timers.tick(1); assert.equal(aborted,true);
+  await rejected;
+});

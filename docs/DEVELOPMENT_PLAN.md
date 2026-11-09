@@ -136,3 +136,11 @@ Tasks:
 - Do not hide failed checks.
 - Prefer working vertical slices over large unfinished implementations.
 - Keep `naloga1`, `naloga2`, and `naloga3` unchanged.
+
+## Mandatory checkpoint verification
+
+Follow [the testing policy](TESTING.md) at every checkpoint. Map each acceptance criterion to a named
+test or explicit manual case before implementation; record actual results using
+the checkpoint template. A failed or pending required check prevents acceptance.
+Never weaken assertions to match implementation output. For 001, fixture-only
+criteria are historical and explicitly superseded by 002 real routing.

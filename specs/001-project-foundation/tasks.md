@@ -65,3 +65,23 @@ Do not implement routing, weather, POIs, navigation, or PDF export as part of Sp
 ## Execution notes
 
 See [verification.md](verification.md) for commands and results. Network failure handling is verified by client tests and a stopped-backend check; loading/error rendering still requires the device checklist in `docs/FOUNDATION.md`. This milestone is awaiting device acceptance and user review; Specification 002 has not started.
+
+## Required tests at each checkpoint
+
+Historical completion above is retained; current behavior follows 002 where noted.
+Use ../../docs/TESTING.md and the checkpoint template for actual evidence.
+
+1. Repository/specification review: review required documents and conflicts;
+   `git diff --check`; verify assignment directories have no changes.
+2. Workspace setup: `npm ci --include=dev`, `npm run typecheck`, Expo dependency check.
+3. Backend: `npm run test -w @walkie/api`; assert health, validation, bounded bodies
+   and safe errors. Fixture behavior is superseded by 002, not silently re-tested
+   as if it were still active.
+4. Shared contracts: `npm run test -w @walkie/shared`; assert dates, coordinate
+   ranges/order, and response invariants.
+5. Mobile: `npm run test -w @walkie/mobile`; test real screen states and client
+   errors; manually check native rendering/connectivity using current 002 setup.
+6. Verification: `npm run verify`, Expo compatibility check, both native exports,
+   and the explicitly recorded device checklist. Pending platform checks stay pending.
+7. Documentation: verify commands, links, and reported results against executed
+   checks. Do not rewrite historical reports as though new results occurred then.

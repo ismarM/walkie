@@ -37,3 +37,34 @@ test('upstream timeout aborts and returns safe unavailable error', async () => {
   });
   await assert.rejects(createRouter('key',pending,5)(input),{code:'ROUTING_UNAVAILABLE'});
 });
+
+test('002 provider schema rejects invalid geometry and statistics rather than inventing data', async () => {
+  for (const invalid of [
+    {...feature,geometry:{type:'Point',coordinates:[14,46]}},
+    {...feature,geometry:{type:'LineString',coordinates:[[14,46]]}},
+    {...feature,geometry:{type:'LineString',coordinates:[[181,46],[15,47]]}},
+    {...feature,geometry:{type:'LineString',coordinates:[[14,91],[15,47]]}},
+    {...feature,properties:{summary:{distance:10,duration:-1}}},
+    {...feature,properties:{summary:{distance:'10',duration:1}}},
+    {...feature,properties:{summary:{distance:10,duration:1},ascent:-1}},
+  ]) {
+    await assert.rejects(createRouter('key',fetchResponse({type:'FeatureCollection',features:[invalid]}))(input),{code:'ROUTING_UNAVAILABLE'});
+  }
+});
+
+test('002 default provider deadline is ten seconds, including response body reading', async context => {
+  context.mock.timers.enable({apis:['setTimeout']});
+  let aborted = false;
+  const fetcher: typeof fetch = async (_url, options) => ({
+    ok:true,
+    json: () => new Promise((_resolve,reject) => {
+      options?.signal?.addEventListener('abort',() => {aborted=true; reject(new Error('aborted'));});
+    }),
+  }) as Response;
+  const result = createRouter('key',fetcher)(input);
+  const rejected = assert.rejects(result,{code:'ROUTING_UNAVAILABLE'});
+  await Promise.resolve();
+  context.mock.timers.tick(9999); assert.equal(aborted,false);
+  context.mock.timers.tick(1); assert.equal(aborted,true);
+  await rejected;
+});
