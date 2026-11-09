@@ -2,9 +2,15 @@
 
 ## Status and prerequisites
 
-Prepared following user approval to proceed with route-planning specification work.
-This document specifies M2; it does not claim that M1 device acceptance is complete.
-Complete the device checklist in `docs/FOUNDATION.md` before accepting M2.
+Status: Implemented; automated verification recorded, detailed device and
+live-provider acceptance pending. See [verification evidence](verification.md).
+M1 device acceptance is not complete; use the current checklist in
+[TESTING.md](../../docs/TESTING.md), not historical foundation setup commands.
+
+The scope below records M2 behavior. Implemented Specification 003 supersedes its
+unavailable-only weather/POI sections and 15-second mobile deadline with real
+enrichment and a 25-second deadline. Other M2 requirements remain applicable.
+See the [current roadmap](../../docs/DEVELOPMENT_PLAN.md) for priorities.
 
 ## Goal
 

@@ -11,9 +11,97 @@ Each milestone must have:
 - Tests or verification steps
 - A completion report
 
-Do not implement future milestones before their dependencies are working.
+Implement only approved scope after its essential dependencies are working. Phase
+letters below group work; they are not a strictly chronological implementation order
+or new specification IDs. Work on one approved milestone at a time.
+
+## Specification lifecycle and current milestone status
+
+Use these status terms consistently:
+
+- **Draft**: scope proposed, awaiting approval.
+- **Approved**: scope authorized for implementation.
+- **In progress**: authorized implementation underway.
+- **Implemented**: scoped implementation exists; required verification may remain.
+- **Verified**: all required automated, device and live-provider checks have recorded passing evidence.
+- **Accepted**: verified scope explicitly accepted by the user; never inferred from a commit or green mocked tests.
+
+Report passing automated checks separately when the overall status is Implemented.
+Historical task checkboxes and verification reports remain evidence of their original
+checkpoint, including failures and superseded behavior.
+
+| Milestone / tracked specification | Current status | Recorded evidence and outstanding checks |
+|---|---|---|
+| M1 / [001 foundation](../specs/001-project-foundation/spec.md) | Implemented | [Evidence](../specs/001-project-foundation/verification.md): type checks, tests, backend build and native exports passed. Detailed device acceptance remains pending; mock endpoint/screen behavior superseded by 002. |
+| M2 / [002 route planning](../specs/002-route-planning/spec.md) | Implemented | [Evidence](../specs/002-route-planning/verification.md): mocked routing, contracts/client/screen tests, types, build and native exports passed. Detailed Android/iOS and live-route checks remain pending; 003 supersedes unavailable-only enrichment and the 15-second client deadline. |
+| M3 / [003 weather and POIs](../specs/003-weather-and-pois/spec.md) | Implemented | Committed in `78a6139`. [Evidence](../specs/003-weather-and-pois/verification.md): 62 application tests, types and build passed; native compatibility/exports recorded. [D1–D5](../specs/003-weather-and-pois/test-cases.md#manual-cases-all-pending) remain pending, including 002 checks and live Open-Meteo/Overpass checks. |
+
+No tracked milestone is declared fully Verified or Accepted. The user's report that
+existing functionality displays on a phone is partial confirmation, without all
+named manual cases or per-platform results. No recorded live-provider acceptance
+is inferred from health checks or automated mocks.
+
+## Roadmap phases and priorities
+
+### Phase A — Repository clarity
+
+Align documentation and milestone status, establish the specification lifecycle,
+and index university assignment evidence. This first pass addresses high-impact
+status and roadmap inconsistencies; remaining document alignment is follow-up work.
+The [README document index](../README.md#documentation) defines document ownership.
+
+### Phase B — Development environment
+
+Retain the existing API + Cloudflare + Expo/ngrok tunnel workflow via `npm run dev`;
+use the [current setup guide](ROUTE_PLANNING.md). Basic Linux startup, health checks,
+occupied-port recovery and shutdown have [recorded verification](testing/DEV_ENVIRONMENT.md).
+Track remaining Android/iOS QR/connectivity checks, real-provider/device workflows,
+interactive terminal/shutdown behavior on other supported developer platforms and
+network/tunnel reliability separately. No working-script rewrite is needed now.
+
+### Phase C — Code quality
+
+Plan ESLint and Prettier, provider diagnostics, dependency ownership review and
+targeted refactoring. These are future tasks, not completed checks or authorization
+to add dependencies in this documentation pass.
+
+### Phase D — UI/UX foundation
+
+Define the design system, shared components and Slovenian UI strings; approve screen
+specifications using the [design references](design/README.md) before implementation.
+
+### Phase E — UI/UX implementation
+
+Implement approved planning, route summary, map, weather/POI presentation and
+preparation interfaces. Existing functional screens do not establish completion of
+the target design. Warning generation still needs approved, tested rules.
+
+### Phase F — Mandatory LLM integration (Naloga 4)
+
+Required and planned; not implemented. First approve a dedicated specification and
+select a provider. Then implement dynamic prompt construction from actual hike/user
+context, LLM provider integration, structured JSON output, a Zod schema and TypeScript
+model for deserialization/processing, meaningful mobile display, automated and manual
+verification, and university assignment evidence. No new specification or assignment
+directory is created in this pass. Official requirements and open questions are
+indexed in the [README assignment section](../README.md#university-assignments).
+
+**Priority rule:** if the university deadline is approaching, implement Naloga 4
+before nonessential UI polish. It may begin after essential repository/setup work
+without waiting for full completion of phases C, D and E. The exact deadline is
+unknown; confirm it and the instructor's interpretation of “spletna aplikacija”
+before treating the proposed mobile feature as an approved assignment solution.
+
+## Product milestone reference
+
+M0–M7 below retain the original product breakdown. They are not new specifications
+or a second chronological roadmap. Phases above set current priorities; only
+001–003 have tracked specifications. Existing scope still requires its pending
+acceptance checks, and future functionality requires approval.
 
 ## M0 – Project Specifications
+
+Status: In progress — documentation alignment continues in Phase A.
 
 Goal: Establish a clear development foundation.
 
@@ -29,6 +117,8 @@ Done when all core documents are consistent and approved.
 
 ## M1 – Project Foundation
 
+Status: Implemented — see the evidence and pending acceptance checks above.
+
 Goal: Make the mobile application communicate with the backend.
 
 Tasks:
@@ -36,14 +126,18 @@ Tasks:
 - Create the Express TypeScript backend.
 - Configure shared TypeScript contracts.
 - Add the health endpoint.
-- Add a development-only mock hiking plan endpoint.
+- Add a development-only mock hiking plan endpoint (historical; replaced by 002).
 - Create a basic mobile screen.
 - Connect the mobile app to the backend.
 - Configure type checking and testing.
 
-Done when a mobile device can fetch and display a valid mock response from the local backend.
+Original completion target: display the mock response on a device. Mock-specific
+behavior is now historical; do not restore it for acceptance. Use current device
+checks in [TESTING.md](TESTING.md).
 
 ## M2 – Route Planning
+
+Status: Implemented — see the evidence and pending acceptance checks above.
 
 Goal: Calculate and display real hiking routes.
 
@@ -60,6 +154,8 @@ Done when a real route can be calculated and displayed on the mobile map.
 
 ## M3 – Weather and POI Integration
 
+Status: Implemented — see the evidence and pending acceptance checks above.
+
 Goal: Enrich hiking routes with contextual information.
 
 Tasks:
@@ -74,18 +170,22 @@ Done when the route includes available weather information and nearby POIs.
 
 ## M4 – Complete Core MVP
 
+Planned — no tracked specification yet.
+
 Goal: Deliver a working hiking planner.
 
 Tasks:
 - Implement documented weather warning rules.
-- Build the hiking plan summary.
-- Improve loading and error states.
-- Add integration tests.
+- Complete the hiking plan summary beyond the existing route/weather/POI display.
+- Refine existing loading and error states against approved requirements.
+- Extend existing integration tests for the newly approved behavior.
 - Verify the main user journey.
 
 Done when users can plan and review a hiking trip from start to finish.
 
 ## M5 – Foreground GPS Navigation
+
+Planned — no tracked specification yet.
 
 Goal: Help users visually follow a planned route.
 
@@ -102,6 +202,8 @@ Done when foreground navigation works on a physical device.
 
 ## M6 – Map Export
 
+Planned — no tracked specification yet.
+
 Goal: Let users save and print the planned hiking route.
 
 Tasks:
@@ -116,6 +218,8 @@ Tasks:
 Done when the saved PDF contains the complete route and can be opened without internet access.
 
 ## M7 – Final Verification
+
+Planned — no tracked specification yet.
 
 Goal: Prepare a stable demonstration.
 

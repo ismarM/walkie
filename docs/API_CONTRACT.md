@@ -1,6 +1,8 @@
 # Walkie – API Contract
 
-Status: Proposed v1 contract. Implement shared validation and types before real integrations.
+Status: Implemented v1 contract with shared types and runtime validation. Real
+routing (002) and weather/POI enrichment (003) are implemented; device/live-provider
+acceptance remains pending. See the [milestone status](DEVELOPMENT_PLAN.md).
 
 Base path: `/api`
 
@@ -138,7 +140,8 @@ An empty array with `status: "available"` means the query succeeded but no relev
 
 ### Warnings
 
-Each warning has:
+Warning generation is planned; current responses contain `warnings: []`. The
+following illustrates the future warning shape, not an activated rule:
 
 ```json
 {
@@ -193,7 +196,8 @@ Do not treat a successful but empty POI response as a service failure.
 
 ## 5. Shared Types
 
-Implement shared TypeScript types for:
+Shared TypeScript types and runtime validation schemas are implemented in
+[packages/shared](../packages/shared/src/index.ts) for:
 
 - GeoPoint
 - HikePlanRequest
@@ -207,7 +211,7 @@ Implement shared TypeScript types for:
 - HikePlanResponse
 - ApiError
 
-Shared runtime validation schemas are recommended for API boundaries.
+Shared runtime validation schemas are used at API boundaries.
 
 ## 6. Coordinate Conventions
 
@@ -227,7 +231,9 @@ Conversion must be tested.
 
 ## 7. Development Fixtures
 
-During project setup, development fixtures may be used to demonstrate the mobile/backend connection.
+Historically, Specification 001 used development fixtures to demonstrate the
+mobile/backend connection. Specification 002 replaced that endpoint behavior;
+fixtures are now test-only.
 
 Fixtures must be clearly identified as mock data.
 
@@ -250,8 +256,9 @@ The endpoint calls openrouteservice in every environment and does not return the
 development-mock header. Missing ORS_API_KEY returns HTTP 503 / ROUTING_UNAVAILABLE.
 No failed provider request is replaced with synthetic data.
 
-Successful responses retain the v1 shape. Weather and POIs remain unavailable
-with empty arrays; warnings remain empty until later milestones.
+At the 002 checkpoint, successful responses retained the v1 shape with unavailable
+weather/POIs and empty arrays. Specification 003 supersedes those enrichment
+placeholders as described below; warnings still remain empty.
 
 HTTP mapping: invalid requests 400, explicit provider route/point-not-found 404,
 provider failures or missing configuration 503, unexpected internal errors 500.

@@ -1,6 +1,11 @@
 # Specification 003 – Weather and points of interest
 
-Status: policies approved by user instruction “start”; implementation in progress, acceptance pending.
+Status: Implemented and committed in `78a6139`; policies approved by user instruction
+“start”. Automated verification is recorded in [verification.md](verification.md);
+manual cases [D1–D5](test-cases.md#manual-cases-all-pending) and final acceptance
+remain pending. Informal phone confirmation does not complete these cases.
+Checkpoint statements about committing or the next milestone in verification.md
+are historical; current priorities are in the [roadmap](../../docs/DEVELOPMENT_PLAN.md).
 
 ## Scope and prerequisites
 
@@ -14,7 +19,7 @@ The user approved the choices below. Before coding, verify request
 parameters and response semantics against official provider documentation and
 record sources. Do not infer provider availability from mocked tests.
 
-## Proposed behavior
+## Approved behavior
 
 ### Forecasts
 
@@ -94,5 +99,6 @@ Every criterion and failure case is mapped in test-cases.md. Required gates are
 npm run verify, Expo dependency compatibility and Android/iOS exports, followed by
 recorded live-provider and supported-device cases. Pending checks prevent final
 acceptance. No warning rules, hike-summary redesign, LLM suggestions, navigation
-or exports are implemented here. The next scope is summary and warnings; LLM
-suggestions require a separate specification using actual hike context.
+or exports are implemented here. Summary/warnings remain planned; LLM
+suggestions require a separate specification using actual hike context. Follow the
+roadmap priority rule for mandatory Naloga 4 before nonessential UI polish.

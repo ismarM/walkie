@@ -112,8 +112,10 @@ Existing Node tests still run using tsx. See the
 
 ## Manual setup and device checkpoints
 
-Follow docs/ROUTE_PLANNING.md for the exact three-terminal setup. Use the following
-cases as acceptance tests, not as steps assumed to have passed:
+Follow the [current setup guide](ROUTE_PLANNING.md): `npm run dev` starts the API,
+Cloudflare and Expo/ngrok together; Ctrl+C stops the session. The earlier manual
+three-terminal workflow is historical. Use the following cases as acceptance
+tests, not as steps assumed to have passed:
 
 - **Install:** npm ci --include=dev succeeds from root; npm run verify succeeds.
 - **API startup:** backend prints listening; local GET /api/health returns HTTP
@@ -133,27 +135,27 @@ cases as acceptance tests, not as steps assumed to have passed:
 - **Lifecycle:** during a slow request, edit each input and resubmit; only the new
   result appears. Completed routes disappear immediately when inputs change.
 - **Failure/retry:** stop API, submit, verify error and retained inputs; restart
-  API and retry successfully. Recreate a tunnel, change mobile URL and restart
-  Expo to verify environment changes are picked up.
+  API and retry successfully. Restart `npm run dev` to recreate the tunnels and
+  verify the fresh API URL reaches Expo automatically.
 - **Shutdown:** stop API, tunnel and Expo; development endpoints cease working.
 
 Use docs/testing/CHECKPOINT_TEMPLATE.md for each run. Do not commit API keys,
 private URLs, screenshots containing secrets, or .env files as evidence.
 
-## Future milestone gates (not implemented or passed)
+## Remaining milestone gates
 
-These are required test plans, not executable tests for nonexistent features.
-Add named tests and link their acceptance criteria when each specification is
-written. Do not begin future functionality as part of verification work.
+001–003 have implemented tests and recorded automated results above/below; their
+manual acceptance remains pending. Later milestones are required test plans, not
+implemented or passed features. Add named tests and acceptance mappings when each
+future specification is written; do not begin future functionality here.
 
 - **M0 specifications:** review consistency of scope, contracts, acceptance
   criteria and test mappings; resolve conflicts before coding. Documentation-only
   checkpoints use review and git diff --check rather than fabricated unit tests.
 - **M1 foundation / M2 routing:** use the current mappings and manual cases above.
-- **M3 weather/POIs:** mocked normalization, route sampling, supported/unsupported
-  dates, malformed data, bounded queries, timeouts, and independent partial
-  failures. Routing must survive either enrichment failure. Successful empty
-  POIs must differ from unavailable POIs. Verify map markers on device.
+- **M3 weather/POIs:** implemented automated coverage is described in the
+  [003 section](#003-implemented-coverage-acceptance-pending). Device/live-provider
+  cases D1–D5 remain pending; do not interpret this as unimplemented functionality.
 - **M4 summary/warnings:** approved thresholds at below/equal/above boundaries,
   missing-data behavior, no safety guarantees, summary units and sections,
   loading/error/empty states, and whole-flow mocked integration plus device run.

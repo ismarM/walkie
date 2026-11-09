@@ -1,5 +1,13 @@
 # Specification 001 – Project Foundation
 
+Status: Implemented; automated verification recorded, detailed device acceptance
+pending. See [verification evidence](verification.md) and the
+[current roadmap](../../docs/DEVELOPMENT_PLAN.md).
+
+The scope below is historical foundation scope. Specification 002 superseded its
+mock endpoint and screen behavior; do not restore those behaviors. Later routing,
+weather and POI integrations do not retroactively complete 001's manual acceptance.
+
 ## Goal
 
 Create the initial Walkie application structure and establish communication between the Expo mobile app and the Express backend.

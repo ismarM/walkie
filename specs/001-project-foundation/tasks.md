@@ -64,7 +64,15 @@ Do not implement routing, weather, POIs, navigation, or PDF export as part of Sp
 
 ## Execution notes
 
-See [verification.md](verification.md) for commands and results. Network failure handling is verified by client tests and a stopped-backend check; loading/error rendering still requires the device checklist in `docs/FOUNDATION.md`. This milestone is awaiting device acceptance and user review; Specification 002 has not started.
+See [verification.md](verification.md) for historical commands and results. Network
+failure handling was verified by client tests and a stopped-backend check; loading
+and error rendering still require device checks. Use the current checklist in
+[TESTING.md](../../docs/TESTING.md); foundation setup commands are historical.
+
+Current status: Implemented, with detailed device and user acceptance pending.
+The original “002 has not started” checkpoint is historical: 002 and 003 are now
+implemented, and 002 supersedes mock behavior. See the
+[current roadmap](../../docs/DEVELOPMENT_PLAN.md).
 
 ## Required tests at each checkpoint
 
