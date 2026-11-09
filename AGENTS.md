@@ -53,6 +53,10 @@ Before making changes, read:
 
 ## Testing
 
+- Follow `docs/TESTING.md` and record verification at every checkpoint.
+- Derive assertions from approved specifications; fix implementation failures rather than weakening, skipping, or deleting tests.
+- Change expected behavior only with a documented specification correction or approved requirement change; explain harness fixes without weakening assertions.
+
 - Add tests for business logic and transformations.
 - Mock external API calls in automated tests.
 - Run available type checks and tests.

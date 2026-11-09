@@ -39,3 +39,12 @@ Review Expo transitive dependency audit findings before distributing a build. Co
 Created: root package.json/package-lock.json/tsconfig.base.json; apps/api package, configuration, environment example, source and HTTP tests; apps/mobile package, Expo/TypeScript configuration, environment example, entrypoint, screen, API client and tests; packages/shared package, TypeScript configuration, contracts/schemas and tests; docs/FOUNDATION.md; this report.
 
 Modified: .gitignore, README.md, docs/API_CONTRACT.md (fixture/header behavior and proposed vocabulary), and this milestone's task checklist.
+
+## Current checkpoint audit
+
+See ../002-route-planning/verification.md and ../../docs/TESTING.md for current
+regression results and requirement mappings. The original mock-only behavior above
+was explicitly superseded by Specification 002; this report is historical and its
+old commands/results must not be interpreted as a fresh run against current code.
+The user reported successful phone setup, but did not supply the full per-platform
+acceptance checklist. Remaining device checks must still be recorded separately.

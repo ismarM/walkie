@@ -19,6 +19,110 @@ tapping again, entering a valid date, and pressing Plan hike. Input edits clear
 the old route and ignore any obsolete pending response. Fit route shows the full
 polyline. No location permission is requested.
 
+## Confirmed phone setup with tunnels
+
+The user confirmed this setup works. Keep three terminals running: the API,
+Cloudflare tunnel, and Expo. Expo's tunnel delivers the app; the separate
+Cloudflare tunnel lets the phone reach the backend.
+
+### First-time setup — repository root
+
+Requirements: Node.js matching root package.json engines (Node 24.22.2 was used),
+Expo Go compatible with SDK 58, an [ORS API key](https://account.heigit.org/),
+and [cloudflared](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/).
+
+```sh
+npm ci --include=dev
+cp apps/mobile/.env.example apps/mobile/.env
+```
+
+Copy the template only if the mobile .env does not already exist. Stop development
+processes before reinstalling dependencies. Run installation from the repository
+root, where the package.json includes the apps and packages workspaces.
+
+### Terminal 1 — backend, from repository root
+
+Configure ORS_API_KEY privately in this terminal's environment using your local
+secret manager or shell configuration, then start the API:
+
+```sh
+env -u NODE_OPTIONS npm run dev:api
+```
+
+Wait for `Walkie API listening on port 3000`. Keep it running. The server does
+not load apps/api/.env automatically; apps/api/.env.example is only a reference.
+Never put this private key in apps/mobile/.env or commit it.
+
+In another terminal, verify:
+
+```sh
+curl --fail http://127.0.0.1:3000/api/health
+```
+
+Expected: `{"status":"ok"}`. Health does not check the ORS key.
+
+### Terminal 2 — backend tunnel, from any directory
+
+```sh
+cloudflared tunnel --url http://localhost:3000
+```
+
+Keep it running and copy its generated HTTPS trycloudflare.com URL. Open that
+URL followed by `/api/health` in the phone browser; confirm status ok.
+
+Edit **apps/mobile/.env**:
+
+```dotenv
+EXPO_PUBLIC_API_URL=https://YOUR-GENERATED-NAME.trycloudflare.com
+```
+
+Replace the example with the actual generated URL. Do not append /api or
+/api/health. Quick Tunnel URLs can change after restarting; update this file and
+restart Expo whenever the URL changes. This publicly exposes the development API
+while the tunnel runs.
+
+### Terminal 3 — Expo, from apps/mobile
+
+Starting from the repository root:
+
+```sh
+cd apps/mobile
+env -u NODE_OPTIONS node ../../node_modules/expo/bin/cli start --go --tunnel ngrok --clear
+```
+
+Accept the @expo/ngrok installation if prompted. Wait for the tunnel and new QR
+code, then scan it with Expo Go. The relative CLI path above requires apps/mobile
+as the working directory. To launch directly from the repository root instead:
+
+```sh
+env -u NODE_OPTIONS node node_modules/expo/bin/cli start apps/mobile --go --tunnel ngrok --clear
+```
+
+The explicit ngrok tunnel worked when the default connection did not. Removing
+NODE_OPTIONS for these processes avoids the observed stale tsx preload error.
+Restart Expo after changing the mobile .env.
+
+### Troubleshooting and shutdown
+
+- Missing tsx or node types: stop development processes and run
+  `npm ci --include=dev` from the repository root.
+- Missing tsx/preflight.cjs: use the commands with `env -u NODE_OPTIONS` above.
+- Missing expo/bin/cli: use the correct working directory and matching CLI path.
+- Expo Go cannot open Walkie: check Terminal 3's tunnel output and scan its current QR.
+- Walkie fails to fetch: keep terminals 1 and 2 running, verify the public health
+  URL on the phone, check the base URL in apps/mobile/.env, and restart Expo.
+- Health works but routing is unavailable: confirm the ORS key is configured in
+  the backend process environment and usable with the provider; restart the API
+  after changing its environment.
+- No route found: choose different points near mapped hiking paths.
+
+Select endpoints and a valid date, then press Plan hike. Use Fit route to see the
+complete polyline. Stop the session with Ctrl+C in all three terminals.
+
+Direct LAN access remains an alternative when the phone can reach port 3000.
+Campus Wi-Fi, device isolation, or a firewall can block this even when local curl
+succeeds. A hotspot changes your IP; update the mobile URL accordingly.
+
 ## Maps and attribution
 
 react-native-maps is installed using Expo's dependency resolver to support native
@@ -41,7 +145,11 @@ Sources:
 - https://github.com/GIScience/openrouteservice/blob/main/ors-engine/src/main/java/org/heigit/ors/routing/RoutingErrorCodes.java
 - https://docs.expo.dev/versions/latest/sdk/map-view/
 
-## Manual acceptance (pending)
+## Manual acceptance (partially confirmed by user)
+
+The user confirmed the app loads, the tunneled health endpoint works on the
+phone, and the app works after setup. Phone OS and individual acceptance checks
+were not recorded. Full Android/iOS verification remains pending.
 
 On Android and iOS, verify initial map rendering, marker replacement, invalid date
 and identical-point prevention, loading, real route rendering and statistics,

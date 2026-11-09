@@ -73,11 +73,21 @@ External API keys are stored on the backend.
 - [Development Plan](docs/DEVELOPMENT_PLAN.md)
 - [Agent Instructions](AGENTS.md)
 
+## Running on your phone
+
+Use the [current phone setup guide](docs/ROUTE_PLANNING.md#confirmed-phone-setup-with-tunnels)
+for the three-terminal tunnel setup, exact working directories, environment files,
+and troubleshooting. The backend does not automatically load `.env` files.
+
+Route planning is implemented. Weather, POIs, warnings, navigation, PDF export,
+and LLM remain planned. The user confirmed the phone setup works; full manual
+acceptance on Android and iOS remains outstanding.
+
 ## Development Status
 
-Specification 001 foundation is implemented. Device acceptance remains required.
+Specifications 001 and 002 are implemented. Detailed device acceptance remains required.
 
-See [Foundation development guide](docs/FOUNDATION.md) for installation, configuration, checks, and scope.
+See the [route planning guide](docs/ROUTE_PLANNING.md) for current installation and configuration. The [foundation guide](docs/FOUNDATION.md) records the earlier mock milestone.
 
 The university assignments are separate from the main mobile application implementation.
 
@@ -88,3 +98,10 @@ Walkie is an informational hiking assistant and does not guarantee route safety,
 Always follow official trail markings and local safety recommendations.
 
 Specification 002 route planning is implemented; see [Route planning guide](docs/ROUTE_PLANNING.md) for current setup and pending acceptance. The foundation guide describes the previous mock milestone.
+
+## Verification
+
+Run `npm run verify` from the repository root for type checks, all tests (including
+mobile screen tests), and the backend build. See [Testing and checkpoint gates](docs/TESTING.md)
+for specification mappings and required manual/device checks. Automated CI runs
+on pushes and pull requests; green mocked tests alone do not accept a milestone.

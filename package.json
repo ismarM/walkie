@@ -1,11 +1,25 @@
 {
-  "name": "walkie", "version": "0.1.0", "private": true,
-  "workspaces": ["apps/*", "packages/*"],
-  "engines": {"node": "^22.13.0 || ^24.3.0 || ^26.0.0"},
-  "scripts": {
-    "dev:api": "npm run dev -w @walkie/api", "dev:mobile": "npm start -w @walkie/mobile",
-    "build:api": "npm run build -w @walkie/api",
-    "typecheck": "npm run typecheck --workspaces", "test": "npm run test --workspaces --if-present"
+  "name": "walkie",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": "^22.13.0 || ^24.3.0 || ^26.0.0"
   },
-  "devDependencies": {"typescript": "~6.0.3", "tsx": "^4.20.0", "@types/node": "^26.0.0"}
+  "scripts": {
+    "dev:api": "npm run dev -w @walkie/api",
+    "dev:mobile": "npm start -w @walkie/mobile",
+    "build:api": "npm run build -w @walkie/api",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm run test --workspaces --if-present",
+    "verify": "npm run typecheck && npm test && npm run build:api"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3",
+    "tsx": "^4.20.0",
+    "@types/node": "^26.0.0"
+  }
 }
