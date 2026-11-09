@@ -1,6 +1,6 @@
 import { ApiErrorSchema, HikePlanRequestSchema, HikePlanResponseSchema, type HikePlanRequest, type HikePlanResponse } from '@walkie/shared';
 
-export async function requestMockPlan(baseUrl: string, input: HikePlanRequest, fetcher: typeof fetch = fetch, timeoutMs = 10000): Promise<HikePlanResponse> {
+export async function requestPlan(baseUrl: string, input: HikePlanRequest, fetcher: typeof fetch = fetch, timeoutMs = 15000): Promise<HikePlanResponse> {
   const url = new URL(baseUrl);
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) throw new Error('Configure EXPO_PUBLIC_API_URL as an HTTP(S) backend URL.');
   const body = HikePlanRequestSchema.parse(input);
@@ -15,7 +15,6 @@ export async function requestMockPlan(baseUrl: string, input: HikePlanRequest, f
       const error = ApiErrorSchema.safeParse(data);
       throw new Error(error.success ? error.data.error.message : `Backend returned HTTP ${response.status}.`);
     }
-    if (response.headers.get('X-Walkie-Data-Source') !== 'development-mock') throw new Error('Expected an explicitly labeled development mock response.');
     const result = HikePlanResponseSchema.safeParse(data);
     if (!result.success) throw new Error('Backend returned an invalid hiking plan.');
     return result.data;

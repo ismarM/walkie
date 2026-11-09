@@ -243,16 +243,19 @@ Changes to required fields, names, or response structure must update:
 4. API tests.
 5. Mobile API client code.
 
-### Specification 001 fixture behavior
+### Specification 002 routing behavior
 
-The foundation fixture is available only in `NODE_ENV=development` (the local default).
-Successful fixture responses include the HTTP header
-`X-Walkie-Data-Source: development-mock`; the JSON body retains the v1 shape.
-The fixture uses request endpoints as synthetic line geometry, fixed synthetic
-statistics, unavailable weather/POIs, and no warnings. It is not a calculated route.
-Other environments return HTTP 503 with `ROUTING_UNAVAILABLE` until real routing is implemented.
+Specification 002 replaces Specification 001's development-only fixture behavior.
+The endpoint calls openrouteservice in every environment and does not return the
+development-mock header. Missing ORS_API_KEY returns HTTP 503 / ROUTING_UNAVAILABLE.
+No failed provider request is replaced with synthetic data.
 
-Shared vocabulary for the proposed contract uses POI types `mountain_hut`,
-`drinking_water`, `shelter`, and `viewpoint`, and warning severities `info` and
-`warning`. Review this vocabulary before the corresponding later milestones;
-Specification 001 activates neither POIs nor warning rules.
+Successful responses retain the v1 shape. Weather and POIs remain unavailable
+with empty arrays; warnings remain empty until later milestones.
+
+HTTP mapping: invalid requests 400, explicit provider route/point-not-found 404,
+provider failures or missing configuration 503, unexpected internal errors 500.
+All use the documented error envelope.
+
+The old fixture is retained solely for automated tests. Shared vocabulary remains
+mountain_hut, drinking_water, shelter, viewpoint, with info/warning severities.
