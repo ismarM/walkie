@@ -1,6 +1,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { parseEnv } from 'node:util';
 import { networkInterfaces } from 'node:os';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 export const root = fileURLToPath(new URL('../', import.meta.url));
 export const nodeVersion = readFileSync(new URL('../.nvmrc', import.meta.url), 'utf8').trim();
@@ -29,9 +30,23 @@ export function validateUrl(value) {
     return url.origin;
   } catch { throw Error('EXPO_PUBLIC_API_URL must be an HTTP(S) origin without credentials, path, query or fragment.'); }
 }
-export function lanUrl(port, host, interfaces = networkInterfaces()) {
+// Linux route lookup only: no packet is sent to this destination. Unsupported
+// platforms or missing iproute2 retain the explicit-host/single-address fallback.
+export function defaultLanHost(interfaces, lookup = () => execFileSync('ip', ['-j', '-4', 'route', 'get', '1.1.1.1'], {encoding:'utf8',timeout:1000,stdio:['ignore','pipe','ignore']})) {
+  try {
+    const routes = JSON.parse(lookup());
+    if (!Array.isArray(routes) || routes.length !== 1) return undefined;
+    const route = routes[0];
+    const candidates = (interfaces[route.dev] ?? []).filter(item => item.family === 'IPv4' && !item.internal);
+    const source = route.prefsrc ?? route.src;
+    if (source) return candidates.find(item => item.address === source)?.address;
+    return candidates.length === 1 ? candidates[0].address : undefined;
+  } catch { return undefined; }
+}
+export function lanUrl(port, host, interfaces = networkInterfaces(), preferred = defaultLanHost(interfaces)) {
   const addresses = [...new Set(Object.values(interfaces).flat().filter(item => item && item.family === 'IPv4' && !item.internal).map(item => item.address))];
   if (host && !addresses.includes(host)) throw Error('WALKIE_DEV_HOST must match a local external IPv4 address.');
+  if (!host && preferred && addresses.includes(preferred)) host = preferred;
   if (!host && addresses.length !== 1) throw Error('Cannot select one LAN address. Set WALKIE_DEV_HOST to the computer IPv4 address reachable by your phone.');
   return validateUrl(`http://${host ?? addresses[0]}:${port}`);
 }

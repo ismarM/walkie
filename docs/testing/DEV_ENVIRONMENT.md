@@ -51,3 +51,17 @@ comment explaining the explicit LAN mode. No staging, commits or pushes performe
 - Health checks run from the computer, not the phone, and do not validate ORS keys
   with the provider. No live service or phone acceptance claimed.
 - Milestone 003 manual acceptance D1–D5 remains pending and unchanged.
+
+## LAN selection correction — 2026-11-09
+
+The initial launcher rejected this Linux host because Wi-Fi, VMware and Docker
+all exposed IPv4 addresses. Linux selection now uses an iproute2 route lookup
+(no packet sent) to select the local interface/source used by the system route.
+Missing/unsupported route tooling retains the single-address or explicit-host
+fallback. An explicit WALKIE_DEV_HOST still takes precedence, including for VPNs.
+
+Added a regression test with Wi-Fi plus VMware/Docker interfaces, explicit-host
+precedence, missing tooling, invalid output and non-local route sources. Actual
+host auto-selection succeeded. npm run verify passed all 67 tests, strict checks
+and backend build; git diff --check passed. Phone connectivity and full combined
+Expo startup remain pending; this verifies address selection, not Wi-Fi isolation.

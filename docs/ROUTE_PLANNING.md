@@ -30,12 +30,14 @@ npm run dev -- --lan
 ```
 
 This starts the API, waits for its health endpoint, and starts Expo Go in LAN mode.
-It detects one external IPv4 address and supplies the matching public API URL to
+On Linux it selects the IPv4 address used by the system route (ignoring unrelated
+VMware/Docker addresses), then supplies the matching public API URL to
 Expo for this session. Existing `.env` files are not rewritten. This explicit mode
 overrides any stored mobile API URL for this session only. Ctrl+C stops both child
 processes. Stop existing API/Expo processes before using the combined launcher.
 
-If Ethernet, Wi-Fi, VPNs or containers expose multiple addresses, select the
+If route detection is unavailable and multiple addresses exist, or a VPN selects
+a route your phone cannot reach, select the
 computer address reachable by the phone:
 
 ```sh

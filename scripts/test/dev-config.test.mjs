@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { readEnvironment, validateApi, validateUrl, lanUrl, checkHealth } from '../dev-config.mjs';
+import { readEnvironment, validateApi, validateUrl, lanUrl, defaultLanHost, checkHealth } from '../dev-config.mjs';
 test('environment files load explicitly with shell precedence and no example loading', () => {
  const directory=mkdtempSync(`${tmpdir()}/walkie-dev-`);
  try {
@@ -29,4 +29,18 @@ test('LAN selection detects one IPv4, requires override for ambiguity and ignore
 test('health validates the contract and returns safe errors for HTTP, JSON and network failures',async()=>{
  await checkHealth('http://host',async(url,options)=>{assert.equal(url,'http://host/api/health');assert.equal(options.redirect,'error');assert.ok(options.signal);return Response.json({status:'ok'});});
  for(const fetcher of [async()=>Response.json({status:'bad'}),async()=>Response.json({status:'ok'},{status:503}),async()=>new Response('invalid'),async()=>{throw Error('private');}]) await assert.rejects(checkHealth('http://host',fetcher),{message:'Backend health check failed. Start the API and check networking/configuration.'});
+});
+
+
+test('LAN selection prefers the routed interface over VMware and Docker addresses',()=>{
+ const interfaces={wlan0:[{family:'IPv4',internal:false,address:'192.168.1.20'}],vmnet8:[{family:'IPv4',internal:false,address:'192.168.3.1'}],docker0:[{family:'IPv4',internal:false,address:'172.17.0.1'}]};
+ const lookup=()=>JSON.stringify([{dev:'wlan0',prefsrc:'192.168.1.20'}]);
+ const preferred=defaultLanHost(interfaces,lookup);
+ assert.equal(preferred,'192.168.1.20');
+ assert.equal(lanUrl(3000,undefined,interfaces,preferred),'http://192.168.1.20:3000');
+ assert.equal(lanUrl(3000,'192.168.3.1',interfaces,preferred),'http://192.168.3.1:3000');
+ for(const lookup of [()=>{throw Error('unavailable');},()=>'invalid',()=>JSON.stringify([{dev:'unknown'}]),()=>JSON.stringify([{dev:'wlan0',prefsrc:'10.0.0.99'}])]) {
+  assert.equal(defaultLanHost(interfaces,lookup),undefined);
+ }
+ assert.throws(()=>lanUrl(3000,undefined,interfaces,null));
 });
