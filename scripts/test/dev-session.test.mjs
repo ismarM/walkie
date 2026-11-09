@@ -4,7 +4,49 @@ import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { startSession, tunnelUrl, publicEnvironment, readSession } from '../dev-session.mjs';
+import { createServer } from 'node:net';
+import { startSession, tunnelUrl, publicEnvironment, readSession, assertFreePort, selectPorts } from '../dev-session.mjs';
+
+test('port selection preserves free preferences and avoids occupied and overlapping ports',async()=>{
+ assert.deepEqual(await selectPorts(3000,8081,async()=>{}),{port:3000,expoPort:8081});
+ const checked=[];
+ const ports=await selectPorts(8080,8081,async port=>{
+  checked.push(port);
+  if ([8080,8081].includes(port)) throw Object.assign(Error('busy'),{code:'EADDRINUSE'});
+ });
+ assert.deepEqual(ports,{port:8082,expoPort:8083});
+ assert.deepEqual(checked,[8080,8082,8081,8083]);
+});
+test('port selection bounds retries and preserves non-occupancy errors',async()=>{
+ let calls=0;
+ await assert.rejects(selectPorts(65535,8081,async()=>{calls++;throw Object.assign(Error('busy'),{code:'EADDRINUSE'});}),/No free development port near 65535/);
+ assert.equal(calls,1);
+ await assert.rejects(selectPorts(3000,8081,async()=>{throw Object.assign(Error('denied'),{code:'EACCES'});}),/denied/);
+});
+test('occupied local listener remains usable while another port is selected',async()=>{
+ const server=createServer();
+ await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'0.0.0.0',resolve);});
+ try {
+  const busy=server.address().port;
+  await assert.rejects(assertFreePort(busy),error=>error.code==='EADDRINUSE' && error.message.includes(String(busy)));
+  const selected=await selectPorts(busy,busy===8081?8082:8081);
+  assert.notEqual(selected.port,busy);assert.notEqual(selected.port,selected.expoPort);
+  await assertFreePort(selected.port);await assertFreePort(selected.expoPort);
+  assert.equal(server.listening,true);
+ }finally{await new Promise(resolve=>server.close(resolve));}
+});
+
+test('fallback API and Expo ports reach child processes, tunnel, health checks and session metadata',async()=>{
+ const h=harness();
+ const session=await startSession({...h.config,port:3001,expoPort:8083,apiEnv:{...h.config.apiEnv,PORT:'3000'}},h.options);
+ try {
+  assert.equal(h.launches[0].env.PORT,'3001');
+  assert.ok(h.launches[1].args.includes('http://127.0.0.1:3001'));
+  const args=h.launches[2].args;assert.equal(args[args.indexOf('--port')+1],'8083');
+  assert.equal(h.healthCalls[0],'http://127.0.0.1:3001');
+  assert.equal(h.states[0].port,3001);
+ }finally{session.stop();}
+});
 function child() { const result = new EventEmitter();result.stdout=new PassThrough();result.stderr=new PassThrough();return result; }
 test('Cloudflare URL parsing handles split stderr chunks and ignores other URLs', async()=>{
  const process=child();const pending=tunnelUrl(process);

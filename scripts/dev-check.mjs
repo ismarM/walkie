@@ -5,7 +5,7 @@ try {
   let port = validateApi(apiEnvironment());
   const args = process.argv.slice(2);
   if (args.some(arg => arg !== '--lan')) throw Error('Usage: npm run dev:check -- [--lan]');
-  const session = args.includes('--lan') ? undefined : readSession();
+  const session = readSession();
   if (session) port = session.port;
   const url = args.includes('--lan') ? lanUrl(port, process.env.WALKIE_DEV_HOST) : session?.url ?? validateUrl(mobileEnvironment().EXPO_PUBLIC_API_URL);
   console.log('Node version and required configuration: OK (values hidden).');

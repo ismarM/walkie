@@ -108,3 +108,39 @@ These local live-process results do not establish Android/iOS phone acceptance.
 Scan the new Expo QR and request a real route to verify the user's device path.
 Milestone 003 D1–D5 remain pending. Cloudflare/ngrok availability and network
 policy remain external dependencies; failures stop the session with safe errors.
+
+## Occupied-port recovery — 2026-11-09
+
+The user reported that npm run dev stopped with a generic occupied-port error.
+Inspection found an orphaned Walkie API listening on 3000 and no Metro on 8081.
+The launcher now treats configured ports as preferences, chooses available ports
+within the next 100 port numbers (bounded by 65535), reports substitutions, and
+preserves existing processes. This supersedes the earlier fail-on-occupied-port
+behavior to support the requested one-command startup. Other bind failures still
+stop startup. Port selection cannot reserve a port against a concurrent process;
+a later child startup failure still stops the owned session safely.
+
+Acceptance mapping in scripts/test/dev-session.test.mjs:
+
+- Free preferences remain unchanged; occupied and overlapping ports are avoided.
+- Search is bounded; non-occupancy errors propagate rather than being hidden.
+- A real occupied local listener is preserved and selected ports can be bound.
+- Selected ports reach API environment, Cloudflare arguments, local health,
+  Expo arguments and checker session metadata. The LAN checker also uses the
+  active session's selected API port.
+
+Actual Linux results:
+
+- npm run verify: passed strict workspace checks, all 79 tests (17 development
+  tooling, 33 API, 13 mobile unit, 10 screen, 6 shared), and backend build.
+- Live npm run dev with a synthetic backend key: detected occupied 3000,
+  started API on 3001, passed public Cloudflare health and connected Expo/ngrok
+  on 8081. Local API health and Metro status both passed. No route/provider
+  request was made.
+- npm run dev:check with the synthetic key: passed configuration, local health
+  and public health using session metadata for port 3001.
+- SIGINT to the smoke launcher: exited successfully and released 3001/8081;
+  the pre-existing listener on 3000 remained running.
+- git diff --check: passed. No environment files or dependencies changed.
+
+Phone QR/device confirmation and milestone 003 D1–D5 remain pending.

@@ -14,9 +14,22 @@ export function publicEnvironment(env) {
 export function assertFreePort(port) {
   return new Promise((resolve,reject) => {
     const server = createServer();
-    server.once('error', () => reject(Error('A development port is occupied. Stop the previous API/Expo session, or configure PORT / WALKIE_EXPO_PORT.')));
+    server.once('error', cause => reject(Object.assign(Error(`Cannot use development port ${port} (${cause.code ?? 'unknown error'}).`), {code:cause.code})));
     server.listen(port,'0.0.0.0', () => server.close(resolve));
   });
+}
+export async function selectPorts(port, expoPort, check = assertFreePort) {
+  const available = async (preferred, excluded) => {
+    for (let candidate = preferred; candidate <= Math.min(65535,preferred + 99); candidate++) {
+      if (candidate === excluded) continue;
+      try {await check(candidate);return candidate;} catch (error) {
+        if (error.code !== 'EADDRINUSE') throw error;
+      }
+    }
+    throw Error(`No free development port near ${preferred}. Stop an old session or choose PORT / WALKIE_EXPO_PORT.`);
+  };
+  const selectedPort = await available(port,expoPort);
+  return {port:selectedPort,expoPort:await available(expoPort,selectedPort)};
 }
 export function tunnelUrl(child, timeout = 30000, signal) {
   return new Promise((resolve,reject) => {
@@ -89,7 +102,7 @@ export async function startSession({port,expoPort,apiEnv,mode,url,onFailure = ()
   process.once('SIGINT',interrupt);process.once('SIGTERM',interrupt);
   const dispose = () => {stop();process.off('SIGINT',interrupt);process.off('SIGTERM',interrupt);};
   try {
-    launch(process.execPath,['--env-file-if-exists=.env',fileURLToPath(import.meta.resolve('tsx/cli')),'watch','src/server.ts'],`${root}/apps/api`,apiEnv);
+    launch(process.execPath,['--env-file-if-exists=.env',fileURLToPath(import.meta.resolve('tsx/cli')),'watch','src/server.ts'],`${root}/apps/api`,{...apiEnv,PORT:String(port)});
     await waitHealth(`http://127.0.0.1:${port}`,10);
     if (mode === 'tunnel') {
       console.log('API ready. Creating Cloudflare API tunnel…');

@@ -81,6 +81,7 @@ With cloudflared and Expo's ngrok helper available, run **`npm run dev`**.
 It starts the API, creates the Cloudflare API tunnel, and starts Expo's ngrok tunnel
 with the fresh API URL automatically. Scan the QR; no mobile URL editing is needed.
 Ctrl+C stops the session. `npm run dev:check` checks the active session's API.
+Occupied API/Expo ports are handled automatically by selecting available ports.
 
 See the [development setup guide](docs/ROUTE_PLANNING.md) for prerequisites,
 troubleshooting and optional direct LAN/simulator modes.

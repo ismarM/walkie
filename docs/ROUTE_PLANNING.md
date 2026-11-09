@@ -43,9 +43,10 @@ npm run dev
 
 The launcher:
 
-1. Checks Node, API configuration and free API/Expo ports.
+1. Checks Node and API configuration, and selects free API/Expo ports. If a
+   preferred port is occupied, it reports and uses the next available port.
 2. Starts the API and waits for local `/api/health`.
-3. Starts `cloudflared tunnel --url http://127.0.0.1:3000` (using configured PORT).
+3. Starts `cloudflared tunnel --url http://127.0.0.1:<selected API port>`.
 4. Captures the new HTTPS URL and waits for public API health.
 5. Passes that URL to Expo as EXPO_PUBLIC_API_URL for this session and starts
    `expo start --go --clear --tunnel ngrok`.
@@ -77,9 +78,12 @@ mobile-to-API-to-provider flow. Milestone 003 manual cases remain pending.
 
 ## Troubleshooting
 
-- Port occupied: stop previous development processes; do not start this launcher
-  alongside the old three-terminal session. PORT selects the API port;
-  WALKIE_EXPO_PORT optionally selects another Expo port (default 8081).
+- Port occupied: the launcher selects a free port automatically and leaves existing
+  processes running. PORT sets the preferred API port (default 3000), and
+  WALKIE_EXPO_PORT sets the preferred Expo port (default 8081). Each search checks
+  at most 100 port numbers, without exceeding 65535. The selected API port is used
+  by the backend, Cloudflare and session checker; no environment edits are needed.
+  Stop old sessions when convenient to avoid unnecessary resource use.
 - Cloudflared missing: install it using the provider's supported instructions and
   ensure it is on PATH. No account is required for a temporary Quick Tunnel.
 - Cloudflare URL/public health fails: check internet access and retry the session.
