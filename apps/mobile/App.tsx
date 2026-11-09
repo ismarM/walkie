@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Button, Linking, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
-import { HikePlanRequestSchema, type GeoPoint, type HikePlanResponse } from '@walkie/shared';
+import { HikePlanRequestSchema, type GeoPoint, type HikePlanRequest, type HikePlanResponse } from '@walkie/shared';
 import { requestPlan } from './src/api';
+import { PreparationPanel } from './src/PreparationPanel';
 import { createRequestVersion, localCalendarDate, mapCoordinates } from './src/planning';
 
 export default function App() {
@@ -13,6 +14,8 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [plan, setPlan] = useState<HikePlanResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [plannedHike, setPlannedHike] = useState<HikePlanRequest | null>(null);
+  const [planRevision, setPlanRevision] = useState(0);
   const [ready, setReady] = useState(false);
   const map = useRef<MapView>(null);
   const version = useRef(createRequestVersion()).current;
@@ -26,17 +29,19 @@ export default function App() {
   useEffect(() => { fitRoute(); }, [coordinates, ready]);
   useEffect(() => () => { version.next(); }, [version]);
   function invalidate() {
+    setPlanRevision(value => value + 1); setPlannedHike(null);
     version.next(); setPlan(null); setError(null); setLoading(false);
   }
   async function loadPlan() {
     if (!parsed.success || loading) return;
     const current = version.next();
+    setPlanRevision(value => value + 1); setPlannedHike(null);
     setLoading(true); setError(null); setPlan(null);
     try {
       const url = process.env.EXPO_PUBLIC_API_URL;
       if (!url) throw new Error('Set EXPO_PUBLIC_API_URL in apps/mobile/.env and restart Expo.');
       const result = await requestPlan(url, parsed.data);
-      if (version.isCurrent(current)) setPlan(result);
+      if (version.isCurrent(current)) { setPlannedHike(parsed.data); setPlan(result); }
     } catch (cause) {
       if (version.isCurrent(current)) setError(cause instanceof Error ? cause.message : 'Unable to plan hike.');
     } finally { if (version.isCurrent(current)) setLoading(false); }
@@ -83,6 +88,7 @@ export default function App() {
       <Text accessibilityRole="link" onPress={() => { void Linking.openURL('https://openrouteservice.org/'); }}>Routing: © openrouteservice.org by HeiGIT | Map data © OpenStreetMap contributors</Text>
       <Text>Informational hiking plan. Check local trail conditions before departure.</Text>
     </View>}
+    <PreparationPanel key={planRevision} hike={plan ? plannedHike : null} />
   </ScrollView>;
 }
 const styles = StyleSheet.create({

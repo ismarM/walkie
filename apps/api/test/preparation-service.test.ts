@@ -38,7 +38,7 @@ test('T4 mock JSON is deterministic, Slovenian, validated and based on actual co
     assert.equal(json, await generateMockPreparation(context));
     const dto = PreparationDto.fromJson(json);
     assert.ok(dto instanceof PreparationDto);
-    assert.equal(dto.suggestions.summary, 'Demonstracijski predlog za 2026-11-12: načrtovana pot meri 5200 m, predvidena hoja traja 120 min.');
+    assert.equal(dto.suggestions.summary, 'Demonstracijski predlog za 2026-11-12: načrtovana pot meri 5,2 km, predvidena hoja traja 2 h 0 min.');
     assert.deepEqual(dto.suggestions.weatherConsiderations, []);
     assert.deepEqual(dto.suggestions.poiSuggestions, []);
     assert.match(dto.suggestions.limitations[0]!, /sintetičen/);
@@ -46,7 +46,7 @@ test('T4 mock JSON is deterministic, Slovenian, validated and based on actual co
     changed.route.durationSeconds = 3600; changed.route.distanceMeters = 1000;
     changed.preferences = {experience: 'beginner', availableMinutes: 90};
     const other = PreparationDto.fromJson(await generateMockPreparation(changed)).suggestions;
-    assert.match(other.summary, /1000 m.*60 min/); assert.match(other.tips[0]!, /90 min/);
+    assert.match(other.summary, /1,0 km.*1 h 0 min/); assert.match(other.tips[0]!, /1 h 30 min/);
     assert.match(other.tips[1]!, /začetnik/);
     assert.equal(network, 0);
     await assert.rejects(generateMockPreparation({...context, source: 'mistral'}));
@@ -356,3 +356,34 @@ test('T5 mock success preserves all availability combinations, empty POIs and bo
     assert.deepEqual(result.context.weather.samples, hasWeather ? [forecast()] : []);
   }
 });
+
+test('007 device feedback: synthetic prose never interpolates raw route floating-point values', async () => {
+  const context = createPreparationContext(preparationRequest(), planningResult(), now);
+  context.route = {distanceMeters: 9876.543210987, durationSeconds: 6789.123456789, elevationGainMeters: 1234.56789};
+  context.preferences.availableMinutes = 180;
+  const dto = PreparationDto.fromJson(await generateMockPreparation(context));
+  assert.equal(dto.suggestions.summary, 'Demonstracijski predlog za 2026-11-12: načrtovana pot meri 9,9 km, predvidena hoja traja 1 h 53 min.');
+  assert.equal(dto.suggestions.tips[0], 'Na voljo: 3 h 0 min. Predvidena hoja: 1 h 53 min. Časovna rezerva: 1 h 7 min. Upoštevajte še odmore in morebitne zamude.');
+  assert.ok(!JSON.stringify(dto).includes('123456789'));
+  assert.equal(context.route.durationSeconds, 6789.123456789);
+});
+
+for (const [available, expected] of [
+  [70, 'Na voljo: 1 h 10 min. Predvidena hoja: 2 h 10 min. Manjka 1 h 0 min. Izberite krajšo pot ali si zagotovite več časa.'],
+  [130, 'Na voljo: 2 h 10 min. Predvidena hoja: 2 h 10 min. Za odmore in morebitne zamude ni časovne rezerve. Izberite krajšo pot ali si zagotovite več časa.'],
+  [160, 'Na voljo: 2 h 40 min. Predvidena hoja: 2 h 10 min. Časovna rezerva: 30 min. Upoštevajte še odmore in morebitne zamude.'],
+  [null, 'Razpoložljivi čas ni določen. Predvidenemu času hoje dodajte čas za odmore.'],
+] as const) {
+  test(`007 final feedback: actual mock tip for ${available ?? 'unspecified'} minutes remains valid and handles insufficient time`, async () => {
+    const context = createPreparationContext(preparationRequest(), planningResult(), now);
+    context.route.durationSeconds = 7800;
+    context.preferences.availableMinutes = available;
+    const dto = PreparationDto.fromJson(await generateMockPreparation(context));
+    assert.equal(dto.suggestions.tips[0], expected);
+    if (available !== null && available < 130) {
+      assert.ok(!dto.suggestions.tips[0].includes('odmor'));
+    }
+    assert.equal(context.route.durationSeconds, 7800);
+    assert.equal(context.preferences.availableMinutes, available);
+  });
+}

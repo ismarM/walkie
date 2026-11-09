@@ -1,16 +1,14 @@
-import { PreparationContextSchema } from '@walkie/shared';
+import { PreparationContextSchema, formatHikingDistance, formatHikingDuration, hikingTimeAdvice } from '@walkie/shared';
 
 /** Synthetic Slovenian examples, never a real model response. No I/O or credentials. */
 export async function generateMockPreparation(context: unknown): Promise<string> {
   const data = PreparationContextSchema.parse(context);
-  const minutes = data.route.durationSeconds / 60;
+  const duration = formatHikingDuration(data.route.durationSeconds);
   return JSON.stringify({
-    summary: `Demonstracijski predlog za ${data.hike.date}: načrtovana pot meri ${data.route.distanceMeters} m, predvidena hoja traja ${minutes} min.`,
+    summary: `Demonstracijski predlog za ${data.hike.date}: načrtovana pot meri ${formatHikingDistance(data.route.distanceMeters)}, predvidena hoja traja ${duration}.`,
     equipment: [{item: 'Primerna pohodna obutev', reason: 'Pred odhodom preverite obutev in drugo opremo.'}],
     tips: [
-      data.preferences.availableMinutes === null
-        ? 'Predvidenemu času hoje dodajte čas za odmore.'
-        : `Razpoložljivih ${data.preferences.availableMinutes} min primerjajte s predvideno hojo (${minutes} min) in dodajte odmore.`,
+      hikingTimeAdvice(data.route.durationSeconds, data.preferences.availableMinutes),
       data.preferences.experience === 'beginner'
         ? 'Kot začetnik se pred odhodom seznanite z načrtom in svojimi omejitvami.'
         : 'Načrt prilagodite svojim izkušnjam in pripravljenosti.',

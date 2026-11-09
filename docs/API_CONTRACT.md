@@ -286,12 +286,14 @@ After routing, both enrichments run independently in parallel with eight-second
 end-to-end deadlines. Either failure preserves HTTP 200 and the route. Warnings
 remain empty. The mobile deadline is now 25 seconds (replacing 002's 15 seconds).
 
-### Specification 007 shared preparation contracts (Step 1)
+### Specification 007 preparation integration (Steps 1–4)
 
 The approved [preparation contract](../specs/007-ai-hiking-preparation/contract.md)
 is implemented in [shared preparation schemas](../packages/shared/src/preparation.ts).
-The preparation endpoint, provider integration and mobile feature are not yet
-implemented. Existing planning behavior is unchanged.
+The separate `POST /api/hikes/preparation` endpoint, mock service, injectable
+Mistral adapter and Slovenian Expo preparation panel are implemented. Existing
+planning behavior is unchanged. Automated verification and pending device/live
+acceptance are recorded in the existing [007 verification record](../specs/007-ai-hiking-preparation/verification.md).
 
 Shared exports include strict request, context, suggestions and response schemas,
 inferred TypeScript types, structural suggestions JSON Schema and the validating
@@ -304,8 +306,18 @@ weather and exact ordered notices. DTO validation covers suggestions only.
 
 The shared error vocabulary additionally includes `PREPARATION_RATE_LIMITED`,
 `PREPARATION_INVALID_RESPONSE`, `PREPARATION_UNAVAILABLE` and `PREPARATION_TIMEOUT`.
-Their future endpoint status mappings are defined in the approved contract.
-HTTP byte limits, retrieval-time forecast horizon, request/response correlation,
-timeouts and provider behavior belong to later integration steps. Structural
-JSON Schema export does not establish Mistral compatibility; nonblank text remains
-a runtime refinement. No schema proves Slovenian language or factual correctness.
+Their HTTP status mappings are defined in the approved contract and implemented
+by the preparation service. The mobile client uses a separate 45-second deadline
+(including response body), validates the shared response and actual DTO, and
+rejects mismatched request IDs, endpoints, dates or preferences. The planning
+client retains its 25-second deadline. Localized errors and explicit retry leave
+the original plan intact; Retry-After guides a bounded manual retry cooldown.
+
+Mode is backend-only: default/disabled returns safe 503; explicit mock is allowed
+only for exact NODE_ENV=development or test, and production rejects mock before
+retrieval. Mobile cannot set mode/model/source. Default runtime wiring still has
+no injected Mistral generator; selecting mode/key alone does not enable live
+requests. The adapter's recorded single technical preflight does not establish
+full language, factual quality or feature acceptance. Mock output always carries
+its synthetic demonstration heading/notice. Native/device and real-plan acceptance
+remain pending; no schema proves Slovenian language or factual correctness.

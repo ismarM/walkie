@@ -993,3 +993,480 @@ Step 4 is ready to begin as separately authorized offline/mock Expo UI/client
 work against the approved shared contracts and endpoint. Default Mistral runtime
 activation and further paid/live demonstrations remain separate authorized work.
 No Step 4 code was implemented in this commit.
+
+## Implementation Step 4 — Expo AI preparation UI, 2026-11-09
+
+Status: **Implemented; automated verification passed; ready for code review and
+an explicitly authorized commit. Physical-phone acceptance remains pending.**
+This checkpoint does not mark Specification 007 Verified/Accepted or activate
+Mistral. No live Mistral/provider call, tunnel session, environment edit,
+dependency installation, staging, commit, merge or push was performed.
+
+### Baseline and exact files changed
+
+Linux, Node v24.22.2, npm 11.19.1. Branch `main`, HEAD
+`8396762a022e37341315ae2e77a71a687559fdd6`. Initial Git status contained only
+`apps/api/.env.example`; its existing modification is excluded from this work.
+Private before/after fingerprints confirmed both API environment files unchanged,
+without printing their contents or hashes. Shared contracts, runtime backend,
+launcher, dependencies and assignment directories are unchanged.
+
+- `apps/mobile/App.tsx`: capture the original successful planning request and key
+  the preparation lifecycle by plan revision.
+- `apps/mobile/src/api.ts`: expose the new client through the existing API boundary.
+- `apps/mobile/src/preparation-api.ts` (new): validated preparation HTTP/DTO client.
+- `apps/mobile/src/PreparationPanel.tsx` (new): isolated controls, request lifecycle,
+  reusable section/list presentation and structured preparation content.
+- `apps/mobile/test/preparation-fixtures.ts` (new): synthetic Slovenian test-only
+  envelopes, including explicitly synthetic Mistral-source variants.
+- `apps/mobile/test/preparation-api.test.ts` (new): 21 API boundary/deadline cases.
+- `apps/mobile/test/App.ui.test.tsx`: 26 new screen cases, retaining all 10 previous
+  planning/enrichment tests and assertions.
+- `apps/api/test/preparation-contract.test.ts` (new): seven actual mobile-client /
+  local HTTP / real preparation-service integration cases with external retrieval
+  mocked and no real provider access.
+- `docs/API_CONTRACT.md`: replace obsolete Step 1 implementation status with
+  current client/endpoint boundaries and pending acceptance.
+- This existing `specs/007-ai-hiking-preparation/verification.md`: checkpoint and
+  phone reproduction cases; no duplicate documentation.
+
+### Implementation and acceptance mapping
+
+Before implementation, mapped A1/A4–A9 to T4/T5/T8–T11 and retained T12 regressions:
+
+- **A1 / T9:** no current plan disables preparation. Experience defaults to
+  unspecified, with Slovenian beginner/regular/experienced choices and an explicit
+  reset choice. Blank time becomes null; integer 1..1440 accepted, invalid input
+  disables AI only. No automatic preparation on planning/edits. The action uses
+  the user's requested **Pripravi AI priporočila**, superseding only the earlier
+  suggested action copy; loading/retry copy retains the approved Slovenian labels.
+- **A4 / T4/T8:** strict shared request and full response validation, final JSON
+  <=32 KiB UTF-8, requestId and exact selection/preference matching, then actual
+  `PreparationDto.fromUnknown` construction. Typed rendering consumes the DTO.
+  Missing/unknown provenance, wrong facts/preferences/correlation, invalid DTO,
+  notices and unknown POI references are rejected. No contract changes or prompt
+  logic in mobile; no client route/weather/POI facts, mode or model selection.
+- **A5/A6 / T5/T9:** summary, equipment/reasons, tips, optional weather/POI suggestions,
+  AI warnings, generated limitations and fixed safety text. Empty optional lists
+  are omitted. POI names/types resolve only against refreshed context, with no AI
+  map markers. Fresh route km/min/elevation, date, daily forecast maxima with
+  coordinates/units, all bounded POI names, unavailable/empty/truncated notices
+  and source credits appear in a separate facts card with the required difference
+  notice. Original map, route statistics, forecasts, POIs, attribution and fit
+  remain independent. Forest green, rounded cards, wrapping controls and minimum
+  48px targets follow the preparation reference without redesigning other screens.
+- **R2 provenance / T9:** persistent exact demonstration heading and synthetic
+  notice for source=mock; Mistral source uses AI heading and explicitly states
+  suggestions are not verified safety instructions. Fixture tests do not establish
+  real Mistral output. UI cannot enable any backend provider mode.
+- **A7 / T6/T7/T8/T9:** dedicated 45s deadline covers headers and body and settles
+  transports that ignore abort; timer/listener cleanup on completion. Backend codes
+  become local Slovenian errors without displaying raw backend/provider messages.
+  Explicit retry only; bounded Retry-After cooldown with disabled retry, no polling
+  or automatic generation. Missing configuration/disabled mode has an understandable
+  unavailable error and retains the plan. Loading has accessible busy/disabled
+  controls; a synchronous pending guard suppresses duplicate requests. Preference
+  edits abort obsolete requests and permit a new manual request.
+- **A8 / T10:** existing request-version helper is reused for preparation generations;
+  a session-local monotonic request sequence supplies correlation IDs. App's plan
+  revision keys the panel boundary on every endpoint/date edit and new planning
+  attempt, including failed/equal-input replans; unmount increments the generation
+  and aborts. Preferences increment generation immediately, including away/back
+  edits, and clear only AI. Only current success/error/finally may update state.
+  Controlled promises cover each endpoint/date/preference/replan, stale success
+  and failure during newer loading, late success/failure after newer success,
+  completed-output invalidation, explicit retry and unmount.
+- **A9 / T11:** only the public backend URL is read by mobile. Client requests have
+  only Content-Type and selections/preferences/version/correlation. Synthetic
+  private error messages are never displayed. Source/config review found no private
+  credential variables or backend imports; launcher isolation regressions remain
+  passing. Both exported platforms and all maps/metadata were scanned below.
+- **Production boundary / T8:** actual client-to-HTTP tests confirm disabled mode,
+  production mock and unset NODE_ENV mock return unavailable before any retrieval;
+  ordinary planning still succeeds. Existing backend allowlist and no-live-default
+  wiring were reviewed and remain unchanged.
+
+### Executed commands and actual results
+
+- `npm run typecheck -w @walkie/mobile`: passed during implementation.
+- `npm run test -w @walkie/mobile`: initial 34 unit + 31 UI passed; five further UI
+  cases were then added and passed in the final full gate below.
+- `node_modules/.bin/tsx --test apps/api/test/preparation-contract.test.ts`: first
+  run found three harness expectation failures: the new tests incorrectly expected
+  ordinary planning to normalize missing elevation to null. The existing planning
+  contract permits omission; only preparation requires null. Corrected the new
+  assertion to require the exact original plan, retaining the full equality and
+  zero-retrieval-before-rejection checks. No runtime behavior, approved requirement
+  or existing assertion was changed. Final seven integration cases pass below.
+- `npm run typecheck`: passed API/mobile/shared strict types.
+- `npm run verify`: **passed**, strict workspace types, backend build and
+  **19 tooling + 163 API + 34 mobile unit + 36 mobile UI + 33 shared = 285 tests**,
+  zero failures/skips. This adds **54** tests to the previous 231-test checkpoint.
+- From `apps/mobile`, `npx expo install --check`: **passed**, dependencies up to date.
+- From `apps/mobile`:
+  `env -u ORS_API_KEY MISTRAL_API_KEY=walkie-test-secret-007 EXPO_NO_DOTENV=1 CI=1 npx expo export --platform android --platform ios --source-maps --output-dir /tmp/walkie-007-step4-export`:
+  **passed**, Android and iOS Hermes bundles and source maps. Synthetic key only;
+  no actual private key was read or printed for this check. No provider was called.
+- Read-only byte scan of the complete export tree: **passed**, all five files
+  (two bundles, two source maps and metadata) contain neither the synthetic sentinel
+  nor private credential variable references MISTRAL_API_KEY / ORS_API_KEY /
+  EXPO_PUBLIC_MISTRAL. Mobile App/src/app.json review and scan also passed.
+  These scans prove absence in the exercised builds, not arbitrary secret detection.
+- `git diff --check` and individual new-file checks against `/dev/null`: passed.
+  Protected API environment fingerprint comparison: passed; staging empty.
+
+### Exact phone workflow — pending manual execution
+
+Use the existing [Cloudflare + Expo/ngrok setup](../../docs/ROUTE_PLANNING.md).
+No private environment file needs changing. Existing private ORS configuration,
+Node 24.22.2, cloudflared and the already supported Expo/ngrok helper are required.
+Mock mode replaces only LLM generation: real route/weather/POI retrieval still
+needs internet and the existing ORS key. No Mistral key or live request is needed.
+
+1. Stop a previous Walkie development session. From the repository root run:
+
+   ```sh
+   NODE_ENV=development PREPARATION_MODE=mock npm run dev
+   ```
+
+   Explicit shell values override existing API file values. The launcher starts
+   API + Cloudflare and Expo/ngrok, provides the API URL for the session and filters
+   backend keys/mode from public children. It writes no environment files.
+2. In another terminal optionally run `npm run dev:check`. Open Expo Go with the
+   **new QR**. Record date, device model, Android/iOS version and Expo Go version.
+   Do not record private keys or connection URLs in committed evidence.
+3. Verify map pan/zoom and endpoint selection. Before planning, scroll to
+   **Priprava na pot z UI**: action disabled and **Najprej načrtujte pohod.** visible.
+   Choose two distinct nearby hiking points, enter a valid date, tap the existing
+   **Plan hike**, and verify route/fit/statistics/forecast/POIs as available.
+4. Scroll to preparation; keep preferences blank and tap **Pripravi AI priporočila**.
+   Verify **Pripravljam predloge…**, disabled action and retained plan. Tap again
+   during loading; no second request should be submitted.
+5. Verify **Demonstracijska priprava** and exact persistent notice
+   **Demonstracijski podatki — odgovor ni bil ustvarjen z resničnim modelom UI.**
+   Inspect summary, equipment/reasons, tips, optional weather/POI lists, warnings,
+   limitations and safety text. The synthetic label applies to generated suggestions;
+   ordinary development context is retrieved from the real planning providers.
+6. Compare the green refreshed-facts card and its difference notice with the original
+   plan. Check km/min/elevation, daily maxima/coordinates, POI names and credits.
+   Confirm original route, markers, statistics, forecasts and fit remain usable;
+   preparation POIs must not create markers. A date beyond the forecast horizon
+   should yield the fixed unavailable-weather notice and no weather suggestion list.
+7. Select **Začetnik**, **Redni pohodnik**, **Izkušen pohodnik** and **Brez izbire**;
+   check selected accessibility state. Enter 180 minutes and manually regenerate.
+   Verify 0 / 1441 disable only AI; blank / 1 / 1440 enable it for a valid plan.
+   Check keyboard, scrolling, text size and control wrapping on a small screen.
+8. During preparation, change experience/time, including away then back. Previous
+   content/loading must clear; route stays. Submit again and confirm old output or
+   error cannot replace the new request. Repeat with start/destination/date edits
+   and a same-input **Plan hike**; route edits/replanning also invalidate preparation.
+   No edit may generate automatically. Repeat while panning/zooming the map.
+9. With a loaded plan, disconnect phone networking and request preparation. Verify
+   a localized connection/timeout error, retained plan/preferences and **Poskusi
+   znova**. Restore connectivity, tap retry and verify success. Native tiles may
+   need networking; this does not establish offline navigation. Client deadline is
+   45s. Controlled server 429, malformed output and stalled-body cases are automated
+   above; do not exhaust real quotas or enable Mistral to test them.
+10. Stop the session with Ctrl+C, then check disabled behavior without editing files:
+
+    ```sh
+    NODE_ENV=development PREPARATION_MODE=disabled npm run dev
+    ```
+
+    Open the new QR, plan again and request preparation. Verify **Priprava trenutno
+    ni na voljo**, retained plan and manual retry. Do not select `mistral`.
+    Stop the session afterward. Production rejects mock independently of mobile;
+    this was confirmed in HTTP tests, not by deploying production.
+
+All phone cases above remain **pending**, including Android/iOS screen-reader,
+keyboard, scaling, native map and full small-screen confirmation. Automated native
+map doubles and bundle exports cannot establish those results. Real Mistral
+activation, real-plan generation/language/grounding review, privacy/quota/billing
+checks and the previously recorded content concerns remain separate work under
+D1–D5. Existing 002/003 pending checks remain pending. No approval decision is
+needed for this Step 4 implementation; committing requires a later explicit user
+instruction. No Git mutation was performed.
+
+## Step 4 iPhone feedback and presentation refinement — 2026-11-10
+
+Status: **Presentation fixes implemented; automated verification passed; ready
+for another physical-device check. Step 4 approval remains pending.**
+The earlier 2026-11-09 record describes the original checkpoint; the user-reported
+observations below now provide partial device evidence, not completion of every
+manual case. HEAD remains `8396762` on `main`, with the earlier Step 4 edits still
+uncommitted. No staging, commit, push, environment edit, dependency addition or live
+Mistral request was performed in this feedback task.
+
+### Actual manual evidence supplied by the user
+
+- Device: **iPhone, Expo Go**. The user reported visually observing route planning,
+  weather data, preparation preferences, mock suggestions and visible synthetic
+  provenance working in the main flow.
+- This is user-observed physical-device evidence reported on 2026-11-10, not an
+  independently repeated agent test. Exact phone model, iOS version, Expo Go
+  version and original test timestamp were not supplied and remain pending.
+- The user's physical-device/screenshot feedback identified raw floating-point
+  values and unsuitable units, excessive whitespace/repeated explanations, weak
+  separation of result sections, overly detailed factual context and developer-
+  oriented Slovenian copy. These are the reasons for this refinement. No screenshot
+  attachment was available for independent pixel-level review in this feedback turn.
+- No additional success is inferred for error/retry, timeout/cooldown, stale-response
+  handling, VoiceOver, large text, small-screen/keyboard behavior, every POI/provider
+  availability combination, Android or live Mistral. Those manual cases remain
+  pending, even where automated coverage passes.
+
+### Changes and approved presentation expectations
+
+The user explicitly requested the following display changes. Wire contracts,
+provider availability, authoritative numeric values and request behavior stay intact.
+
+- Distances now use one decimal in km (`9,9 km`); durations round to the nearest
+  minute with hour carry (`1 h 53 min`, `2 h 0 min`, or `45 min` below an hour).
+  Elevation uses whole meters (`1.235 m`). All structured preparation numbers use
+  explicit sl-SI formatting: weather temperature one decimal, probability/wind
+  whole units, coordinates four decimals with a semicolon between latitude and
+  longitude. Authoritative values are never rounded in the response/state.
+- The deterministic mock previously interpolated raw distance/duration directly
+  into its summary and time-preference tip. It now uses the same display helpers
+  as mobile, preventing raw fractional minutes/meters in synthetic prose without
+  adding backend logic to UI or changing any suggestion field. Mistral content is
+  not generated or rewritten by this work.
+- Summary, equipment/reasons, preparation tips, weather suggestions, optional POI
+  suggestions, warnings and limitations have distinct compact cards with tighter
+  spacing. Warnings receive an amber background; factual context remains green.
+  Empty optional sections retain their approved omission behavior.
+- The factual card shows localized date, route statistics and a compact weather
+  summary: the maximum of each reported daily-maximum metric across the available
+  route samples, explicitly labeled as highest values among the selected locations.
+  It does not imply complete route coverage or current weather observations.
+- **Podrobnosti podatkov** is collapsed initially and exposes endpoint coordinates,
+  each individual forecast sample and the bounded context POI list. Its button has
+  an expanded accessibility state and retains a 48px minimum touch height.
+  Sources, unavailable/empty/truncated notices, context-difference notice, POI
+  qualifications, generated limitations and fixed mountain-safety text remain
+  visible without expanding details. Expanding/collapsing makes no API calls.
+- Copy avoids implementation/configuration jargon; disclosure still identifies
+  the selected data sent to Mistral when applicable. Exact mandatory mock heading,
+  synthetic notice and fixed safety/context qualifications are preserved. The old
+  English planning screen, map and wider navigation remain outside this change.
+
+Exact files changed **in this feedback iteration**, in addition to the prior
+uncommitted Step 4 scope:
+
+- `packages/shared/src/hiking-format.ts` (new): display-only number/distance/time helpers.
+- `packages/shared/src/index.ts`: export those helpers; no schema/DTO changes.
+- `packages/shared/test/hiking-format.test.ts` (new): three formatting cases.
+- `apps/api/src/preparation/mock.ts`: use formatted km/time in synthetic prose.
+- `apps/api/test/preparation-service.test.ts`: update approved mock-copy expectations
+  and add a fractional-value/immutability regression case.
+- `apps/mobile/src/PreparationPanel.tsx`: cards, compact facts, expandable details,
+  localized numbers and copy; request/revision/cancellation logic unchanged.
+- `apps/mobile/src/preparation-api.ts`: localized configuration/connection copy only.
+- `apps/mobile/test/preparation-api.test.ts`: match the approved connection-copy change.
+- `apps/mobile/test/App.ui.test.tsx`: retain all previous behavior assertions with
+  updated labels/units; explicitly expand detailed forecasts/POIs before checking
+  them; add a two-sample fractional-data, section, accessibility, collapse and
+  factual-immutability case.
+- This `verification.md`: device evidence, change rationale and verification.
+
+### Automated verification
+
+Linux, Node v24.22.2, npm 11.19.1. All routing/weather/POI/model boundaries remain
+mocked in automated tests; no live provider output is claimed.
+
+- `npm run typecheck`: passed API, mobile and shared strict types.
+- `npm run verify`: passed strict workspace types, backend build and **290 tests**
+  (19 tooling + 164 API + 34 mobile unit + 37 mobile UI + 36 shared), zero failures
+  or skips; five new tests compared with the original Step 4 checkpoint.
+- `npx expo install --check` from `apps/mobile`: passed, dependencies up to date.
+- `env -u ORS_API_KEY MISTRAL_API_KEY=walkie-test-secret-007 EXPO_NO_DOTENV=1 CI=1 npx expo export --platform android --platform ios --source-maps --output-dir /tmp/walkie-007-device-feedback-final`
+  from `apps/mobile`: passed for Android and iOS. All five exported files (both
+  bundles, both source maps, metadata) passed the synthetic credential and private
+  variable-name scan. No actual private credential was used for this check.
+- `git diff --check`, plus new-file checks against `/dev/null`: passed.
+  Private fingerprints confirm both protected API environment files unchanged;
+  Git staging remains empty and HEAD remains `8396762`.
+
+Initial development checks found an unavailable testing-library matcher; replaced
+it with an explicit equality check of the same expanded accessibility property,
+retaining the assertion. New numeric tests exposed implicit locale grouping of
+four-digit values; fixed the helper to request grouping explicitly rather than
+relaxing the expected `1.235 m` display. New negative-temperature expectations
+initially used ASCII hyphens; corrected those test literals to Slovenian Intl's
+Unicode minus (`−5,7`, `−2,6`), keeping exact precision/value assertions. Existing
+mock prose expectations changed only because the user requested km/hour-minute
+formatting. Previous planning, security, deadline, freshness and notice assertions
+were not weakened or removed.
+
+### Next iPhone check
+
+Restart the existing session from repository root, with no environment-file edits:
+
+```sh
+NODE_ENV=development PREPARATION_MODE=mock npm run dev
+```
+
+Open the fresh Expo QR in Expo Go, plan a hike and request preparation. Confirm:
+
+1. Distances have a decimal comma and one decimal; duration uses hours/minutes;
+   elevation is a whole number; mock summary and time-preference tip have no raw
+   floating-point tails. Weather values have bounded precision.
+2. Result cards are easy to scan with less empty space; mock provenance and fixed
+   safety notice remain clearly visible. Check VoiceOver and larger system text.
+3. The green context card is compact. Expand/collapse **Podrobnosti podatkov**;
+   check individual forecasts, formatted coordinates and POIs remain available,
+   with sources/qualifications/notices visible while collapsed.
+4. Route, map fit/pan/zoom, original weather/POIs, optional preferences, loading,
+   retry and stale-response behavior still work. Record each exercised case
+   separately; the earlier main-flow observation does not pass all of them.
+
+Record exact device/iOS/Expo Go versions and the result of this revised build.
+Step 4 still needs the user's next physical-device review and approval; Android
+and outstanding 007 D1–D5/002/003 acceptance remain pending. No approval decision
+was required to implement these requested fixes; Git actions remain unauthorized.
+
+## Step 4 final iPhone feedback — factual time-budget correction, 2026-11-10
+
+Status: **Narrow correction implemented; automated verification passed. Targeted
+phone confirmation of the correction and final Step 4 approval remain pending.**
+HEAD remains `8396762` on `main`; the earlier Step 4 work remains uncommitted.
+No staging, commit, push, environment edits, new dependencies, live Mistral call
+or wider UI redesign was performed.
+
+### Updated partial physical-device acceptance evidence
+
+The user retested the revised UI on **iPhone, Expo Go**, and reported the updated
+screenshots show readable numeric formatting, correctly displayed separate cards,
+clearly visible mock provenance, summarized factual context and no obvious clipping.
+These specific presentation observations are recorded as **passed, user-observed**
+partial device evidence. They supplement the previously reported working planning,
+weather, preferences and mock-response main flow; they do not establish full
+Specification 007 acceptance. Screenshot findings are recorded from the user's
+report; no screenshot file or independent pixel inspection is invented here.
+Exact phone model, iOS/Expo Go versions and original capture time remain unknown.
+
+The user did **not** confirm error/retry, stale-response or expanded-details
+interactions. Those physical-device cases remain **pending**, along with all other
+unconfirmed accessibility, Android and live-provider cases. Prior automated passes
+for these behaviors remain automated evidence only.
+
+### Defect and approved correction
+
+The reported example had **70 minutes available versus 130 minutes estimated**.
+The previous deterministic mock always suggested adding breaks when time was
+specified. This did not acknowledge the existing 60-minute deficit and could
+mislead the user. This task explicitly authorizes correcting that expectation.
+
+A small shared factual comparison now uses the exact duration in seconds and
+optional time budget, independent of provider-generated text:
+
+- **Below estimate:** show available/estimated time, the deficit, and recommend
+  choosing a shorter route or allowing more time. Do not offer breaks as a remedy.
+  The reported case reads: “Na voljo: 1 h 10 min. Predvidena hoja: 2 h 10 min.
+  Manjka 1 h 0 min. Izberite krajšo pot ali si zagotovite več časa.”
+- **Equal:** explicitly state there is no time reserve for breaks/delays, and
+  recommend a shorter route or more time.
+- **Above:** state the remaining time reserve and remind the user to account for
+  breaks/delays, without promising it is sufficient or guaranteeing safety.
+- **Unspecified:** state that available time is not specified and remind the user
+  to allow for breaks; do not fabricate a budget or deficit.
+
+The deterministic mock uses this comparison as its first preparation tip, within
+unchanged DTO/schema bounds. The mobile factual-context card shows the comparison
+under **Čas za pohod — primerjava podatkov**, for either source=mock or Mistral.
+It compares the returned freshly retrieved route and its matching preferences,
+not the potentially different original displayed route. AI prose does not control
+this factual comparison. Wire fields, schemas, prompt/provider behavior, planning
+state, original route/forecast/POIs and request freshness logic remain unchanged.
+Sub-minute differences are compared before rounding and explicitly displayed as
+less than one minute, preventing rounded route labels from hiding a small deficit.
+
+Exact files changed in this correction iteration:
+
+- `packages/shared/src/hiking-time.ts` (new): factual time-budget advice.
+- `packages/shared/src/index.ts`: export the helper; no contract changes.
+- `packages/shared/test/hiking-time.test.ts` (new): four budget cases plus
+  sub-minute deficit/surplus boundaries.
+- `apps/api/src/preparation/mock.ts`: replace unconditional break advice.
+- `apps/api/test/preparation-service.test.ts`: four actual mock/DTO regression cases
+  and the approved updated expectation in the earlier fractional-duration test.
+- `apps/mobile/src/PreparationPanel.tsx`: provider-independent factual comparison.
+- `apps/mobile/test/App.ui.test.tsx`: all four cases for both mock and synthetic
+  Mistral-source fixtures, retaining original plan and single-request assertions.
+- This existing verification record: updated manual evidence and defect resolution.
+
+### Executed checks
+
+Linux, Node v24.22.2, npm 11.19.1. All external services and native map boundaries
+remain mocked in automated checks; no live-provider evidence is claimed.
+
+- `npm run verify`: **passed**, workspace strict types, backend build and
+  **307 tests**: 19 tooling + 168 API + 34 mobile unit + 45 mobile UI + 41 shared,
+  zero failures/skips. **17 new regression tests** relative to the 290-test checkpoint.
+- `npm run typecheck`: **passed** API, mobile and shared independently.
+- `git diff --check`, including new-file whitespace checks against `/dev/null`:
+  **passed**. Staging remains empty; protected API environment files unchanged.
+
+Tests use explicit expected Slovenian strings for below/equal/above/unspecified
+budgets, actual mock JSON through PreparationDto, and rendered UI with deliberately
+different original and refreshed route estimates. The new tests passed without
+removing or weakening any planning, security, provenance or lifecycle assertions.
+Only the previous unconditional mock-tip expectation changed under this explicit
+user-requested correction.
+
+For a targeted follow-up, restart the existing mock workflow, request a preparation
+with available time below the returned estimate, and confirm the deficit/shorter-
+route recommendation appears in both mock advice and the factual card. Check equal,
+above and blank budgets as convenient. This correction has not yet been confirmed
+on the phone; the user's earlier screenshots do not verify code added afterward.
+Full Step 4 acceptance and Git actions still require explicit user authorization.
+
+## Step 4 final review and authorized commit/push — 2026-11-10
+
+The user approved the complete Step 4 implementation and refinements, authorized
+one scoped commit and subsequently authorized pushing local main to origin/main
+only after confirming a safe fast-forward. The final requested commit message is
+`feat(007): add mobile AI preparation interface`; it supersedes the earlier message.
+This authorization does not turn pending physical-device/live cases into passes
+or authorize Step 5, runtime Mistral activation or additional provider requests.
+
+Reviewed the complete original integration, mobile API client, structured cards,
+localized formatting, deterministic mock correction, factual time comparison,
+all new/modified tests and both documentation changes against approved R2 and the
+user's subsequent refinements. No blocking finding or further code correction was
+identified. Confirmed strict schema/DTO validation and request/context correlation,
+45s preparation versus unchanged 25s planning deadlines, explicit retry/cooldown,
+duplicate suppression, abort and stale success/error/finally protection, plan
+isolation, exact mock provenance, Mistral caution, fixed notices/source attribution
+and independent refreshed factual context. No approved JSON fields or bounds,
+private credential boundaries, backend mode allowlist or default activation changed.
+
+Confirmed below/equal/above/unspecified time handling against exact expected
+strings, including the reported 70 versus 130 minutes case and sub-minute
+boundaries. Shared advice is used by the mock and the factual UI; original planning
+facts remain unchanged. All original planning assertions are retained. No model
+prompt logic, additional provider integration, dependency or full redesign added.
+
+Final review verification was rerun after push authorization:
+
+- `npm run verify`: passed strict workspace types, backend build and **307 tests**
+  (19 tooling, 168 API, 34 mobile unit, 45 mobile UI, 41 shared), zero failed/skipped.
+- `npm run typecheck`: independently passed all three workspaces.
+- `git diff --check`, plus new-file whitespace checks against `/dev/null`: passed.
+- Exact authorized scope: **17 files**, including relevant API documentation and
+  this verification record. Index was empty before staging; explicit path staging,
+  staged name/byte comparison and `git diff --cached --check` guard the commit.
+- Private fingerprints confirm API `.env`, API `.env.example` and existing mobile
+  `.env` unchanged. The unrelated API example remains excluded from the commit.
+  No private environment file, dependency/build artifact or assignment file enters
+  the staged scope. Commit/remote results are reported separately after execution.
+
+Only user-confirmed iPhone/Expo Go observations are passed: planning, weather,
+preferences, mock output/provenance, readable numbers, separate cards, compact
+facts and no obvious screenshot clipping. Error/retry, stale-response handling,
+expanded-details interaction, the latest time correction on a phone, exact device/
+iOS/Expo versions, accessibility, Android and unconfirmed provider/data scenarios
+remain pending. Existing 002/003 acceptance and 007 live-language/grounding,
+privacy/quota/billing checks remain pending. Step 4 implementation approval and
+this scoped commit do not declare all of Specification 007 Verified/Accepted.
+No live Mistral request or Step 5 work occurred during final review.
