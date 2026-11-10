@@ -144,3 +144,116 @@ Actual Linux results:
 - git diff --check: passed. No environment files or dependencies changed.
 
 Phone QR/device confirmation and milestone 003 D1–D5 remain pending.
+
+## Orphaned development groups — 2026-11-10
+
+User report: tsx, cloudflared and Expo group leaders were reparented to PID 1 after
+Ctrl+C, with backend/ngrok descendants still alive. The listed PIDs were already
+absent when investigated; no unrelated Claude or existing development process was
+signalled. Earlier port-release smoke evidence above was insufficient to establish
+complete process-tree cleanup and is superseded by the checks below.
+
+### Root cause and reproduction
+
+The launcher intentionally detaches each child into its own process group. They
+therefore do not receive the terminal's foreground-group Ctrl+C automatically.
+Old stop() merely sent one SIGTERM per group, swallowed kill errors, and returned
+without checking termination or escalating. Its handlers used process.once, so a
+second signal could terminate the launcher while children were still running;
+explicit stop() also removed signal handlers immediately. Group-leader exit does
+not establish descendant exit. The old tests only asserted calls to an injected
+kill function and port closure, not actual process disappearance.
+
+An isolated reproduction using the original implementation launched three native
+process groups, each with a descendant and SIGTERM handlers that kept it alive.
+After stop() returned, the launcher stayed alive; sending it SIGINT after its
+handlers had been removed ended it with all six owned processes still alive.
+Exact test-owned PGIDs were then cleaned with SIGKILL. This demonstrates the
+launcher defect without making claims about which dependency ignored a signal in
+the user's past run, which had no signal trace available.
+
+### Implementation and acceptance mapping
+
+- Shutdown is one idempotent, awaitable promise. It cancels startup and prevents
+  further launches, clears only its own session metadata, sends group SIGTERM,
+  waits up to 1.5 seconds, escalates still-owned groups to SIGKILL and checks for
+  another second. Referenced timers keep cleanup running after leader/stdio exit.
+- Persistent SIGINT/SIGTERM handlers remain until cleanup finishes, then are
+  removed. dev.mjs waits on the session's completion and preserves failure status.
+- Only child groups created by the current startSession are considered. No saved
+  metadata PID, occupied port, command-name match, user session or global process
+  scan supplies termination targets. Finished groups are retired before escalation.
+  Invalid/missing PIDs and ESRCH are safe; other signalling errors are reported.
+- POSIX native regressions: scripts/test/dev-shutdown.test.mjs and isolated
+  fixtures under scripts/test/fixtures. Actual leaders AND descendants must cease
+  to exist after SIGINT/SIGTERM, repeated/mixed signals, startup interruption,
+  leader exit, child failure and explicit stop. A second session running the same
+  commands must remain alive until separately stopped. An npm wrapper receives
+  a foreground-group SIGINT, reproducing terminal signal delivery to npm/shell.
+- Injected regressions check idempotence/awaitability, exact TERM/KILL targets,
+  no escalation to finished groups, signal-listener disposal, bounded error
+  reporting and synchronous startup-failure cleanup. Existing startup, port,
+  environment and credential filtering tests now await session.stop().
+
+All fixtures use harmless local Node processes; health/tunnel boundaries are
+injected. No real API/tunnel, Mistral request or environment-file read is needed.
+POSIX native cases explicitly skip on Windows; Windows taskkill tree cleanup is
+implemented but has no live-platform acceptance. SIGKILL or a crash of the launcher
+cannot invoke handlers; daemons that deliberately create a new session/group are
+outside the inherited process-group guarantee. Existing orphans are not adopted.
+
+Phase 2A tracked diff and new HikingResults.tsx were checksummed before this task
+and remain unchanged. apps/api/.env.example SHA-256 at task start:
+`80eea73e4f985dc1cae55c0ea03bcdc53bab3e3d247e02b90b334064679e7e18`.
+No staging, commit or push is authorized or performed.
+
+### Final results — Linux, Node 24.22.2
+
+- **Passed:** original-code isolated orphan reproduction (all three leaders and
+  their descendants survived old stop; test-owned groups subsequently removed).
+- **Passed:** `node --test scripts/test/dev-shutdown.test.mjs` during development:
+  first seven native/lifecycle cases, then eight including npm foreground-group
+  shutdown. The two later failure-path cases passed in the full verification.
+- **Passed:** `npm run test:dev` during development (27 cases at that point).
+- **Passed:** final `npm run verify`: strict types, **356 tests**, zero failed or
+  skipped (30 tooling, 186 API, 41 mobile unit, 58 mobile UI, 41 shared), API build.
+  Ten tooling regressions added; application assertions and Phase 2A are intact.
+- **Passed:** independent `npm run typecheck`; `git diff --check`.
+- **Passed:** no test worker/driver processes remained after verification.
+- **Passed:** environment template checksum matches the initial value. Phase 2A
+  tracked-diff SHA-256 remains
+  `48b6365dc9ff7b02819989742ec8ab546e3b8fc1be45d768daae852e19d9c491`;
+  new HikingResults.tsx remains
+  `56bad7ba7db52c39b4325ca0c5a914028ca0f3055022fa15f66bae621761e8e0`.
+  Git staging remains empty.
+
+Interactive Expo raw-terminal Ctrl+C and actual cloudflared/ngrok shutdown still
+need a manual user session check. The npm foreground signal and actual OS process
+cleanup tests establish local POSIX lifecycle behavior, not remote tunnel service
+availability. No live provider or billable Mistral request was made. No new
+runtime dependencies or mobile changes; native exports were not rerun for this
+launcher-only fix. Windows/macOS native acceptance remains pending.
+
+### Authorized finalization review — 2026-11-10
+
+The user authorized a separate `fix(dev): clean up development processes on shutdown`
+commit, followed by the Phase 2A UI commit, with no push. Earlier no-commit notes
+above describe the implementation checkpoint. Review includes launcher code,
+all ten new regressions, both native fixtures and related documentation. Only
+scripts/dev.mjs, scripts/dev-session.mjs, scripts/test/dev-session.test.mjs,
+scripts/test/dev-shutdown.test.mjs, scripts/test/fixtures/dev-session-driver.mjs,
+scripts/test/fixtures/dev-worker.mjs, docs/ROUTE_PLANNING.md and this record belong
+to the launcher commit; UI files and the environment template are excluded.
+
+Fresh combined-working-tree verification passed: `npm run verify` (**356 tests**,
+zero failed/skipped, strict types and API build), independent `npm run typecheck`,
+Expo dependency compatibility and Android/iOS exports outside the repository,
+and `git diff --check`. These include the uncommitted Phase 2A tests; this is not
+a claim of a separate baseline-only launcher verification run.
+
+The user's physical iPhone UI review does not confirm real launcher shutdown.
+**Manual Ctrl+C cleanup remains pending** until the user explicitly confirms a
+post-shutdown process check. Automated process-group regressions remain passed.
+No Mistral request, unrelated-process termination or environment-file edit was
+performed during finalization. The environment checksum still matches the value
+recorded above. No push is authorized.

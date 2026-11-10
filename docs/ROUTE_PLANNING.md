@@ -57,6 +57,17 @@ explicit alias for the same flow. Ctrl+C stops all session processes. If a child
 process exits, the launcher stops the session; fix the cause and rerun the command
 rather than continuing with a stale URL. Tunnel startup can take several seconds.
 
+On POSIX systems, SIGINT/Ctrl+C and SIGTERM wait for the exact process groups
+created by that launcher. Cleanup sends SIGTERM, allows 1.5 seconds for graceful
+exit, then sends SIGKILL to any surviving owned groups and checks them for another
+second. Repeated signals during cleanup are absorbed. Exited group leaders do not
+hide remaining backend/ngrok descendants. No process-name, port-owner or saved-PID
+search is used to terminate processes, so other development sessions are preserved.
+An OS refusal or surviving group is reported as a shutdown failure. SIGKILL of the
+launcher itself cannot run cleanup. Previously orphaned sessions are not adopted
+or automatically killed by a new launcher. Windows native shutdown acceptance
+remains pending.
+
 The generated API URL overrides old mobile `.env` settings for this session only.
 No `.env` file is rewritten. Raw Cloudflare logs and generated API URLs are not
 printed by the launcher; Expo still prints its own QR/connection URL as usual.

@@ -69,25 +69,83 @@ export function readSession(file = sessionFile) {
   } catch {return undefined;}
 }
 
+function signalChildGroup(child, signal) {
+  if (!Number.isInteger(child.pid) || child.pid <= 1) return;
+  if (process.platform === 'win32') {
+    // taskkill targets this exact tree; never match executable names or ports.
+    return new Promise((resolve,reject) => {
+      const killer = spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], {stdio:'ignore',timeout:1500});
+      killer.once('error',reject);
+      killer.once('exit',code => {
+        if (code === 0 || !childGroupAlive(child)) resolve();
+        else reject(Error('Could not stop the owned development process tree.'));
+      });
+    });
+  }
+  try {process.kill(-child.pid,signal);} catch (error) {if (error.code !== 'ESRCH') throw error;}
+}
+function childGroupAlive(child) {
+  if (!Number.isInteger(child.pid) || child.pid <= 1) return false;
+  if (process.platform === 'win32') return child.exitCode === null && child.signalCode === null;
+  try {process.kill(-child.pid,0);return true;} catch (error) {
+    if (error.code === 'ESRCH') return false;
+    throw error;
+  }
+}
+
 export async function startSession({port,expoPort,apiEnv,mode,url,onFailure = () => {}}, {
   spawnProcess = spawn, health = checkHealth, sleep = delay,
   save = state => {mkdirSync(`${root}/.expo`,{recursive:true});writeFileSync(sessionFile,JSON.stringify(state),{mode:0o600});},
   clear = () => {try {if (JSON.parse(readFileSync(sessionFile,'utf8')).pid === process.pid) unlinkSync(sessionFile);} catch {}},
-  kill = child => {
-    if (process.platform !== 'win32' && child.pid) {
-      try {process.kill(-child.pid,'SIGTERM');} catch {}
-    } else child.kill('SIGTERM');
-  },
+  kill = signalChildGroup, isAlive = childGroupAlive,
+  shutdownGraceMs = 1500, shutdownKillMs = 1000,
 } = {}) {
   const children = [];
   const controller = new AbortController();
   let stopping = false;
+  let interrupted = false;
+  let shutdown;
+  let resolveDone;
+  const done = new Promise(resolve => {resolveDone = resolve;});
   const stop = () => {
-    if (stopping) return;
+    if (stopping) return shutdown;
     stopping = true;controller.abort();clear();
-    for (const child of children) kill(child);
+    // Capture only groups spawned by this session. Keep groups after their leader
+    // exits: watchers and tunnels can leave living descendants in the same PGID.
+    const remaining = new Set(children);
+    const send = async signal => {
+      await Promise.all([...remaining].map(async child => {
+        try {await kill(child,signal);} catch {onFailure(Error('Could not signal an owned development process group.'));}
+      }));
+    };
+    const wait = async timeout => {
+      const deadline = Date.now() + timeout;
+      do {
+        for (const child of remaining) {
+          try {if (!isAlive(child)) remaining.delete(child);} catch {
+            onFailure(Error('Could not inspect an owned development process group.'));
+          }
+        }
+        if (!remaining.size || Date.now() >= deadline) return;
+        // A referenced timer keeps the launcher alive even if every group leader
+        // has exited and closed its stdio. Startup cancellation must not cancel it.
+        await delay(Math.min(50, Math.max(1, deadline - Date.now())));
+      } while (true);
+    };
+    shutdown = (async () => {
+      try {
+        await send('SIGTERM');
+        await wait(shutdownGraceMs);
+        if (remaining.size) {await send('SIGKILL');await wait(shutdownKillMs);}
+        if (remaining.size) onFailure(Error('Owned development process groups did not exit after forced shutdown.'));
+      } finally {
+        process.off('SIGINT',interrupt);process.off('SIGTERM',interrupt);resolveDone();
+      }
+    })();
+    return shutdown;
   };
   const launch = (command,args,cwd,env,stdio = 'inherit') => {
+    if (stopping) throw new DOMException('Development session stopped.','AbortError');
     const child = spawnProcess(command,args,{cwd,env,stdio,detached:process.platform !== 'win32'});
     children.push(child);
     child.on('error', () => { if (!stopping) {stop();onFailure(Error('A development process could not start. Check Node, cloudflared and Expo dependencies.'));} });
@@ -103,9 +161,8 @@ export async function startSession({port,expoPort,apiEnv,mode,url,onFailure = ()
     throw Error('Development service did not become healthy. Check the network and restart the session.');
   };
   // Register cleanup before the first asynchronous step, including Ctrl+C during startup.
-  const interrupt = () => stop();
-  process.once('SIGINT',interrupt);process.once('SIGTERM',interrupt);
-  const dispose = () => {stop();process.off('SIGINT',interrupt);process.off('SIGTERM',interrupt);};
+  const interrupt = () => {interrupted = true;void stop();};
+  process.on('SIGINT',interrupt);process.on('SIGTERM',interrupt);
   try {
     launch(process.execPath,['--env-file-if-exists=.env',fileURLToPath(import.meta.resolve('tsx/cli')),'watch','src/server.ts'],`${root}/apps/api`,{...apiEnv,PORT:String(port)});
     await waitHealth(`http://127.0.0.1:${port}`,10);
@@ -124,6 +181,10 @@ export async function startSession({port,expoPort,apiEnv,mode,url,onFailure = ()
     save({pid:process.pid,port,url});
     console.log('API ready. Starting Expo. Scan the new QR code; no API URL editing is needed.');
     launch(process.execPath,[`${root}/node_modules/expo/bin/cli`,'start','--go','--clear','--port',String(expoPort),...(mode === 'tunnel' ? ['--tunnel','ngrok'] : ['--lan'])],`${root}/apps/mobile`,mobileEnv);
-    return {stop:dispose,url};
-  } catch (error) {dispose();throw error;}
+    return {stop,url,done};
+  } catch (error) {
+    await stop();
+    if (interrupted) throw new DOMException('Development session stopped.','AbortError');
+    throw error;
+  }
 }

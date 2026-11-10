@@ -45,7 +45,7 @@ test('fallback API and Expo ports reach child processes, tunnel, health checks a
   const args=h.launches[2].args;assert.equal(args[args.indexOf('--port')+1],'8083');
   assert.equal(h.healthCalls[0],'http://127.0.0.1:3001');
   assert.equal(h.states[0].port,3001);
- }finally{session.stop();}
+ }finally{await session.stop();}
 });
 function child() { const result = new EventEmitter();result.stdout=new PassThrough();result.stderr=new PassThrough();return result; }
 test('Cloudflare URL parsing handles split stderr chunks and ignores other URLs', async()=>{
@@ -85,7 +85,7 @@ test('tunnel session starts API then Cloudflare then Expo with the fresh URL; sh
  assert.equal(expo.env.EXPO_NO_DOTENV,'1');assert.equal(expo.env.ORS_API_KEY,undefined);
  assert.deepEqual(expo.args.slice(-2),['--tunnel','ngrok']);assert.ok(expo.args.includes('--clear'));
  assert.deepEqual(h.healthCalls,['http://127.0.0.1:3000','https://fresh-api.trycloudflare.com']);
- assert.equal(h.states[0].url,session.url);session.stop();assert.equal(h.killed.length,3);assert.equal(h.states.at(-1),'cleared');
+ assert.equal(h.states[0].url,session.url);await session.stop();assert.equal(h.killed.length,3);assert.equal(h.states.at(-1),'cleared');
 });
 test('failed public tunnel health or early Cloudflare exit prevents Expo and cleans API/tunnel',async()=>{
  for(const setting of [{publicFailure:true},{cloudflareFailure:true}]) {
@@ -95,12 +95,12 @@ test('failed public tunnel health or early Cloudflare exit prevents Expo and cle
 });
 test('Cloudflare exit after startup stops the whole session and clears session state',async()=>{
  const h=harness();const session=await startSession(h.config,h.options);
- h.launches[1].process.emit('exit',1);assert.equal(h.killed.length,3);assert.equal(h.errors.length,1);session.stop();
+ h.launches[1].process.emit('exit',1);assert.equal(h.killed.length,3);assert.equal(h.errors.length,1);await session.stop();
 });
 test('LAN and configured modes preserve their URL without starting Cloudflare',async()=>{
  for(const mode of ['lan','configured']) {
   const h=harness();const session=await startSession({...h.config,mode,url:'http://192.168.1.2:3000'},h.options);
-  assert.equal(h.launches.length,2);assert.equal(h.launches[1].env.EXPO_PUBLIC_API_URL,'http://192.168.1.2:3000');session.stop();
+  assert.equal(h.launches.length,2);assert.equal(h.launches[1].env.EXPO_PUBLIC_API_URL,'http://192.168.1.2:3000');await session.stop();
  }
  assert.deepEqual(publicEnvironment({ORS_API_KEY:'synthetic',PATH:'path'}),{PATH:'path'});
 });
@@ -118,7 +118,7 @@ test('Expo waits through Cloudflare DNS/health propagation and overrides a stale
   };
   const session=await startSession(h.config,{...h.options,health});
   assert.equal(publicCalls,3);assert.equal(h.launches[2].env.EXPO_PUBLIC_API_URL,'https://fresh-api.trycloudflare.com');
-  assert.equal(h.launches[1].env.ORS_API_KEY,undefined);session.stop();
+  assert.equal(h.launches[1].env.ORS_API_KEY,undefined);await session.stop();
  } finally {if(previous===undefined)delete process.env.EXPO_PUBLIC_API_URL;else process.env.EXPO_PUBLIC_API_URL=previous;}
 });
 
@@ -170,7 +170,7 @@ test('launcher isolates shell and file credentials from Cloudflare/Expo; backend
       assert.equal(serialized.includes(sentinel),false);
      }
     }
-   }finally{session.stop();}
+   }finally{await session.stop();}
   }
  }finally{
   for(const [key,value] of Object.entries(previous)) {if(value===undefined)delete process.env[key];else process.env[key]=value;}
@@ -193,5 +193,5 @@ test('Mistral tunnel launch passes explicit mode/key only to API and performs he
   assert.deepEqual(h.healthCalls,['http://127.0.0.1:3000','https://fresh-api.trycloudflare.com']);
   assert.equal(h.launches.length,3);
   assert.deepEqual(h.launches[2].args.slice(-2),['--tunnel','ngrok']);
- }finally{session.stop();}
+ }finally{await session.stop();}
 });
