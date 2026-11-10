@@ -1470,3 +1470,214 @@ remain pending. Existing 002/003 acceptance and 007 live-language/grounding,
 privacy/quota/billing checks remain pending. Step 4 implementation approval and
 this scoped commit do not declare all of Specification 007 Verified/Accepted.
 No live Mistral request or Step 5 work occurred during final review.
+
+## Step 5 — Explicit runtime Mistral activation — 2026-11-10
+
+The user authorized the smallest runtime integration after reporting successful
+EU `mistral-small-2603` preflight (HTTP 200, strict JSON, Slovenian output and
+PreparationDto validation). This is user-reported prior evidence, not a new live
+test in this checkpoint. Current authorization explicitly excludes billable calls,
+private environment-file edits, staging, committing and pushing.
+
+Express now supplies the existing Mistral adapter to the existing preparation
+service only when `PREPARATION_MODE=mistral` and a nonblank backend key are set.
+Explicit generator injection remains available for tests. Default/unset/disabled
+and unknown modes remain unavailable even with a key; mock remains restricted to
+exact development/test environments and does not read Mistral credentials.
+Construction, health checks and planning never generate suggestions. No request
+contract, model, EU endpoint, schema, DTO, retry policy, usage limit, fallback,
+mobile production component or launcher production behavior changed.
+
+Prompt version 2 adds natural standard Slovenian, grammatical agreement and
+consistent polite plural imperatives. Equipment suggestions are restricted to
+ordinary hiking preparation; emergency/rescue/medical/climbing/avalanche equipment,
+improvised substitutes and instructions for their use are excluded. Existing
+grounding, untrusted-context, missing-data and no-safety-guarantee rules remain.
+These instructions cannot prove prose correct or safe; live review remains pending.
+
+### Acceptance mapping and regression changes
+
+- A1/A3/T3/T8: `preparation-provider.test.ts` exercises default Express composition
+  with synthetic backend environment and mocked global fetch, without injecting a
+  generator. It checks the fixed EU/model/auth/schema, no construction/health/plan
+  calls, explicit successful generation, DTO content and backend-owned provenance.
+- A3/A7/A9/T6–T8/T11: default wiring rejects missing/blank keys, unknown modes and
+  invalid requests before provider access, preserves development/test-only mock,
+  and avoids even reading mock-mode credentials. Auth/network/rate-limit/timeout,
+  malformed JSON/schema/context and routing failures remain safe. Assertions cover
+  no retries/fallbacks, cooldown before retrieval, no keys in HTTP/logs and unchanged
+  plans before/after failures. Explicit injected providers retain precedence.
+- A2/A6/T2: `preparation-prompt.test.ts` checks the versioned grammar/equipment
+  instructions alongside all existing grounding, context and size assertions.
+- A6/A8/T9/T10: `App.ui.test.tsx` checks mutually exclusive source headings and one
+  request for both sources; a new Mistral fixture case clears source/prose on edits
+  without regeneration and retains the route on preference edits. Existing failure,
+  stale-response, safety-notice and original-plan assertions remain intact.
+- A9/T11: `dev-session.test.mjs` uses mocked spawning/health to verify Mistral mode
+  and key reach only the API, Cloudflare/Expo receive neither, and tunnel startup
+  performs health checks only. Existing environment precedence/filtering tests pass.
+
+Authorized expectation change: Steps 1–4 expected configured Mistral mode without
+an injected generator to return 503. Step 5 explicitly replaces that temporary gate
+with runtime adapter wiring. The configured-key case is removed from the invalid-
+configuration matrix and replaced by the default-wiring success and failure tests;
+the old provider test's uninjected-503 assertion is superseded by those cases.
+Missing/blank-key, default/disabled/unknown-mode and mock allowlist assertions remain.
+Prompt-version expectations change from 1 to 2 for the documented instruction
+revision. No schema or output-validation assertions were relaxed.
+
+### Executed verification
+
+Linux, 2026-11-10. Automated providers and native boundaries are mocked; no real
+Mistral generation or running tunnel/device session occurred.
+
+- `npm run verify`: **passed** all workspace strict typechecks, tooling tests,
+  application tests and backend build. **320 passing tests**, zero failed/skipped:
+  20 tooling, 179 API, 34 mobile unit, 46 mobile UI and 41 shared.
+  Fourteen named tests added and one superseded configured-key rejection case
+  replaced: net increase of 13 from the 307-test baseline.
+- The initial verify attempts stopped at new test-matrix typing/syntax errors;
+  those harness errors were corrected without changing behavioral assertions.
+  The final complete verification command exited 0.
+- `EXPO_NO_DOTENV=1 npx expo install --check` from apps/mobile: **passed**,
+  dependencies up to date.
+- `EXPO_NO_DOTENV=1 CI=1 npx expo export --platform android --platform ios
+  --output-dir /tmp/walkie-step5-export` from apps/mobile: **passed** both exports.
+  Output stays outside the repository. No private mobile dotenv is loaded.
+- `git diff --check`: **passed**. Existing unrelated `apps/api/.env.example`
+  change has the same diff fingerprint as at task start and remains preserved.
+  No private environment files were modified; nothing staged, committed or pushed.
+
+### Phone test preparation — pending explicit billable-test approval
+
+From the repository root, use the existing private backend key configuration:
+
+```sh
+PREPARATION_MODE=mistral npm run dev -- --tunnel
+```
+
+Shell mode overrides backend `.env` mode without changing files. The launcher
+starts API, Cloudflare and Expo/ngrok; scan the new QR in Expo Go. Key presence
+alone does not activate Mistral, and startup makes no generation request.
+Do not press **Pripravi AI priporočila** until the user approves billable testing.
+
+After approval, record device/OS/Expo Go versions, then:
+
+1. Plan a real hike and confirm the original map/statistics/weather/POIs appear.
+2. Choose optional preferences and press preparation once. Confirm a local
+   loading state while the original plan remains visible.
+3. Confirm **Priprava, ustvarjena z UI** and **Vir predlogov: Mistral**; neither
+   **Demonstracijska priprava** nor the demonstration-data notice may appear.
+4. Review all generated sections for Slovenian grammar, ordinary equipment,
+   grounding in the separately retrieved facts, fixed safety notice and limitations.
+   No invented route conditions, forecast, POI properties or safety guarantee is
+   acceptable. Text variation alone is not proof of provider provenance.
+5. Edit a preference: old suggestions disappear, route stays, and a new paid
+   request occurs only after another explicit press. Do not make extra requests
+   beyond the approved session; review provider usage before/after privately.
+
+Implementation is ready for final authorized device testing. Actual phone behavior,
+new prompt quality and full real-plan acceptance are pending; mocked tests and
+native exports do not establish them. Commit readiness remains conditional on
+that review and explicit Git authorization. No additional implementation decision
+requires approval; billable testing and eventual Git actions do.
+
+## Step 5 phone review — partial live-provider acceptance and grounding corrections
+
+Recorded 2026-11-10 from the user's report: real Mistral generation succeeded in
+Expo Go on an iPhone. The user confirmed Mistral provenance, visible structured
+equipment/tips/weather considerations/warnings/limitations, the retained original
+hiking plan and refreshed factual context, and readable Slovenian. These specific
+observations are **passed (user-confirmed)** and establish **partial live-provider
+acceptance**. This agent did not perform another live request. Exact iPhone model,
+iOS/Expo Go versions, token usage and costs were not supplied; none are inferred.
+
+Two observed grounding defects required correction: daily maxima were interpreted
+as temperatures at times during the hike, and unavailable POI information was
+described as merely limited. Prompt version 3 now explicitly forbids time-of-day
+or hike-stage inference from spatial daily samples, their order or walking time,
+and requests the Slovenian daily-max/time limitation in `limitations`. It also
+requires an explicit unavailable-POI limitation and preserves unavailable versus
+successful-empty versus complete retrieved data versus a truncated context subset
+(`omittedCount > 0`) across all generated fields. Truncation does not mean a
+partially failed service; empty results do not prove no POIs exist in the world.
+This clarifies approved F3/F6/A2/A5/A6 behavior without changing the JSON contract.
+
+Reviewed safeguards: shared validators already reject unavailable weather with
+weather considerations, unknown/duplicate POI references, inconsistent context
+counts and incorrect notices. These checks remain unchanged. No general natural-
+language factual validator is introduced; prompt instructions and valid schema
+cannot guarantee factual prose. Revised live output still needs review.
+Existing UI daily-maximum/spatial labels and distinct POI notices were correct;
+production UI code remains unchanged and new screen regressions protect them.
+
+Files touched in this follow-up (earlier uncommitted Step 5 work is preserved):
+
+- `apps/api/src/preparation/prompt.ts`: two grounding instructions; version 2 → 3.
+- `apps/api/test/preparation-prompt.test.ts`: version expectation and two new tests.
+- `apps/api/test/preparation-provider.test.ts`: five mocked adapter/service/HTTP
+  tests for spatial daily samples and unavailable/empty/complete/truncated POIs;
+  each POI case also checks rejection of invented references.
+- `apps/mobile/test/App.ui.test.tsx`: four mocked Mistral-source screen tests for
+  daily-maximum aggregate/detail labels, explicit limitation, exclusive POI notices,
+  one explicit request and preservation of the original route.
+- `docs/API_CONTRACT.md`: replace blanket pending-device status with partial
+  user-confirmed acceptance and explicit remaining checks.
+- This existing verification record: phone evidence, correction and actual checks.
+
+Verification on Linux, 2026-11-10:
+
+- `npm run verify`: **passed**, including all strict workspace typechecks and
+  backend build; **331 tests passed**, zero failed/skipped (20 tooling, 186 API,
+  34 mobile unit, 50 mobile UI, 41 shared). **11 new tests** over the 320-test
+  Step 5 baseline. No existing behavioral assertions removed or weakened.
+- From apps/mobile, `EXPO_NO_DOTENV=1 npx expo install --check`: **passed**.
+- From apps/mobile, `EXPO_NO_DOTENV=1 CI=1 npx expo export --platform android
+  --platform ios --output-dir /tmp/walkie-007-phone-review-export`: **passed**.
+- `git diff --check`: **passed**. Existing API `.env.example` diff fingerprint
+  remains unchanged; no private environment-file edits or new dependencies.
+
+**Pending:** physical-device failure/retry and stale success/error/finally cases,
+revised-prompt live grounding, untested privacy/quota/cost and other D1–D5 cases,
+and Android device acceptance. The user's successful iPhone test does not pass
+these cases or establish full 007 acceptance. All follow-up provider responses
+were mocked; no additional live Mistral calls, staging, commits or pushes occurred.
+
+## Step 5 final review and authorized commit/push — 2026-11-10
+
+The user confirmed Step 5 is functionally complete and authorized final review,
+one scoped commit `feat(007): activate Mistral AI hiking preparation`, and a safe
+fast-forward push of main to origin/main. This supersedes the earlier Git hold;
+it does not authorize additional billable requests or pass pending manual cases.
+
+Reviewed the complete uncommitted Step 5 diff against R2, including runtime adapter
+wiring, prompt versions 2/3, all regression changes and related documentation.
+No blocking finding or further implementation change was identified. Confirmed
+explicit mode/key gating and disabled default, backend-only credentials and public
+child filtering, actual refreshed route/weather/POI/preferences in dynamic prompts,
+unchanged strict JSON/Zod/PreparationDto/context validation, separate plan/AI state,
+safe failures, bounded deadlines/cooldown and no automatic paid generation, retries,
+model/region/mock fallbacks or unrelated functionality. Daily maxima remain labelled
+as such; prompt v3 forbids time-specific interpretation and distinguishes unavailable,
+empty and truncated POIs. Arbitrary generated prose is not proven correct by schema.
+
+Final checks rerun on Linux, all successful:
+
+- `npm run verify`: **331 passing tests**, zero failed/skipped (20 tooling,
+  186 API, 34 mobile unit, 50 mobile UI, 41 shared), strict types and backend build.
+- `npm run typecheck`: independently **passed** all three workspaces.
+- From apps/mobile, `EXPO_NO_DOTENV=1 npx expo install --check`: **passed**.
+- From apps/mobile, `EXPO_NO_DOTENV=1 CI=1 npx expo export --platform android
+  --platform ios --output-dir /tmp/walkie-007-final-export`: **passed** both exports.
+- `git diff --check`: **passed**; explicit path staging and staged whitespace/scope
+  checks guard the approved ten-file implementation/test/documentation commit.
+  Private environment files, the unrelated API `.env.example`, generated exports,
+  backend build output and assignment directories are excluded.
+
+The successful user-confirmed iPhone/Expo Go real-Mistral test remains recorded
+above as partial live-provider acceptance: provenance, structured sections, original
+plan/refreshed context and readable Slovenian passed. **Still pending:** live prompt
+v3 grounding, physical-device failure/retry and stale-response handling, Android
+device checks and other untested D1–D5 cases. No new Mistral calls were made during
+final review. Commit hash, history checks, push result and remaining status are
+reported after execution; this entry does not predict a successful push.

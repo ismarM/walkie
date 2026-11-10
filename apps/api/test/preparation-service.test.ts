@@ -72,7 +72,7 @@ test('T1/T5 HTTP success owns synthetic provenance, exact facts, notices and cor
 for (const env of [{}, {NODE_ENV: 'test'}, {PREPARATION_MODE: 'disabled'},
   {PREPARATION_MODE: 'unknown', NODE_ENV: 'test'},
   ...[undefined, 'production', 'staging', 'Development', ''].map(NODE_ENV => ({PREPARATION_MODE: 'mock', NODE_ENV})),
-  ...[undefined, '', ' ', 'synthetic-private-key'].map(MISTRAL_API_KEY => ({PREPARATION_MODE: 'mistral', NODE_ENV: 'test', MISTRAL_API_KEY})),
+  ...[undefined, '', ' '].map(MISTRAL_API_KEY => ({PREPARATION_MODE: 'mistral', NODE_ENV: 'test', MISTRAL_API_KEY})),
   {NODE_ENV: 'test', MISTRAL_API_KEY: 'synthetic-private-key'},
 ]) {
   test(`T8 safe configuration rejection: ${JSON.stringify({...env, ...('MISTRAL_API_KEY' in env ? {MISTRAL_API_KEY: '[synthetic]'} : {})})}`, async () => {

@@ -55,7 +55,7 @@ type Generation = (context: PreparationContext, signal: AbortSignal) => Promise<
 type Options = {
   env?: Partial<Pick<NodeJS.ProcessEnv, 'PREPARATION_MODE' | 'NODE_ENV' | 'MISTRAL_API_KEY'>>;
   generate?: Generation;
-  // Explicit injection only until the separately authorized live preflight passes.
+  // Express supplies the real adapter only for explicit, configured Mistral mode.
   mistralGenerate?: Generation;
   cooldown?: ReturnType<typeof createPreparationCooldown>;
   clock?: () => Date;

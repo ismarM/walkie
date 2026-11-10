@@ -177,3 +177,21 @@ test('launcher isolates shell and file credentials from Cloudflare/Expo; backend
   rmSync(directory,{recursive:true});
  }
 });
+
+test('Mistral tunnel launch passes explicit mode/key only to API and performs health checks only',async()=>{
+ const h=harness();
+ const apiEnv={...h.config.apiEnv,PREPARATION_MODE:'mistral',MISTRAL_API_KEY:'synthetic-mistral-step5'};
+ const session=await startSession({...h.config,apiEnv},h.options);
+ try {
+  assert.equal(h.launches[0].env.PREPARATION_MODE,'mistral');
+  assert.equal(h.launches[0].env.MISTRAL_API_KEY,'synthetic-mistral-step5');
+  for(const child of h.launches.slice(1)) {
+   assert.equal(child.env.PREPARATION_MODE,undefined);
+   assert.equal(child.env.MISTRAL_API_KEY,undefined);
+   assert.equal(JSON.stringify(child.env).includes('synthetic-mistral-step5'),false);
+  }
+  assert.deepEqual(h.healthCalls,['http://127.0.0.1:3000','https://fresh-api.trycloudflare.com']);
+  assert.equal(h.launches.length,3);
+  assert.deepEqual(h.launches[2].args.slice(-2),['--tunnel','ngrok']);
+ }finally{session.stop();}
+});

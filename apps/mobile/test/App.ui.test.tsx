@@ -232,6 +232,8 @@ for (const source of ['mock', 'mistral'] as const) {
     await plannedScreen(); await userEvent.press(aiButton());
     expect(screen.getByText(source === 'mock' ? 'Demonstracijska priprava' : 'Priprava, ustvarjena z UI')).toBeTruthy();
     expect(screen.getByText(source === 'mock' ? 'Demonstracijski podatki — odgovor ni bil ustvarjen z resničnim modelom UI.' : 'Vir predlogov: Mistral. To so predlogi, ustvarjeni z UI, in niso preverjena varnostna navodila.')).toBeTruthy();
+    expect(screen.queryByText(source === 'mistral' ? 'Demonstracijska priprava' : 'Priprava, ustvarjena z UI')).toBeNull();
+    expect(prepare).toHaveBeenCalledTimes(1);
     for (const text of ['Pripravite se na pohod in odmore.', 'Pohodni čevlji', 'Izberite obutev za načrtovano hojo.',
       '• Pred odhodom preverite načrt.', '• Preverite uradno vremensko napoved.', 'Testna koča (planinska koča)',
       'Pred obiskom preverite dostop.', 'Opozorila UI', '• Predlogi ne potrjujejo varnosti poti.',
@@ -248,6 +250,73 @@ for (const source of ['mock', 'mistral'] as const) {
     expect(screen.getByText('Distance: 4.3 km')).toBeTruthy(); expect(screen.getByText(/Weather unavailable/)).toBeTruthy();
     expect(screen.getAllByTestId('marker')).toHaveLength(2);
     expect(screen.getByTestId('route-line').props.coordinates).toHaveLength(3);
+  });
+}
+
+test('Step 5 Mistral provenance clears on preference and route edits without automatic regeneration', async () => {
+  prepare.mockImplementationOnce(async (_url, input) => preparationResult(input, 'mistral'));
+  await plannedScreen();
+  expect(prepare).not.toHaveBeenCalled();
+  await userEvent.press(aiButton());
+  expect(screen.getByText('Priprava, ustvarjena z UI')).toBeTruthy();
+  expect(screen.queryByText('Demonstracijska priprava')).toBeNull();
+  await userEvent.press(screen.getByRole('radio', {name: 'Začetnik'}));
+  expect(screen.queryByText('Priprava, ustvarjena z UI')).toBeNull();
+  expect(screen.getByTestId('route-line')).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('Razpoložljivi čas v minutah'), '180');
+  await fireEvent.changeText(screen.getByLabelText('Hiking date YYYY-MM-DD'), '2026-11-13');
+  expect(prepare).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText(/Vir predlogov: Mistral/)).toBeNull();
+});
+
+test('Phone grounding: mocked Mistral response keeps daily maxima spatially labelled with its time limitation', async () => {
+  prepare.mockImplementationOnce(async (_url, input) => {
+    const result = preparationResult(input, 'mistral');
+    result.context.weather = {status: 'available', samples: [
+      {...input.hike.start, date: input.hike.date, temperatureC: 8, precipitationProbability: 30, windSpeedKmh: 12},
+      {...input.hike.end, date: input.hike.date, temperatureC: 3, precipitationProbability: 70, windSpeedKmh: 5},
+    ]};
+    result.dto = PreparationDto.fromUnknown({...result.suggestions,
+      weatherConsiderations: ['Preverite uradno napoved za izbrani datum.'],
+      limitations: ['Vrednosti so dnevne najvišje napovedi; ne opisujejo vremena ob določeni uri pohoda.']});
+    return result;
+  });
+  await plannedScreen(); await userEvent.press(aiButton());
+  expect(screen.getByText('Vremenska napoved — dnevne najvišje vrednosti')).toBeTruthy();
+  expect(screen.getByText('Najvišje vrednosti med napovedmi za izbrana mesta na poti:')).toBeTruthy();
+  expect(screen.getByText('Temperatura 8,0 °C · verjetnost padavin 70 % · veter 12 km/h')).toBeTruthy();
+  expect(screen.getByText('• Vrednosti so dnevne najvišje napovedi; ne opisujejo vremena ob določeni uri pohoda.')).toBeTruthy();
+  await userEvent.press(screen.getByRole('button', {name: 'Podrobnosti podatkov'}));
+  expect(screen.getByText('Napoved 1 · 46,0000; 14,0000')).toBeTruthy();
+  expect(screen.getByText('Napoved 2 · 47,0000; 15,0000')).toBeTruthy();
+  expect(screen.getByText('Dnevne najvišje vrednosti: temperatura 3,0 °C; verjetnost padavin 70 %; veter 5 km/h')).toBeTruthy();
+  expect(screen.getByText('Distance: 4.3 km')).toBeTruthy();
+  expect(prepare).toHaveBeenCalledTimes(1);
+});
+
+for (const state of ['unavailable', 'empty', 'truncated'] as const) {
+  test(`Phone grounding: mocked Mistral ${state} POIs retain the distinct factual notice`, async () => {
+    prepare.mockImplementationOnce(async (_url, input) => {
+      const result = preparationResult(input, 'mistral');
+      result.context.pointsOfInterest = state === 'truncated'
+        ? {status: 'available', items: Array.from({length: 10}, (_, index) => ({id: `osm-node-${index + 1}`, name: `Točka ${index + 1}`, type: 'viewpoint'})), omittedCount: 2}
+        : {status: state === 'unavailable' ? 'unavailable' : 'available', items: [], omittedCount: 0};
+      result.noticeCodes = [state === 'unavailable' ? 'POIS_UNAVAILABLE' : state === 'empty' ? 'NO_POIS_FOUND' : 'POIS_TRUNCATED'];
+      result.dto = PreparationDto.fromUnknown({...result.suggestions, poiSuggestions: [],
+        limitations: [state === 'unavailable' ? 'Podatki o točkah ob poti niso na voljo.'
+          : state === 'empty' ? 'Poizvedba ni našla ustreznih točk.' : 'Kontekst vključuje le del pridobljenih točk.']});
+      return result;
+    });
+    await plannedScreen(); await userEvent.press(aiButton());
+    const notices = ['Podatki o točkah ob poti niso na voljo.', 'V bližini poti ni bilo najdenih točk za pripravo.',
+      'Priprava z UI upošteva 10 od 12 razpoložljivih točk.'];
+    for (const [index, notice] of notices.entries()) {
+      if (index === ['unavailable', 'empty', 'truncated'].indexOf(state)) expect(screen.getByText(notice)).toBeTruthy();
+      else expect(screen.queryByText(notice)).toBeNull();
+    }
+    expect(screen.queryByText('Postanki ob poti — predlogi UI')).toBeNull();
+    expect(screen.getByText('Distance: 4.3 km')).toBeTruthy();
+    expect(prepare).toHaveBeenCalledTimes(1);
   });
 }
 

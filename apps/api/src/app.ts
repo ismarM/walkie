@@ -4,12 +4,19 @@ import { createRouter, RoutingError } from './routing/ors';
 
 import { createWeather, createPois } from './enrichment';
 import { createPreparationService, PreparationError } from './preparation/service';
+import { createMistralProvider } from './preparation/provider';
 
 export function createApp(route = createRouter(), weather = createWeather(), pois = createPois(),
   preparationOptions?: Parameters<typeof createPreparationService>[3]) {
   const app = express();
   app.disable('x-powered-by');
-  const prepare = createPreparationService(route, weather, pois, preparationOptions);
+  const env = preparationOptions?.env ?? process.env;
+  const prepare = createPreparationService(route, weather, pois, {
+    ...preparationOptions, env,
+    mistralGenerate: preparationOptions?.mistralGenerate ??
+      (env.PREPARATION_MODE === 'mistral' && env.MISTRAL_API_KEY?.trim()
+        ? createMistralProvider({apiKey: env.MISTRAL_API_KEY}) : undefined),
+  });
   app.post('/api/hikes/preparation', express.json({limit: '2kb'}), async (req, res) => {
     res.json(await prepare(req.body));
   });

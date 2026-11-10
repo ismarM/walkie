@@ -286,7 +286,7 @@ After routing, both enrichments run independently in parallel with eight-second
 end-to-end deadlines. Either failure preserves HTTP 200 and the route. Warnings
 remain empty. The mobile deadline is now 25 seconds (replacing 002's 15 seconds).
 
-### Specification 007 preparation integration (Steps 1–4)
+### Specification 007 preparation integration (Steps 1–5)
 
 The approved [preparation contract](../specs/007-ai-hiking-preparation/contract.md)
 is implemented in [shared preparation schemas](../packages/shared/src/preparation.ts).
@@ -315,9 +315,24 @@ the original plan intact; Retry-After guides a bounded manual retry cooldown.
 
 Mode is backend-only: default/disabled returns safe 503; explicit mock is allowed
 only for exact NODE_ENV=development or test, and production rejects mock before
-retrieval. Mobile cannot set mode/model/source. Default runtime wiring still has
-no injected Mistral generator; selecting mode/key alone does not enable live
-requests. The adapter's recorded single technical preflight does not establish
+retrieval. Mobile cannot set mode/model/source. Explicit `PREPARATION_MODE=mistral`
+with a nonblank backend-only `MISTRAL_API_KEY` now wires the existing Mistral adapter
+into Express. Missing credentials return safe 503 before retrieval. Key presence
+alone never enables generation. Only an explicit preparation request invokes the
+provider; startup, health checks, planning and input edits do not generate suggestions.
+No automatic retries or model/region/mock fallbacks are used. The adapter's recorded
+single technical preflight does not establish
 full language, factual quality or feature acceptance. Mock output always carries
 its synthetic demonstration heading/notice. Native/device and real-plan acceptance
-remain pending; no schema proves Slovenian language or factual correctness.
+is partial: the user confirmed successful real Mistral generation in Expo Go on
+an iPhone, correct source/structured sections, visible original plan/refreshed
+context and readable Slovenian. Failure/retry, stale-response and revised-prompt
+device checks remain pending; no schema proves language or factual correctness.
+
+For the existing Cloudflare + Expo/ngrok phone workflow, run from the repository
+root: `PREPARATION_MODE=mistral npm run dev -- --tunnel`. The launcher reads the
+existing private backend configuration without environment-file edits, and strips
+provider credentials and mode from Cloudflare/Expo children. Starting the workflow
+does not request generation. Billable preparation testing requires explicit user
+approval before pressing the preparation button; Step 5 implementation verification
+uses mocked provider responses only.

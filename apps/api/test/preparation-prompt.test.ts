@@ -10,11 +10,11 @@ const makeContext = () => createPreparationContext(preparationRequest(), plannin
 test('T2 versioned instructions and JSON context are separate and use the exact shared output schema', () => {
   const context = makeContext(); deepFreeze(context);
   const prompt = buildPreparationPrompt(context);
-  assert.equal(PREPARATION_PROMPT_VERSION, 1);
+  assert.equal(PREPARATION_PROMPT_VERSION, 3);
   assert.equal(prompt.messages.length, 2);
   assert.equal(prompt.messages[0]!.role, 'system');
   assert.equal(prompt.messages[1]!.role, 'user');
-  assert.match(prompt.messages[0]!.content, /version 1/);
+  assert.match(prompt.messages[0]!.content, /version 3/);
   assert.deepEqual(JSON.parse(prompt.messages[1]!.content), {
     hike: {start: {latitude: 46.53, longitude: 15.60}, end: {latitude: 46.52, longitude: 15.59}, date: '2026-11-12'},
     route: {distanceMeters: 5200, durationSeconds: 7200, elevationGainMeters: null},
@@ -123,6 +123,16 @@ test('T2 strict prompt boundary rejects invalid contexts, extras, oversized fiel
   ]) assert.throws(() => buildPreparationPrompt(invalid));
 });
 
+test('Step 5 prompt requires natural Slovenian and excludes specialized emergency equipment and improvised substitutes', () => {
+  const instructions = buildPreparationPrompt(makeContext()).messages[0]!.content;
+  assert.match(instructions, /natural standard Slovenian, correct grammatical cases and agreement/);
+  assert.match(instructions, /consistent polite plural imperatives/);
+  assert.match(instructions, /check every generated sentence for grammar and clarity/);
+  assert.match(instructions, /Limit equipment to ordinary hiking preparation/);
+  assert.match(instructions, /Do not recommend emergency, rescue, medical, climbing or avalanche equipment, improvised substitutes or instructions for their use/);
+  assert.match(instructions, /Unknown trail conditions do not justify specialized equipment recommendations/);
+});
+
 test('T2 configuration, keys, geometry, POI locations, device identity and warnings are excluded', () => {
   const sentinel = 'walkie-test-secret-007';
   // Extra internal fields on normalized results must not survive the allowlist.
@@ -153,4 +163,25 @@ test('T2 maximal escaped context and output schema fit the combined prompt budge
   assert.equal(parsed.pointsOfInterest.items.length, 10);
   assert.equal(parsed.pointsOfInterest.omittedCount, 990);
   assert.equal(parsed.weather.samples.length, 3);
+});
+
+test('Phone grounding: daily maxima cannot become hourly or hike-stage forecasts in any generated field', () => {
+  const instructions = buildPreparationPrompt(makeContext()).messages[0]!.content;
+  assert.match(instructions, /Daily maxima do not describe weather at specific times during the hike/);
+  assert.match(instructions, /No hourly forecast, departure time, minimum temperature or temperature range is supplied/);
+  assert.match(instructions, /Never infer morning, midday, evening, start\/end-of-hike conditions or temperatures/);
+  assert.match(instructions, /their order or the estimated walking duration/);
+  assert.match(instructions, /explicitly state in limitations: "Vrednosti so dnevne najvišje napovedi; ne opisujejo vremena ob določeni uri pohoda\."/);
+  assert.match(instructions, /every generated field, not just weatherConsiderations/);
+});
+
+test('Phone grounding: unavailable, empty, complete and truncated POI data have distinct prose instructions', () => {
+  const instructions = buildPreparationPrompt(makeContext()).messages[0]!.content;
+  assert.match(instructions, /Preserve POI availability in every generated field, including summary and limitations/);
+  assert.match(instructions, /explicitly state in limitations: "Podatki o točkah ob poti niso na voljo\."/);
+  assert.match(instructions, /Do not describe unavailable POI data as merely limited, partial or incomplete/);
+  assert.match(instructions, /items is empty, say the query found no relevant POIs/);
+  assert.match(instructions, /Only available data with omittedCount > 0 is a partial supplied subset/);
+  assert.match(instructions, /not a failed or partially available service/);
+  assert.match(instructions, /With omittedCount = 0, do not invent truncation/);
 });
