@@ -35,6 +35,7 @@ checkpoint, including failures and superseded behavior.
 | M1 / [001 foundation](../specs/001-project-foundation/spec.md) | Implemented | [Evidence](../specs/001-project-foundation/verification.md): type checks, tests, backend build and native exports passed. Detailed device acceptance remains pending; mock endpoint/screen behavior superseded by 002. |
 | M2 / [002 route planning](../specs/002-route-planning/spec.md) | Implemented | [Evidence](../specs/002-route-planning/verification.md): mocked routing, contracts/client/screen tests, types, build and native exports passed. Detailed Android/iOS and live-route checks remain pending; 003 supersedes unavailable-only enrichment and the 15-second client deadline. |
 | M3 / [003 weather and POIs](../specs/003-weather-and-pois/spec.md) | Implemented | Committed in `78a6139`. [Evidence](../specs/003-weather-and-pois/verification.md): 62 application tests, types and build passed; native compatibility/exports recorded. [D1–D5](../specs/003-weather-and-pois/test-cases.md#manual-cases-all-pending) remain pending, including 002 checks and live Open-Meteo/Overpass checks. |
+| [007 AI preparation](../specs/007-ai-hiking-preparation/spec.md) | Implemented | Commit `1c7b066`; [verification](../specs/007-ai-hiking-preparation/verification.md) records 331 passing tests and partial user-confirmed real-Mistral iPhone acceptance. Revised-prompt grounding, device failure/race cases and Android acceptance remain pending. |
 
 No tracked milestone is declared fully Verified or Accepted. The user's report that
 existing functionality displays on a phone is partial confirmation, without all
@@ -67,36 +68,39 @@ to add dependencies in this documentation pass.
 
 ### Phase D — UI/UX foundation
 
-Define the design system, shared components and Slovenian UI strings; approve screen
-specifications using the [design references](design/README.md) before implementation.
+The user approved the [design baseline and Phase 1 criteria](design/README.md) on
+2026-11-10. Phase 1 implements used tokens/primitives and Slovenian planning
+presentation in the existing single-screen flow. Native fonts, minimal decoration
+and no new dependencies/frameworks. The user confirmed a positive iPhone visual
+review; detailed device acceptance remains pending. See the
+[consolidated UI record](testing/UI_REDESIGN.md).
 
 ### Phase E — UI/UX implementation
 
-Implement approved planning, route summary, map, weather/POI presentation and
-preparation interfaces. Existing functional screens do not establish completion of
-the target design. Warning generation still needs approved, tested rules.
+Only redesign Phase 1 is authorized. Later boundaries: (2) planning/map layout
+refinement; (3) Route Details and simple forward/back flow; (4) AI Preparation
+presentation; (5) device/accessibility acceptance. The accepted design direction
+is Planning → Route Details → AI Preparation, without bottom tabs. Separate views
+and navigation are not part of Phase 1. Preserve route/weather/POI and real Mistral
+behavior. Warning generation still needs approved, tested rules.
 
 ### Phase F — Mandatory LLM integration (Naloga 4)
 
-Required and planned; not implemented. First approve a dedicated specification and
-select a provider. Then implement dynamic prompt construction from actual hike/user
-context, LLM provider integration, structured JSON output, a Zod schema and TypeScript
-model for deserialization/processing, meaningful mobile display, automated and manual
-verification, and university assignment evidence. No new specification or assignment
-directory is created in this pass. Official requirements and open questions are
-indexed in the [README assignment section](../README.md#university-assignments).
-
-**Priority rule:** if the university deadline is approaching, implement Naloga 4
-before nonessential UI polish. It may begin after essential repository/setup work
-without waiting for full completion of phases C, D and E. The exact deadline is
-unknown; confirm it and the instructor's interpretation of “spletna aplikacija”
-before treating the proposed mobile feature as an approved assignment solution.
+Implemented under [Specification 007](../specs/007-ai-hiking-preparation/spec.md)
+and committed/pushed as `1c7b066`. The provider adapter, dynamic prompts, strict
+JSON/Zod/PreparationDto validation, structured Slovenian presentation and explicit
+Mistral activation exist. The user confirmed real Mistral generation on an iPhone;
+this is partial acceptance, not completion of all device/live cases. Follow the
+[007 evidence](../specs/007-ai-hiking-preparation/verification.md) for pending checks.
+Expo/React Native acceptability was confirmed by the user; no web rewrite is needed.
+The assignment deadline/submission acceptance is not inferred. UI Phase 1 does
+not alter this integration or authorize additional billable testing.
 
 ## Product milestone reference
 
 M0–M7 below retain the original product breakdown. They are not new specifications
-or a second chronological roadmap. Phases above set current priorities; only
-001–003 have tracked specifications. Existing scope still requires its pending
+or a second chronological roadmap. Phases above set current priorities; 001–003 and 007
+have tracked specifications. Existing scope still requires its pending
 acceptance checks, and future functionality requires approval.
 
 ## M0 – Project Specifications

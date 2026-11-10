@@ -13,24 +13,24 @@ test('client sends documented request and validates route response', async () =>
   assert.deepEqual(await requestPlan('http://localhost:3000/',input,fetcher),plan);
 });
 test('client handles structured backend errors', async () => {
-  await assert.rejects(requestPlan('http://localhost',input,mockFetch(Response.json({error:{code:'ROUTING_UNAVAILABLE',message:'Unavailable'}},{status:503}))),/Unavailable/);
+  await assert.rejects(requestPlan('http://localhost',input,mockFetch(Response.json({error:{code:'ROUTING_UNAVAILABLE',message:'Unavailable'}},{status:503}))),{message:'Načrtovanje trenutno ni na voljo. Poskusi znova pozneje.'});
 });
 test('client rejects invalid success responses', async () => {
-  await assert.rejects(requestPlan('http://localhost',input,mockFetch(Response.json({}, {headers:{'X-Walkie-Data-Source':'development-mock'}}))),/invalid hiking plan/);
+  await assert.rejects(requestPlan('http://localhost',input,mockFetch(Response.json({}, {headers:{'X-Walkie-Data-Source':'development-mock'}}))),{message:'Načrta poti ni mogoče prikazati. Poskusi znova.'});
 });
 test('client handles network failures and malformed JSON', async () => {
-  await assert.rejects(requestPlan('http://localhost',input,(async () => {throw new TypeError('fetch failed');}) as typeof fetch),/Cannot reach/);
-  await assert.rejects(requestPlan('http://localhost',input,mockFetch(new Response('invalid'))));
+  await assert.rejects(requestPlan('http://localhost',input,(async () => {throw new TypeError('fetch failed');}) as typeof fetch),{message:'Povezave ni mogoče vzpostaviti. Preveri internetno povezavo in poskusi znova.'});
+  await assert.rejects(requestPlan('http://localhost',input,mockFetch(new Response('invalid'))),{message:'Načrta poti ni mogoče prikazati. Poskusi znova.'});
 });
 test('client aborts timed out requests', async () => {
   const fetcher: typeof fetch = async (_url, options) => new Promise((_resolve,reject) => {
     options?.signal?.addEventListener('abort',() => reject(new Error('aborted')));
   });
-  await assert.rejects(requestPlan('http://localhost',input,fetcher,5),/timed out/);
+  await assert.rejects(requestPlan('http://localhost',input,fetcher,5),{message:'Načrtovanje je trajalo predolgo. Poskusi znova.'});
 });
 test('client rejects invalid configuration and input before fetching', async () => {
   const fetcher: typeof fetch = async () => {throw new Error('Must not fetch');};
-  await assert.rejects(requestPlan('ftp://localhost',input,fetcher),/HTTP/);
+  await assert.rejects(requestPlan('ftp://localhost',input,fetcher),{message:'Povezava ni nastavljena pravilno. Znova zaženi aplikacijo ali se obrni na skrbnika.'});
   await assert.rejects(requestPlan('http://localhost',{...input,date:'invalid'},fetcher));
 });
 
@@ -52,8 +52,8 @@ test('002 rejects unsafe URL configuration before fetching', async () => {
   assert.equal(calls,0);
 });
 
-test('002 generic HTTP failures retain status without exposing unknown provider payloads', async () => {
-  await assert.rejects(requestPlan('https://host',input,mockFetch(Response.json({secret:'private detail'},{status:502}))),{message:'Backend returned HTTP 502.'});
+test('Phase 1: generic HTTP failures show safe Slovenian copy without exposing status or provider payloads', async () => {
+  await assert.rejects(requestPlan('https://host',input,mockFetch(Response.json({secret:'private detail'},{status:502}))),{message:'Načrtovanje trenutno ni na voljo. Poskusi znova pozneje.'});
 });
 
 test('003 client deadline allows twenty-five seconds for routing and enrichment', async context => {
@@ -62,8 +62,40 @@ test('003 client deadline allows twenty-five seconds for routing and enrichment'
   const fetcher: typeof fetch = async (_url, options) => new Promise((_resolve,reject) => {
     options?.signal?.addEventListener('abort',() => {aborted=true; reject(new Error('aborted'));});
   });
-  const rejected = assert.rejects(requestPlan('https://host',input,fetcher),/timed out/);
+  const rejected = assert.rejects(requestPlan('https://host',input,fetcher),{message:'Načrtovanje je trajalo predolgo. Poskusi znova.'});
   context.mock.timers.tick(24999); assert.equal(aborted,false);
   context.mock.timers.tick(1); assert.equal(aborted,true);
   await rejected;
+});
+
+for (const [code, message] of [
+  ['INVALID_REQUEST', 'Preveri izhodišče, cilj in datum pohoda.'],
+  ['ROUTE_NOT_FOUND', 'Poti med izbranima točkama ni bilo mogoče najti. Poskusi z drugima točkama.'],
+  ['ROUTING_UNAVAILABLE', 'Načrtovanje trenutno ni na voljo. Poskusi znova pozneje.'],
+  ['INTERNAL_ERROR', 'Načrtovanje trenutno ni na voljo. Poskusi znova pozneje.'],
+]) {
+  test(`Phase 1: ${code} maps to exact Slovenian copy and never displays backend text`, async () => {
+    await assert.rejects(requestPlan('https://host', input, mockFetch(Response.json({
+      error: {code, message: 'private-provider-detail'},
+    }, {status: code === 'INVALID_REQUEST' ? 400 : code === 'ROUTE_NOT_FOUND' ? 404 : 503}))), {message});
+  });
+}
+test('Phase 1: unknown error codes, non-JSON failures and unexpected transport errors use safe copy', async () => {
+  const expected = {message: 'Načrtovanje trenutno ni na voljo. Poskusi znova pozneje.'};
+  for (const response of [
+    Response.json({error: {code: 'UNKNOWN_PROVIDER_CODE', message: 'private detail'}}, {status: 502}),
+    new Response('<html>private proxy error</html>', {status: 502}),
+  ]) await assert.rejects(requestPlan('https://host', input, mockFetch(response)), expected);
+  await assert.rejects(requestPlan('https://host', input, async () => { throw new Error('private detail'); }), expected);
+});
+test('Phase 1: malformed URL and invalid request have localized errors and zero fetches', async () => {
+  let calls = 0;
+  const fetcher: typeof fetch = async () => { calls++; return Response.json(plan); };
+  await assert.rejects(requestPlan('not a URL', input, fetcher), {
+    message: 'Povezava ni nastavljena pravilno. Znova zaženi aplikacijo ali se obrni na skrbnika.',
+  });
+  await assert.rejects(requestPlan('https://host', {...input, date: '2026-02-30'}, fetcher), {
+    message: 'Preveri izhodišče, cilj in datum pohoda.',
+  });
+  assert.equal(calls, 0);
 });

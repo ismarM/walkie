@@ -1,28 +1,43 @@
 import { ApiErrorSchema, HikePlanRequestSchema, HikePlanResponseSchema, type HikePlanRequest, type HikePlanResponse } from '@walkie/shared';
 
+import { strings } from './strings';
+
+// Only this controlled client error is suitable for direct presentation.
+export class PlanClientError extends Error {}
+
 export { requestPreparation } from './preparation-api';
 
 export async function requestPlan(baseUrl: string, input: HikePlanRequest, fetcher: typeof fetch = fetch, timeoutMs = 25000): Promise<HikePlanResponse> {
-  const url = new URL(baseUrl);
-  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) throw new Error('Configure EXPO_PUBLIC_API_URL as an HTTP(S) backend URL.');
-  const body = HikePlanRequestSchema.parse(input);
+  let url: URL;
+  try { url = new URL(baseUrl); } catch { throw new PlanClientError(strings.errors.configuration); }
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) throw new PlanClientError(strings.errors.configuration);
+  const parsed = HikePlanRequestSchema.safeParse(input);
+  if (!parsed.success) throw new PlanClientError(strings.errors.invalidInput);
+  const body = parsed.data;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetcher(`${baseUrl.replace(/\/$/, '')}/api/hikes/plan`, {
       method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body), signal: controller.signal,
     });
-    const data: unknown = await response.json();
+    let data: unknown;
+    try { data = await response.json(); } catch {
+      throw new PlanClientError(response.ok ? strings.errors.invalidResponse : strings.errors.unavailable);
+    }
     if (!response.ok) {
       const error = ApiErrorSchema.safeParse(data);
-      throw new Error(error.success ? error.data.error.message : `Backend returned HTTP ${response.status}.`);
+      const code = error.success ? error.data.error.code : null;
+      const message = code === 'INVALID_REQUEST' ? strings.errors.invalidInput
+        : code === 'ROUTE_NOT_FOUND' ? strings.errors.noRoute : strings.errors.unavailable;
+      throw new PlanClientError(message);
     }
     const result = HikePlanResponseSchema.safeParse(data);
-    if (!result.success) throw new Error('Backend returned an invalid hiking plan.');
+    if (!result.success) throw new PlanClientError(strings.errors.invalidResponse);
     return result.data;
   } catch (error) {
-    if (controller.signal.aborted) throw new Error('Backend request timed out. Check the backend address and connection.');
-    if (error instanceof TypeError) throw new Error('Cannot reach the backend. Check its address, Wi-Fi connection, and whether it is running.');
-    throw error;
+    if (controller.signal.aborted) throw new PlanClientError(strings.errors.timeout);
+    if (error instanceof TypeError) throw new PlanClientError(strings.errors.network);
+    if (error instanceof PlanClientError) throw error;
+    throw new PlanClientError(strings.errors.unavailable);
   } finally { clearTimeout(timer); }
 }
