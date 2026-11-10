@@ -1,12 +1,14 @@
 import React from 'react';
 import { beforeEach, afterEach, expect, jest, test } from '@jest/globals';
-import { act, fireEvent, render, screen, userEvent } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, userEvent, within } from '@testing-library/react-native';
 import { PlanClientError, requestPlan, requestPreparation } from '../src/api';
 import { PreparationDto } from '@walkie/shared';
 import { PreparationClientError, type PreparationResult } from '../src/preparation-api';
 import { preparationResult } from './preparation-fixtures';
 import type { HikePlanResponse } from '@walkie/shared';
 import App from '../App';
+import * as ReactNative from 'react-native';
+import { HikingResults } from '../src/components/HikingResults';
 
 // Mock only the native map boundary. Screen state, controls and effects are real.
 jest.mock('react-native-maps', () => {
@@ -87,10 +89,10 @@ test('002 AC3/4/5: shows loading, suppresses duplicate taps, then displays accur
   await userEvent.press(screen.getByRole('button',{name:'Načrtujem pot…'}));
   expect(request).toHaveBeenCalledTimes(1);
   await act(async () => pending.resolve(plan));
-  expect(screen.getByText('Razdalja: 4,3 km')).toBeTruthy();
-  expect(screen.getByText('Predvidena hoja: 1 h 53 min')).toBeTruthy();
-  expect(screen.getByText('Vzpon: Ni na voljo')).toBeTruthy();
-  expect(screen.getByText('Napoved na poti — dnevne najvišje vrednosti')).toBeTruthy();
+  expect(screen.getByLabelText('Razdalja: 4,3 km')).toBeTruthy();
+  expect(screen.getByLabelText('Predvidena hoja: 1 h 53 min')).toBeTruthy();
+  expect(screen.getByLabelText('Vzpon: Ni na voljo')).toBeTruthy();
+  expect(screen.getByText('Napoved na poti')).toBeTruthy();
   expect(screen.getByRole('link')).toBeTruthy();
   const points = [{latitude:46,longitude:14},{latitude:46.4,longitude:14.2},{latitude:47,longitude:15}];
   expect(screen.getByTestId('route-line').props.coordinates).toEqual(points);
@@ -121,7 +123,7 @@ test('002 AC6: errors retain inputs and allow successful retry without invented 
   expect(screen.getByLabelText('Datum pohoda (LLLL-MM-DD)')).toHaveDisplayValue('2028-02-29');
   await userEvent.press(screen.getByRole('button',{name:'Načrtuj pot'}));
   expect(screen.queryByRole('alert')).toBeNull();
-  expect(screen.getByText('Vzpon: 123 m')).toBeTruthy();
+  expect(screen.getByLabelText('Vzpon: 123 m')).toBeTruthy();
   expect(request).toHaveBeenLastCalledWith('https://test.trycloudflare.com',{start:{latitude:46,longitude:14},end:{latitude:47,longitude:15},date:'2028-02-29'});
 });
 
@@ -138,7 +140,7 @@ for (const result of ['resolve','reject'] as const) {
     expect(screen.queryByTestId('route-line')).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
     await act(async () => second.resolve({...plan,route:{...plan.route,distanceMeters:9000}}));
-    expect(screen.getByText('Razdalja: 9,0 km')).toBeTruthy();
+    expect(screen.getByLabelText('Razdalja: 9,0 km')).toBeTruthy();
   });
 }
 
@@ -169,6 +171,7 @@ test('003 U1 forecasts and category markers preserve route fit; edits clear enri
   };
   request.mockResolvedValueOnce(enriched);
   await mountReady();await userEvent.press(screen.getByRole('button',{name:'Načrtuj pot'}));
+  await fireEvent.press(screen.getByRole('button', {name: 'Podrobnosti napovedi'}));
   expect(screen.getByText('2026-11-09 · 46,0000; 14,0000')).toBeTruthy();
   expect(screen.getByText('Temperatura 8,0 °C · verjetnost padavin 30 % · veter 12 km/h')).toBeTruthy();
   expect(markersDescriptions()).toEqual(['Planinska koča', 'Pitna voda', 'Zavetje', 'Razgledna točka']);
@@ -229,7 +232,7 @@ test('007 T9 optional preferences gate AI only; no automatic generation, valid c
   expect(screen.getByLabelText('Priprava priporočil poteka')).toBeTruthy();
   expect(screen.getByRole('button', {name: 'Pripravljam predloge…'})).toBeDisabled();
   await userEvent.press(screen.getByRole('button', {name: 'Pripravljam predloge…'}));
-  expect(prepare).toHaveBeenCalledTimes(1); expect(screen.getByText('Razdalja: 4,3 km')).toBeTruthy();
+  expect(prepare).toHaveBeenCalledTimes(1); expect(screen.getByLabelText('Razdalja: 4,3 km')).toBeTruthy();
   await act(async () => pending.resolve(preparationResult(sent[1])));
 });
 
@@ -254,7 +257,7 @@ for (const source of ['mock', 'mistral'] as const) {
     expect(screen.getByText('Napoved 1 · 46,0000; 14,0000')).toBeTruthy();
     expect(screen.getByText('Dnevne najvišje vrednosti: temperatura 8,0 °C; verjetnost padavin 30 %; veter 12 km/h')).toBeTruthy();
     expect(screen.getByText(/Priprava, ustvarjena z UI, je lahko napačna ali nepopolna/)).toBeTruthy();
-    expect(screen.getByText('Razdalja: 4,3 km')).toBeTruthy(); expect(screen.getByText(/Vremenska napoved ni na voljo/)).toBeTruthy();
+    expect(screen.getByLabelText('Razdalja: 4,3 km')).toBeTruthy(); expect(screen.getByText(/Vremenska napoved ni na voljo/)).toBeTruthy();
     expect(screen.getAllByTestId('marker')).toHaveLength(2);
     expect(screen.getByTestId('route-line').props.coordinates).toHaveLength(3);
   });
@@ -297,7 +300,7 @@ test('Phone grounding: mocked Mistral response keeps daily maxima spatially labe
   expect(screen.getByText('Napoved 1 · 46,0000; 14,0000')).toBeTruthy();
   expect(screen.getByText('Napoved 2 · 47,0000; 15,0000')).toBeTruthy();
   expect(screen.getByText('Dnevne najvišje vrednosti: temperatura 3,0 °C; verjetnost padavin 70 %; veter 5 km/h')).toBeTruthy();
-  expect(screen.getByText('Razdalja: 4,3 km')).toBeTruthy();
+  expect(screen.getByLabelText('Razdalja: 4,3 km')).toBeTruthy();
   expect(prepare).toHaveBeenCalledTimes(1);
 });
 
@@ -322,7 +325,7 @@ for (const state of ['unavailable', 'empty', 'truncated'] as const) {
       else expect(screen.queryByText(notice)).toBeNull();
     }
     expect(screen.queryByText('Postanki ob poti — predlogi UI')).toBeNull();
-    expect(screen.getByText('Razdalja: 4,3 km')).toBeTruthy();
+    expect(screen.getByLabelText('Razdalja: 4,3 km')).toBeTruthy();
     expect(prepare).toHaveBeenCalledTimes(1);
   });
 }
@@ -374,9 +377,11 @@ test('007 T9 failure and explicit retry preserve preferences, original forecast,
   expect(screen.getByRole('alert')).toHaveTextContent(/Priprava trenutno ni na voljo/);
   expect(screen.getByLabelText('Razpoložljivi čas v minutah')).toHaveDisplayValue('90');
   expect(screen.getByRole('radio', {name: 'Izkušen pohodnik'})).toBeSelected();
-  expect(screen.getByText('Razdalja: 4,3 km')).toBeTruthy();
+  expect(screen.getByLabelText('Razdalja: 4,3 km')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', {name: 'Podrobnosti napovedi'}));
   expect(screen.getByText(/Temperatura 10,0 °C · verjetnost padavin 20 % · veter 5 km\/h/)).toBeTruthy();
-  expect(screen.getByText('Prvotna koča (Planinska koča)')).toBeTruthy();
+  expect(screen.getByText('Prvotna koča')).toBeTruthy();
+  expect(screen.getByText('Planinska koča')).toBeTruthy();
   expect(screen.getAllByTestId('marker')).toHaveLength(3);
   fit.mockClear(); await userEvent.press(screen.getByRole('button', {name: 'Prikaži celotno pot'})); expect(fit).toHaveBeenCalledTimes(1);
   expect(prepare).toHaveBeenCalledTimes(1);
@@ -411,8 +416,8 @@ for (const edit of ['experience', 'time', 'date', 'start', 'end', 'replan'] as c
         if (edit !== 'replan') expect(aiButton()).toBeDisabled();
         request.mockResolvedValueOnce({...plan, route: {...plan.route, distanceMeters: 9000}});
         await userEvent.press(screen.getByRole('button', {name: 'Načrtuj pot'}));
-        expect(screen.getByText('Razdalja: 9,0 km')).toBeTruthy();
-      } else expect(screen.getByText('Razdalja: 4,3 km')).toBeTruthy();
+        expect(screen.getByLabelText('Razdalja: 9,0 km')).toBeTruthy();
+      } else expect(screen.getByLabelText('Razdalja: 4,3 km')).toBeTruthy();
       expect(original[2]?.aborted).toBe(true);
       await userEvent.press(aiButton());
       await act(async () => completion === 'resolve' ? first.resolve(preparationResult(original[1])) : first.reject(new Error('Obsolete failure')));
@@ -508,7 +513,8 @@ test('007 device feedback: compact localized facts, result sections and reversib
   for (const title of ['Povzetek', 'Priporočena oprema', 'Nasveti za pripravo', 'Vreme — predlogi UI', 'Opozorila UI', 'Omejitve predlogov UI', 'Podatki za pripravo']) {
     expect(screen.getByRole('header', {name: title})).toBeTruthy();
   }
-  for (const value of ['9,9 km', '1 h 53 min', '1.235 m', 'Temperatura 8,1 °C · verjetnost padavin 49 % · veter 20 km/h']) expect(screen.getByText(value)).toBeTruthy();
+  const preparationFacts = within(screen.getByRole('header', {name: 'Podatki za pripravo'}).parent!);
+  for (const value of ['9,9 km', '1 h 53 min', '1.235 m', 'Temperatura 8,1 °C · verjetnost padavin 49 % · veter 20 km/h']) expect(preparationFacts.getByText(value)).toBeTruthy();
   expect(screen.getByText('Viri: openrouteservice · Open-Meteo · © OpenStreetMap contributors.')).toBeTruthy();
   expect(screen.getByText(/Podatki o točkah ne potrjujejo dostopa/)).toBeTruthy();
   expect(screen.getByText(/Priprava, ustvarjena z UI, je lahko napačna ali nepopolna/)).toBeTruthy();
@@ -524,7 +530,7 @@ test('007 device feedback: compact localized facts, result sections and reversib
   await userEvent.press(screen.getByRole('button', {name: 'Podrobnosti podatkov'}));
   expect(screen.queryByText(/Napoved 1 ·/)).toBeNull();
   expect(screen.getByText('Viri: openrouteservice · Open-Meteo · © OpenStreetMap contributors.')).toBeTruthy();
-  expect(screen.getByText('Razdalja: 4,3 km')).toBeTruthy(); expect(prepare).toHaveBeenCalledTimes(1);
+  expect(screen.getByLabelText('Razdalja: 4,3 km')).toBeTruthy(); expect(prepare).toHaveBeenCalledTimes(1);
 });
 
 for (const source of ['mock', 'mistral'] as const) {
@@ -545,8 +551,8 @@ for (const source of ['mock', 'mistral'] as const) {
       await userEvent.press(aiButton());
       expect(screen.getByText('Čas za pohod — primerjava podatkov')).toBeTruthy();
       expect(screen.getByText(expected)).toBeTruthy();
-      expect(screen.getByText('Razdalja: 4,3 km')).toBeTruthy();
-      expect(screen.getByText('Predvidena hoja: 1 h 53 min')).toBeTruthy();
+      expect(screen.getByLabelText('Razdalja: 4,3 km')).toBeTruthy();
+      expect(screen.getByLabelText('Predvidena hoja: 1 h 53 min')).toBeTruthy();
       expect(screen.getByTestId('route-line')).toBeTruthy();
       expect(prepare).toHaveBeenCalledTimes(1);
     });
@@ -594,15 +600,84 @@ test('Phase 1 P1-D: all spatial daily forecasts, source names and safety notices
   request.mockResolvedValueOnce(enriched);
   await mountReady();
   await fireEvent.press(screen.getByRole('button', {name: 'Načrtuj pot'}));
+  await fireEvent.press(screen.getByRole('button', {name: 'Podrobnosti napovedi'}));
   expect(screen.getByText('2026-11-10 · 46,0000; 14,0000')).toBeTruthy();
   expect(screen.getByText('2026-11-10 · 46,4000; 14,2000')).toBeTruthy();
   expect(screen.getByText('2026-11-10 · 47,0000; 15,0000')).toBeTruthy();
   expect(screen.getByText('Temperatura −2,5 °C · verjetnost padavin 0 % · veter 0 km/h')).toBeTruthy();
   expect(screen.getByText('Temperatura 8,0 °C · verjetnost padavin 30 % · veter 12 km/h')).toBeTruthy();
   expect(screen.getByText('Temperatura 3,2 °C · verjetnost padavin 70 % · veter 25 km/h')).toBeTruthy();
-  expect(screen.getByText('Koča pri Triglavskih jezerih (Planinska koča)')).toBeTruthy();
+  expect(screen.getByText('Koča pri Triglavskih jezerih')).toBeTruthy();
+  expect(screen.getByText('Planinska koča')).toBeTruthy();
   expect(screen.getByText(/Oznake vode ne potrjujejo njene varnosti za pitje/)).toBeTruthy();
   expect(screen.getByText('Načrt je informativen. Pred odhodom preveri stanje poti in lokalne razmere.')).toBeTruthy();
   expect(screen.getByRole('link')).toHaveTextContent('Izračun poti: © openrouteservice.org by HeiGIT | Podatki zemljevida © OpenStreetMap contributors');
   expect(prepare).not.toHaveBeenCalled();
 });
+
+test('Phase 2A: three compact daily cards preserve values, disclosures toggle and reset without AI requests', async () => {
+  request.mockResolvedValueOnce({...plan, route: {...plan.route, elevationGainMeters: 0}, weather: {status: 'available', samples: [
+    {latitude:46,longitude:14,date:'2026-11-10',temperatureC:-2.5,precipitationProbability:0,windSpeedKmh:0},
+    {latitude:46.4,longitude:14.2,date:'2026-11-10',temperatureC:8,precipitationProbability:30,windSpeedKmh:12},
+    {latitude:47,longitude:15,date:'2026-11-10',temperatureC:3.2,precipitationProbability:70,windSpeedKmh:25},
+  ]}});
+  await mountReady(); await fireEvent.press(screen.getByRole('button', {name:'Načrtuj pot'}));
+  expect(screen.getByLabelText('Vzpon: 0 m')).toBeTruthy();
+  expect(screen.getByText('Dnevne najvišje vrednosti na lokacijah ob poti. Ne opisujejo vremena ob uri prihoda.')).toBeTruthy();
+  for (const [index, title, temperature, rain, wind] of [
+    [0,'Začetek poti','−2,5 °C','Padavine 0 %','Veter 0 km/h'],
+    [1,'Sredina poti','8,0 °C','Padavine 30 %','Veter 12 km/h'],
+    [2,'Konec poti','3,2 °C','Padavine 70 %','Veter 25 km/h'],
+  ] as const) {
+    const card = within(screen.getByTestId(`route-weather-${index}`));
+    for (const value of [title, temperature, rain, wind, '2026-11-10']) expect(card.getByText(value)).toBeTruthy();
+    expect(card.getByText(temperature).props.allowFontScaling).not.toBe(false);
+    expect(card.getByText(temperature).props.numberOfLines).toBeUndefined();
+  }
+  expect(screen.queryByText('2026-11-10 · 46,4000; 14,2000')).toBeNull();
+  const toggle = screen.getByRole('button', {name:'Podrobnosti napovedi'});
+  expect(toggle.props.accessibilityState.expanded).toBe(false);
+  expect(toggle).toHaveStyle({minHeight:48,minWidth:48});
+  await fireEvent.press(toggle);
+  expect(screen.getByRole('button', {name:'Skrij podrobnosti napovedi'}).props.accessibilityState.expanded).toBe(true);
+  expect(screen.getByText('2026-11-10 · 46,4000; 14,2000')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', {name:'Skrij podrobnosti napovedi'}));
+  expect(screen.queryByText('2026-11-10 · 46,4000; 14,2000')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', {name:'Podrobnosti napovedi'}));
+  await fireEvent.changeText(screen.getByLabelText('Datum pohoda (LLLL-MM-DD)'), '2026-11-11');
+  expect(screen.queryByTestId('route-weather-0')).toBeNull();
+  expect(screen.queryByText('2026-11-10 · 46,4000; 14,2000')).toBeNull();
+  expect(prepare).not.toHaveBeenCalled();
+});
+
+test('Phase 2A: deduplicated endpoint forecasts do not invent midpoint data and POIs stay independently available', async () => {
+  request.mockResolvedValueOnce({...plan,weather:{status:'available',samples:[
+    {latitude:46,longitude:14,date:'2026-11-10',temperatureC:8,precipitationProbability:30,windSpeedKmh:12},
+    {latitude:47,longitude:15,date:'2026-11-10',temperatureC:5,precipitationProbability:70,windSpeedKmh:25},
+  ]},pointsOfInterest:{status:'available',items:[]}});
+  await mountReady(); await fireEvent.press(screen.getByRole('button', {name:'Načrtuj pot'}));
+  expect(within(screen.getByTestId('route-weather-1')).getByText('Za to lokacijo ni ločenega vzorca napovedi.')).toBeTruthy();
+  expect(within(screen.getByTestId('route-weather-2')).getByText('5,0 °C')).toBeTruthy();
+  expect(screen.getByText('V bližini poti ni bilo najdenih točk.')).toBeTruthy();
+  expect(screen.queryByText('Podatki o točkah ob poti niso na voljo. Načrt poti ostaja prikazan.')).toBeNull();
+  expect(screen.getByTestId('route-line')).toBeTruthy();
+});
+
+for (const [width, fontScale, basis] of [[390, 1, 96], [320, 1, '100%'], [430, 2, '100%']] as const) {
+  test(`Phase 2A: result cards adapt to width ${width} and font scale ${fontScale}`, async () => {
+    const original = {window: ReactNative.Dimensions.get('window'), screen: ReactNative.Dimensions.get('screen')};
+    const dimensions = {width, height:844, scale:3, fontScale};
+    await act(async () => ReactNative.Dimensions.set({window: dimensions, screen: dimensions}));
+    try {
+      await render(<HikingResults plan={{...plan, weather:{status:'available',samples:[]}, pointsOfInterest:{status:'available',items:[
+        {id:'long',name:'Koča z zelo dolgim imenom ob planinski poti',type:'mountain_hut',latitude:46,longitude:14},
+      ]}}} />);
+      expect(screen.getByTestId('route-weather-0')).toHaveStyle({flexBasis:basis});
+      const name = screen.getByText('Koča z zelo dolgim imenom ob planinski poti');
+      expect(name.props.numberOfLines).toBeUndefined();
+      expect(name.props.allowFontScaling).not.toBe(false);
+      expect(screen.getByLabelText('Razdalja: 4,3 km')).toHaveStyle({flexBasis:basis === 96 ? 80 : '100%'});
+      expect(name.parent).toHaveStyle({flexBasis:basis === 96 ? 140 : '100%'});
+    } finally { await act(async () => ReactNative.Dimensions.set(original)); }
+  });
+}

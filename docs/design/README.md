@@ -54,6 +54,38 @@ authorized in Phase 1. Existing 002/003/007 behavior and contracts remain bindin
 - Reuse existing shared Slovenian number/distance/duration formatters. Keep ISO
   date entry, proper source names, source attribution and daily-maximum semantics.
 
+### Phase 2A — hiking results (authorized 2026-11-10)
+
+The user's Phase 2A brief authorizes compact results in the existing screen only:
+distance, backend duration and elevation; three spatial daily-maximum weather
+cards; compact POI cards; optional forecast coordinates/metadata. Map, planning
+form, AI panel and separate navigation remain outside this checkpoint.
+This supersedes Phase 1's always-visible weather coordinates and combined text
+statistics, not its data, attribution, safety or lifecycle requirements.
+
+Acceptance mapping (apps/mobile/test/App.ui.test.tsx unless stated otherwise):
+- **P2A-A:** compact readable statistics retain backend values and existing shared
+  formatters, including null/zero elevation (002 AC3/4/5 and new Phase 2A cases).
+- **P2A-B:** start/middle/end are spatial samples; show daily maxima, date and
+  explicit no-arrival-time limitation. Coordinates are collapsed by default and
+  expandable with accessible state. All original samples remain in details.
+  Missing/deduplicated locations must not receive invented forecasts. Unit tests
+  in planning.test.ts cover sample assignment, including loop/deduplicated routes.
+- **P2A-C:** named/category POI cards; successful empty and unavailable remain
+  distinct (003 U1/U2). The planning contract has no partial POI result status;
+  independent weather/POI availability remains supported without contract changes.
+- **P2A-D:** wrapping/adaptive result layout, scalable numbers and accessible
+  disclosure controls; sources/safety remain visible. Automated props supplement,
+  but do not replace, small-iPhone/large-text/VoiceOver device checks.
+- **P2A-E:** retain existing 002/003/007 planning, stale-request, map and independent
+  AI behavior tests; all required gates and actual results go in UI_REDESIGN.md.
+
+The user approved the physical iPhone visual presentation on 2026-11-10: map and
+markers, compact statistics, readable weather cards, unavailable POI state and
+visible AI panel, with no obvious clipping or overlap. Detailed accessibility,
+disclosure, retry and other interactions remain pending; see UI_REDESIGN.md.
+Stop after Phase 2A; Phase 2B is not authorized.
+
 ### Phase 1 acceptance and verification mapping
 
 Approved presentation changes: English planning labels/errors become Slovenian;

@@ -77,9 +77,13 @@ review; detailed device acceptance remains pending. See the
 
 ### Phase E — UI/UX implementation
 
-Only redesign Phase 1 is authorized. Later boundaries: (2) planning/map layout
-refinement; (3) Route Details and simple forward/back flow; (4) AI Preparation
-presentation; (5) device/accessibility acceptance. The accepted design direction
+Redesign Phase 1 is complete at `d700cd6`. The user authorized Phase 2A hiking
+results: compact statistics, spatial daily forecast cards with optional details,
+and compact POIs in the existing screen. See the [Phase 2A acceptance mapping](design/README.md#phase-2a--hiking-results-authorized-2026-11-10).
+The user approved Phase 2A's physical iPhone visual presentation; accessibility
+and untested interactions remain pending. Phase 2B is not authorized. Planning/map refinement, separate
+Route Details and forward/back flow, AI Preparation presentation and broader
+device/accessibility acceptance still require later approval. The accepted design direction
 is Planning → Route Details → AI Preparation, without bottom tabs. Separate views
 and navigation are not part of Phase 1. Preserve route/weather/POI and real Mistral
 behavior. Warning generation still needs approved, tested rules.

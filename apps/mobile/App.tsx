@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Linking, Platform, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
-import { HikePlanRequestSchema, formatSlovenianNumber, formatHikingDistance, formatHikingDuration, type GeoPoint, type HikePlanRequest, type HikePlanResponse } from '@walkie/shared';
+import { HikePlanRequestSchema, formatSlovenianNumber, type GeoPoint, type HikePlanRequest, type HikePlanResponse } from '@walkie/shared';
 import { PlanClientError, requestPlan } from './src/api';
 import { Button, Card, FormField, InlineStatus } from './src/components/ui';
 import { colors, radii, spacing, typography } from './src/theme';
 import { poiLabels, strings } from './src/strings';
+import { HikingResults } from './src/components/HikingResults';
 import { PreparationPanel } from './src/PreparationPanel';
 import { createRequestVersion, localCalendarDate, mapCoordinates } from './src/planning';
 
@@ -94,26 +95,7 @@ export default function App() {
     {loading && <InlineStatus kind="loading" label={strings.loading} message={strings.planning} />}
     {error && <InlineStatus kind="error" message={error} />}
     {!loading && !error && !plan && <InlineStatus message={strings.empty} />}
-    {plan && <Card>
-      <Text accessibilityRole="header" style={typography.section}>{strings.overview}</Text>
-      <View style={styles.stats}>
-        <Text style={typography.heading}>{strings.distance}: {formatHikingDistance(plan.route.distanceMeters)}</Text>
-        <Text style={typography.heading}>{strings.duration}: {formatHikingDuration(plan.route.durationSeconds)}</Text>
-        <Text style={typography.heading}>{strings.elevation}: {plan.route.elevationGainMeters == null ? strings.unavailable : `${formatSlovenianNumber(plan.route.elevationGainMeters)} m`}</Text>
-      </View>
-      <Text accessibilityRole="header" style={typography.heading}>{strings.weather}</Text>
-      {plan.weather.status === 'available' ? plan.weather.samples.map((sample, index) => <View key={index} style={styles.sample}>
-        <Text style={typography.caption}>{sample.date} · {formatSlovenianNumber(sample.latitude, 4)}; {formatSlovenianNumber(sample.longitude, 4)}</Text>
-        <Text style={typography.body}>Temperatura {formatSlovenianNumber(sample.temperatureC, 1)} °C · verjetnost padavin {formatSlovenianNumber(sample.precipitationProbability)} % · veter {formatSlovenianNumber(sample.windSpeedKmh)} km/h</Text>
-      </View>) : <Text style={typography.body}>{strings.weatherUnavailable}</Text>}
-      <Text accessibilityRole="header" style={typography.heading}>{strings.pois}</Text>
-      {plan.pointsOfInterest.status === 'unavailable' ? <Text style={typography.body}>{strings.poisUnavailable}</Text>
-        : plan.pointsOfInterest.items.length === 0 ? <Text style={typography.body}>{strings.poisEmpty}</Text>
-        : plan.pointsOfInterest.items.map(poi => <Text style={typography.body} key={poi.id}>{poi.name} ({poiLabels[poi.type]})</Text>)}
-      <Text style={typography.caption}>{strings.sources}</Text>
-      <Text accessibilityRole="link" style={styles.attribution} onPress={() => { void Linking.openURL('https://openrouteservice.org/'); }}>{strings.routing}</Text>
-      <Text style={typography.caption}>{strings.safety}</Text>
-    </Card>}
+    {plan && <HikingResults key={`results-${planRevision}`} plan={plan} />}
     <PreparationPanel key={planRevision} hike={plan ? plannedHike : null} />
   </ScrollView>;
 }
@@ -126,8 +108,5 @@ const styles = StyleSheet.create({
   intro: {...typography.body, color: colors.soft},
   row: {flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm},
   selection: {flexGrow: 1, flexBasis: 120}, map: {height: 340, width: '100%'},
-  endpointSummary: {gap: spacing.sm}, stats: {gap: spacing.md, paddingBottom: spacing.lg,
-    borderBottomWidth: 1, borderBottomColor: colors.divider},
-  sample: {gap: spacing.xs}, attribution: {...typography.caption, minHeight: 48,
-    paddingVertical: spacing.sm, textDecorationLine: 'underline'},
+  endpointSummary: {gap: spacing.sm},
 });

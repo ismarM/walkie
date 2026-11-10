@@ -2,14 +2,15 @@ import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { colors, radii, spacing, typography } from '../theme';
 
-export function Button({title, onPress, disabled = false, busy = false, selected, variant = 'primary'}: {
+export function Button({title, onPress, disabled = false, busy = false, selected, expanded, variant = 'primary'}: {
   title: string; onPress: () => void; disabled?: boolean; busy?: boolean;
-  selected?: boolean; variant?: 'primary' | 'secondary';
+  selected?: boolean; expanded?: boolean; variant?: 'primary' | 'secondary';
 }) {
   const blocked = disabled || busy;
   const filled = variant === 'primary' || selected;
   return <Pressable accessibilityRole="button" accessibilityLabel={title}
-    accessibilityState={{disabled: blocked, busy, ...(selected === undefined ? {} : {selected})}}
+    accessibilityState={{disabled: blocked, busy, ...(selected === undefined ? {} : {selected}),
+      ...(expanded === undefined ? {} : {expanded})}}
     disabled={blocked} onPress={onPress} style={({pressed}) => [styles.button,
       filled ? styles.primary : styles.secondary, blocked && styles.disabled, pressed && styles.pressed]}>
     <Text style={[styles.buttonText, (filled || blocked) && styles.light]}>{title}</Text>
