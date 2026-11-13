@@ -1,16 +1,30 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, BackHandler, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View,
+  useWindowDimensions } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
+import { SafeAreaProvider, initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HikePlanRequestSchema, formatSlovenianNumber, type GeoPoint, type HikePlanRequest, type HikePlanResponse } from '@walkie/shared';
 import { PlanClientError, requestPlan } from './src/api';
-import { Button, Card, FormField, InlineStatus } from './src/components/ui';
-import { colors, radii, spacing, typography } from './src/theme';
+import { Button, Disclosure, ForestHeader, Icon, InlineStatus } from './src/components/ui';
+import { EndPin, StartPin } from './src/components/MapPins';
+import { colors, elevation, radii, spacing, typography } from './src/theme';
 import { poiLabels, strings } from './src/strings';
 import { HikingResults } from './src/components/HikingResults';
 import { PreparationPanel } from './src/PreparationPanel';
 import { createRequestVersion, localCalendarDate, mapCoordinates } from './src/planning';
 
+// Insets are unknown until native metrics arrive; zero keeps the first frame renderable.
+const fallbackMetrics = {frame: {x: 0, y: 0, width: 0, height: 0}, insets: {top: 0, left: 0, right: 0, bottom: 0}};
+
 export default function App() {
+  return <SafeAreaProvider initialMetrics={initialWindowMetrics ?? fallbackMetrics}>
+    <StatusBar barStyle="light-content" />
+    <Walkie />
+  </SafeAreaProvider>;
+}
+
+function Walkie() {
+  const [screen, setScreen] = useState<'planner' | 'preparation'>('planner');
   const [start, setStart] = useState<GeoPoint | null>(null);
   const [end, setEnd] = useState<GeoPoint | null>(null);
   const [target, setTarget] = useState<'start' | 'end'>('start');
@@ -23,16 +37,29 @@ export default function App() {
   const [ready, setReady] = useState(false);
   const map = useRef<MapView>(null);
   const version = useRef(createRequestVersion()).current;
+  const insets = useSafeAreaInsets();
+  const {height} = useWindowDimensions();
   const parsed = HikePlanRequestSchema.safeParse({start, end, date});
+  const dateInvalid = !parsed.success && parsed.error.issues.some(issue => issue.path[0] === 'date');
   const coordinates = useMemo(() => plan ? mapCoordinates(plan.route.geometry) : [], [plan]);
   function fitRoute() {
     if (ready && coordinates.length) map.current?.fitToCoordinates(coordinates, {
-      edgePadding: {top: 50, right: 40, bottom: 50, left: 40}, animated: true,
+      edgePadding: {top: 70, right: 50, bottom: 50, left: 50}, animated: true,
     });
   }
   useEffect(() => { fitRoute(); }, [coordinates, ready]);
   useEffect(() => () => { version.next(); }, [version]);
+  useEffect(() => {
+    if (screen !== 'preparation') return;
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {setScreen('planner');return true;});
+    return () => back.remove();
+  }, [screen]);
+  function navigate(next: 'planner' | 'preparation') {
+    setScreen(next);
+    AccessibilityInfo.announceForAccessibility(next === 'planner' ? 'Načrt poti' : 'Priprava na pohod');
+  }
   function invalidate() {
+    setScreen('planner');
     setPlanRevision(value => value + 1); setPlannedHike(null);
     version.next(); setPlan(null); setError(null); setLoading(false);
   }
@@ -52,61 +79,157 @@ export default function App() {
   }
   const pointLabel = (point: GeoPoint | null) => point
     ? `${formatSlovenianNumber(point.latitude, 5)}; ${formatSlovenianNumber(point.longitude, 5)}` : strings.notSelected;
-  return <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled"
-    contentInsetAdjustmentBehavior="automatic" automaticallyAdjustKeyboardInsets>
-    <View style={styles.header}>
-      <Text style={styles.brand}>Walkie</Text>
+  const endpoints = [
+    {key: 'start' as const, point: start, label: strings.start, idle: strings.selectStart, active: strings.selectingStart},
+    {key: 'end' as const, point: end, label: strings.end, idle: strings.selectEnd, active: strings.selectingEnd},
+  ];
+  const planButton = <Button title={loading ? strings.planning : strings.plan} disabled={!parsed.success} busy={loading}
+    variant={plan ? 'secondary' : 'primary'} icon={plan ? 'refresh' : 'map-marker-path'} onPress={loadPlan} />;
+  const coordinateDetails = <Disclosure title="Koordinate izbire">
+    <Text style={styles.coordinates}>{strings.start}: {pointLabel(start)}</Text>
+    <Text style={styles.coordinates}>{strings.end}: {pointLabel(end)}</Text>
+  </Disclosure>;
+  const scrollPadding = {paddingBottom: insets.bottom + spacing.xxl};
+  return <View style={styles.root}>
+    <View style={[styles.statusStrip, {height: insets.top}]} />
+    <View testID="planner-screen" style={[styles.screen,screen !== 'planner' && styles.hidden]}
+      accessibilityElementsHidden={screen !== 'planner'} importantForAccessibility={screen !== 'planner' ? 'no-hide-descendants' : 'auto'}>
+    <ScrollView contentContainerStyle={[styles.container, scrollPadding]} keyboardShouldPersistTaps="handled"
+      contentInsetAdjustmentBehavior="never" automaticallyAdjustKeyboardInsets>
+    <View style={styles.overscroll} />
+    <ForestHeader style={styles.header}>
+      <View style={styles.brandRow}>
+        <View style={styles.brand}>
+          <Icon name="terrain" size={36} color={colors.onForest} />
+          <Text style={styles.wordmark}>Walkie</Text>
+        </View>
+        <View style={[styles.datePill, dateInvalid && styles.datePillInvalid]}>
+          <Icon name="calendar-blank-outline" size={20} color={colors.onForest} />
+          <View>
+            <Text style={styles.dateLabel}>{strings.date}</Text>
+            <TextInput accessibilityLabel={strings.dateLabel} accessibilityHint={strings.dateHint} value={date}
+              autoCapitalize="none" autoCorrect={false} maxLength={10} placeholder="LLLL-MM-DD"
+              placeholderTextColor={colors.onForestMuted} selectionColor={colors.onForest}
+              keyboardType={Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'default'}
+              onChangeText={value => { invalidate(); setDate(value); }} style={styles.dateInput} />
+          </View>
+        </View>
+      </View>
       <Text accessibilityRole="header" style={styles.title}>{strings.title}</Text>
-      <Text style={styles.intro}>{strings.intro}</Text>
+    </ForestHeader>
+    <View style={styles.body}>
+      <View accessibilityRole="radiogroup" style={[styles.endpoints, elevation.floating]}>
+        {endpoints.map((endpoint, index) => {
+          const selected = target === endpoint.key;
+          return <Pressable key={endpoint.key} accessibilityRole="button" accessibilityLabel={selected ? endpoint.active : endpoint.idle}
+            accessibilityState={{selected}} accessibilityValue={{text: endpoint.point ? strings.selected : strings.notSelected}}
+            onPress={() => setTarget(endpoint.key)}
+            style={[styles.endpoint, index > 0 && styles.endpointDivided, selected && styles.endpointSelected]}>
+            {endpoint.key === 'start' ? <StartPin /> : <EndPin />}
+            <View style={styles.endpointText}>
+              <Text style={typography.overline}>{endpoint.label}</Text>
+              <Text style={[styles.endpointValue, !endpoint.point && styles.endpointPending]}>
+                {endpoint.point ? strings.selected : strings.notSelected}
+              </Text>
+            </View>
+            {endpoint.point && <Icon name="check-circle" size={18} color={colors.leaf} />}
+          </Pressable>;
+        })}
+      </View>
+      <View style={[styles.mapFrame, elevation.card]}>
+        <View style={styles.mapClip}>
+          <MapView ref={map} style={{height: Math.round(Math.min(440, Math.max(280, height * 0.42)))}} accessibilityLabel={strings.map}
+            initialRegion={{latitude: 46.15, longitude: 14.8, latitudeDelta: 1.6, longitudeDelta: 2.5}}
+            onMapReady={() => setReady(true)}
+            onPress={event => {
+              invalidate();
+              if (target === 'start') { setStart(event.nativeEvent.coordinate); setTarget('end'); }
+              else setEnd(event.nativeEvent.coordinate);
+            }}>
+            {start && <Marker coordinate={start} title={strings.start} pinColor="green" anchor={{x: 0.5, y: 0.5}}><StartPin /></Marker>}
+            {end && <Marker coordinate={end} title={strings.end} pinColor="red" anchor={{x: 0.5, y: 0.5}}><EndPin /></Marker>}
+            {plan?.pointsOfInterest.items.map(poi => <Marker key={poi.id} coordinate={poi} title={poi.name} description={poiLabels[poi.type]} pinColor="purple" />)}
+            {coordinates.length > 0 && <Polyline coordinates={coordinates} strokeColor={colors.route} strokeWidth={5} lineCap="round" lineJoin="round" />}
+          </MapView>
+          <View pointerEvents="none" style={styles.mapTop}>
+            {loading ? <View style={[styles.mapChip, elevation.floating]}>
+              <ActivityIndicator size="small" color={colors.onForest} accessibilityLabel={strings.loading} />
+              <Text style={styles.mapChipText}>{strings.planning}</Text>
+            </View> : <View style={[styles.mapChip, elevation.floating]}>
+              <Icon name="gesture-tap" size={18} color={colors.onForest} />
+              <Text accessibilityLiveRegion="polite" style={styles.mapChipText}>{target === 'start' ? strings.startHint : strings.endHint}</Text>
+            </View>}
+          </View>
+          {plan && <Pressable accessibilityRole="button" accessibilityLabel={strings.fit} onPress={fitRoute}
+            style={({pressed}) => [styles.fab, elevation.floating, pressed && styles.pressed]}>
+            <Icon name="fit-to-screen-outline" size={24} color={colors.forest} />
+          </Pressable>}
+        </View>
+      </View>
+      {!parsed.success && ((start !== null && end !== null) || dateInvalid) && <InlineStatus message={strings.validation} />}
+      {error && <InlineStatus kind="error" message={error} />}
+      {plan ? <HikingResults key={`results-${planRevision}`} plan={plan} onPrepare={() => navigate('preparation')}>
+        {planButton}{coordinateDetails}
+      </HikingResults> : <>
+        {planButton}
+        {!loading && !error && <View style={styles.empty}>
+          <Icon name="hiking" size={22} color={colors.leaf} />
+          <Text style={styles.emptyText}>{strings.empty}</Text>
+        </View>}
+        {coordinateDetails}
+      </>}
     </View>
-    <Card>
-      <Text accessibilityRole="header" style={typography.section}>{strings.mapHeading}</Text>
-      <View style={styles.row}>
-        <View style={styles.selection}><Button title={target === 'start' ? strings.selectingStart : strings.selectStart}
-          variant="secondary" selected={target === 'start'} onPress={() => setTarget('start')} /></View>
-        <View style={styles.selection}><Button title={target === 'end' ? strings.selectingEnd : strings.selectEnd}
-          variant="secondary" selected={target === 'end'} onPress={() => setTarget('end')} /></View>
-      </View>
-      <Text accessibilityLiveRegion="polite" style={typography.body}>{target === 'start' ? strings.startHint : strings.endHint}</Text>
-      <MapView ref={map} style={styles.map} accessibilityLabel={strings.map}
-        initialRegion={{latitude: 46.15, longitude: 14.8, latitudeDelta: 1.6, longitudeDelta: 2.5}}
-        onMapReady={() => setReady(true)}
-        onPress={event => {
-          invalidate();
-          if (target === 'start') { setStart(event.nativeEvent.coordinate); setTarget('end'); }
-          else setEnd(event.nativeEvent.coordinate);
-        }}>
-        {start && <Marker coordinate={start} title={strings.start} pinColor="green" />}
-        {end && <Marker coordinate={end} title={strings.end} pinColor="red" />}
-        {plan?.pointsOfInterest.items.map(poi => <Marker key={poi.id} coordinate={poi} title={poi.name} description={poiLabels[poi.type]} pinColor="purple" />)}
-        {coordinates.length > 0 && <Polyline coordinates={coordinates} strokeColor={colors.primary} strokeWidth={5} />}
-      </MapView>
-      <View style={styles.endpointSummary}>
-        <Text style={typography.body}>{strings.start}: {pointLabel(start)}</Text>
-        <Text style={typography.body}>{strings.end}: {pointLabel(end)}</Text>
-      </View>
-      {plan && <Button title={strings.fit} variant="secondary" onPress={fitRoute} />}
-    </Card>
-    <FormField label={strings.date} hint={strings.dateHint} accessibilityLabel={strings.dateLabel}
-      accessibilityHint={strings.dateHint} value={date} autoCapitalize="none" autoCorrect={false} maxLength={10}
-      onChangeText={value => { invalidate(); setDate(value); }} />
-    {!parsed.success && <InlineStatus message={strings.validation} />}
-    <Button title={loading ? strings.planning : strings.plan} disabled={!parsed.success} busy={loading} onPress={loadPlan} />
-    {loading && <InlineStatus kind="loading" label={strings.loading} message={strings.planning} />}
-    {error && <InlineStatus kind="error" message={error} />}
-    {!loading && !error && !plan && <InlineStatus message={strings.empty} />}
-    {plan && <HikingResults key={`results-${planRevision}`} plan={plan} />}
-    <PreparationPanel key={planRevision} hike={plan ? plannedHike : null} />
-  </ScrollView>;
+    </ScrollView>
+    </View>
+    {plan && plannedHike && <View testID="preparation-screen" style={[styles.screen,screen !== 'preparation' && styles.hidden]}
+      accessibilityElementsHidden={screen !== 'preparation'} importantForAccessibility={screen !== 'preparation' ? 'no-hide-descendants' : 'auto'}>
+      <ScrollView contentContainerStyle={[styles.container, scrollPadding]} keyboardShouldPersistTaps="handled"
+        contentInsetAdjustmentBehavior="never" automaticallyAdjustKeyboardInsets>
+        <View style={styles.overscroll} />
+        <PreparationPanel key={planRevision} hike={plannedHike} route={plan.route} active={screen === 'preparation'} onBack={() => navigate('planner')} />
+      </ScrollView>
+    </View>}
+  </View>;
 }
 const styles = StyleSheet.create({
-  container: {flexGrow: 1, padding: spacing.lg,
-    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) + spacing.lg : spacing.lg,
-    paddingBottom: spacing.xxl, gap: spacing.xl, backgroundColor: colors.canvas},
-  header: {backgroundColor: colors.forest, borderRadius: radii.card, padding: spacing.xl, gap: spacing.md},
-  brand: {...typography.heading, color: colors.surface}, title: {...typography.title, color: colors.surface},
-  intro: {...typography.body, color: colors.soft},
-  row: {flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm},
-  selection: {flexGrow: 1, flexBasis: 120}, map: {height: 340, width: '100%'},
-  endpointSummary: {gap: spacing.sm},
+  root: {flex:1,backgroundColor:colors.canvas}, screen: {flex:1}, hidden: {display:'none'},
+  statusStrip: {backgroundColor: colors.forest},
+  container: {flexGrow: 1, backgroundColor: colors.canvas},
+  // Keeps the pull-down bounce forest green instead of exposing the canvas above the header.
+  overscroll: {position: 'absolute', top: -600, left: 0, right: 0, height: 600, backgroundColor: colors.forest},
+  header: {paddingHorizontal: 20, paddingTop: spacing.sm, paddingBottom: 56, gap: spacing.lg,
+    borderBottomLeftRadius: 28, borderBottomRightRadius: 28},
+  brandRow: {flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md},
+  brand: {flexDirection: 'row', alignItems: 'center', gap: spacing.sm},
+  wordmark: {fontSize: 30, lineHeight: 36, fontWeight: '800', letterSpacing: -0.8, color: colors.onForest},
+  datePill: {flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingLeft: spacing.md, paddingRight: spacing.lg,
+    paddingVertical: 6, borderRadius: 18, backgroundColor: colors.glass, borderWidth: 1, borderColor: colors.glassLine},
+  datePillInvalid: {borderColor: '#ffb4a9', backgroundColor: 'rgba(152,33,33,0.35)'},
+  dateLabel: {fontSize: 11, lineHeight: 14, fontWeight: '600', color: colors.onForestMuted},
+  dateInput: {minWidth: 96, minHeight: 26, padding: 0, fontSize: 16, lineHeight: 21, fontWeight: '700',
+    color: colors.onForest, fontVariant: ['tabular-nums']},
+  title: {...typography.display, color: colors.onForest},
+  body: {paddingHorizontal: spacing.lg, gap: spacing.lg},
+  endpoints: {marginTop: -40, flexDirection: 'row', flexWrap: 'wrap', backgroundColor: colors.surface,
+    borderRadius: radii.card, padding: spacing.xs, gap: spacing.xs},
+  endpoint: {flexBasis: 130, flexGrow: 1, minHeight: 48, minWidth: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
+    paddingHorizontal: spacing.md, paddingVertical: 10, borderRadius: radii.card - spacing.xs,
+    borderWidth: 1.5, borderColor: 'transparent'},
+  endpointDivided: {},
+  endpointSelected: {backgroundColor: colors.soft, borderColor: colors.leaf},
+  endpointText: {flex: 1, gap: 1},
+  endpointValue: {...typography.heading, fontSize: 15, lineHeight: 20},
+  endpointPending: {color: colors.muted, fontWeight: '500'},
+  mapFrame: {borderRadius: radii.hero, backgroundColor: colors.surface},
+  mapClip: {borderRadius: radii.hero, overflow: 'hidden', borderWidth: 3, borderColor: colors.surface},
+  mapTop: {position: 'absolute', top: spacing.md, left: spacing.md, right: spacing.md, alignItems: 'center'},
+  mapChip: {flexDirection: 'row', alignItems: 'center', gap: spacing.sm, maxWidth: '100%',
+    paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: 18, backgroundColor: 'rgba(25,61,41,0.92)'},
+  mapChipText: {fontSize: 13, lineHeight: 18, fontWeight: '600', color: colors.onForest, flexShrink: 1},
+  fab: {position: 'absolute', right: spacing.md, bottom: spacing.md, width: 48, height: 48, borderRadius: 24,
+    alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface},
+  pressed: {opacity: 0.75},
+  empty: {flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg},
+  emptyText: {...typography.caption, flexShrink: 1, textAlign: 'center'},
+  coordinates: {...typography.caption, fontVariant: ['tabular-nums']},
 });

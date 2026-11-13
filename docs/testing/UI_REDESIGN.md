@@ -247,3 +247,295 @@ cases. User-confirmed physical iPhone visual presentation is approved as recorde
 above. Untested accessibility, disclosures, retry and other interactions remain
 pending. Visual approval does not establish manual Ctrl+C cleanup. No push and
 no Phase 2B implementation are authorized.
+
+## Phase 2B — interactive AI preparation, 2026-11-10
+
+Status: **Initial implementation passed automated gates, but its visual/UX result
+was rejected by the user on a physical iPhone. Superseded by UX recovery below.**
+Baseline: `0626d4c`, 356 passing tests. Reviewed all four design references,
+Specification 007 R2/JSON/DTO, client validation and existing panel lifecycle.
+The user's Phase 2B brief authorizes presentation and local checklist state only.
+No backend/provider/prompt/contract, planner/map/results or dependency changes.
+
+### Acceptance mapping before implementation
+
+- **P2B-A:** themed overview/preferences, explicit generation, source Mistral vs
+  mandatory demo provenance; existing 007 T9 and new Phase 2B UI tests.
+- **P2B-B:** local checkbox toggle/progress, accessible states, reason disclosure;
+  reset on preference/plan invalidation, regeneration and response replacement.
+  New UI tests plus existing 007 T10 stale resolve/reject/unmount cases.
+- **P2B-C:** compact food/water, first aid and additional tips disclosures retain
+  original text. The user explicitly approved conservative local grouping of
+  explicit equipment-name/reason and tip mentions; unmatched tips remain additional
+  tips, and no-match sections explain no separate recommendation was returned.
+  Unit tests cover Unicode, false positives, multi-topic text and content retention.
+  This does not add fields to the approved seven-field DTO.
+- **P2B-D:** AI warnings, factual time deficits, limitations, missing-data notices,
+  source attribution and fixed safety notices stay visible outside disclosures.
+  No completion-as-safety claim, fabricated quantities, forecast timing, risk rating
+  or reference-only features. Existing grounding/time tests plus new safety tests.
+- **P2B-E:** initial, generating, success, error/manual retry, cooldown, unavailable
+  or disabled server, invalid preferences and stale/invalidated results. Existing
+  client errors and 007 T9/T10 tests plus new UI state coverage. The contract uses
+  the same safe 503 for disabled and unavailable; no client mode detection invented.
+- **P2B-F:** wrapping and scalable text, 48-point controls, checkbox/disclosure
+  accessibility states and live loading/error updates. Automated props checks and
+  pending small-iPhone/large-text/VoiceOver/manual interaction cases below.
+
+Existing always-expanded equipment reasons and optional tips/POI explanations
+become user-opened details by the approved Phase 2B requirement; expected content,
+provenance, safety, time and all lifecycle invariants stay unchanged.
+
+### Implementation and review
+
+- Reused Card, Button, FormField, InlineStatus and theme tokens. Added one shared
+  Disclosure with native expanded state and optional controlled expansion/summary.
+  Header, source badge, compact preference summary and themed blocks replace local
+  hardcoded styles. Preferences start expanded and collapse on a current success;
+  opening them alone preserves the response, and edits show explicit invalidation.
+- Extracted PreparationContent, keeping networking/version/cancellation/cooldown
+  logic in PreparationPanel. Only presentation state and native accessibility
+  announcements were added around the existing request path. No transport, DTO,
+  backend, prompt, model or API behavior changes.
+- Local equipment checkboxes and progress start at zero; each reason has a separate
+  expanded-state control. A fixed notice says completion does not establish safety.
+  Component lifetime/request identity resets checklist and disclosures on new
+  success; existing invalidation/loading unmounts remove all prior checklist state.
+- Approved topic grouping matches explicit Slovenian food/water and first-aid
+  terms in names/reasons and tips. It preserves exact returned strings, quantities
+  and every checklist item; no extra dietary or medical advice is generated.
+  Whole-word matching avoids waterproof clothing/guides becoming hydration advice.
+  A multi-topic entry may appear in both applicable sections. This is conservative
+  local organization, not semantic classification of arbitrary model language.
+- Warnings and all model limitations remain expanded and distinctly labelled.
+  Additional weather considerations, topic advice, POI explanations, equipment
+  reasons and technical coordinates use disclosures. Fixed daily-maximum timing
+  limitations remain visible. The refreshed-context notice now precedes the first
+  factual time comparison; deficits/no reserve use amber without claiming safety.
+  Refreshed stats, daily forecast facts, missing-data/omission notices, original
+  plan separation, source attribution and water/POI limitations are retained.
+- Idle/no-plan, invalid preferences, loading/busy, success, invalidated response,
+  safe error/manual retry and cooldown remain distinct. Server-disabled and
+  unavailable both use the existing 503/unavailable presentation; the mobile app
+  cannot distinguish backend mode and never guesses or changes it. No requests
+  occur on checkbox/disclosure interaction or automatic retries.
+- Native loading/error/success announcements complement accessible labels/states;
+  controls have at least 48-point targets, wrapping and uncapped font scaling.
+  No animation dependency, persistence, new endpoint, navigation or safety action.
+
+### Regression development results
+
+Four added unit cases cover exact text/quantity retention, no mutation, Unicode/
+case/reason matching, false positives, multi-topic entries and untouched cautions.
+Sixteen added screen cases cover checkbox/progress/reasons, topic/no-match sections,
+seven invalidation/regeneration reset paths, loading/announcements/manual retry,
+visible deficits/cautions, late resolve/reject preserving a newer checked list,
+small-width/large-text props and preference summary/disclosure behavior.
+All existing 007 lifecycle/cooldown/provenance/grounding and Phase 2A assertions
+are retained. Tests open newly optional reason/tip/weather/POI sections before
+asserting the same content; header selectors become disclosure-button selectors
+where appropriate. Post-success preference edits first open the new compact
+controls. No expected factual value, stale-result guard or safety assertion was
+relaxed, deleted or skipped; no snapshots changed.
+
+Initial development mobile runs failed old always-expanded section selectors;
+selectors were adapted to the explicitly approved disclosure behavior. A new test
+then found the progress View lacked `accessible`, so the implementation was fixed
+rather than dropping its progressbar assertion. Subsequent mobile run passed all
+45 unit and 74 screen tests. Final whole-workspace gates are recorded below.
+
+### Physical iPhone acceptance — pending
+
+Record device model, iOS/Expo Go versions, text size and date for each case.
+Phase 2A visual approval does not verify Phase 2B:
+
+- **P2B-D1:** small iPhone/portrait/landscape and large accessibility text: inspect
+  cards, long equipment names/reasons, progress, disclosures, keyboard, wrapping
+  and scroll length; verify no clipping or overlapping actions.
+- **P2B-D2:** VoiceOver labels/order, checked and expanded state, progress, and
+  loading/error announcements; hardware-keyboard interactions where supported.
+- **P2B-D3:** checkbox toggling, reason/topic/context disclosures and collapsed
+  preference summary; opening preferences preserves checks, editing resets them.
+  Check a fresh generation and route/date change reset the local list.
+- **P2B-D4:** loading, disabled action, manual retry/cooldown, unavailable server,
+  retained planning/map/results, time deficit, safety notice and source provenance.
+  Use explicit development mocks for failure/interaction checks; no billable call
+  is authorized by this checkpoint. Existing 007 live-provider acceptance remains
+  partial and unchanged.
+
+The unchanged API template checksum remains
+`80eea73e4f985dc1cae55c0ea03bcdc53bab3e3d247e02b90b334064679e7e18`.
+No staging, commit or push. Real launcher Ctrl+C cleanup remains manually
+unverified; Phase 2B device review does not establish post-shutdown process cleanup.
+
+### Final automated results — Linux, Node 24.22.2
+
+- **Passed:** `npm run verify`: **376 tests**, zero failed/skipped (30 tooling,
+  186 API, 45 mobile unit, 74 mobile UI, 41 shared), strict types and API build.
+  This adds 20 tests over 356: four presentation unit cases and sixteen UI cases.
+- **Passed:** independent `npm run typecheck`, all three workspaces.
+- **Passed:** mobile `EXPO_NO_DOTENV=1 npx expo install --check`: dependencies up to date.
+- **Passed:** mobile `EXPO_NO_DOTENV=1 CI=1 npx expo export --platform android --platform ios --output-dir /tmp/walkie-phase2b-export`:
+  both bundles exported outside the repository. Bundling does not establish device
+  rendering, screen-reader usability or hardware keyboard support.
+- **Passed:** root `git diff --check`; new presentation/helper/test files also
+  checked for whitespace without staging. API template checksum matches above.
+- **Passed:** final scope review: backend/shared/client transport, App/map/results,
+  dependencies, launcher and design images unchanged. HEAD remains `0626d4c` and
+  index is empty. No Mistral request, stage, commit or push.
+
+After the first full passing run, final review moved the refreshed-context notice
+before the time comparison and tightened checklist wrapping. Full verify,
+independent types and both platform exports were rerun and passed on that final
+source. Stop after Phase 2B for the user's iPhone review; no further phase started.
+
+## Phase 2B UX recovery — 2026-11-10
+
+Status: **Implemented; automated gates passed, physical iPhone review pending.**
+The user rejected the prior single-screen presentation
+on a physical iPhone despite 376 passing tests. Those gates remain historical
+behavior evidence, not design acceptance. This brief supersedes the earlier
+single-screen scope and empty-topic/always-visible-context expectations.
+
+### Audit and acceptance changes
+
+Clutter sources: full AI form appended after map/form/results; large nested cards;
+repeated original/refreshed route metrics and several weather summaries; repeated
+provenance/caveats; equipment names/reasons copied into topic sections; empty food/
+first-aid rows; preferences/privacy/context preceding the central checklist.
+
+Approved ownership: A contains planning/map, original route metrics, forecasts and
+POIs. A successful plan exposes "Pripravi se na pohod". B contains back navigation,
+one route-metric strip (planned before generation, refreshed context after success,
+explicitly labelled), compact editable preferences, explicit generation, source,
+short summary, visible model/time cautions, central checklist and relevant optional
+advice. Sources, general limitations, coordinates and refreshed forecast samples
+are disclosed once in B. Full original provider values stay on A. No provider,
+DTO, prompt, request-concurrency or safety rule changes.
+
+Verification mapping before coding:
+- **R-A:** planner/preparation forward/back and Android Back; no hidden-screen
+  accessibility leakage; preserve map/plan, preferences, pending AI, checklist and
+  disclosures across navigation. New screen tests; no generation on navigation.
+- **R-B:** one metric strip per visible screen, one compact factual time comparison,
+  no repeated weather aggregates on B. Source/difference labels truthful. Existing
+  factual assertions move to their owned screen/details; exact backend values and
+  deficit comparisons remain covered. New count/duplicate-content assertions.
+- **R-C:** one-place-only advice; equipment stays solely in checklist, topic
+  grouping applies to tips only; ambiguous tips remain general. Exact duplicates
+  need not be rendered twice; no meaningful text lost. Empty categories omitted.
+  Unit tests plus UI tests with a representative multi-item mock fixture.
+- **R-D:** all model warnings and time deficits immediately visible; general
+  limitations and full fixed caveat consolidated into one disclosed section with
+  a concise always-visible safety reminder. No safety-completion certification.
+- **R-E:** retain 007 loading/duplicate protection, explicit retries/cooldown,
+  late resolve/reject guards, plan-revision resets and independent planning.
+  Tests use real navigation for edits and scope retained-map assertions explicitly.
+- **R-F:** strict types, all tests, compatibility, Android/iOS exports and whitespace;
+  physical small-screen/VoiceOver/navigation review remains pending.
+
+### Recovery implementation and regression corrections
+
+- App owns a two-value screen selection with explicit forward/back actions and
+  Android Back handling, without a navigation dependency. The two native view
+  containers retain their state while inactive, using display:none plus explicit
+  accessibility exclusion. Planner map callbacks, full geometry, map instance,
+  selection/date, scroll containers and readiness logic are preserved. Preparation
+  remains keyed by plan revision and is removed when the plan is invalidated.
+  Navigation itself neither generates nor aborts work; inactive completion causes
+  no preparation announcement on the planner screen.
+- The planner exposes its preparation action directly below route metrics. The
+  AI interface is absent from the visible/accessibility planner layout. Selection
+  coordinates are disclosed. Weather technical details contain metadata only;
+  numeric forecasts stay in their existing three cards instead of being copied.
+- Shared RouteSummary displays actual provider values with existing formatters.
+  B uses the active plan before generation and the returned refreshed context
+  afterward, labelled accordingly. No second route-stat block is in details.
+  The compact time comparison shows the exact deficit/reserve (including sub-minute
+  deficits) without repeating the duration/budget shown in metrics/preferences.
+  If time is unspecified there is no artificial comparison row; the preference
+  summary already conveys that fact. No hiking-duration formula changed.
+- B now uses an unboxed layout, one preferences/edit row, strong generate/refresh
+  action, source/summary, immediate model/time warnings and one central checklist
+  with compact rows and expandable reasons. The checklist is not nested inside
+  another large card. Conditional advice follows it; empty topics are omitted.
+- Equipment occurs only in the checklist. Topic grouping operates on unique tips,
+  with mixed/uncertain classifications retained as general tips. Exact repeated
+  warning/advice/reason text is displayed once. General model limitations, fixed
+  caveat, source/privacy information, availability notices, coordinates and
+  refreshed daily samples share one sources/details disclosure. Fixed notices
+  are not repeated as identical model limitations. One concise safety reminder is
+  visible; all actual model warnings remain immediate. No forecast aggregate is
+  generated for B, and sample timing stays explicitly daily rather than arrival-time.
+- Added a clearly synthetic six-item mock fixture for tests only. Production mock
+  service, Mistral adapter/prompts, JSON/DTO, transports, providers, launcher and
+  dependencies remain unchanged. No fake route photos or unsupported controls.
+
+These are approved expectation corrections, not weakened old acceptance gates:
+AI controls that were disabled before planning are now absent until navigating
+from a successful plan; preferences that started expanded now require Edit;
+empty-topic explanations become absent rows; general limitations/source/technical
+facts are asserted after disclosure, while cautions remain asserted immediately;
+equipment reasons are no longer repeated in topics; ambiguous advice appears once
+in general tips; the duplicate max-weather aggregate is replaced by exact returned
+sample assertions; full time-advice prefixes are replaced by one metric strip,
+preference budget and exact gap. Original geometry/plan preservation assertions
+explicitly scope the retained hidden planner tree during B tests; new tests verify
+that returning to A exposes the same actual plan and map controls. No tests,
+assertions for meaningful source values or race protection were removed/skipped;
+no snapshots were updated.
+
+Six recovery unit cases add compact time boundary and deduplication coverage.
+Eight new screen cases cover initial navigation/back, six-item checklist and
+preference/reason/disclosure retention, pending completion while on A, Android
+Back, one-place facts, duplicate/ambiguous advice, edit/abort/reset after back and
+sparse responses. All previous request/cooldown/stale/provenance/plan cases remain.
+
+During development, syntax/type failures in test adaptation and an optional
+route-elevation type mismatch were fixed. Initial screen failures identified old
+single-screen/expanded-content expectations; these were corrected only according
+to the approved ownership changes above. The native Back test now passes the
+actual typed event shape rather than a zero-argument stand-in. Repeated mobile
+runs reached 82 passing UI cases; required final gates are recorded below.
+
+### Recovery physical iPhone checklist — all pending
+
+The previous Phase 2B visual result was rejected; no visual acceptance is inferred
+from these tests. Record device/iOS/Expo versions, text setting and screenshots:
+
+- **R-D1:** plan a route; check map/markers/fit and the "Pripravi se na pohod"
+  action. B should show no planner form/map or large repeated weather cards.
+- **R-D2:** inspect normal and large text on a small iPhone: compact route summary,
+  editable preference row, primary action, source/short summary, immediate cautions
+  and central multi-item checklist. Check wrapping, spacing and actual scroll length.
+- **R-D3:** check/uncheck equipment, open reasons/advice/details, navigate back and
+  forward, and verify preserved selections, checks, disclosure and scroll state.
+  Route/date or preference edits must invalidate old preparation; mere navigation
+  must not generate again. Test native Back on Android separately.
+- **R-D4:** VoiceOver reading order, hidden-screen exclusion, checkbox/disclosure
+  state and navigation/loading/error announcements; touch and keyboard behavior.
+- **R-D5:** unavailable/disabled preparation, explicit retry/cooldown, sparse/demo
+  content, retained plan, correct source and time deficit. Use mocked development
+  data for these checks; no billable Mistral generation is authorized here.
+
+Real launcher Ctrl+C cleanup is still manually unverified until the user confirms
+an actual post-shutdown process check. No unrelated process or service was touched.
+
+### Final recovery gates — Linux, Node 24.22.2
+
+- **Passed:** `npm run verify`: **390 tests**, zero failed/skipped: 30 tooling,
+  186 API, 51 mobile unit, 82 mobile UI, 41 shared; strict types and API build.
+  Recovery adds 14 cases over 376 (six unit, eight UI). The earlier 20 Phase 2B
+  cases remain with the user-authorized information-ownership corrections above.
+- **Passed:** independent `npm run typecheck` for every workspace.
+- **Passed:** mobile `EXPO_NO_DOTENV=1 npx expo install --check`: dependencies up to date.
+- **Passed:** mobile `EXPO_NO_DOTENV=1 CI=1 npx expo export --platform android --platform ios --output-dir /tmp/walkie-recovery-export`:
+  both platforms exported outside the repository. Exports do not establish visual
+  quality, native scrolling/map behavior or screen-reader usability.
+- **Passed:** `git diff --check`, whitespace review of new source/test files,
+  protected-scope review and exact environment-template checksum comparison.
+- HEAD remains `0626d4c`; index empty. No commit, push or Mistral API request.
+
+Final checks were rerun after eliminating the repeated planner weather values,
+fixed/model caveat duplication and unspecified-time comparison row. Physical
+screenshots and R-D1–R-D5 remain pending. Stop here for the user's iPhone review.

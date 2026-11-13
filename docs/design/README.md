@@ -36,8 +36,9 @@ authorized in Phase 1. Existing 002/003/007 behavior and contracts remain bindin
 2. **Planning layout (future approval):** adaptive map prominence, endpoint and
    keyboard refinements beyond the foundation.
 3. **Route Details (future approval):** separate factual overview and forward/back flow.
-4. **AI Preparation (future approval):** separate preparation view and visual alignment;
-   retain original plan versus refreshed AI context and all disclosures.
+4. **AI Preparation:** Phase 2B UX recovery now authorizes a dedicated preparation
+   view with state-preserving back navigation to planner/results. Retain original
+   plan versus refreshed AI context and all disclosures; no full navigation framework.
 5. **Device acceptance:** cross-platform/accessibility refinement and recorded checks.
 
 ### Design tokens
@@ -84,7 +85,34 @@ The user approved the physical iPhone visual presentation on 2026-11-10: map and
 markers, compact statistics, readable weather cards, unavailable POI state and
 visible AI panel, with no obvious clipping or overlap. Detailed accessibility,
 disclosure, retry and other interactions remain pending; see UI_REDESIGN.md.
-Stop after Phase 2A; Phase 2B is not authorized.
+Phase 2A stopped for review. Phase 2B was subsequently authorized as scoped below.
+
+### Phase 2B — interactive preparation (authorized 2026-11-10)
+
+The initial single-screen attempt was rejected by the user on an iPhone. The
+subsequent UX recovery brief authorizes planner/results → preparation with back
+navigation and retained state. Use the preparation reference's hierarchy, forest
+header, central checklist and progressive disclosure. Retain native theme/primitives
+and exact 007 R2 contract. Local checkbox state records equipment selection only;
+it is not hike safety approval and is cleared on invalidation or regeneration.
+The recovery assigns equipment names/reasons only to the checklist and groups
+explicit food/water and first-aid tips once. Ambiguous tips remain general and
+empty sections are omitted. Exact duplicates can be consolidated without losing
+meaningful content; no model quantity or requirement is invented.
+
+Model warnings and factual time deficits stay immediately visible. Provenance is
+explicit; one concise safety reminder remains visible. General limitations, sources,
+missing-data notices, timing caveats and technical context are consolidated into
+one disclosure. Route metrics appear once per view; B shows planned metrics before
+generation and labelled refreshed metrics after success. No repeated weather
+aggregate on B. Preferences are one summary row with an edit action; merely opening
+it does not invalidate the response. Generation/retry remain explicit with unchanged cancellation,
+cooldown, stale-response and original-plan protection.
+
+No backend/prompt/provider changes, Home/Discovery/GPS navigation, photos, risk scores, departure
+advice, SOS, offline maps or safety-completion action. No added dependencies.
+Acceptance mapping and actual results: [UI record](../testing/UI_REDESIGN.md#phase-2b--interactive-ai-preparation-2026-11-10).
+Stop after Phase 2B for iPhone review; no staging, commit or push is authorized.
 
 ### Phase 1 acceptance and verification mapping
 
@@ -124,7 +152,7 @@ Home supplies the forest header and restrained card hierarchy; Route Details
 supplies prominent real statistics and grouped facts; Map supplies legibility and
 route emphasis; Preparation supplies readable sections and source distinctions.
 Do not copy unsupported catalogue/search/favorites, reviews/accounts, GPS/progress/
-turn instructions, SOS/location sharing, offline maps/export, equipment completion,
+turn instructions, SOS/location sharing, offline maps/export, safety certification,
 departure advice, difficulty/risk scores or safety approval. No fabricated routes,
 weather, POIs, route photos or trail metadata. Existing AI UI remains untouched
 in Phase 1. No backend/shared-contract/environment changes or Git publication.

@@ -13,11 +13,13 @@
     "test:ui": "jest --runInBand"
   },
   "dependencies": {
+    "@expo/vector-icons": "^15.0.2",
     "@walkie/shared": "*",
     "expo": "~58.0.23",
     "react": "19.3.0",
     "react-native": "0.88.1",
-    "react-native-maps": "1.29.11"
+    "react-native-maps": "1.29.11",
+    "react-native-safe-area-context": "~5.11.1"
   },
   "devDependencies": {
     "@testing-library/react-native": "^14.1.0",

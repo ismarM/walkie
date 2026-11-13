@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, userEvent, within } from '@testing-libr
 import { PlanClientError, requestPlan, requestPreparation } from '../src/api';
 import { PreparationDto } from '@walkie/shared';
 import { PreparationClientError, type PreparationResult } from '../src/preparation-api';
-import { preparationResult } from './preparation-fixtures';
+import { preparationResult, representativePreparationResult } from './preparation-fixtures';
 import type { HikePlanResponse } from '@walkie/shared';
 import App from '../App';
 import * as ReactNative from 'react-native';
@@ -76,6 +76,7 @@ test('002 AC1/2: starts empty, validates dates and distinct endpoints, and permi
   expect(screen.getByRole('button',{name:'Načrtuj pot'})).toBeDisabled();
   await fireEvent(screen.getByTestId('native-map'),'press',{nativeEvent:{coordinate:{latitude:48,longitude:16}}});
   expect(screen.getByRole('button',{name:'Načrtuj pot'})).toBeEnabled();
+  await fireEvent.press(screen.getByRole('button',{name:'Koordinate izbire'}));
   expect(screen.getByText('Cilj: 48,00000; 16,00000')).toBeTruthy();
 });
 
@@ -119,6 +120,7 @@ test('002 AC6: errors retain inputs and allow successful retry without invented 
   await userEvent.press(screen.getByRole('button',{name:'Načrtuj pot'}));
   expect(screen.getByRole('alert')).toHaveTextContent('Poti med izbranima točkama ni bilo mogoče najti. Poskusi z drugima točkama.');
   expect(screen.queryByTestId('route-line')).toBeNull();
+  await fireEvent.press(screen.getByRole('button',{name:'Koordinate izbire'}));
   expect(screen.getByText('Izhodišče: 46,00000; 14,00000')).toBeTruthy();
   expect(screen.getByLabelText('Datum pohoda (LLLL-MM-DD)')).toHaveDisplayValue('2028-02-29');
   await userEvent.press(screen.getByRole('button',{name:'Načrtuj pot'}));
@@ -173,7 +175,7 @@ test('003 U1 forecasts and category markers preserve route fit; edits clear enri
   await mountReady();await userEvent.press(screen.getByRole('button',{name:'Načrtuj pot'}));
   await fireEvent.press(screen.getByRole('button', {name: 'Podrobnosti napovedi'}));
   expect(screen.getByText('2026-11-09 · 46,0000; 14,0000')).toBeTruthy();
-  expect(screen.getByText('Temperatura 8,0 °C · verjetnost padavin 30 % · veter 12 km/h')).toBeTruthy();
+  for(const value of ['8,0 °C','Padavine 30 %','Veter 12 km/h']) expect(within(screen.getByTestId('route-weather-0')).getByText(value)).toBeTruthy();
   expect(markersDescriptions()).toEqual(['Planinska koča', 'Pitna voda', 'Zavetje', 'Razgledna točka']);
   const markers=screen.getAllByTestId('marker');expect(markers).toHaveLength(6);
   expect(markers.slice(2).map(marker=>marker.props.title)).toEqual(['Place 0','Place 1','Place 2','Place 3']);
@@ -181,7 +183,7 @@ test('003 U1 forecasts and category markers preserve route fit; edits clear enri
   expect(screen.getByText(/Napoved: Open-Meteo/)).toBeTruthy();
   expect(fit).toHaveBeenCalledWith([{latitude:46,longitude:14},{latitude:46.4,longitude:14.2},{latitude:47,longitude:15}],expect.anything());
   await fireEvent.changeText(screen.getByLabelText('Datum pohoda (LLLL-MM-DD)'),'2026-11-10');
-  expect(screen.getAllByTestId('marker')).toHaveLength(2);expect(screen.queryByText(/Temperatura 8,0 °C/)).toBeNull();
+  expect(screen.getAllByTestId('marker')).toHaveLength(2);expect(screen.queryByTestId('route-weather-0')).toBeNull();
 });
 
 test('003 U2 distinguishes empty POIs from unavailable enrichment while retaining route',async()=>{
@@ -198,6 +200,7 @@ async function plannedScreen() {
   request.mockResolvedValue(plan);
   await mountReady();
   await userEvent.press(screen.getByRole('button', {name: 'Načrtuj pot'}));
+  await enterPreparation();await openPreparationPreferences();
 }
 function pendingPreparation() {
   let resolve!: (value: PreparationResult) => void;
@@ -205,61 +208,81 @@ function pendingPreparation() {
   const promise = new Promise<PreparationResult>((yes, no) => {resolve = yes; reject = no;});
   return {promise, resolve, reject};
 }
-const aiButton = () => screen.getByRole('button', {name: 'Pripravi AI priporočila'});
+const aiButton = () => screen.getByRole('button', {name: /^(Pripravi AI priporočila|Osveži AI priporočila)$/});
+const retainedPlanner = () => within(screen.getByTestId('planner-screen', {includeHiddenElements:true}));
+const retainedRoute = () => retainedPlanner().getByTestId('route-line', {includeHiddenElements:true});
+const retainedMetric = (label: string) => retainedPlanner().getByLabelText(label, {includeHiddenElements:true});
+async function backToPlanner() {
+  const back=screen.queryByRole('button',{name:'Nazaj na načrt poti'});if(back) await fireEvent.press(back);
+}
+async function enterPreparation() {
+  const action=screen.queryByRole('button',{name:'Pripravi se na pohod'});if(action) await fireEvent.press(action);
+}
+async function generate() {await enterPreparation();await fireEvent.press(aiButton());}
+
+async function openPreparationPreferences() {
+  const disclosure = screen.getByRole('button', {name:'Uredi nastavitve'});
+  if (!disclosure.props.accessibilityState.expanded) await fireEvent.press(disclosure);
+}
 
 test('007 T9 optional preferences gate AI only; no automatic generation, valid captured request and loading', async () => {
   const pending = pendingPreparation(); prepare.mockReturnValueOnce(pending.promise);
   await render(<App />);
-  expect(aiButton()).toBeDisabled(); expect(screen.getByText('Najprej načrtujte pohod.')).toBeTruthy();
+  expect(screen.queryByRole('button',{name:'Pripravi se na pohod'})).toBeNull();
+  expect(screen.queryByRole('button',{name:'Pripravi AI priporočila'})).toBeNull();
   request.mockResolvedValueOnce(plan); await choosePoints();
-  await userEvent.press(screen.getByRole('button', {name: 'Načrtuj pot'}));
-  expect(prepare).not.toHaveBeenCalled(); expect(aiButton()).toBeEnabled();
+  await backToPlanner();await userEvent.press(screen.getByRole('button', {name: 'Načrtuj pot'}));
+  expect(prepare).not.toHaveBeenCalled();await enterPreparation();await openPreparationPreferences();expect(aiButton()).toBeEnabled();
   expect(screen.getByRole('radio', {name: 'Brez izbire'})).toBeSelected();
   for (const value of ['0', '1441', '1.5', '-1', 'abc']) {
     await fireEvent.changeText(screen.getByLabelText('Razpoložljivi čas v minutah'), value);
-    expect(aiButton()).toBeDisabled(); expect(screen.getByRole('button', {name: 'Načrtuj pot'})).toBeEnabled();
-    expect(screen.getByTestId('route-line')).toBeTruthy();
+    expect(aiButton()).toBeDisabled();expect(retainedPlanner().getByRole('button',{name:'Načrtuj pot',includeHiddenElements:true})).toBeEnabled();
+    expect(retainedRoute()).toBeTruthy();
   }
   await userEvent.press(screen.getByRole('radio', {name: 'Začetnik'}));
   await fireEvent.changeText(screen.getByLabelText('Razpoložljivi čas v minutah'), '180');
-  await userEvent.press(aiButton());
+  await generate();
   const sent = prepare.mock.calls[0]!;
   expect(sent[0]).toBe('https://test.trycloudflare.com');
   expect(sent[1]).toEqual({schemaVersion: 1, requestId: expect.stringMatching(/^preparation_\d+$/),
-    hike: {start: {latitude: 46, longitude: 14}, end: {latitude: 47, longitude: 15}, date: screen.getByLabelText('Datum pohoda (LLLL-MM-DD)').props.value},
+    hike: {start: {latitude: 46, longitude: 14}, end: {latitude: 47, longitude: 15}, date: retainedPlanner().getByLabelText('Datum pohoda (LLLL-MM-DD)',{includeHiddenElements:true}).props.value},
     preferences: {experience: 'beginner', availableMinutes: 180}});
   expect(sent[2]).toBeInstanceOf(AbortSignal);
   expect(screen.getByLabelText('Priprava priporočil poteka')).toBeTruthy();
   expect(screen.getByRole('button', {name: 'Pripravljam predloge…'})).toBeDisabled();
   await userEvent.press(screen.getByRole('button', {name: 'Pripravljam predloge…'}));
-  expect(prepare).toHaveBeenCalledTimes(1); expect(screen.getByLabelText('Razdalja: 4,3 km')).toBeTruthy();
+  expect(prepare).toHaveBeenCalledTimes(1); expect(retainedMetric('Razdalja: 4,3 km')).toBeTruthy();
   await act(async () => pending.resolve(preparationResult(sent[1])));
 });
 
 for (const source of ['mock', 'mistral'] as const) {
   test(`007 T9 structured ${source} fixture has truthful provenance, fresh facts, source POIs and preserved plan`, async () => {
     prepare.mockImplementationOnce(async (_url, input) => preparationResult(input, source));
-    await plannedScreen(); await userEvent.press(aiButton());
+    await plannedScreen(); await generate();
     expect(screen.getByText(source === 'mock' ? 'Demonstracijska priprava' : 'Priprava, ustvarjena z UI')).toBeTruthy();
-    expect(screen.getByText(source === 'mock' ? 'Demonstracijski podatki — odgovor ni bil ustvarjen z resničnim modelom UI.' : 'Vir predlogov: Mistral. To so predlogi, ustvarjeni z UI, in niso preverjena varnostna navodila.')).toBeTruthy();
+    expect(screen.getByText(source === 'mock' ? 'Demonstracijski podatki — odgovor ni bil ustvarjen z resničnim modelom UI.' : 'MISTRAL · predlogi UI')).toBeTruthy();
     expect(screen.queryByText(source === 'mistral' ? 'Demonstracijska priprava' : 'Priprava, ustvarjena z UI')).toBeNull();
     expect(prepare).toHaveBeenCalledTimes(1);
+    for (const title of ['Nasveti za pripravo', 'Vreme — predlogi UI', 'Postanki ob poti — predlogi UI']) {
+      expect(screen.getByRole('button', {name:title}).props.accessibilityState.expanded).toBe(false);
+      await fireEvent.press(screen.getByRole('button', {name:title}));
+    }
+    await fireEvent.press(screen.getByRole('button', {name:'Razlog za opremo 1: Pohodni čevlji'}));
     for (const text of ['Pripravite se na pohod in odmore.', 'Pohodni čevlji', 'Izberite obutev za načrtovano hojo.',
       '• Pred odhodom preverite načrt.', '• Preverite uradno vremensko napoved.', 'Testna koča (planinska koča)',
-      'Pred obiskom preverite dostop.', 'Opozorila UI', '• Predlogi ne potrjujejo varnosti poti.',
-      'Omejitve predlogov UI', '• Trenutno stanje poti ni preverjeno.', '5,2 km', '2 h 0 min', '140 m',
-      'Podatki za pripravo z UI so bili pridobljeni znova in se lahko razlikujejo od prikazanega načrta.',
-      'Vremenska napoved — dnevne najvišje vrednosti']) expect(screen.getByText(text)).toBeTruthy();
-    expect(screen.getByText('Temperatura 8,0 °C · verjetnost padavin 30 % · veter 12 km/h')).toBeTruthy();
+      'Pred obiskom preverite dostop.', 'Opozorila UI', '• Predlogi ne potrjujejo varnosti poti.', '5,2 km', '2 h 0 min', '140 m']) expect(screen.getByText(text)).toBeTruthy();
     expect(screen.queryByText('Napoved 1 · 46,0000; 14,0000')).toBeNull();
-    expect(screen.getByRole('button', {name: 'Podrobnosti podatkov'}).props.accessibilityState.expanded).toBe(false);
-    await userEvent.press(screen.getByRole('button', {name: 'Podrobnosti podatkov'}));
+    expect(screen.getByRole('button', {name:'Viri in omejitve'}).props.accessibilityState.expanded).toBe(false);
+    await fireEvent.press(screen.getByRole('button', {name:'Viri in omejitve'}));
+    expect(screen.getByText('• Trenutno stanje poti ni preverjeno.')).toBeTruthy();
+    expect(screen.getByText('Podatki za pripravo z UI so bili pridobljeni znova in se lahko razlikujejo od prikazanega načrta.')).toBeTruthy();
     expect(screen.getByText('Napoved 1 · 46,0000; 14,0000')).toBeTruthy();
     expect(screen.getByText('Dnevne najvišje vrednosti: temperatura 8,0 °C; verjetnost padavin 30 %; veter 12 km/h')).toBeTruthy();
     expect(screen.getByText(/Priprava, ustvarjena z UI, je lahko napačna ali nepopolna/)).toBeTruthy();
-    expect(screen.getByLabelText('Razdalja: 4,3 km')).toBeTruthy(); expect(screen.getByText(/Vremenska napoved ni na voljo/)).toBeTruthy();
-    expect(screen.getAllByTestId('marker')).toHaveLength(2);
-    expect(screen.getByTestId('route-line').props.coordinates).toHaveLength(3);
+    await backToPlanner();
+    expect(screen.getByLabelText('Razdalja: 4,3 km')).toBeTruthy();expect(screen.getByText(/Vremenska napoved ni na voljo/)).toBeTruthy();
+    expect(retainedPlanner().getAllByTestId('marker',{includeHiddenElements:true})).toHaveLength(2);
+    expect(retainedRoute().props.coordinates).toHaveLength(3);
   });
 }
 
@@ -267,14 +290,15 @@ test('Step 5 Mistral provenance clears on preference and route edits without aut
   prepare.mockImplementationOnce(async (_url, input) => preparationResult(input, 'mistral'));
   await plannedScreen();
   expect(prepare).not.toHaveBeenCalled();
-  await userEvent.press(aiButton());
+  await generate();
   expect(screen.getByText('Priprava, ustvarjena z UI')).toBeTruthy();
   expect(screen.queryByText('Demonstracijska priprava')).toBeNull();
+  await openPreparationPreferences();
   await userEvent.press(screen.getByRole('radio', {name: 'Začetnik'}));
   expect(screen.queryByText('Priprava, ustvarjena z UI')).toBeNull();
-  expect(screen.getByTestId('route-line')).toBeTruthy();
+  expect(retainedRoute()).toBeTruthy();
   await fireEvent.changeText(screen.getByLabelText('Razpoložljivi čas v minutah'), '180');
-  await fireEvent.changeText(screen.getByLabelText('Datum pohoda (LLLL-MM-DD)'), '2026-11-13');
+  await backToPlanner();await fireEvent.changeText(screen.getByLabelText('Datum pohoda (LLLL-MM-DD)'), '2026-11-13');
   expect(prepare).toHaveBeenCalledTimes(1);
   expect(screen.queryByText(/Vir predlogov: Mistral/)).toBeNull();
 });
@@ -291,16 +315,15 @@ test('Phone grounding: mocked Mistral response keeps daily maxima spatially labe
       limitations: ['Vrednosti so dnevne najvišje napovedi; ne opisujejo vremena ob določeni uri pohoda.']});
     return result;
   });
-  await plannedScreen(); await userEvent.press(aiButton());
+  await plannedScreen(); await generate();
+  expect(screen.queryByText('Vremenska napoved — dnevne najvišje vrednosti')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', {name:'Viri in omejitve'}));
   expect(screen.getByText('Vremenska napoved — dnevne najvišje vrednosti')).toBeTruthy();
-  expect(screen.getByText('Najvišje vrednosti med napovedmi za izbrana mesta na poti:')).toBeTruthy();
-  expect(screen.getByText('Temperatura 8,0 °C · verjetnost padavin 70 % · veter 12 km/h')).toBeTruthy();
-  expect(screen.getByText('• Vrednosti so dnevne najvišje napovedi; ne opisujejo vremena ob določeni uri pohoda.')).toBeTruthy();
-  await userEvent.press(screen.getByRole('button', {name: 'Podrobnosti podatkov'}));
+  expect(screen.getAllByText(/Vrednosti so dnevne najvišje napovedi; ne opisujejo vremena ob določeni uri pohoda\./)).toHaveLength(1);
   expect(screen.getByText('Napoved 1 · 46,0000; 14,0000')).toBeTruthy();
   expect(screen.getByText('Napoved 2 · 47,0000; 15,0000')).toBeTruthy();
   expect(screen.getByText('Dnevne najvišje vrednosti: temperatura 3,0 °C; verjetnost padavin 70 %; veter 5 km/h')).toBeTruthy();
-  expect(screen.getByLabelText('Razdalja: 4,3 km')).toBeTruthy();
+  expect(retainedMetric('Razdalja: 4,3 km')).toBeTruthy();
   expect(prepare).toHaveBeenCalledTimes(1);
 });
 
@@ -317,7 +340,8 @@ for (const state of ['unavailable', 'empty', 'truncated'] as const) {
           : state === 'empty' ? 'Poizvedba ni našla ustreznih točk.' : 'Kontekst vključuje le del pridobljenih točk.']});
       return result;
     });
-    await plannedScreen(); await userEvent.press(aiButton());
+    await plannedScreen(); await generate();
+    await fireEvent.press(screen.getByRole('button',{name:'Viri in omejitve'}));
     const notices = ['Podatki o točkah ob poti niso na voljo.', 'V bližini poti ni bilo najdenih točk za pripravo.',
       'Priprava z UI upošteva 10 od 12 razpoložljivih točk.'];
     for (const [index, notice] of notices.entries()) {
@@ -325,7 +349,7 @@ for (const state of ['unavailable', 'empty', 'truncated'] as const) {
       else expect(screen.queryByText(notice)).toBeNull();
     }
     expect(screen.queryByText('Postanki ob poti — predlogi UI')).toBeNull();
-    expect(screen.getByLabelText('Razdalja: 4,3 km')).toBeTruthy();
+    expect(retainedMetric('Razdalja: 4,3 km')).toBeTruthy();
     expect(prepare).toHaveBeenCalledTimes(1);
   });
 }
@@ -341,9 +365,10 @@ for (const status of ['unavailable', 'available'] as const) {
       result.dto = PreparationDto.fromUnknown({...result.suggestions, weatherConsiderations: [], poiSuggestions: [], warnings: []});
       return result;
     });
-    await plannedScreen(); await userEvent.press(aiButton());
+    await plannedScreen(); await generate();
     expect(screen.queryByText('Vreme — predlogi UI')).toBeNull();
     expect(screen.queryByText('Postanki ob poti — predlogi UI')).toBeNull(); expect(screen.queryByText('Opozorila UI')).toBeNull();
+    await fireEvent.press(screen.getByRole('button',{name:'Viri in omejitve'}));
     expect(screen.getByText('Vremenska napoved ni na voljo; vremensko prilagojenih predlogov ni.')).toBeTruthy();
     expect(screen.getByText(status === 'available' ? 'V bližini poti ni bilo najdenih točk za pripravo.' : 'Podatki o točkah ob poti niso na voljo.')).toBeTruthy();
     expect(screen.getByText('Podatek o višinskem vzponu ni na voljo.')).toBeTruthy();
@@ -358,9 +383,9 @@ test('007 T9 truncated context lists all ten names and the actual omitted count'
     result.dto = PreparationDto.fromUnknown({...result.suggestions, poiSuggestions: []});
     return result;
   });
-  await plannedScreen(); await userEvent.press(aiButton());
+  await plannedScreen(); await generate();
+  await userEvent.press(screen.getByRole('button', {name: 'Viri in omejitve'}));
   expect(screen.getByText('Priprava z UI upošteva 10 od 12 razpoložljivih točk.')).toBeTruthy();
-  await userEvent.press(screen.getByRole('button', {name: 'Podrobnosti podatkov'}));
   expect(screen.getByText('Testna točka 10 · razgledna točka')).toBeTruthy();
 });
 
@@ -370,22 +395,23 @@ test('007 T9 failure and explicit retry preserve preferences, original forecast,
   request.mockResolvedValueOnce(enriched);
   prepare.mockRejectedValueOnce(new PreparationClientError('Priprava trenutno ni na voljo. Načrt ostaja prikazan; poskusite pozneje.'))
     .mockImplementationOnce(async (_url, input) => preparationResult(input));
-  await mountReady(); await userEvent.press(screen.getByRole('button', {name: 'Načrtuj pot'}));
+  await mountReady(); await backToPlanner();await userEvent.press(screen.getByRole('button', {name: 'Načrtuj pot'}));
+  await enterPreparation();await openPreparationPreferences();
   await userEvent.press(screen.getByRole('radio', {name: 'Izkušen pohodnik'}));
   await fireEvent.changeText(screen.getByLabelText('Razpoložljivi čas v minutah'), '90');
-  await userEvent.press(aiButton());
+  await generate();
   expect(screen.getByRole('alert')).toHaveTextContent(/Priprava trenutno ni na voljo/);
   expect(screen.getByLabelText('Razpoložljivi čas v minutah')).toHaveDisplayValue('90');
   expect(screen.getByRole('radio', {name: 'Izkušen pohodnik'})).toBeSelected();
-  expect(screen.getByLabelText('Razdalja: 4,3 km')).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', {name: 'Podrobnosti napovedi'}));
-  expect(screen.getByText(/Temperatura 10,0 °C · verjetnost padavin 20 % · veter 5 km\/h/)).toBeTruthy();
+  expect(retainedMetric('Razdalja: 4,3 km')).toBeTruthy();
+  await backToPlanner();await fireEvent.press(screen.getByRole('button', {name: 'Podrobnosti napovedi'}));
+  for(const value of ['10,0 °C','Padavine 20 %','Veter 5 km/h']) expect(within(screen.getByTestId('route-weather-0')).getByText(value)).toBeTruthy();
   expect(screen.getByText('Prvotna koča')).toBeTruthy();
   expect(screen.getByText('Planinska koča')).toBeTruthy();
-  expect(screen.getAllByTestId('marker')).toHaveLength(3);
+  expect(retainedPlanner().getAllByTestId('marker',{includeHiddenElements:true})).toHaveLength(3);
   fit.mockClear(); await userEvent.press(screen.getByRole('button', {name: 'Prikaži celotno pot'})); expect(fit).toHaveBeenCalledTimes(1);
   expect(prepare).toHaveBeenCalledTimes(1);
-  await userEvent.press(screen.getByRole('button', {name: 'Poskusi znova'}));
+  await enterPreparation();await userEvent.press(screen.getByRole('button', {name: 'Poskusi znova'}));
   expect(screen.queryByRole('alert')).toBeNull(); expect(screen.getByText('Demonstracijska priprava')).toBeTruthy();
   expect(prepare).toHaveBeenCalledTimes(2);
   expect(prepare.mock.calls[1]![1].requestId).not.toBe(prepare.mock.calls[0]![1].requestId);
@@ -396,7 +422,7 @@ for (const edit of ['experience', 'time', 'date', 'start', 'end', 'replan'] as c
     test(`007 T10 ${edit} invalidates late ${completion}, aborts A and leaves newer B loading untouched`, async () => {
       const first = pendingPreparation(); const second = pendingPreparation();
       prepare.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
-      await plannedScreen(); await userEvent.press(aiButton());
+      await plannedScreen(); await generate();
       const original = prepare.mock.calls[0]!;
       if (edit === 'experience') {
         await userEvent.press(screen.getByRole('radio', {name: 'Redni pohodnik'}));
@@ -405,21 +431,21 @@ for (const edit of ['experience', 'time', 'date', 'start', 'end', 'replan'] as c
         await fireEvent.changeText(screen.getByLabelText('Razpoložljivi čas v minutah'), '60');
         await fireEvent.changeText(screen.getByLabelText('Razpoložljivi čas v minutah'), '');
       } else if (edit === 'date') {
-        const date = screen.getByLabelText('Datum pohoda (LLLL-MM-DD)').props.value;
-        await fireEvent.changeText(screen.getByLabelText('Datum pohoda (LLLL-MM-DD)'), '2028-02-29');
-        await fireEvent.changeText(screen.getByLabelText('Datum pohoda (LLLL-MM-DD)'), date);
+        const date = retainedPlanner().getByLabelText('Datum pohoda (LLLL-MM-DD)',{includeHiddenElements:true}).props.value;
+        await backToPlanner();await fireEvent.changeText(screen.getByLabelText('Datum pohoda (LLLL-MM-DD)'), '2028-02-29');
+        await backToPlanner();await fireEvent.changeText(screen.getByLabelText('Datum pohoda (LLLL-MM-DD)'), date);
       } else if (edit === 'start' || edit === 'end') {
-        await userEvent.press(screen.getByRole('button', {name: edit === 'start' ? 'Izberi izhodišče' : 'Izbiranje cilja'}));
+        await backToPlanner();await userEvent.press(screen.getByRole('button', {name: edit === 'start' ? 'Izberi izhodišče' : 'Izbiranje cilja'}));
         await fireEvent(screen.getByTestId('native-map'), 'press', {nativeEvent: {coordinate: {latitude: 48, longitude: 16}}});
       }
       if (['date', 'start', 'end', 'replan'].includes(edit)) {
-        if (edit !== 'replan') expect(aiButton()).toBeDisabled();
+        if (edit !== 'replan') expect(screen.queryByRole('button',{name:'Pripravi se na pohod'})).toBeNull();
         request.mockResolvedValueOnce({...plan, route: {...plan.route, distanceMeters: 9000}});
-        await userEvent.press(screen.getByRole('button', {name: 'Načrtuj pot'}));
-        expect(screen.getByLabelText('Razdalja: 9,0 km')).toBeTruthy();
-      } else expect(screen.getByLabelText('Razdalja: 4,3 km')).toBeTruthy();
+        await backToPlanner();await userEvent.press(screen.getByRole('button', {name: 'Načrtuj pot'}));
+        expect(retainedMetric('Razdalja: 9,0 km')).toBeTruthy();
+      } else expect(retainedMetric('Razdalja: 4,3 km')).toBeTruthy();
       expect(original[2]?.aborted).toBe(true);
-      await userEvent.press(aiButton());
+      await generate();
       await act(async () => completion === 'resolve' ? first.resolve(preparationResult(original[1])) : first.reject(new Error('Obsolete failure')));
       expect(screen.queryByText('Demonstracijska priprava')).toBeNull(); expect(screen.queryByRole('alert')).toBeNull();
       expect(screen.getByLabelText('Priprava priporočil poteka')).toBeTruthy();
@@ -435,12 +461,12 @@ test('007 T10 late A after B success and unmount cannot replace current suggesti
   prepare.mockReturnValueOnce(first.promise).mockImplementationOnce(async (_url, input) => {
     const result = preparationResult(input); result.dto = PreparationDto.fromUnknown({...result.suggestions, summary: 'Novejši predlog.'}); return result;
   }).mockReturnValueOnce(third.promise);
-  await plannedScreen(); await userEvent.press(aiButton());
+  await plannedScreen(); await generate();
   await fireEvent.changeText(screen.getByLabelText('Razpoložljivi čas v minutah'), '60');
-  await userEvent.press(aiButton()); expect(screen.getByText('Novejši predlog.')).toBeTruthy();
+  await generate(); expect(screen.getByText('Novejši predlog.')).toBeTruthy();
   await act(async () => first.resolve(preparationResult(prepare.mock.calls[0]![1])));
   expect(screen.queryByText('Pripravite se na pohod in odmore.')).toBeNull();
-  await userEvent.press(aiButton()); expect(screen.queryByText('Novejši predlog.')).toBeNull();
+  await generate(); expect(screen.queryByText('Novejši predlog.')).toBeNull();
   const signal = prepare.mock.calls[2]![2];
   await screen.unmount(); expect(signal?.aborted).toBe(true);
   await act(async () => third.reject(new Error('Late unmount failure')));
@@ -452,7 +478,7 @@ test('007 T9 cooldown disables manual retry then enables it without automatic ge
     prepare.mockRejectedValueOnce(new PreparationClientError('Dosežena je omejitev zahtev.', 2));
     request.mockResolvedValueOnce(plan); await mountReady();
     await fireEvent.press(screen.getByRole('button', {name: 'Načrtuj pot'}));
-    await fireEvent.press(aiButton());
+    await generate();
     expect(screen.getByRole('button', {name: 'Poskusi znova'})).toBeDisabled();
     expect(screen.getByText('Ponovni poskus čez 2 s.')).toBeTruthy();
     await act(async () => {jest.advanceTimersByTime(2000);});
@@ -463,36 +489,37 @@ test('007 T9 cooldown disables manual retry then enables it without automatic ge
 for (const edit of ['experience', 'time', 'replan failure'] as const) {
   test(`007 T10 completed preparation clears immediately on ${edit}`, async () => {
     prepare.mockImplementationOnce(async (_url, input) => preparationResult(input));
-    await plannedScreen(); await userEvent.press(aiButton());
+    await plannedScreen(); await generate();
     expect(screen.getByText('Demonstracijska priprava')).toBeTruthy();
+    await openPreparationPreferences();
     if (edit === 'experience') await userEvent.press(screen.getByRole('radio', {name: 'Začetnik'}));
     else if (edit === 'time') await fireEvent.changeText(screen.getByLabelText('Razpoložljivi čas v minutah'), '1440');
     else {
       request.mockRejectedValueOnce(new Error('Planning failed'));
-      await userEvent.press(screen.getByRole('button', {name: 'Načrtuj pot'}));
-      expect(aiButton()).toBeDisabled(); expect(screen.getByRole('alert')).toHaveTextContent('Načrtovanje trenutno ni na voljo. Poskusi znova pozneje.');
+      await backToPlanner();await userEvent.press(screen.getByRole('button', {name: 'Načrtuj pot'}));
+      expect(screen.queryByRole('button',{name:'Pripravi se na pohod'})).toBeNull(); expect(screen.getByRole('alert')).toHaveTextContent('Načrtovanje trenutno ni na voljo. Poskusi znova pozneje.');
     }
     expect(screen.queryByText('Demonstracijska priprava')).toBeNull(); expect(prepare).toHaveBeenCalledTimes(1);
-    if (edit !== 'replan failure') expect(screen.getByTestId('route-line')).toBeTruthy();
+    if (edit !== 'replan failure') expect(retainedRoute()).toBeTruthy();
   });
 }
 
 test('007 T9 timeout message permits explicit retry and keeps the plan', async () => {
   prepare.mockRejectedValueOnce(new PreparationClientError('Priprava je trajala predolgo. Poskusite znova.'))
     .mockImplementationOnce(async (_url, input) => preparationResult(input));
-  await plannedScreen(); await userEvent.press(aiButton());
+  await plannedScreen(); await generate();
   expect(screen.getByRole('alert')).toHaveTextContent('Priprava je trajala predolgo. Poskusite znova.');
-  expect(screen.getByTestId('route-line')).toBeTruthy(); expect(prepare).toHaveBeenCalledTimes(1);
-  await userEvent.press(screen.getByRole('button', {name: 'Poskusi znova'}));
+  expect(retainedRoute()).toBeTruthy(); expect(prepare).toHaveBeenCalledTimes(1);
+  await enterPreparation();await userEvent.press(screen.getByRole('button', {name: 'Poskusi znova'}));
   expect(screen.getByText('Demonstracijska priprava')).toBeTruthy();
 });
 
 test('007 T10 late rejection after newer success cannot replace that result or offer retry', async () => {
   const first = pendingPreparation();
   prepare.mockReturnValueOnce(first.promise).mockImplementationOnce(async (_url, input) => preparationResult(input));
-  await plannedScreen(); await userEvent.press(aiButton());
+  await plannedScreen(); await generate();
   await userEvent.press(screen.getByRole('radio', {name: 'Redni pohodnik'}));
-  await userEvent.press(aiButton());
+  await generate();
   await act(async () => first.reject(new Error('Old failure')));
   expect(screen.getByText('Demonstracijska priprava')).toBeTruthy(); expect(screen.queryByRole('alert')).toBeNull();
   expect(screen.queryByRole('button', {name: 'Poskusi znova'})).toBeNull();
@@ -509,36 +536,36 @@ test('007 device feedback: compact localized facts, result sections and reversib
     ]};
     return result;
   });
-  await plannedScreen(); await userEvent.press(aiButton());
-  for (const title of ['Povzetek', 'Priporočena oprema', 'Nasveti za pripravo', 'Vreme — predlogi UI', 'Opozorila UI', 'Omejitve predlogov UI', 'Podatki za pripravo']) {
-    expect(screen.getByRole('header', {name: title})).toBeTruthy();
-  }
-  const preparationFacts = within(screen.getByRole('header', {name: 'Podatki za pripravo'}).parent!);
-  for (const value of ['9,9 km', '1 h 53 min', '1.235 m', 'Temperatura 8,1 °C · verjetnost padavin 49 % · veter 20 km/h']) expect(preparationFacts.getByText(value)).toBeTruthy();
+  await plannedScreen(); await generate();
+  for (const title of ['Priporočena oprema','Opozorila UI']) expect(screen.getByRole('header',{name:title})).toBeTruthy();
+  for (const title of ['Nasveti za pripravo','Vreme — predlogi UI','Viri in omejitve']) expect(screen.getByRole('button',{name:title})).toBeTruthy();
+  for (const value of ['Razdalja: 9,9 km','Predvidena hoja: 1 h 53 min','Vzpon: 1.235 m']) expect(screen.getByLabelText(value)).toBeTruthy();
+  expect(screen.queryByText(/Napoved 1 ·/)).toBeNull();
+  await userEvent.press(screen.getByRole('button', {name:'Viri in omejitve'}));
+  expect(screen.getByRole('button', {name:'Viri in omejitve'}).props.accessibilityState.expanded).toBe(true);
   expect(screen.getByText('Viri: openrouteservice · Open-Meteo · © OpenStreetMap contributors.')).toBeTruthy();
   expect(screen.getByText(/Podatki o točkah ne potrjujejo dostopa/)).toBeTruthy();
   expect(screen.getByText(/Priprava, ustvarjena z UI, je lahko napačna ali nepopolna/)).toBeTruthy();
-  expect(screen.queryByText(/Napoved 1 ·/)).toBeNull();
-  await userEvent.press(screen.getByRole('button', {name: 'Podrobnosti podatkov'}));
-  expect(screen.getByRole('button', {name: 'Podrobnosti podatkov'}).props.accessibilityState.expanded).toBe(true);
+  expect(screen.getByText('Dnevne najvišje vrednosti: temperatura 8,1 °C; verjetnost padavin 49 %; veter 20 km/h')).toBeTruthy();
   expect(screen.getByText('Napoved 1 · 46,1235; 14,9877')).toBeTruthy();
   expect(screen.getByText('Dnevne najvišje vrednosti: temperatura −2,6 °C; verjetnost padavin 30 %; veter 13 km/h')).toBeTruthy();
   expect(screen.getByText('Napoved 2 · 47,0000; 15,0000')).toBeTruthy();
   expect(screen.queryByText(/123456789/)).toBeNull();
   expect(result.context.route.durationSeconds).toBe(6789.123456789);
   expect(result.context.weather.samples[0]!.temperatureC).toBe(-2.567891);
-  await userEvent.press(screen.getByRole('button', {name: 'Podrobnosti podatkov'}));
+  await userEvent.press(screen.getByRole('button', {name: 'Viri in omejitve'}));
   expect(screen.queryByText(/Napoved 1 ·/)).toBeNull();
-  expect(screen.getByText('Viri: openrouteservice · Open-Meteo · © OpenStreetMap contributors.')).toBeTruthy();
-  expect(screen.getByLabelText('Razdalja: 4,3 km')).toBeTruthy(); expect(prepare).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText('Viri: openrouteservice · Open-Meteo · © OpenStreetMap contributors.')).toBeNull();
+  expect(screen.getByText(/AI ni strokovno varnostno navodilo/)).toBeTruthy();
+  expect(retainedMetric('Razdalja: 4,3 km')).toBeTruthy(); expect(prepare).toHaveBeenCalledTimes(1);
 });
 
 for (const source of ['mock', 'mistral'] as const) {
   for (const [available, expected] of [
-    [70, 'Na voljo: 1 h 10 min. Predvidena hoja: 2 h 10 min. Manjka 1 h 0 min. Izberite krajšo pot ali si zagotovite več časa.'],
-    [130, 'Na voljo: 2 h 10 min. Predvidena hoja: 2 h 10 min. Za odmore in morebitne zamude ni časovne rezerve. Izberite krajšo pot ali si zagotovite več časa.'],
-    [160, 'Na voljo: 2 h 40 min. Predvidena hoja: 2 h 10 min. Časovna rezerva: 30 min. Upoštevajte še odmore in morebitne zamude.'],
-    [null, 'Razpoložljivi čas ni določen. Predvidenemu času hoje dodajte čas za odmore.'],
+    [70, 'Manjka 1 h 0 min. Izberite krajšo pot ali si zagotovite več časa.'],
+    [130, 'Za odmore in morebitne zamude ni časovne rezerve. Izberite krajšo pot ali si zagotovite več časa.'],
+    [160, 'Časovna rezerva: 30 min. Upoštevajte še odmore in morebitne zamude.'],
+    [null, 'Razpoložljivi čas ni določen. Dodajte čas za odmore.'],
   ] as const) {
     test(`007 final feedback: independent factual comparison for ${source} fixture and ${available ?? 'unspecified'} minutes`, async () => {
       prepare.mockImplementationOnce(async (_url, input) => {
@@ -548,12 +575,17 @@ for (const source of ['mock', 'mistral'] as const) {
       });
       await plannedScreen();
       if (available !== null) await fireEvent.changeText(screen.getByLabelText('Razpoložljivi čas v minutah'), String(available));
-      await userEvent.press(aiButton());
-      expect(screen.getByText('Čas za pohod — primerjava podatkov')).toBeTruthy();
-      expect(screen.getByText(expected)).toBeTruthy();
-      expect(screen.getByLabelText('Razdalja: 4,3 km')).toBeTruthy();
-      expect(screen.getByLabelText('Predvidena hoja: 1 h 53 min')).toBeTruthy();
-      expect(screen.getByTestId('route-line')).toBeTruthy();
+      await generate();
+      if (available === null) {
+        expect(screen.queryByText('Čas za pohod — primerjava podatkov')).toBeNull();
+        expect(screen.getByText('Brez izbire · Čas ni določen')).toBeTruthy();
+      } else {
+        expect(screen.getByText('Čas za pohod — primerjava podatkov')).toBeTruthy();
+        expect(screen.getByText(expected)).toBeTruthy();
+      }
+      expect(retainedMetric('Razdalja: 4,3 km')).toBeTruthy();
+      expect(retainedMetric('Predvidena hoja: 1 h 53 min')).toBeTruthy();
+      expect(retainedRoute()).toBeTruthy();
       expect(prepare).toHaveBeenCalledTimes(1);
     });
   }
@@ -583,6 +615,7 @@ test('Phase 1 P1-A: unexpected screen failures cannot expose technical messages'
   await fireEvent.press(screen.getByRole('button', {name: 'Načrtuj pot'}));
   expect(screen.getByRole('alert')).toHaveTextContent('Načrtovanje trenutno ni na voljo. Poskusi znova pozneje.');
   expect(screen.queryByText(/private server detail/)).toBeNull();
+  await fireEvent.press(screen.getByRole('button',{name:'Koordinate izbire'}));
   expect(screen.getByText('Izhodišče: 46,00000; 14,00000')).toBeTruthy();
   expect(screen.getByRole('button', {name: 'Načrtuj pot'})).toBeEnabled();
 });
@@ -604,9 +637,10 @@ test('Phase 1 P1-D: all spatial daily forecasts, source names and safety notices
   expect(screen.getByText('2026-11-10 · 46,0000; 14,0000')).toBeTruthy();
   expect(screen.getByText('2026-11-10 · 46,4000; 14,2000')).toBeTruthy();
   expect(screen.getByText('2026-11-10 · 47,0000; 15,0000')).toBeTruthy();
-  expect(screen.getByText('Temperatura −2,5 °C · verjetnost padavin 0 % · veter 0 km/h')).toBeTruthy();
-  expect(screen.getByText('Temperatura 8,0 °C · verjetnost padavin 30 % · veter 12 km/h')).toBeTruthy();
-  expect(screen.getByText('Temperatura 3,2 °C · verjetnost padavin 70 % · veter 25 km/h')).toBeTruthy();
+  for(const [index,values] of [['−2,5 °C','Padavine 0 %','Veter 0 km/h'],['8,0 °C','Padavine 30 %','Veter 12 km/h'],['3,2 °C','Padavine 70 %','Veter 25 km/h']].entries()) {
+    for(const value of values) expect(within(screen.getByTestId(`route-weather-${index}`)).getByText(value)).toBeTruthy();
+  }
+  expect(screen.queryByText('Temperatura 8,0 °C · verjetnost padavin 30 % · veter 12 km/h')).toBeNull();
   expect(screen.getByText('Koča pri Triglavskih jezerih')).toBeTruthy();
   expect(screen.getByText('Planinska koča')).toBeTruthy();
   expect(screen.getByText(/Oznake vode ne potrjujejo njene varnosti za pitje/)).toBeTruthy();
@@ -681,3 +715,358 @@ for (const [width, fontScale, basis] of [[390, 1, 96], [320, 1, '100%'], [430, 2
     } finally { await act(async () => ReactNative.Dimensions.set(original)); }
   });
 }
+
+function interactiveResult(input: Parameters<typeof preparationResult>[0], source: 'mock' | 'mistral' = 'mock') {
+  const result = preparationResult(input, source);
+  result.dto = PreparationDto.fromUnknown({...result.suggestions,
+    equipment:[{item:'Voda (1,5 l)',reason:'Količino prilagodite razmeram.'},{item:'Komplet prve pomoči',reason:'Preverite vsebino.'}],
+    tips:['Vzemite prigrizek.','Preverite komplet prve pomoči.','Pred odhodom preverite načrt.']});
+  return result;
+}
+async function interactiveScreen() {
+  prepare.mockImplementationOnce(async (_url,input)=>interactiveResult(input));
+  await plannedScreen();await generate();
+}
+
+test('Phase 2B checklist toggles accessible checked state, progress and exact expandable reasons without requests', async()=>{
+  await interactiveScreen();
+  const water=()=>screen.getByRole('checkbox',{name:'Voda (1,5 l)'});
+  expect(water().props.accessibilityState.checked).toBe(false);
+  expect(water()).toHaveStyle({minHeight:48,minWidth:48});
+  expect(screen.getByText('0/2 pripravljeno')).toBeTruthy();
+  expect(screen.getByRole('progressbar',{name:'Pripravljena oprema'}).props.accessibilityValue).toEqual({min:0,max:2,now:0});
+  await fireEvent.press(water());expect(water().props.accessibilityState.checked).toBe(true);
+  expect(screen.getByText('1/2 pripravljeno')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('checkbox',{name:'Komplet prve pomoči'}));
+  expect(screen.getByText('2/2 pripravljeno')).toBeTruthy();
+  expect(screen.getByText('AI ni strokovno varnostno navodilo. Označena oprema ne potrjuje varnosti pohoda. Preverite uradno napoved in stanje poti.')).toBeTruthy();
+  expect(screen.queryByText('Pripravljen sem')).toBeNull();
+  await fireEvent.press(water());expect(screen.getByText('1/2 pripravljeno')).toBeTruthy();
+  const reason=()=>screen.getByRole('button',{name:'Razlog za opremo 1: Voda (1,5 l)'});
+  expect(reason().props.accessibilityState.expanded).toBe(false);
+  expect(screen.queryByText('Količino prilagodite razmeram.')).toBeNull();
+  await fireEvent.press(reason());expect(screen.getByText('Količino prilagodite razmeram.')).toBeTruthy();
+  expect(reason().props.accessibilityState.expanded).toBe(true);
+  await fireEvent.press(reason());expect(screen.queryByText('Količino prilagodite razmeram.')).toBeNull();
+  expect(prepare).toHaveBeenCalledTimes(1);expect(request).toHaveBeenCalledTimes(1);
+});
+
+test('Phase 2B topic disclosures preserve actual content and remain independent of checklist and generation',async()=>{
+  await interactiveScreen();
+  for(const title of ['Hrana in hidracija','Prva pomoč','Nasveti za pripravo','Postanki ob poti — predlogi UI','Vreme — predlogi UI']) {
+    const button=()=>screen.getByRole('button',{name:title});
+    expect(button().props.accessibilityState.expanded).toBe(false);
+    expect(button()).toHaveStyle({minHeight:48,minWidth:48});
+    await fireEvent.press(button());expect(button().props.accessibilityState.expanded).toBe(true);
+  }
+  for(const text of ['• Vzemite prigrizek.','• Preverite komplet prve pomoči.','• Pred odhodom preverite načrt.',
+    'Testna koča (planinska koča)','Pred obiskom preverite dostop.','• Preverite uradno vremensko napoved.']) expect(screen.getByText(text)).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button',{name:'Hrana in hidracija'}));
+  expect(screen.queryByText('• Vzemite prigrizek.')).toBeNull();
+  expect(screen.getByText('0/2 pripravljeno')).toBeTruthy();expect(prepare).toHaveBeenCalledTimes(1);
+});
+
+test('Recovery sparse recommendations omit empty topics without inventing quantities or first-aid advice',async()=>{
+  prepare.mockImplementationOnce(async (_url,input)=>preparationResult(input));
+  await plannedScreen();await generate();
+  expect(screen.queryByRole('button',{name:'Hrana in hidracija'})).toBeNull();
+  expect(screen.queryByRole('button',{name:'Prva pomoč'})).toBeNull();
+  expect(screen.queryByText(/V odgovoru ni ločenega priporočila/)).toBeNull();
+  expect(screen.getAllByRole('checkbox')).toHaveLength(1);
+  expect(screen.getByRole('button',{name:'Nasveti za pripravo'})).toBeTruthy();
+  expect(prepare).toHaveBeenCalledTimes(1);
+});
+
+for (const edit of ['experience','time','date','start','end','replan','regenerate'] as const) {
+  test(`Phase 2B checklist and disclosures reset after ${edit} without stale success`, async()=>{
+    await interactiveScreen();
+    await fireEvent.press(screen.getByRole('checkbox',{name:'Voda (1,5 l)'}));
+    await fireEvent.press(screen.getByRole('button',{name:'Hrana in hidracija'}));
+    expect(screen.getByText('1/2 pripravljeno')).toBeTruthy();
+    await openPreparationPreferences();
+    if(edit === 'experience') await fireEvent.press(screen.getByRole('radio',{name:'Začetnik'}));
+    else if(edit === 'time') await fireEvent.changeText(screen.getByLabelText('Razpoložljivi čas v minutah'),'90');
+    else if(edit === 'date') {await backToPlanner();await fireEvent.changeText(screen.getByLabelText('Datum pohoda (LLLL-MM-DD)'),'2026-11-13');}
+    else if(edit === 'start' || edit === 'end') {
+      await backToPlanner();await fireEvent.press(screen.getByRole('button',{name:edit === 'start' ? 'Izberi izhodišče' : 'Izbiranje cilja'}));
+      await fireEvent(screen.getByTestId('native-map'),'press',{nativeEvent:{coordinate:{latitude:48,longitude:16}}});
+    }
+    if(['date','start','end','replan'].includes(edit)) {
+      request.mockResolvedValueOnce(plan);await backToPlanner();await fireEvent.press(screen.getByRole('button',{name:'Načrtuj pot'}));
+    }
+    if(edit !== 'regenerate') {
+      expect(screen.queryByRole('checkbox',{name:'Voda (1,5 l)'})).toBeNull();
+      expect(prepare).toHaveBeenCalledTimes(1);
+    }
+    const pending=pendingPreparation();prepare.mockReturnValueOnce(pending.promise);
+    await generate();
+    expect(screen.queryByText('1/2 pripravljeno')).toBeNull();
+    expect(screen.queryByText('• Vzemite prigrizek.')).toBeNull();
+    await fireEvent.press(screen.getByRole('button',{name:'Pripravljam predloge…'}));
+    expect(prepare).toHaveBeenCalledTimes(2);
+    await act(async()=>pending.resolve(interactiveResult(prepare.mock.calls[1]![1],'mistral')));
+    expect(screen.getByText('0/2 pripravljeno')).toBeTruthy();
+    expect(screen.getByRole('checkbox',{name:'Voda (1,5 l)'}).props.accessibilityState.checked).toBe(false);
+    expect(screen.getByRole('button',{name:'Hrana in hidracija'}).props.accessibilityState.expanded).toBe(false);
+    expect(screen.getByText('MISTRAL · predlogi UI')).toBeTruthy();
+    expect(screen.queryByText('DEMO · brez modela UI')).toBeNull();
+    expect(retainedRoute()).toBeTruthy();
+  });
+}
+
+test('Phase 2B initial, loading, safe unavailable/disabled error and explicit retry announce state and preserve route',async()=>{
+  const announce=jest.spyOn(ReactNative.AccessibilityInfo,'announceForAccessibility');
+  const pending=pendingPreparation();prepare.mockReturnValueOnce(pending.promise);
+  try {
+    await plannedScreen();expect(prepare).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button',{name:'Viri in omejitve'}));
+    expect(screen.getByText(/Pri pripravi uporabimo izhodišče/)).toBeTruthy();
+    expect(prepare).not.toHaveBeenCalled();
+    await generate();
+    expect(announce).toHaveBeenCalledWith('Priprava priporočil poteka.');
+    expect(screen.getByRole('button',{name:'Pripravljam predloge…'}).props.accessibilityState.busy).toBe(true);
+    expect(screen.getByText('Pripravljamo predloge za izbrano pot…')).toBeTruthy();
+    await act(async()=>pending.reject(new PreparationClientError('Priprava trenutno ni na voljo. Načrt ostaja prikazan; poskusite pozneje.')));
+    expect(announce).toHaveBeenCalledWith('Priprava trenutno ni na voljo. Načrt ostaja prikazan; poskusite pozneje.');
+    expect(screen.getByRole('alert')).toHaveTextContent('Priprava trenutno ni na voljo. Načrt ostaja prikazan; poskusite pozneje.');
+    expect(screen.getByRole('button',{name:'Poskusi znova'})).toBeEnabled();
+    expect(screen.queryByRole('checkbox')).toBeNull();expect(retainedRoute()).toBeTruthy();
+    expect(prepare).toHaveBeenCalledTimes(1);
+    prepare.mockImplementationOnce(async (_url,input)=>interactiveResult(input));
+    await fireEvent.press(screen.getByRole('button',{name:'Poskusi znova'}));
+    expect(announce).toHaveBeenCalledWith('Predlogi priprave so prikazani.');
+    expect(screen.getByText('0/2 pripravljeno')).toBeTruthy();expect(prepare).toHaveBeenCalledTimes(2);
+  } finally {announce.mockRestore();}
+});
+
+test('Recovery time deficit and all warnings remain immediate; limitations and attribution are consolidated',async()=>{
+  prepare.mockImplementationOnce(async (_url,input)=>{
+    const result=interactiveResult(input);
+    result.context.route.durationSeconds=7800;
+    result.dto=PreparationDto.fromUnknown({...result.dto.suggestions,
+      warnings:['Opozorilo ena.','Opozorilo dve.','Opozorilo tri.'],limitations:['Omejitev ena.','Omejitev dve.']});
+    return result;
+  });
+  await plannedScreen();await fireEvent.changeText(screen.getByLabelText('Razpoložljivi čas v minutah'),'70');
+  await generate();
+  expect(screen.getByText('Manjka 1 h 0 min. Izberite krajšo pot ali si zagotovite več časa.')).toBeTruthy();
+  expect(screen.getByTestId('preparation-time')).toHaveStyle({backgroundColor:'#fff6df'});
+  for(const text of ['• Opozorilo ena.','• Opozorilo dve.','• Opozorilo tri.']) expect(screen.getByText(text)).toBeTruthy();
+  for(const title of ['Hrana in hidracija','Prva pomoč','Vreme — predlogi UI','Viri in omejitve']) {
+    expect(screen.getByRole('button',{name:title}).props.accessibilityState.expanded).toBe(false);
+  }
+  expect(screen.getByText('AI ni strokovno varnostno navodilo. Označena oprema ne potrjuje varnosti pohoda. Preverite uradno napoved in stanje poti.')).toBeTruthy();
+  expect(screen.queryByText('• Omejitev ena.')).toBeNull();
+  await fireEvent.press(screen.getByRole('button',{name:'Viri in omejitve'}));
+  for(const text of ['• Omejitev ena.','• Omejitev dve.',
+    'Vrednosti so dnevne najvišje napovedi; ne opisujejo vremena ob določeni uri pohoda.',
+    'Viri: openrouteservice · Open-Meteo · © OpenStreetMap contributors.']) expect(screen.getByText(text)).toBeTruthy();
+  expect(screen.getByText(/Priprava, ustvarjena z UI, je lahko napačna ali nepopolna/)).toBeTruthy();
+});
+
+for(const completion of ['resolve','reject'] as const) {
+  test(`Phase 2B late ${completion} cannot reset the current response checklist`,async()=>{
+    const first=pendingPreparation();prepare.mockReturnValueOnce(first.promise)
+      .mockImplementationOnce(async(_url,input)=>interactiveResult(input,'mistral'));
+    await plannedScreen();await generate();
+    await fireEvent.changeText(screen.getByLabelText('Razpoložljivi čas v minutah'),'180');
+    await generate();
+    await fireEvent.press(screen.getByRole('checkbox',{name:'Voda (1,5 l)'}));
+    await fireEvent.press(screen.getByRole('button',{name:'Prva pomoč'}));
+    await act(async()=>completion === 'resolve'
+      ? first.resolve(preparationResult(prepare.mock.calls[0]![1])) : first.reject(new Error('obsolete error')));
+    expect(screen.getByText('1/2 pripravljeno')).toBeTruthy();
+    expect(screen.getByRole('checkbox',{name:'Voda (1,5 l)'}).props.accessibilityState.checked).toBe(true);
+    expect(screen.getByRole('button',{name:'Prva pomoč'}).props.accessibilityState.expanded).toBe(true);
+    expect(screen.getByText('MISTRAL · predlogi UI')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();expect(prepare).toHaveBeenCalledTimes(2);
+    expect(retainedRoute()).toBeTruthy();
+  });
+}
+
+test('Phase 2B small-screen large-text controls wrap and expose usable targets without truncation props',async()=>{
+  const original={window:ReactNative.Dimensions.get('window'),screen:ReactNative.Dimensions.get('screen')};
+  const dimensions={width:320,height:568,scale:2,fontScale:2};
+  await act(async()=>ReactNative.Dimensions.set({window:dimensions,screen:dimensions}));
+  try {
+    await interactiveScreen();
+    for(const checkbox of screen.getAllByRole('checkbox')) {
+      expect(checkbox).toHaveStyle({minHeight:48,minWidth:48});
+      expect(checkbox.props.style.height).toBeUndefined();
+    }
+    for(const text of ['Voda (1,5 l)','Komplet prve pomoči','Prva pomoč','Hrana in hidracija']) {
+      const label=screen.getByText(text);
+      expect(label.props.allowFontScaling).not.toBe(false);
+      expect(label.props.maxFontSizeMultiplier).toBeUndefined();expect(label.props.numberOfLines).toBeUndefined();
+    }
+    expect(screen.getByRole('button',{name:'Hrana in hidracija'})).toHaveStyle({minHeight:48,minWidth:48});
+    expect(screen.getByRole('button',{name:'Razlog za opremo 2: Komplet prve pomoči'})).toHaveStyle({minHeight:48,minWidth:48});
+    expect(ReactNative.StyleSheet.flatten(aiButton().props.style).minHeight).toBeGreaterThanOrEqual(48);
+  } finally {await act(async()=>ReactNative.Dimensions.set(original));}
+});
+
+test('Phase 2B successful overview collapses preferences with a truthful summary; opening alone preserves checklist',async()=>{
+  prepare.mockImplementationOnce(async (_url,input)=>interactiveResult(input));
+  await plannedScreen();
+  await fireEvent.press(screen.getByRole('radio',{name:'Redni pohodnik'}));
+  await fireEvent.changeText(screen.getByLabelText('Razpoložljivi čas v minutah'),'180');
+  await generate();
+  const preferences=()=>screen.getByRole('button',{name:'Uredi nastavitve'});
+  expect(preferences().props.accessibilityState.expanded).toBe(false);
+  expect(screen.getByText('Redni pohodnik · 180 min na voljo')).toBeTruthy();
+  expect(screen.queryByLabelText('Razpoložljivi čas v minutah')).toBeNull();
+  await fireEvent.press(screen.getByRole('checkbox',{name:'Voda (1,5 l)'}));
+  await fireEvent.press(preferences());
+  expect(screen.getByRole('radio',{name:'Redni pohodnik'})).toBeSelected();
+  expect(screen.getByLabelText('Razpoložljivi čas v minutah')).toHaveDisplayValue('180');
+  expect(screen.getByText('1/2 pripravljeno')).toBeTruthy();expect(prepare).toHaveBeenCalledTimes(1);
+  await fireEvent.changeText(screen.getByLabelText('Razpoložljivi čas v minutah'),'90');
+  expect(screen.getByText('Nastavitve so spremenjene. Za aktualne predloge znova zahtevajte pripravo.')).toBeTruthy();
+  expect(screen.queryByRole('checkbox')).toBeNull();expect(retainedRoute()).toBeTruthy();
+});
+
+test('Recovery navigation starts on planner, opens focused preparation without a provider call and returns to the same map',async()=>{
+  request.mockResolvedValueOnce(plan);
+  await mountReady();
+  expect(screen.queryByRole('button',{name:'Pripravi se na pohod'})).toBeNull();
+  expect(screen.queryByTestId('preparation-screen')).toBeNull();
+  await fireEvent.press(screen.getByRole('button',{name:'Načrtuj pot'}));
+  const original=screen.getByTestId('route-line').props.coordinates;
+  expect(screen.getAllByLabelText('Razdalja: 4,3 km')).toHaveLength(1);
+  expect(screen.queryByRole('button',{name:'Pripravi AI priporočila'})).toBeNull();
+  await enterPreparation();
+  expect(screen.getByRole('header',{name:'Priprava na pohod'})).toBeTruthy();
+  expect(screen.queryByTestId('native-map')).toBeNull();
+  expect(screen.queryByLabelText('Datum pohoda (LLLL-MM-DD)')).toBeNull();
+  expect(screen.getByRole('button',{name:'Uredi nastavitve'}).props.accessibilityState.expanded).toBe(false);
+  expect(screen.getByText('Brez izbire · Čas ni določen')).toBeTruthy();
+  expect(screen.getAllByLabelText('Razdalja: 4,3 km')).toHaveLength(1);
+  expect(prepare).not.toHaveBeenCalled();
+  await backToPlanner();
+  expect(screen.getByTestId('route-line').props.coordinates).toEqual(original);
+  expect(screen.queryByRole('button',{name:'Uredi nastavitve'})).toBeNull();
+  expect(request).toHaveBeenCalledTimes(1);expect(prepare).not.toHaveBeenCalled();
+});
+
+test('Recovery back/forward preserves six-item checklist, reasons, preferences and disclosures with no regeneration',async()=>{
+  prepare.mockImplementationOnce(async(_url,input)=>representativePreparationResult(input));
+  await plannedScreen();
+  await fireEvent.changeText(screen.getByLabelText('Razpoložljivi čas v minutah'),'180');await generate();
+  expect(screen.getAllByRole('checkbox')).toHaveLength(6);
+  for(const name of ['Pohodni čevlji','Voda','Komplet prve pomoči']) await fireEvent.press(screen.getByRole('checkbox',{name}));
+  await fireEvent.press(screen.getByRole('button',{name:'Razlog za opremo 4: Komplet prve pomoči'}));
+  await fireEvent.press(screen.getByRole('button',{name:'Nasveti za pripravo'}));
+  expect(screen.getByText('3/6 pripravljeno')).toBeTruthy();
+  await backToPlanner();
+  expect(screen.getByLabelText('Razdalja: 4,3 km')).toBeTruthy();
+  expect(screen.getAllByTestId('marker')).toHaveLength(2);
+  expect(screen.queryByRole('checkbox')).toBeNull();
+  await enterPreparation();
+  expect(screen.getByText('3/6 pripravljeno')).toBeTruthy();
+  expect(screen.getByText('Preverite vsebino kompleta.')).toBeTruthy();
+  expect(screen.getByRole('button',{name:'Nasveti za pripravo'}).props.accessibilityState.expanded).toBe(true);
+  expect(screen.getByText('Brez izbire · 180 min na voljo')).toBeTruthy();
+  expect(screen.getByText('Demonstracijska priprava')).toBeTruthy();
+  expect(screen.queryByText('MISTRAL · predlogi UI')).toBeNull();
+  expect(prepare).toHaveBeenCalledTimes(1);expect(request).toHaveBeenCalledTimes(1);
+});
+
+test('Recovery navigation while generating preserves the request and hides its completion until preparation is opened',async()=>{
+  const pending=pendingPreparation();prepare.mockReturnValueOnce(pending.promise);
+  const announce=jest.spyOn(ReactNative.AccessibilityInfo,'announceForAccessibility');
+  try {
+    await plannedScreen();await generate();const signal=prepare.mock.calls[0]![2];
+    await backToPlanner();expect(signal?.aborted).toBe(false);
+    expect(screen.queryByLabelText('Priprava priporočil poteka')).toBeNull();
+    announce.mockClear();
+    await act(async()=>pending.resolve(representativePreparationResult(prepare.mock.calls[0]![1])));
+    expect(announce).not.toHaveBeenCalledWith('Predlogi priprave so prikazani.');
+    expect(screen.queryByText('Demonstracijska priprava')).toBeNull();
+    expect(screen.getByTestId('route-line')).toBeTruthy();
+    await enterPreparation();
+    expect(screen.getByText('0/6 pripravljeno')).toBeTruthy();
+    expect(prepare).toHaveBeenCalledTimes(1);expect(signal?.aborted).toBe(false);
+  } finally {announce.mockRestore();}
+});
+
+test('Recovery Android Back returns to planner without resetting preparation',async()=>{
+  const handlers: Array<Parameters<typeof ReactNative.BackHandler.addEventListener>[1]> = [];
+  const remove=jest.fn();
+  const subscription=jest.spyOn(ReactNative.BackHandler,'addEventListener').mockImplementation((_event,callback)=>{
+    handlers.push(callback);return {remove};
+  });
+  try {
+    await interactiveScreen();await fireEvent.press(screen.getByRole('checkbox',{name:'Voda (1,5 l)'}));
+    await act(async()=>{expect(handlers.at(-1)!({type:'hardwareBackPress',timeStamp:Date.now()})).toBe(true);});
+    expect(screen.getByTestId('native-map')).toBeTruthy();expect(remove).toHaveBeenCalled();
+    await enterPreparation();expect(screen.getByText('1/2 pripravljeno')).toBeTruthy();
+    expect(prepare).toHaveBeenCalledTimes(1);
+  } finally {subscription.mockRestore();}
+});
+
+test('Recovery factual values appear once on B, with original values preserved on A and technical context disclosed',async()=>{
+  prepare.mockImplementationOnce(async(_url,input)=>representativePreparationResult(input));
+  await plannedScreen();await fireEvent.changeText(screen.getByLabelText('Razpoložljivi čas v minutah'),'70');await generate();
+  expect(screen.getByText('Osveženo za pripravo')).toBeTruthy();
+  for(const label of ['Razdalja: 5,2 km','Predvidena hoja: 2 h 0 min','Vzpon: 140 m']) expect(screen.getAllByLabelText(label)).toHaveLength(1);
+  expect(screen.queryByLabelText('Razdalja: 4,3 km')).toBeNull();
+  expect(screen.getAllByText('Manjka 50 min. Izberite krajšo pot ali si zagotovite več časa.')).toHaveLength(1);
+  expect(screen.queryByText('Temperatura 8,0 °C · verjetnost padavin 30 % · veter 12 km/h')).toBeNull();
+  expect(screen.queryByText(/Napoved 1 ·/)).toBeNull();
+  await fireEvent.press(screen.getByRole('button',{name:'Viri in omejitve'}));
+  expect(screen.getByText('Podatki za pripravo z UI so bili pridobljeni znova in se lahko razlikujejo od prikazanega načrta.')).toBeTruthy();
+  expect(screen.getByText('Dnevne najvišje vrednosti: temperatura 8,0 °C; verjetnost padavin 30 %; veter 12 km/h')).toBeTruthy();
+  for(const label of ['Razdalja: 5,2 km','Predvidena hoja: 2 h 0 min','Vzpon: 140 m']) expect(screen.getAllByLabelText(label)).toHaveLength(1);
+  await backToPlanner();expect(screen.getByLabelText('Razdalja: 4,3 km')).toBeTruthy();
+});
+
+test('Recovery exact repeated advice is shown once; mixed-category advice stays general and equipment is never copied',async()=>{
+  prepare.mockImplementationOnce(async(_url,input)=>{
+    const result=interactiveResult(input);
+    result.dto=PreparationDto.fromUnknown({...result.dto.suggestions,
+      warnings:['Isto opozorilo.','Isto opozorilo.'],weatherConsiderations:['Isto opozorilo.'],
+      tips:['Isto opozorilo.','Preverite vodo in prvo pomoč.','Preverite vodo in prvo pomoč.','Količino prilagodite razmeram.'],
+      limitations:['Isto opozorilo.']});return result;
+  });
+  await plannedScreen();await generate();
+  expect(screen.getAllByText('• Isto opozorilo.')).toHaveLength(1);
+  expect(screen.queryByRole('button',{name:'Vreme — predlogi UI'})).toBeNull();
+  expect(screen.queryByRole('button',{name:'Hrana in hidracija'})).toBeNull();
+  expect(screen.queryByRole('button',{name:'Prva pomoč'})).toBeNull();
+  await fireEvent.press(screen.getByRole('button',{name:'Nasveti za pripravo'}));
+  expect(screen.getAllByText('• Preverite vodo in prvo pomoč.')).toHaveLength(1);
+  await fireEvent.press(screen.getByRole('button',{name:'Razlog za opremo 1: Voda (1,5 l)'}));
+  expect(screen.getAllByText('Količino prilagodite razmeram.')).toHaveLength(1);
+  expect(screen.queryByText('• Količino prilagodite razmeram.')).toBeNull();
+  await fireEvent.press(screen.getByRole('button',{name:'Viri in omejitve'}));
+  expect(screen.getAllByText('• Isto opozorilo.')).toHaveLength(1);
+  expect(prepare).toHaveBeenCalledTimes(1);
+});
+
+test('Recovery editing the route after back removes preparation and aborts pending work before the next plan',async()=>{
+  const pending=pendingPreparation();prepare.mockReturnValueOnce(pending.promise);
+  await plannedScreen();await generate();const input=prepare.mock.calls[0]![1],signal=prepare.mock.calls[0]![2];
+  await backToPlanner();await fireEvent.changeText(screen.getByLabelText('Datum pohoda (LLLL-MM-DD)'),'2026-11-14');
+  expect(signal?.aborted).toBe(true);
+  expect(screen.queryByTestId('preparation-screen',{includeHiddenElements:true})).toBeNull();
+  expect(screen.queryByRole('button',{name:'Pripravi se na pohod'})).toBeNull();
+  await act(async()=>pending.resolve(representativePreparationResult(input)));
+  expect(screen.queryByText('Demonstracijska priprava')).toBeNull();
+  await fireEvent.press(screen.getByRole('button',{name:'Načrtuj pot'}));await enterPreparation();
+  expect(screen.queryByRole('checkbox')).toBeNull();expect(screen.getByText('Brez izbire · Čas ni določen')).toBeTruthy();
+  expect(prepare).toHaveBeenCalledTimes(1);
+});
+
+test('Recovery sparse generation omits empty warnings/topics/weather/POI cards and retains general tips',async()=>{
+  prepare.mockImplementationOnce(async(_url,input)=>{
+    const result=preparationResult(input);
+    result.dto=PreparationDto.fromUnknown({...result.suggestions,warnings:[],weatherConsiderations:[],poiSuggestions:[]});return result;
+  });
+  await plannedScreen();await generate();
+  expect(screen.getByText('0/1 pripravljeno')).toBeTruthy();
+  for(const title of ['Hrana in hidracija','Prva pomoč','Vreme — predlogi UI','Postanki ob poti — predlogi UI']) expect(screen.queryByRole('button',{name:title})).toBeNull();
+  expect(screen.queryByRole('header',{name:'Opozorila UI'})).toBeNull();
+  await fireEvent.press(screen.getByRole('button',{name:'Nasveti za pripravo'}));
+  expect(screen.getByText('• Pred odhodom preverite načrt.')).toBeTruthy();
+  expect(prepare).toHaveBeenCalledTimes(1);
+});
