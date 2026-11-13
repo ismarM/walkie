@@ -539,3 +539,104 @@ an actual post-shutdown process check. No unrelated process or service was touch
 Final checks were rerun after eliminating the repeated planner weather values,
 fixed/model caveat duplication and unspecified-time comparison row. Physical
 screenshots and R-D1–R-D5 remain pending. Stop here for the user's iPhone review.
+
+## Development checkpoint and handoff — 2026-11-13
+
+Status: **WIP preserved, not visually accepted and not release-ready.** This
+checkpoint supersedes the earlier no-commit/no-push instruction only for the
+explicitly authorized development branch. It does not authorize merging to main,
+starting a new phase, further redesign or billable provider requests. Earlier
+results above are historical; the fresh results below apply to this checkpoint.
+
+### Git checkpoint and audit
+
+- Base: `0626d4cb2746461cd45502fed9af8e1e2caaeef4` (Phase 2A); Phase 1 is
+  `d700cd6` and the separate launcher fix is `889cbd1`.
+- Branch: `checkpoint/phase-2b-visual-wip-2026-11-13`.
+- Implementation checkpoint: `4d9cd48`,
+  `wip(mobile): checkpoint phase 2b and visual redesign`.
+  This handoff is a separate documentation commit immediately following it;
+  use `git log -2 --oneline` on the checkpoint branch for both commit IDs.
+- All 20 existing non-environment changed/new files were preserved together,
+  including the topographic PNG, marker/presentation components, helpers and tests.
+  Functional and visual changes share App navigation, panel markup, summary/UI
+  primitives and test assertions. Reconstructing a functional-only intermediate
+  commit would require code edits and separate validation, so the user-authorized
+  WIP fallback preserves the actual working tree instead of inventing a split.
+- `docs/design/README.md` disappeared during inspection. The user explicitly
+  requested restoration; its previously inspected uncommitted diff was restored
+  before staging. Other pre-existing file bytes were checked against an integrity
+  snapshot. No application code, tests, dependencies or assets were edited during
+  this stabilization task.
+- `apps/api/.env.example` remains an unrelated, unstaged local modification;
+  SHA-256: `80eea73e4f985dc1cae55c0ea03bcdc53bab3e3d247e02b90b334064679e7e18`.
+  It is excluded from both checkpoint commits. Credential-pattern review and
+  comparison against local credential values found no secrets in the additions.
+  No private environment files, logs, exports or build artifacts are included.
+
+### Functional Phase 2B versus subsequent visual work
+
+| Scope | Existing implementation and principal files |
+| --- | --- |
+| Functional preparation | `PreparationPanel.tsx` owns optional preferences, explicit generate/regenerate/manual retry, cooldown, request versions, abort and stale-response guards. `PreparationContent.tsx` owns local checklist/progress/reasons, provenance, immediate AI/time warnings and optional advice/source disclosures. `preparation-presentation.ts` groups explicit tips conservatively, retains ambiguous tips as general advice, consolidates exact duplicates and computes the factual time difference. Empty advice topics are omitted; equipment remains in the checklist. |
+| Focused navigation | `App.tsx` owns local planner/preparation view state and plan revision. `HikingResults.tsx` exposes the preparation CTA after success; `RouteSummary.tsx` reuses actual backend statistics and shared formatters. Existing transport, DTO, backend prompts and providers remain unchanged. |
+| Later visual redesign | `App.tsx`, `HikingResults.tsx`, `RouteSummary.tsx`, `ui.tsx`, `theme.ts` and `strings.ts` add map prominence, endpoint/date controls, surface/typography changes, icons and revised result styling. `MapPins.tsx` supplies custom marker artwork; `assets/topo.png` supplies the header texture. Manifests/lockfile add vector icons and safe-area handling. These changes overlap the functional files above. |
+| Regression coverage | `App.ui.test.tsx`, `preparation-fixtures.ts` and `preparation-presentation.test.ts` cover navigation/state retention, checklist interactions/reset, disclosure/empty topics, provenance, errors/manual retry, no automatic/duplicate generation, stale completions, plan preservation and immediate cautions/time deficits. The richer six-item fixture is synthetic test-only mock content. |
+
+### Current screen and state architecture
+
+One Expo app, no navigation framework. App retains two mounted ScrollViews;
+inactive views use `display: none` and accessibility hiding. Screen A contains
+the planner, native map, route, daily weather and POIs. Its preparation CTA opens
+Screen B, which contains the route summary, preference disclosure and AI panel.
+Back navigation preserves the plan, checkbox/disclosure state and pending AI
+request. Android Back is handled locally. Route edits/replanning change the plan
+revision and unmount the preparation boundary. Preference edits invalidate and
+abort preparation; loading/new responses reset checklist state. Data is in memory
+only, with no persistence or automatic generation/retries. Disabled and unavailable
+providers share the existing safe API error; the client cannot infer server mode.
+
+### Fresh verification — Linux, Node 24.22.2
+
+| Command | Actual result |
+| --- | --- |
+| Root `npm run verify` | **Passed:** 390 tests, zero failed/skipped: 30 tooling, 186 API, 51 mobile unit, 82 mobile UI, 41 shared; strict types and API build passed. |
+| Root `npm run typecheck` | **Passed** independently for all workspaces. |
+| Root `git diff --check`; staged `git diff --cached --check` | **Passed**, including the new source/test files staged for checkpoint. |
+| Mobile `EXPO_NO_DOTENV=1 CI=1 npx expo install --check` | **Failed (exit 1):** installed `expo@58.0.23`, expected `~58.0.25`. Other packages were not reported as incompatible. The Expo version was already `~58.0.23` in the base commit; no package upgrade or install was performed here. Investigate/update the Expo patch in a separately scoped follow-up, then rerun this gate. |
+| Mobile `EXPO_NO_DOTENV=1 CI=1 npx expo export --platform android --platform ios --output-dir /tmp/walkie-checkpoint-export` | **Passed:** both platform bundles exported outside Git. This does not establish native rendering or device acceptance. |
+
+Tests emitted a React Native `ImageBackground` deprecation warning from
+`ForestHeader`; exports emitted environment color-flag warnings. Neither failed
+its command. No Mistral or other billable request was made. Passing tests/exports
+do not override the failed dependency compatibility gate.
+
+### Known unfinished work and next acceptance checks
+
+- The visual result remains unaccepted. The preparation screen still has a simple
+  header/metrics/preferences composition rather than the reference's full visual
+  hierarchy; it has no route-map preview. `routeRegion` is an unused preview helper,
+  and the shared `ForestHeader` is currently used only by the planner. Preserve
+  these unfinished pieces for a later scoped decision, not as working features.
+- The icon package supplies actual control/category glyphs; safe-area context
+  supplies native insets. Earlier no-new-dependency/token descriptions in the
+  design documents describe prior checkpoints, not this later visual experiment.
+- Review readability/contrast after the typography/color changes, actual scroll
+  length, date keyboard behavior, map overlays/fit/custom pins and safe areas on
+  device. Automated map doubles do not verify pixels or gestures.
+- All R-D1–R-D5 checks remain pending for this exact visual revision: small iPhone,
+  portrait/landscape, large text; map/CTA/back; checkbox/reason/advice/preferences
+  interaction and retained state; edit/regenerate resets; VoiceOver reading order,
+  hidden-view exclusion, loading/error announcements and keyboard/touch behavior;
+  manual retry/cooldown, sparse/unavailable data, source labels and visible deficits.
+  Use mocked preparation responses; this checkpoint does not authorize paid tests.
+- Real launcher Ctrl+C cleanup remains manually unverified until an actual
+  post-shutdown process check is explicitly confirmed. Android device acceptance
+  and the remaining Specification 007 live/device cases are separate pending work.
+- All four original references remain in `docs/design/`: `Walkie-home.png`,
+  `Walkie-Detailed.png`, `Walkie-Map.png`, `Walkie-detail-profile.png`.
+  The last is the strongest preparation reference. Reference-only GPS, SOS,
+  offline maps, accounts/reviews and fabricated route imagery remain unimplemented.
+
+Next: agree the remaining focused phases and acceptance criteria before any new
+implementation. This branch is a recoverable checkpoint, not visual approval.
