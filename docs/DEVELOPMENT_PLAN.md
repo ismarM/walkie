@@ -44,6 +44,29 @@ is inferred from health checks or automated mocks.
 
 ## Roadmap phases and priorities
 
+### Current screen-by-screen sequence — approved 2026-11-13
+
+Continue from checkpoint `87f527c` (`4d9cd48` implementation plus handoff), rather
+than main's older Phase 2A code. The new scoped sequence is:
+
+1. Home Screen: approved for implementation; match the Home reference closely,
+   expose genuine/source-attributed routes, functional local search and working
+   Home/planner navigation. Physical-iPhone screenshot acceptance remains pending.
+2. Route Planner: future map/planning interactions and visual polish.
+3. Route Details: future dedicated statistics/weather/POI experience.
+4. AI Hiking Preparation: future final visual/interaction polish.
+5. gRPC integration: future TEH assignment specification and implementation.
+6. Final polish: accessibility, responsiveness and consistency.
+
+Implement, test and visually review one phase before starting the next. Only
+Home is authorized now; retain the existing planner/results/preparation screens
+and API/provider behavior. The older phase descriptions below retain historical
+scope/evidence; the current Home approval supersedes their stop/no-Home/no-tabs
+instructions for Home only. See the [Home plan](design/HOME_SCREEN_PLAN.md),
+[design scope](design/README.md#home-screen--approved-2026-11-13) and
+[actual verification](testing/UI_REDESIGN.md). No commit, push, main merge or
+billable Mistral request is authorized in this session.
+
 ### Phase A — Repository clarity
 
 Align documentation and milestone status, establish the specification lifecycle,

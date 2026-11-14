@@ -640,3 +640,571 @@ do not override the failed dependency compatibility gate.
 
 Next: agree the remaining focused phases and acceptance criteria before any new
 implementation. This branch is a recoverable checkpoint, not visual approval.
+
+## Home session baseline and Expo repair — 2026-11-13
+
+Scope: user-authorized checkpoint inspection, feature branch, Expo compatibility
+repair and Home implementation planning. **Home implementation awaits approval.**
+See [the draft Home plan](../design/HOME_SCREEN_PLAN.md) for architecture,
+reference comparison, proposed data sources, exact file scope and acceptance cases.
+
+The T3 worktree initially had a clean index/worktree on
+`t3/home-screen-redesign` at `0626d4c`. Local checkpoint and origin checkpoint refs
+both pointed to `87f527c`, whose parent is the expected `4d9cd48` WIP commit.
+Created `feat/home-screen-redesign` here from that checkpoint. Main and the
+checkpoint checkout remain unchanged; no merge, commit, staging or push.
+
+The unrelated modified `apps/api/.env.example` is in the original checkout
+(`/home/ismarm/FERI/3.letnik/1_SEMESTER/TEH/Projekt/walkie`), not this worktree.
+Its initial/final SHA-256 remains
+`80eea73e4f985dc1cae55c0ea03bcdc53bab3e3d247e02b90b334064679e7e18`.
+This worktree's tracked template remains clean, with initial/final SHA-256
+`39065df82bae31f82cf4beac7582e956313f924404fe167a38690f4832bd09c6`.
+Neither file was edited, staged, copied or overwritten.
+
+Changed `apps/mobile/package.json` from `expo: ~58.0.23` to `~58.0.25` and
+regenerated the root lockfile with npm. Installed Expo resolves to `58.0.25`;
+the lockfile includes its resolved transitive dependency updates. No new direct
+dependency or application behavior change. Node version: 24.22.2, Linux.
+
+Executed commands and actual results:
+
+- `npm install 'expo@~58.0.25' --workspace @walkie/mobile --ignore-scripts --no-audit --no-fund`:
+  passed. This initially installed only the selected workspace's dependencies.
+- First `npm run verify`: failed during API type checking because this fresh
+  worktree lacked Express/Supertest and their types. It did not run tests/build.
+  No code or assertion changes were needed. Root
+  `npm ci --include=dev --no-audit --no-fund` then passed and installed all workspaces.
+- Fresh root `npm run verify`: **passed**, 390 tests, zero failed/skipped:
+  30 tooling, 186 API, 51 mobile unit, 82 mobile UI, 41 shared; strict types and
+  API build passed. Existing `ImageBackground` deprecation warning remains.
+- Independent root `npm run typecheck`: **passed** for all three workspaces.
+- Mobile `EXPO_NO_DOTENV=1 CI=1 npx expo install --check`: **passed** before
+  and after the clean root install; dependencies up to date.
+- Mobile `EXPO_NO_DOTENV=1 CI=1 npx expo export --platform android --platform ios --output-dir /tmp/walkie-home-baseline-export`:
+  **passed**, both native bundles outside Git; color-environment warnings only.
+- Manifest/lockfile/installed-version consistency assertion: **passed** for
+  `~58.0.25` / `58.0.25`. `git diff --check`: **passed**.
+
+All four design reference images were inspected. No Home source code, other
+screen redesign, backend/shared-contract change, live provider request or paid
+Mistral request was made. Physical iPhone appearance, accessibility and earlier
+pending device cases remain unverified; bundle exports do not establish them.
+Stop for user approval of the proposed Home scope before implementing it.
+
+## Home Phase 1 implementation — 2026-11-13
+
+Status: **Implemented; automated gates passed; physical-iPhone screenshot review
+and device accessibility acceptance pending.** The user explicitly approved the
+Home plan, two working bottom destinations, “Okolica Maribora” and exclusion of
+profile/favorites/GPS/current-city-weather features. Only Home is in scope.
+
+### Implementation and acceptance mapping
+
+- **H1:** `HomeScreen` is the initial view. Four real, locally bundled catalogue
+  entries/photos appear without a backend or startup request. The native planner
+  map mounts only on its first visit, then stays mounted. Covered by the new App
+  Home-entry case (zero plan/preparation requests, no hidden native map mount).
+- **H2:** accent/case-insensitive name/region/itinerary search, clear, explicit
+  empty feedback, full-catalogue Show all/return, and each card's selection are
+  covered by `home-routes.test.ts` and `HomeScreen.ui.test.tsx`.
+- **H3:** individually licensed, identifiable photos and published facts are
+  separated from presentation in `home-routes.ts`. The
+  [source record](../../apps/mobile/assets/routes/README.md) gives URLs, checked
+  dates, photo licenses, creators, downloaded renditions and checksums. In-app
+  source/photo/license links, a crop notice, unavailable-image feedback and safe
+  link-opening errors are tested. No missing route metric is invented. Summit
+  altitude is labelled “Vrh”, not ascent. No production fixture or demo route.
+- **H4:** three checked pairs of endpoint map anchors populate the existing
+  planner without a request; only its explicit Plan action calls the existing
+  validated API client. Dates remain unchanged. Published itinerary estimates
+  remain separate from backend values; a notice explains that ORS can choose a
+  different path. Ojstrica has no verified coordinate pair and opens manual map
+  selection with an explanation, not invented points. Unit and App tests assert
+  exact latitude/longitude, invalid-date/coordinate rejection, the actual request,
+  source/backend distinction and manual selection.
+- **H5:** Home/planner/preparation navigation retains the plan, date, map tree,
+  preferences, checkbox/reason/disclosure state and Home search. Pending planning
+  and preparation may complete while Home is visible; no repeat/automatic AI
+  generation, abort on mere navigation or stale result after a new preset.
+  Already fitted map viewports are not refitted on ordinary navigation; hidden
+  new results defer fitting until visible. Android Back returns preparation →
+  planner → Home and leaves OS behavior alone on Home. New App cases plus all
+  original planning/preparation/race regressions cover these behaviors. ScrollViews
+  remain mounted; actual native scroll/viewport retention still needs device review.
+- **H6:** props/state checks exercise 320/375/390/430-point widths, landscape-width
+  844 and fontScale 2. Cards stack below 360 or above fontScale 1.3. Text scales
+  without truncation, controls have minimum 48-point targets, and inactive views
+  are excluded from accessible queries. Safe-area layout uses existing context.
+- **H7:** reference comparison and a CSS layout approximation from the actual
+  rendered native component tree were inspected. Temporary inspection files and
+  font subsets remain outside Git; no web app, browser dependency or duplicate
+  product UI was added. This is not a physical-device screenshot or accessibility
+  verification. Physical review remains pending below.
+
+The previous App tests now explicitly enter the planner through the working
+bottom tab. This is the user-approved entry-screen correction; their original
+planning, enrichment, AI, freshness and lifecycle assertions remain intact.
+Added **21 permanent cases**: three catalogue unit cases and eighteen UI cases
+(seven App and eleven Home cases). No snapshots changed or original tests skipped.
+
+Development failures were fixed rather than weakening assertions: RN 0.88 no
+longer exports `absoluteFillObject`, so the hero uses explicit absolute bounds;
+source-link controls needed explicit accessibility labels; a pending-planning
+test initially awaited an unresolved async handler through `fireEvent.press`,
+so it now uses the existing suite's `userEvent.press` pattern, resolving its
+controlled promise explicitly. The focused Home run passed eighteen cases with
+82 unrelated cases intentionally not selected; the full final run below passed
+all cases with none skipped. Hero/card sizing was then refined against the
+reference and all required gates were rerun on the final styles.
+
+### Final verification — Linux, Node 24.22.2
+
+- **Passed:** root `npm run verify`: **411 tests**, zero failed/skipped
+  (30 tooling, 186 API, 54 mobile unit, 100 mobile UI, 41 shared), strict workspace
+  types and API build.
+- **Passed:** independent root `npm run typecheck` for all three workspaces.
+- **Passed:** mobile `EXPO_NO_DOTENV=1 CI=1 npx expo install --check`.
+- **Passed:** mobile `EXPO_NO_DOTENV=1 CI=1 npx expo export --platform android --platform ios --output-dir /tmp/walkie-home-phase1-final-export`:
+  both platform bundles and all four photos exported outside Git.
+- **Passed:** `git diff --check`, new-text whitespace inspection, protected-file
+  checksums and empty-index review. Both environment-template checksums remain
+  identical to the baseline section above. No environment file was modified.
+
+Existing Expo `ImageBackground` deprecation/color-environment warnings remain
+non-failing warnings. No new dependency, API contract/backend/provider change,
+other-screen redesign, paid Mistral request, staging, commit, push or merge.
+
+### Explicit visual differences from the original Home image
+
+1. Genuine licensed photographs replace the reference's example
+   photography: the hero shows the actual Lovrenška jezera landscape, Storžič is
+   viewed from Kalški greben, and Piramida shows the identifiable Maribor hill.
+2. Actual itinerary names/figures replace mockup examples. Missing distance/ascent
+   is omitted; some cards instead show published summit altitude. These produce
+   different metric counts and wrapping. No generic “medium” rating is invented.
+3. Approved adaptations: no avatar/weather/favorite controls; two working bottom
+   destinations; regional heading “Okolica Maribora”. No location/distance badge.
+4. Native system typography, the existing mountain glyph and contour asset differ
+   from the mockup's exact logo/font/texture. The hero uses a native image plus
+   a code-generated shade ramp, rather than a flattened mockup screenshot.
+5. Search/touch targets, readable scalable text and long factual labels make some
+   sections taller. A source-estimate notice and credits disclosure add scroll
+   content. The browser approximation displays the whole scroll tree; the native
+   bottom navigation stays outside the scrolling screen. Exact native typography,
+   safe areas, crop, shadows and overall density await the user's iPhone image.
+
+These differences are disclosed, not physical visual acceptance. No Route Planner
+or later phase may begin until Home has been reviewed and explicitly accepted.
+
+### Physical iPhone acceptance checklist — all pending
+
+Record iPhone model, iOS, Expo Go version, text size, date and screenshots:
+
+- **H-D1:** cold launch in portrait; compare header/search/hero, photo crops,
+  typography, card spacing/radii/shadows and bottom bar against `Walkie-home.png`.
+  Scroll to the regional card and source footer; confirm nothing is obscured.
+- **H-D2:** search by name/region, clear, try an empty result, use both Show all
+  actions, open each card and switch both bottom tabs. Verify three presets;
+  Ojstrica should explain manual selection. Planning occurs only on explicit Plan.
+- **H-D3:** with a real plan, navigate Home and back; retain inputs, map viewport,
+  plan and scroll. Check existing preparation choices/checks/disclosures with an
+  already loaded response or explicitly configured mock mode; no paid generation.
+- **H-D4:** repeat at large accessibility text, landscape and the smallest available
+  iPhone width. Review VoiceOver order, labels, card estimates, tab selection,
+  hidden-screen exclusion, keyboard dismissal, touch targets and visible actions.
+
+Stop here for the user's iPhone screenshot review. No new permission decision is
+needed to review the implemented Home; proceeding to later phases still requires
+Home acceptance and authorization of that next scope.
+
+## Home Phase 1B — native visual repair and local favorites
+
+Status: **Implemented; automated checks passed; NOT visually accepted.** The user
+reviewed Phase 1 on a physical iPhone and rejected its appearance. That review
+reported pale/invisible hero text, photos painting behind card information and a
+blue-looking regional card. It does not establish acceptance of this new revision.
+The user authorized the repairs, device-local favorites, sourced difficulty,
+missing-data states and deprecation fix while preserving all Phase 2B behavior.
+
+### Root cause and visual changes
+
+React Native's `Image.ios.js` initializes a bundled Image with its intrinsic
+width/height before applying its styles. The earlier absolute-position-only image
+styles did not override those dimensions. Consequently a large photo could overflow
+its intended photo panel, and the 1-pixel-wide gradient could cover only a sliver
+of the hero. The earlier CSS inspection adapter forced width/height on every image
+and masked this native failure; it was not evidence of correct iPhone rendering.
+
+Photos, hero shade and header texture now explicitly specify both `width: 100%`
+and `height: 100%` inside bounded panels. Each photo panel clips its contents.
+Recommendation photos use a consistent 1.95 aspect ratio and white sibling
+information panels; the regional card uses a 43% left photograph and white right
+panel, stacking on narrow widths/large text. Photo bytes are reused for Lovrenška
+jezera, Storžič and Ojstrica. Their correct cover sizing now includes the mountain,
+lake or actual Pohorje landscape rather than a small intrinsic-image corner.
+
+The hero keeps white text, with a darker code-generated alpha gradient behind it,
+an inset integrated statistics bar, a reliable difficulty badge, restrained text
+shadow and an arrow aligned with the description. The whole hero, including its
+arrow, opens the existing planner. Hearts sit independently over photo corners;
+the horizontal Piramida heart is specifically positioned over the left photograph.
+The source-verified vineyard view replaces Piramida's sky-heavy city/hill photo;
+creator, CC BY 2.0 license, URL, crop notice and checksum are recorded in the
+[asset record](../../apps/mobile/assets/routes/README.md) and visible credits.
+
+The shared `ForestHeader` was the only application `ImageBackground` source.
+It now uses a View with an explicitly bounded, noninteractive Image and the same
+texture opacity, clipping and caller styles. No warning suppression was added.
+This is a shared header compatibility fix, not a planner/preparation redesign.
+
+### Favorites, facts and interactions
+
+- All four route cards have a 48-point accessible favorite button, outlined/filled
+  heart and selected/disabled/busy states. It is a sibling of the route action,
+  so saving does not navigate or invalidate the current plan/preparation.
+- `favorites.ts` validates bounded, versioned stable-ID data and removes duplicate
+  or obsolete IDs. `favorite-storage.ts` reads/writes `walkie-favorites-v1.json`
+  in Expo's document directory; `use-favorites.ts` owns load/save/retry state.
+  Only catalogue IDs are saved, with no account, remote store or plan/AI content.
+  The already installed Expo FileSystem module is now an explicit supported
+  `~58.0.13` dependency. See [SDK 58 API documentation](https://docs.expo.dev/versions/v58.0.0/sdk/filesystem/).
+- Hearts remain disabled until initial data is read, so unread data cannot be
+  overwritten. Local saves do not overlap. The selected state changes only after
+  a successful write. Read/write errors are visible and retry is explicit; a
+  failed save retains the previously stored state. Invalid/unreadable saved data
+  is reported instead of silently reset. Actual device restart persistence still
+  needs the manual case below; native storage is a boundary double in Jest.
+- A working header filter exposes saved routes, with loading, empty, search and
+  return-to-Home states. Clearing search returns to normal Home. Recommendation
+  Show all exposes all four entries; regional Show all exposes the Maribor
+  collection. This corrects the earlier test expectation that both always show all
+  four, according to the Phase 1B section-specific interaction requirement.
+- The exact authored Storžič/Škarjev rob itinerary now supplies 3 h 5 min, 3.59 km
+  and 1015 m ascent. The prior hut's rounded 3 h estimate is superseded, not mixed
+  with another approach. The maintaining PD Tržič classifies this path as Zahtevna;
+  see the [source record](../../apps/mobile/assets/routes/README.md). This documents
+  the approved fact correction and the updated independent test expectations.
+- `DifficultyBadge` uses sourced Lahka/Zahtevna classifications with green/amber
+  bars and a defined neutral Neocenjeno state for Ojstrica. It supports the
+  very-demanding category but assigns it to no current entry. No arbitrary Srednja
+  classification or difficulty inferred from duration/height. Source links are
+  available for every rated route.
+- Every card shows duration, distance and ascent slots. Unverified values display
+  “—”, with accessible “Ni podatka” labels and a visible legend. Summit elevation
+  remains in source details and never substitutes for ascent. The prior visible
+  summit assertion now opens those details; the actual 611 m value is still checked.
+- Route-card/hero selection, three real presets, Ojstrica manual selection,
+  bottom navigation, retained map/input/result/AI state and all stale-request
+  protections remain covered. No new route-detail view, backend request or automatic
+  generation was added. The integration test saves a favorite with an existing
+  plan/checklist and checks that both remain and request counts do not increase.
+
+### Verification — Linux, Node 24.22.2
+
+Added **11 permanent cases** over Phase 1: two favorites unit cases, eight Home UI
+cases, one App integration case. Native-file-boundary tests verify persisted IDs
+through actual repository/hook code and a Home remount, independent card actions,
+four accessible hearts, favorites search/empty behavior, unread-data protection,
+read/save failures, explicit retry and overlapping-save prevention. Image tests
+assert both native dimensions, cover mode, clipped panels, white information
+surfaces, separate overlay placement and the regional heart position. These are
+regressions for the diagnosed native issue, not pixel-fidelity proof.
+
+Initial development type checking caught a narrowed property used inside a callback;
+the validated IDs are now captured in a local variable. Initial UI checks caught
+three harness issues: an unspecified default test viewport stacked the regional
+card, and two exact-text matchers expected only part of an error. The harness now
+sets a 390-point normal-text viewport explicitly and asserts the full error text.
+No functional assertion was weakened, removed or skipped. Final runs passed all
+old and new cases; no snapshots changed.
+
+- **Passed:** root `npm run verify`: **422 tests**, zero failed/skipped:
+  30 tooling, 186 API, 56 mobile unit, 109 mobile UI, 41 shared; strict types and
+  API build passed. Previous full run before the additional App integration case
+  passed 421; the final 422 count is the current checkpoint.
+- **Passed:** independent root `npm run typecheck`.
+- **Passed:** mobile `EXPO_NO_DOTENV=1 CI=1 npx expo install --check`.
+- **Passed:** mobile `EXPO_NO_DOTENV=1 CI=1 npx expo export --platform android --platform ios --output-dir /tmp/walkie-home-phase1b-export`.
+  Both platforms bundle with local photos, the shade and FileSystem integration.
+- **Passed:** `git diff --check`, new-source whitespace checks, source-photo
+  checksum review, protected-file review and empty-index review.
+- **Warnings:** no ImageBackground deprecation in the full test log or native
+  exports. Exports still print the existing NO_COLOR/FORCE_COLOR environment warning.
+
+The final source component tree was also inspected with a temporary CSS adapter
+that does **not** inject image fill dimensions. It showed the white information
+panels, hero shade/arrow/stat bar, photo hearts and regional crop. This is only a
+layout aid: it cannot establish native pixels, shadows, text metrics, gestures,
+screen-reader behavior or device filesystem persistence. The inspection harness,
+HTML and font subset are outside the repository; they are not included in the
+422 application tests. No browser implementation or new preview dependency added.
+
+### Blue settings control investigation
+
+The app contains no settings/cog control or floating blue Home button. Its only
+floating planner control is the white route-fit action; it is not rendered on Home.
+The reported control is therefore not produced by the Home component tree and is
+consistent with a development/host overlay. The referenced screenshot was not
+attached to this turn, so the exact Expo/native overlay cannot be positively
+identified from its pixels. No Expo development control was removed or disabled.
+
+### Exact Phase 1B file changes (relative to the previous session's working tree)
+
+- `apps/mobile/src/components/HomeRouteCard.tsx`
+- `apps/mobile/src/components/DifficultyBadge.tsx` (new)
+- `apps/mobile/src/components/ui.tsx`
+- `apps/mobile/src/screens/HomeScreen.tsx`
+- `apps/mobile/src/home-routes.ts`
+- `apps/mobile/src/strings.ts`
+- `apps/mobile/src/favorites.ts` (new)
+- `apps/mobile/src/favorite-storage.ts` (new)
+- `apps/mobile/src/use-favorites.ts` (new)
+- `apps/mobile/assets/hero-shade.png`
+- `apps/mobile/assets/routes/piramida.jpg`
+- `apps/mobile/assets/routes/README.md`
+- `apps/mobile/test/HomeScreen.ui.test.tsx`
+- `apps/mobile/test/home-routes.test.ts`
+- `apps/mobile/test/favorites.test.ts` (new)
+- `apps/mobile/test/App.ui.test.tsx`
+- `apps/mobile/package.json`
+- `package-lock.json`
+- `docs/design/README.md`
+- `docs/design/HOME_SCREEN_PLAN.md`
+- `docs/testing/UI_REDESIGN.md`
+
+All previous uncommitted Phase 1 changes are retained. Branch remains
+`feat/home-screen-redesign`; HEAD stays `87f527c`, index empty. API/shared contracts,
+Mistral/provider behavior, the Phase 2B implementation and assignment directories
+are unchanged. Both environment-template checksums still match the baseline
+section exactly. No paid requests, staging, commit, push, main merge, planner
+redesign or gRPC work.
+
+### Remaining differences and physical-iPhone review — pending
+
+The real photographs, actual facts, unsupported-metric placeholders, official
+Zahtevna/unknown ratings, two-tab navigation, absence of avatar/current weather,
+native font/mountain glyph and coarse existing contour texture differ from the
+mockup. Facts are not replaced with the mockup's example values or generic ratings.
+Controls retain 48-point targets; labels/metrics may wrap and the source footer adds
+scroll length. Native cropping, contrast, density, safe-area behavior, shadows,
+VoiceOver and restart persistence require review of this exact revision.
+
+Record iPhone model/iOS/Expo Go/text size and screenshots:
+
+- **B-D1:** cold-launch Home offline; inspect photo-filled hero, legible white
+  title/description, connected arrow, integrated statistics/difficulty and all photo
+  crops. Standard cards must have photos above white information; Piramida must
+  have photo left and white information right at normal width.
+- **B-D2:** save/un-save hearts on hero/recommendation/regional cards; no navigation
+  should occur. Open the favorites filter, force-close and reopen the same app,
+  confirm saved IDs survive, then remove a favorite and verify removal survives.
+- **B-D3:** search/clear, both Show all actions, hero arrow/card selection, three
+  endpoint presets and Ojstrica's manual explanation. Return Home and back with
+  a plan and existing/mock preparation; retain inputs/results/checks/disclosures.
+  No billable generation is needed.
+- **B-D4:** smallest available iPhone width, landscape, large accessibility text,
+  keyboard and VoiceOver: inspect wrapping, selected/busy heart announcements,
+  reading order, missing-data labels, hidden-view exclusion, safe areas and visible
+  bottom actions. Note whether the blue overlay follows Expo across screens.
+
+Stop for another screenshot review. Home remains **not visually accepted** and no
+later phase starts from these passing automated gates.
+
+## Home Phase 1C — final quality and route-data review
+
+Status: **Targeted corrections implemented; final Phase 1 acceptance pending.**
+The user reported significantly improved appearance on a physical iPhone after
+Phase 1B. No device model, OS/Expo version or full interaction/accessibility results
+were provided; that positive review is not treated as final acceptance.
+
+Detailed investigation, primary sources, numeric observations and remaining
+limitations: [HOME_ROUTE_DATA_REVIEW.md](HOME_ROUTE_DATA_REVIEW.md).
+
+### Findings and necessary corrections
+
+- Published source figures remain unchanged. ORS receives only two endpoints;
+  published routes/approaches are not loaded. The reported Lovrenška rounded
+  distance cannot establish route identity; the shorter Storžič connection cannot
+  be asserted to follow Škarjev rob. Original traces/provider metadata were not
+  available and no live requests were made to invent a reconstruction.
+- The adapter correctly forwards provider duration/ascent without a local formula,
+  endpoint-altitude subtraction or catalogue substitution. That does not certify
+  terrain accuracy or realistic mountain-hiking time. ORS documents a speed-based
+  walking model. Ascent depends on provider geometry/elevation data/processing.
+- The selected catalogue description/source and published figures are now separate
+  from the result labelled “Izračun ORS med izbranima točkama”. Its time metric is
+  labelled “Ocena časa ORS”, with a visible optimistic-time caution before the
+  preparation action. Ascent is labelled as a provider estimate and generated-route
+  difficulty is explicitly unverified. Published grades apply only to their source
+  approaches. No difficulty or time correction is inferred from distance/height.
+- Editing the date retains catalogue-preset provenance because endpoints have not
+  changed; editing endpoints clears that reference. Existing versioning, plan
+  invalidation and preparation lifecycle behavior remain unchanged.
+- Map text now distinguishes missing points, changing an already selected point,
+  and changing either endpoint of a fully populated preset. No map layout change.
+- Compact cards omit unknown distance/ascent instead of repeating dashes. Source
+  entries explain missing values once; accessible card values also retain that
+  information. Known zero values remain real values. Unknown difficulty stays
+  Neocenjeno. Original source/number assertions remain, with the user-authorized
+  missing-data display correction reflected in tests.
+- The existing wrapping header now explicitly bounds/shrinks the brand and favorites
+  control, without truncation or font-scale caps. Composition, photos, forest
+  palette, white panels, badges, hearts and two-tab navigation remain intact.
+
+### Images, interaction audit and Expo overlay
+
+All four bundled photos fully decode locally with unchanged source checksums.
+Piramida is a valid 1920 × 2474 JPEG; other photos are 1280-wide JPEGs. There are
+no remote photo downloads or temporary image URIs. Explicit fill/clip/cover behavior
+and independent heart targets from Phase 1B remain covered by regressions.
+Exports include the photos, but cold-start UIKit rendering still needs device review.
+
+All existing favorites persistence/remount, read/write failure/retry, independent
+heart action, empty favorites, search/clear, both section-specific Show all,
+preset/manual selection, tab/back navigation, request races and planner/preparation
+state cases pass. The new navigation-layout case verifies that the tabs are outside
+Home's scroll and are siblings of its flexible screen, with footer padding and
+minimum touch targets. Header checks cover narrow widths/large font scales.
+These tests do not establish actual device restart persistence, native scrolling,
+VoiceOver, hit-testing or safe-area pixels.
+
+The blue gear's source is now established in Expo SDK 58's native
+[DevMenuFABView.swift](https://github.com/expo/expo/blob/sdk-58/packages/expo-dev-menu/ios/FAB/DevMenuFABView.swift),
+which draws the blue circular gear. It is Expo's floating Tools button outside the
+Walkie tree. Expo's
+[developer-tools menu](https://github.com/expo/expo/blob/sdk-58/packages/expo-dev-menu/ios/SwiftUI/DevMenuDeveloperTools.swift)
+already has a Tools button toggle. Open that menu, switch the toggle off and close
+the menu for a clean iPhone screenshot. No app-side hiding code, Expo preference,
+development dependency or tool configuration was changed. Walkie's component/layout
+audit excludes the native overlay; physical verification with it hidden is pending.
+
+### Focused regressions and final gates — Linux, Node 24.22.2
+
+Added five cases over Phase 1B: one mocked API normalization case, two mobile unit
+cases, two App UI cases. They independently assert provider pass-through for the
+reported figure combinations, no endpoint-height substitution, all map-selection
+states, published/missing/zero statistics, published-versus-ORS source separation,
+unchanged returned geometry, source-context lifecycle and scroll/tab separation.
+Mock figure combinations and geometry are explicitly synthetic, not live evidence.
+
+Existing planner-only time-label assertions now expect the explicit ORS label;
+numeric values and preparation assertions remain intact. This is the approved
+provenance correction, not relaxed numeric expectations. An initial new layout
+test tried to query a nonfocusable tab-group View as an accessible element. It now
+finds the actual accessible tab and verifies its group/parent placement directly;
+the same sibling/no-scroll-overlap requirements remain asserted. The focused run
+passed two cases with ninety unrelated cases not selected. The full run below
+passed every test without skips. No snapshots changed.
+
+- **Passed:** root `npm run verify`: **427 tests**, zero failed/skipped:
+  30 tooling, 187 API, 58 mobile unit, 111 mobile UI, 41 shared; strict types and
+  API build passed.
+- **Passed:** independent root `npm run typecheck` for all workspaces.
+- **Passed:** mobile `EXPO_NO_DOTENV=1 CI=1 npx expo install --check`.
+- **Passed:** mobile `EXPO_NO_DOTENV=1 CI=1 npx expo export --platform android --platform ios --output-dir /tmp/walkie-home-phase1c-export`.
+- **Passed:** full local JPEG decoding/checksums, `git diff --check`, new-source
+  whitespace review, empty-index and protected-file review.
+- **Warnings:** the existing NO_COLOR/FORCE_COLOR export warning remains. No
+  ImageBackground warning returned. Passing gates are not native visual acceptance.
+
+### Files changed in Phase 1C relative to the Phase 1B working tree
+
+- `apps/mobile/App.tsx`
+- `apps/mobile/src/components/HomeRouteCard.tsx`
+- `apps/mobile/src/components/HikingResults.tsx`
+- `apps/mobile/src/components/RouteSummary.tsx`
+- `apps/mobile/src/screens/HomeScreen.tsx`
+- `apps/mobile/src/home-routes.ts`
+- `apps/mobile/src/planning.ts`
+- `apps/mobile/src/strings.ts`
+- `apps/mobile/test/App.ui.test.tsx`
+- `apps/mobile/test/HomeScreen.ui.test.tsx`
+- `apps/mobile/test/home-routes.test.ts`
+- `apps/mobile/test/planning.test.ts`
+- `apps/api/test/routing.test.ts` (mocked regression only; no backend runtime edit)
+- `apps/mobile/assets/routes/README.md` (documentation only; photos unchanged)
+- `docs/design/README.md`
+- `docs/design/HOME_SCREEN_PLAN.md`
+- `docs/testing/HOME_ROUTE_DATA_REVIEW.md` (new audit)
+- `docs/testing/UI_REDESIGN.md`
+
+Branch remains `feat/home-screen-redesign`, HEAD `87f527c`, index empty. Both API
+environment-template checksums match the initial baseline exactly. No dependency,
+API contract, backend formula, Mistral/prompt/provider, Firebase, gRPC or later
+redesign change; no billable calls, staging, commit, push or merge.
+
+### Remaining concerns and final iPhone acceptance — pending
+
+Exact published-route matching, terrain elevation accuracy and a validated realistic
+hiking-time model remain unresolved. Existing preparation time comparisons still
+use provider estimates. A new model or exact-itinerary routing would require an
+approved follow-up and its own tests; no silent formula change is made here.
+The detailed audit explains which facts, mappings and inferences are established.
+
+Real photos/published facts, native font/logo/contour asset and two-tab adaptations
+remain deliberate differences from the mockup. The new provenance/caution copy
+adds information but does not replace the improved Home composition.
+
+Record iPhone model, iOS, Expo Go and text settings:
+
+- **C-D1:** hide Expo's Tools button using its own menu; cold-start the app with
+  the bundle available. Confirm all four photos (especially Piramida), header,
+  favorite hit targets, safe areas and footer reachability without the overlay.
+- **C-D2:** save a favorite, force-close/reopen the same app and confirm retention;
+  remove it and repeat. Check empty favorites, search/clear and both Show all scopes.
+- **C-D3:** select both mountain presets. Check published figures/source separately
+  from the generated ORS route/time/ascent, the time caution and unverified difficulty;
+  selected-point prompts must offer replacement. Date edits retain source context;
+  manual endpoint edits clear it. Exact route identity is not implied.
+- **C-D4:** return Home/planner/preparation using an existing or mock preparation;
+  retain inputs, route, checklist and disclosures. Check the smallest iPhone width,
+  landscape, large text, VoiceOver, independent hearts and unobscured bottom actions.
+  No paid generation is needed.
+
+Stop for the user's final Phase 1 acceptance; no acceptance or commit is inferred
+from these automated results.
+
+## Authorized finalization and physical-iPhone visual approval — 2026-11-15
+
+The user reviewed Phase 1C on a physical iPhone and explicitly approved the current
+Home visual design. Preserve that appearance. This supersedes the earlier stop /
+no-commit/no-push instructions only for the authorized scoped commits and push of
+`feat/home-screen-redesign`; main merge and later-phase implementation remain excluded.
+Device model, iOS/Expo Go versions and a complete named accessibility/interaction
+checklist were not supplied. Visual approval does not certify route data or convert
+unreported device cases into passing results.
+
+Reviewed the full Phase 1/1B/1C working tree against checkpoint `87f527c`, including
+new source/tests, locally bundled photographs/gradient, licenses, dependency changes
+and historical verification/audit documents. No Home implementation, style or asset
+bytes changed during finalization. Dependency resolution changes are isolated in
+`ba0a574`; the integrated Home code/assets/tests and records form the next commit.
+The exact complete committed file manifest is [HOME_COMMITTED_FILES.md](HOME_COMMITTED_FILES.md).
+
+Fresh final gates on Linux / Node 24.22.2:
+
+- Root `npm run verify`: passed, **427 tests**, zero failed/skipped (30 tooling,
+  187 API, 58 mobile unit, 111 mobile UI, 41 shared), strict workspace types and API build.
+- Independent root `npm run typecheck`: passed for all workspaces.
+- Mobile `EXPO_NO_DOTENV=1 CI=1 npx expo install --check`: passed, dependencies up to date.
+- Mobile `EXPO_NO_DOTENV=1 CI=1 npx expo export --platform android --platform ios --output-dir /tmp/walkie-home-finalize-export`:
+  passed for both platforms. Bundle hashes match Phase 1C; compilation does not
+  establish additional device acceptance. Only existing color-environment warnings.
+- `git diff --check`, new text/asset/source review and pre-commit staged whitespace
+  checks: passed. No secret-pattern matches were found in reviewed application/docs additions.
+- Protected template checksums remain unchanged: this worktree
+  `39065df82bae31f82cf4beac7582e956313f924404fe167a38690f4832bd09c6`;
+  original checkpoint checkout's unrelated modification
+  `80eea73e4f985dc1cae55c0ea03bcdc53bab3e3d247e02b90b334064679e7e18`.
+  Neither environment template is staged or committed.
+
+The approved two-tab navigation remains until an explicitly approved architecture
+milestone. [NAVIGATION_ROUTE_DETAILS_HANDOFF.md](../design/NAVIGATION_ROUTE_DETAILS_HANDOFF.md)
+records current state ownership, the proposed multi-screen/Route Details sequence,
+regression/device requirements and deferred Planner/Navigation data work. Exact
+published-route identity, reliable terrain-aware durations and elevation accuracy
+remain unresolved as detailed in [HOME_ROUTE_DATA_REVIEW.md](HOME_ROUTE_DATA_REVIEW.md).
+Preparation's time comparisons still inherit provider-time limitations. No formulas,
+contracts, Mistral behavior, credentials or university assignment code were changed.
+No paid requests, new implementation phase or main merge were performed.

@@ -18,6 +18,19 @@ test('missing elevation remains null', async () => {
   const data = {...feature,properties:{summary:feature.properties.summary}};
   assert.equal((await createRouter('key',fetchResponse({type:'FeatureCollection',features:[data]}))(input)).elevationGainMeters,null);
 });
+
+test('Phase 1C route audit: provider time and cumulative ascent pass through without catalogue or altitude-difference substitution', async () => {
+  // Synthetic provider fixtures using the user's displayed figures, not recorded live traces.
+  for (const [distance, duration, ascent] of [[10400,7440,1162],[2400,4020,1016]]) {
+    const data={...feature,properties:{summary:{distance,duration},ascent},
+      geometry:{type:'LineString',coordinates:[[14,46,500],[14.01,46.01,900],[14.02,46.02,800],[15,47,1000]]}};
+    const result=await createRouter('test-only',fetchResponse({type:'FeatureCollection',features:[data]}))(input);
+    assert.equal(result.distanceMeters,distance);
+    assert.equal(result.durationSeconds,duration);
+    assert.equal(result.elevationGainMeters,ascent);
+    assert.deepEqual(result.geometry.coordinates,[[14,46],[14.01,46.01],[14.02,46.02],[15,47]]);
+  }
+});
 test('only explicit provider no-route errors become no-route', async () => {
   for (const code of [2009,2010]) await assert.rejects(createRouter('key',fetchResponse({error:{code}},404))(input),{code:'ROUTE_NOT_FOUND'});
   for (const status of [400,401,403,429,500]) await assert.rejects(createRouter('key',fetchResponse({error:{code:2003}},status))(input),{code:'ROUTING_UNAVAILABLE'});

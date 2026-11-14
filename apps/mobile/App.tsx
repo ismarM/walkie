@@ -8,10 +8,13 @@ import { PlanClientError, requestPlan } from './src/api';
 import { Button, Disclosure, ForestHeader, Icon, InlineStatus } from './src/components/ui';
 import { EndPin, StartPin } from './src/components/MapPins';
 import { colors, elevation, radii, spacing, typography } from './src/theme';
-import { poiLabels, strings } from './src/strings';
+import { homeStrings, poiLabels, strings } from './src/strings';
+import { HomeScreen } from './src/screens/HomeScreen';
+import { HomeNavigation } from './src/components/HomeNavigation';
+import { homeRoutePreset, publishedRouteSummary, type HomeRoute } from './src/home-routes';
 import { HikingResults } from './src/components/HikingResults';
 import { PreparationPanel } from './src/PreparationPanel';
-import { createRequestVersion, localCalendarDate, mapCoordinates } from './src/planning';
+import { createRequestVersion, localCalendarDate, mapCoordinates, mapSelectionHint } from './src/planning';
 
 // Insets are unknown until native metrics arrive; zero keeps the first frame renderable.
 const fallbackMetrics = {frame: {x: 0, y: 0, width: 0, height: 0}, insets: {top: 0, left: 0, right: 0, bottom: 0}};
@@ -24,7 +27,9 @@ export default function App() {
 }
 
 function Walkie() {
-  const [screen, setScreen] = useState<'planner' | 'preparation'>('planner');
+  const [screen, setScreen] = useState<'home' | 'planner' | 'preparation'>('home');
+  const [plannerVisited, setPlannerVisited] = useState(false);
+  const [selectedRoute, setSelectedRoute] = useState<HomeRoute | null>(null);
   const [start, setStart] = useState<GeoPoint | null>(null);
   const [end, setEnd] = useState<GeoPoint | null>(null);
   const [target, setTarget] = useState<'start' | 'end'>('start');
@@ -36,6 +41,7 @@ function Walkie() {
   const [planRevision, setPlanRevision] = useState(0);
   const [ready, setReady] = useState(false);
   const map = useRef<MapView>(null);
+  const needsFit = useRef(false);
   const version = useRef(createRequestVersion()).current;
   const insets = useSafeAreaInsets();
   const {height} = useWindowDimensions();
@@ -47,21 +53,39 @@ function Walkie() {
       edgePadding: {top: 70, right: 50, bottom: 50, left: 50}, animated: true,
     });
   }
-  useEffect(() => { fitRoute(); }, [coordinates, ready]);
+  useEffect(() => { needsFit.current = true; }, [coordinates, ready, selectedRoute]);
+  useEffect(() => {
+    if (screen !== 'planner' || !ready || !needsFit.current) return;
+    if (coordinates.length) fitRoute();
+    else if (selectedRoute?.preset) map.current?.fitToCoordinates([selectedRoute.preset.start, selectedRoute.preset.end], {
+      edgePadding: {top: 70, right: 50, bottom: 50, left: 50}, animated: true,
+    });
+    needsFit.current = false;
+  }, [coordinates, ready, screen, selectedRoute]);
   useEffect(() => () => { version.next(); }, [version]);
   useEffect(() => {
-    if (screen !== 'preparation') return;
-    const back = BackHandler.addEventListener('hardwareBackPress', () => {setScreen('planner');return true;});
+    if (screen === 'home') return;
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {navigate(screen === 'preparation' ? 'planner' : 'home');return true;});
     return () => back.remove();
   }, [screen]);
-  function navigate(next: 'planner' | 'preparation') {
+  function navigate(next: 'home' | 'planner' | 'preparation') {
+    if (next === 'planner') setPlannerVisited(true);
     setScreen(next);
-    AccessibilityInfo.announceForAccessibility(next === 'planner' ? 'Načrt poti' : 'Priprava na pohod');
+    AccessibilityInfo.announceForAccessibility(next === 'home' ? homeStrings.home : next === 'planner' ? 'Načrt poti' : 'Priprava na pohod');
   }
-  function invalidate() {
+  function invalidate(clearPreset = true) {
+    if (clearPreset) setSelectedRoute(null);
     setScreen('planner');
     setPlanRevision(value => value + 1); setPlannedHike(null);
     version.next(); setPlan(null); setError(null); setLoading(false);
+  }
+  function selectRoute(route: HomeRoute) {
+    // Selecting a different itinerary is an input edit. Mere navigation never invalidates.
+    const preset = homeRoutePreset(route, localCalendarDate());
+    invalidate();
+    setStart(preset?.start ?? null); setEnd(preset?.end ?? null); setTarget('start');
+    setSelectedRoute(route);
+    navigate('planner');
   }
   async function loadPlan() {
     if (!parsed.success || loading) return;
@@ -92,7 +116,11 @@ function Walkie() {
   const scrollPadding = {paddingBottom: insets.bottom + spacing.xxl};
   return <View style={styles.root}>
     <View style={[styles.statusStrip, {height: insets.top}]} />
-    <View testID="planner-screen" style={[styles.screen,screen !== 'planner' && styles.hidden]}
+    <View testID="home-screen" style={[styles.screen,screen !== 'home' && styles.hidden]}
+      accessibilityElementsHidden={screen !== 'home'} importantForAccessibility={screen !== 'home' ? 'no-hide-descendants' : 'auto'}>
+      <HomeScreen onSelect={selectRoute} />
+    </View>
+    {plannerVisited && <View testID="planner-screen" style={[styles.screen,screen !== 'planner' && styles.hidden]}
       accessibilityElementsHidden={screen !== 'planner'} importantForAccessibility={screen !== 'planner' ? 'no-hide-descendants' : 'auto'}>
     <ScrollView contentContainerStyle={[styles.container, scrollPadding]} keyboardShouldPersistTaps="handled"
       contentInsetAdjustmentBehavior="never" automaticallyAdjustKeyboardInsets>
@@ -111,7 +139,7 @@ function Walkie() {
               autoCapitalize="none" autoCorrect={false} maxLength={10} placeholder="LLLL-MM-DD"
               placeholderTextColor={colors.onForestMuted} selectionColor={colors.onForest}
               keyboardType={Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'default'}
-              onChangeText={value => { invalidate(); setDate(value); }} style={styles.dateInput} />
+              onChangeText={value => { invalidate(false); setDate(value); }} style={styles.dateInput} />
           </View>
         </View>
       </View>
@@ -136,6 +164,14 @@ function Walkie() {
           </Pressable>;
         })}
       </View>
+      {selectedRoute && <View style={styles.presetNotice}>
+        <Text style={typography.overline}>Objavljen opis iz kataloga</Text>
+        <Text style={typography.heading}>{selectedRoute.name}</Text>
+        <Text style={typography.caption}>{selectedRoute.itinerary}</Text>
+        <Text style={typography.caption}>{publishedRouteSummary(selectedRoute)}</Text>
+        <Text style={typography.caption}>Vir: {selectedRoute.source.name}</Text>
+        <InlineStatus message={selectedRoute.preset ? homeStrings.presetHint : homeStrings.noPreset} />
+      </View>}
       <View style={[styles.mapFrame, elevation.card]}>
         <View style={styles.mapClip}>
           <MapView ref={map} style={{height: Math.round(Math.min(440, Math.max(280, height * 0.42)))}} accessibilityLabel={strings.map}
@@ -157,7 +193,7 @@ function Walkie() {
               <Text style={styles.mapChipText}>{strings.planning}</Text>
             </View> : <View style={[styles.mapChip, elevation.floating]}>
               <Icon name="gesture-tap" size={18} color={colors.onForest} />
-              <Text accessibilityLiveRegion="polite" style={styles.mapChipText}>{target === 'start' ? strings.startHint : strings.endHint}</Text>
+              <Text accessibilityLiveRegion="polite" style={styles.mapChipText}>{mapSelectionHint(target, start, end)}</Text>
             </View>}
           </View>
           {plan && <Pressable accessibilityRole="button" accessibilityLabel={strings.fit} onPress={fitRoute}
@@ -180,7 +216,7 @@ function Walkie() {
       </>}
     </View>
     </ScrollView>
-    </View>
+    </View>}
     {plan && plannedHike && <View testID="preparation-screen" style={[styles.screen,screen !== 'preparation' && styles.hidden]}
       accessibilityElementsHidden={screen !== 'preparation'} importantForAccessibility={screen !== 'preparation' ? 'no-hide-descendants' : 'auto'}>
       <ScrollView contentContainerStyle={[styles.container, scrollPadding]} keyboardShouldPersistTaps="handled"
@@ -189,6 +225,7 @@ function Walkie() {
         <PreparationPanel key={planRevision} hike={plannedHike} route={plan.route} active={screen === 'preparation'} onBack={() => navigate('planner')} />
       </ScrollView>
     </View>}
+    <HomeNavigation screen={screen} onNavigate={navigate} />
   </View>;
 }
 const styles = StyleSheet.create({
@@ -232,4 +269,5 @@ const styles = StyleSheet.create({
   empty: {flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg},
   emptyText: {...typography.caption, flexShrink: 1, textAlign: 'center'},
   coordinates: {...typography.caption, fontVariant: ['tabular-nums']},
+  presetNotice: {gap: spacing.xs},
 });

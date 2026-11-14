@@ -1,4 +1,12 @@
 import type { RouteGeometry, WeatherSample } from '@walkie/shared';
+import { strings } from './strings';
+
+export function mapSelectionHint(target: 'start' | 'end', start: {latitude: number; longitude: number} | null,
+  end: {latitude: number; longitude: number} | null): string {
+  if (start && end) return target === 'start' ? strings.bothStartHint : strings.bothEndHint;
+  if (target === 'start') return start ? strings.replaceStartHint : strings.startHint;
+  return end ? strings.replaceEndHint : strings.endHint;
+}
 
 // 003 returns distinct start / midpoint vertex / end samples in route order.
 // Match endpoints by location so deduplication never shifts the end into middle.

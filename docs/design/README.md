@@ -21,6 +21,84 @@ conflicts must be resolved when the relevant screen is specified.
 Original PNG files are retained unchanged. Adding these references does not
 change the current app UI.
 
+## Home Screen — approved 2026-11-13
+
+Final visual approval: the user reviewed Phase 1C on a physical iPhone and approved
+the current Home design on **2026-11-15**. Preserve that appearance and the two-tab
+navigation until the next approved architecture milestone. Scoped commits and a
+push of `feat/home-screen-redesign` are authorized; merging main is not. Earlier
+phase approval gates below are historical. Route-data and unreported device checks
+remain distinct from visual approval. Next-phase planning is recorded in the
+[navigation and Route Details handoff](NAVIGATION_ROUTE_DETAILS_HANDOFF.md).
+
+### Phase 1C — preserve design, clarify data
+
+The user's iPhone review confirmed significant visual improvement in Phase 1B;
+final Phase 1 acceptance is still pending. Only targeted corrections are authorized:
+separate published itinerary statistics/difficulty from newly generated two-point
+ORS results, label provider time/ascent limitations, fix selection-aware map copy,
+remove repeated missing-value placeholders from compact cards, and bound narrow
+header text. Keep photos, composition, badges, hearts, filters and navigation.
+Do not alter backend formulas, Mistral behavior, shared contracts or dependencies.
+The [route-data review](../testing/HOME_ROUTE_DATA_REVIEW.md) records why named
+route identity cannot be inferred from endpoints, equal lengths or similar ascent.
+The native Expo Tools overlay is outside Walkie's UI and is not modified.
+
+### Phase 1B — visual repair and persistent favorites
+
+The user reviewed Phase 1 on a physical iPhone and **did not visually accept it**.
+The follow-up authorizes repairing the existing Home, working hearts on all cards,
+device-local persisted route IDs and a favorites catalogue filter. This supersedes
+the Phase 1 no-favorites adaptation below; no account/profile/backend is added.
+
+Native image sizing and photo-panel clipping are acceptance requirements: images
+and the hero shade must override bundled intrinsic width and height. Hero white
+text stays over a correctly cropped photograph and dark gradient; recommendation
+and regional information sits on white, outside the clipped photo. Regional hearts
+sit over the left photo. Hearts are independent siblings of route actions.
+Use a consistent sourced difficulty badge and explicit unknown statistics/ratings;
+never substitute summit elevation for ascent or infer difficulty from height/time.
+The authored Storžič itinerary and maintainer classification supply newly checked
+distance/ascent/difficulty; original and replacement sources are documented in the
+[asset record](../../apps/mobile/assets/routes/README.md).
+
+The existing Expo FileSystem module is declared directly for a small versioned
+favorites document. Loading/error/save-retry states must not report an unsaved
+change as persisted or overwrite unread data. Search clearing restores Home;
+recommendation Show all opens all entries, regional Show all opens regional entries.
+Replace deprecated shared `ImageBackground` usage with a View and an explicitly
+bounded Image, preserving header style/insets/clipping. No warning suppression.
+
+Device screenshot and VoiceOver acceptance remain pending. Passing tests/exports
+do not establish fidelity; see the [Phase 1B record](../testing/UI_REDESIGN.md).
+
+The user approved Home as the new entry screen, with `Walkie-home.png` as its
+primary visual specification. This supersedes earlier Home/catalogue/search
+exclusions **for this phase only**, and the earlier no-bottom-tabs direction.
+Use two working destinations, Domov and Načrtuj pot; label the regional section
+“Okolica Maribora”. No profile, favorites, GPS or current-city-weather feature.
+Do not render those reference controls as decorative buttons. No other screen
+redesign is authorized by this decision.
+
+Home implements a forest contour header, large mountain wordmark, rounded local
+search, photographic feature card with shade/metric strip, two recommendation
+cards, a horizontal Maribor card and rounded bottom navigation. Preserve font
+scaling, wrapping, safe areas and usable touch targets when the reference's dense
+composition would otherwise clip. Retain the existing planner/results/preparation
+flow and all request/state protections; do not invent a separate Route Details view.
+
+The four genuine catalogue entries, known missing metrics, endpoint presets and
+photo licenses are documented in the [source record](../../apps/mobile/assets/routes/README.md).
+No production plan/forecast/POI fixture or startup request is added. Local typed
+catalogue content and search/preset logic are separate from presentation so a
+future approved backend/gRPC source can replace them. No gRPC work starts here.
+
+See the [approved Home plan](HOME_SCREEN_PLAN.md) for file scope and H1–H7
+acceptance mapping, and [verification](../testing/UI_REDESIGN.md) for actual gates,
+visual differences and pending physical-iPhone checks. Stop for screenshot review
+before proceeding to Route Planner or later screens. No paid Mistral requests,
+staging, commit or push are authorized.
+
 ## Approved redesign direction — 2026-11-10
 
 The user approved a forest-green, Slovenian-first presentation with native system

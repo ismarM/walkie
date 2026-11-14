@@ -5,13 +5,14 @@ import { strings } from '../strings';
 import { Icon, type IconName } from './ui';
 
 // One strip of real backend values, styled after the reference stat bars.
-export function RouteSummary({route,compact = false}: {route: Pick<PlannedRoute, 'distanceMeters' | 'durationSeconds' | 'elevationGainMeters'>; compact?: boolean}) {
+export function RouteSummary({route,compact = false, providerEstimate = false}: {route: Pick<PlannedRoute, 'distanceMeters' | 'durationSeconds' | 'elevationGainMeters'>; compact?: boolean; providerEstimate?: boolean}) {
   const {width,fontScale} = useWindowDimensions();
   const stacked = (!compact && width < 360) || fontScale > 1.3;
   // Visible captions are short; the accessible label keeps the full wording.
   const stats: [string, string, IconName, string?][] = [
     [strings.distance,formatHikingDistance(route.distanceMeters),'arrow-left-right'],
-    [strings.duration,formatHikingDuration(route.durationSeconds),'clock-outline',strings.durationShort],
+    [providerEstimate ? strings.providerDuration : strings.duration,formatHikingDuration(route.durationSeconds),'clock-outline',
+      providerEstimate ? strings.providerDuration : strings.durationShort],
     [strings.elevation,route.elevationGainMeters == null ? strings.unavailable : `${formatSlovenianNumber(route.elevationGainMeters)} m`,'terrain'],
   ];
   return <View style={styles.row}>

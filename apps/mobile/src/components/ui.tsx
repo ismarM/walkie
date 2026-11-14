@@ -1,5 +1,5 @@
 import { useState, type ComponentProps, type ReactNode } from 'react';
-import { ActivityIndicator, ImageBackground, Pressable, StyleSheet, Text, TextInput, View,
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, TextInput, View,
   type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { colors, elevation, radii, spacing, typography } from '../theme';
@@ -97,8 +97,11 @@ export function InlineStatus({message, kind = 'info', label, icon}: {
 }
 // Brand surface shared by both screens: forest green with a faint contour texture.
 export function ForestHeader({children, style}: {children: ReactNode; style?: StyleProp<ViewStyle>}) {
-  return <ImageBackground source={require('../../assets/topo.png')} resizeMode="cover"
-    imageStyle={styles.texture} style={[styles.forestHeader, style]}>{children}</ImageBackground>;
+  return <View style={[styles.forestHeader, style]}>
+    <Image source={require('../../assets/topo.png')} resizeMode="cover" accessible={false} pointerEvents="none"
+      style={[styles.headerImage, styles.texture]} />
+    {children}
+  </View>;
 }
 const styles = StyleSheet.create({
   iconChip: {borderRadius: 12, alignItems: 'center', justifyContent: 'center'},
@@ -133,5 +136,6 @@ const styles = StyleSheet.create({
   statusError: {backgroundColor: colors.errorSoft},
   statusText: {...typography.body, flex: 1}, error: {color: colors.error, fontWeight: '600'},
   forestHeader: {backgroundColor: colors.forest, overflow: 'hidden'},
+  headerImage: {position: 'absolute', top: 0, left: 0, width: '100%', height: '100%'},
   texture: {opacity: 0.13},
 });

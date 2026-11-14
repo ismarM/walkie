@@ -22,7 +22,12 @@ export function HikingResults({plan,onPrepare,children}: {plan: HikePlanResponse
   const samples = routeWeatherSamples(plan.route.geometry, plan.weather.samples);
   const pois = plan.pointsOfInterest;
   return <View style={styles.root}>
-    <Card style={styles.summary}><RouteSummary route={plan.route} /></Card>
+    <Card style={styles.summary}>
+      <Text accessibilityRole="header" style={typography.caption}>{strings.calculatedRoute}</Text>
+      <RouteSummary route={plan.route} providerEstimate />
+      <Text style={typography.caption}>{strings.providerElevationCaveat}</Text>
+    </Card>
+    <InlineStatus message={strings.providerTimeCaveat} />
     {onPrepare && <Button title="Pripravi se na pohod" icon="shield-check-outline" trailingIcon="chevron-right" onPress={onPrepare} />}
     <View style={styles.section}>
       <SectionHeader title={strings.weather} />
