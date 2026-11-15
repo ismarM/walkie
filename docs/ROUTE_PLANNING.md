@@ -177,3 +177,16 @@ still produce routes. POIs use a 500m corridor, limited to 500 route vertices an
 100km. Provider failure preserves the route and displays unavailable information.
 See specs/003-weather-and-pois for policies and pending manual cases.
 GPS, PDF, warnings and LLM remain later work. No route safety claims are made.
+
+### Catalogue RPC development
+
+M3B uses the existing API origin and Cloudflare tunnel for binary gRPC-Web; there
+is no extra service port or environment-file change. The real catalogue exposes all
+four actions; see [the assignment demonstration guide](../specs/008-grpc-catalogue/spec.md). Normal
+planning and AI Preparation configuration and behavior remain unchanged.
+
+The real mobile catalogue is available through Home -> Prikaži vse -> Poti s spleta
+without any developer flag. Existing `npm run dev -- --tunnel` and Expo Go workflow
+is unchanged. See the [M3C physical-iPhone checklist](../specs/008-grpc-catalogue/M3C.md#physical-iphone-acceptance-checklist)
+for all four actions and offline choices; the assignment guide also documents the
+Node message probe. The temporary developer panel/flag has been removed.

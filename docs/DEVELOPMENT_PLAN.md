@@ -324,3 +324,24 @@ test or explicit manual case before implementation; record actual results using
 the checkpoint template. A failed or pending required check prevents acceptance.
 Never weaken assertions to match implementation output. For 001, fixture-only
 criteria are historical and explicitly superseded by 002 real routing.
+
+## UI Milestone 3 / TEH Assignment 5 — catalogue RPC
+
+Separate from historical product M3 weather/POI enrichment. The user approved the
+gRPC-Web / Connect-ES / expo/fetch architecture after a successful physical-iPhone
+Expo Go + Cloudflare feasibility run (unary, streaming, cancellation, errors).
+M3B completes the four-method server service on the same transport and shared
+catalogue. See [M3B](../specs/008-grpc-catalogue/M3B.md) and the
+[checkpoint evidence](../specs/008-grpc-catalogue/verification.md). M3C integration
+and M3D finalization have since been authorized; the panel is removed. No merge
+or billable request is authorized.
+
+M3C now integrates all four RPC methods into explicit mobile catalogue/details actions
+using existing cards and Details presentation. Bundled Home remains the default;
+queries do not automatically fetch. The user confirmed main functionality on the iPhone and authorized M3D finalization;
+the redundant panel was removed with equivalent regression coverage. See
+[M3C scope/checklist](../specs/008-grpc-catalogue/M3C.md) and checkpoint evidence.
+
+For the final Assignment 5 demonstration and protocol limitation, use the
+[current submission guide](../specs/008-grpc-catalogue/spec.md). M3D authorizes commits
+and pushing feat/grpc-integration only, without merging or starting later features.
