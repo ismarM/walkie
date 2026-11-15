@@ -4,13 +4,20 @@ export const strings = {
   mapHeading: 'Kam gremo?', selectStart: 'Izberi izhodišče', selectingStart: 'Izbiranje izhodišča',
   selectEnd: 'Izberi cilj', selectingEnd: 'Izbiranje cilja',
   startHint: 'Dotakni se zemljevida in izberi izhodišče.', endHint: 'Dotakni se zemljevida in izberi cilj.',
-  start: 'Izhodišče', end: 'Cilj', notSelected: 'Ni izbrano', map: 'Zemljevid za izbiro izhodišča in cilja',
+  replaceStartHint: 'Izhodišče je izbrano. Dotakni se zemljevida za zamenjavo izhodišča.',
+  replaceEndHint: 'Cilj je izbran. Dotakni se zemljevida za zamenjavo cilja.',
+  bothStartHint: 'Obe točki sta izbrani. Dotakni se zemljevida za zamenjavo izhodišča.',
+  bothEndHint: 'Obe točki sta izbrani. Dotakni se zemljevida za zamenjavo cilja.',
+  start: 'Izhodišče', end: 'Cilj', selected: 'Izbrano', notSelected: 'Ni izbrano', map: 'Zemljevid za izbiro izhodišča in cilja',
   date: 'Datum pohoda', dateLabel: 'Datum pohoda (LLLL-MM-DD)', dateHint: 'Oblika: LLLL-MM-DD, na primer 2026-11-10.',
   validation: 'Izberi različni izhodišče in cilj ter vnesi veljaven datum v obliki LLLL-MM-DD.',
   plan: 'Načrtuj pot', planning: 'Načrtujem pot…', loading: 'Načrtovanje poti poteka',
   empty: 'Tvoja pot se začne tukaj. Izberi točki na zemljevidu in načrtuj pohod.',
-  fit: 'Prikaži celotno pot', overview: 'Tvoj načrt poti', distance: 'Razdalja', duration: 'Predvidena hoja',
+  fit: 'Prikaži celotno pot', overview: 'Tvoj načrt poti', distance: 'Razdalja', duration: 'Predvidena hoja', durationShort: 'Čas hoje',
   elevation: 'Vzpon', unavailable: 'Ni na voljo', weather: 'Napoved na poti',
+  calculatedRoute: 'Izračun ORS med izbranima točkama', providerDuration: 'Ocena časa ORS',
+  providerTimeCaveat: 'Čas ORS je ocena usmerjevalnika in je lahko na strmih ali zahtevnih poteh občutno prenizek. Ne potrjuje časa izvedbe pohoda. Preveri objavljen opis poti ter upoštevaj razmere, svojo pripravljenost, odmore in časovno rezervo.',
+  providerElevationCaveat: 'Vzpon je višinska ocena ORS za izračunano traso, ne meritev na terenu. Zahtevnost te trase ni preverjena.',
   weatherDaily: 'Dnevne najvišje vrednosti na lokacijah ob poti. Ne opisujejo vremena ob uri prihoda.',
   weatherLocations: ['Začetek poti', 'Sredina poti', 'Konec poti'],
   weatherSampleMissing: 'Za to lokacijo ni ločenega vzorca napovedi.',
@@ -34,4 +41,17 @@ export const strings = {
 };
 export const poiLabels = {
   mountain_hut: 'Planinska koča', drinking_water: 'Pitna voda', shelter: 'Zavetje', viewpoint: 'Razgledna točka',
+};
+
+export const homeStrings = {
+  home: 'Domov', planner: 'Načrtuj pot', search: 'Išči pohodniške poti',
+  searchPlaceholder: 'Išči poti, vrhove, območja …', clearSearch: 'Počisti iskanje',
+  featured: 'Izpostavljena pot', suggestions: 'Predlogi zate', regional: 'Okolica Maribora',
+  showAll: 'Prikaži vse', allRoutes: 'Vse poti', showFeatured: 'Nazaj na izbor',
+  results: 'Rezultati iskanja', empty: 'Ni najdenih poti.', emptyHint: 'Poskusi z drugim imenom ali območjem.',
+  estimates: 'Podatki objavljenih poti · enosmerna hoja. Načrtovalnik izračuna povezavo med točkama; trasa in zahtevnost se lahko razlikujeta. Manjkajoči podatki so pojasnjeni v virih.',
+  sources: 'Viri in fotografije', sourceError: 'Vira ni mogoče odpreti. Poskusi znova pozneje.',
+  photoUnavailable: 'Fotografija ni na voljo', preset: 'Predlog izhodišča in cilja',
+  presetHint: 'Izbrani sta samo izhodišče in cilj; objavljena trasa ni naložena. Izračun lahko sledi drugi poti kot objavljeni opis. Objavljena zahtevnost ne velja samodejno za izračun ORS.',
+  noPreset: 'Za ta predlog ni preverjenih koordinat. Izberi izhodišče pri Veliki Zaki in cilj na zemljevidu.',
 };

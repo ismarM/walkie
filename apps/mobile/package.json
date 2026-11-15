@@ -13,11 +13,18 @@
     "test:ui": "jest --runInBand"
   },
   "dependencies": {
+    "@connectrpc/connect": "2.3.0",
+    "@connectrpc/connect-web": "2.3.0",
+    "@expo/vector-icons": "^15.0.2",
+    "@react-navigation/native": "^7.5.1",
+    "@react-navigation/routers": "^7.6.5",
     "@walkie/shared": "*",
-    "expo": "~58.0.23",
+    "expo": "~58.0.25",
+    "expo-file-system": "~58.0.13",
     "react": "19.3.0",
     "react-native": "0.88.1",
-    "react-native-maps": "1.29.11"
+    "react-native-maps": "1.29.11",
+    "react-native-safe-area-context": "~5.11.1"
   },
   "devDependencies": {
     "@testing-library/react-native": "^14.1.0",

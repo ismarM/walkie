@@ -1,0 +1,39 @@
+import { type ReactNode, useEffect } from 'react';
+import { AccessibilityInfo } from 'react-native';
+import { createNavigatorFactory, useNavigationBuilder } from '@react-navigation/native';
+import { StackRouter } from '@react-navigation/routers';
+import { destinationAction, readDestination, type Destination } from './navigation';
+
+type Controls = {
+  route: Destination;
+  open: (destination: Destination) => void;
+  back: () => void;
+};
+type Props = {children: ReactNode; renderSessions: (controls: Controls) => ReactNode};
+
+// React Navigation owns history and Back. The retained session host owns mounting;
+// popping a route must not dispose a pending preparation or the native Planner map.
+function RetainedStack({children, renderSessions}: Props) {
+  const {state, navigation, render} = useNavigationBuilder(StackRouter, {children, initialRouteName: 'home'});
+  const route = state.routes[state.index];
+  useEffect(() => {
+    AccessibilityInfo.announceForAccessibility(route.name === 'home' ? 'Domov'
+      : route.name === 'catalogue' ? 'Poti s spleta' : route.name === 'planner' ? 'Načrt poti' : route.name === 'routeDetails' ? 'Podrobnosti poti' : 'Priprava na pohod');
+  }, [route.key, route.params]);
+  return render(renderSessions({route: readDestination(route),
+    open: destination => navigation.dispatch(destinationAction(destination)),
+    back: () => navigation.goBack(),
+  }));
+}
+const Stack = createNavigatorFactory(RetainedStack)();
+const RouteRegistration = () => null;
+
+export function WalkieNavigator({children}: {children: Props['renderSessions']}) {
+  return <Stack.Navigator renderSessions={children}>
+    <Stack.Screen name="home" component={RouteRegistration} />
+    <Stack.Screen name="catalogue" component={RouteRegistration} />
+    <Stack.Screen name="routeDetails" component={RouteRegistration} />
+    <Stack.Screen name="planner" component={RouteRegistration} />
+    <Stack.Screen name="preparation" component={RouteRegistration} />
+  </Stack.Navigator>;
+}

@@ -31,3 +31,19 @@ export function preparationResult(input = preparationInput, source: PreparationR
   const response = preparationFixture(input, source);
   return {...response, dto: PreparationDto.fromUnknown(response.suggestions)};
 }
+
+// Rich layout fixture only. Never served by the API or labelled as real Mistral.
+export function representativePreparationResult(input = preparationInput): PreparationResult {
+  const response = preparationResult(input, 'mock');
+  const equipment = [
+    {item:'Pohodni čevlji',reason:'Preverite obutev pred vzorčnim pohodom.'},
+    {item:'Voda',reason:'Količino prilagodite dejanskim potrebam.'},
+    {item:'Vetroodporna jakna',reason:'Preverite oblačila za izbrane razmere.'},
+    {item:'Komplet prve pomoči',reason:'Preverite vsebino kompleta.'},
+    {item:'Prigrizek',reason:'Izberite hrano glede na svoje potrebe.'},
+    {item:'Dodatna suha oblačila v zaščitni vreči',reason:'Suha oblačila naj ostanejo zaščitena.'},
+  ];
+  response.suggestions = {...response.suggestions,equipment};
+  response.dto = PreparationDto.fromUnknown(response.suggestions);
+  return response;
+}

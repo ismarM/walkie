@@ -1,5 +1,44 @@
 # Walkie – Development Plan
 
+## Current UI status — Milestone 2 finalization
+
+The user reviewed M2C on a physical iPhone and approved the current Route Details
+visual presentation. Preserve it and Home. M2A/B/C implementation is authorized
+for final verification, scoped commits and pushing feat/navigation-route-details
+only; no merge into main. Final evidence: [Milestone 2 record](testing/MILESTONE_2_FINALIZATION.md).
+Next-work guidance: [handoff](design/MILESTONE_2_HANDOFF.md). Device interactions,
+accessibility and unresolved route-data questions remain distinct from visual
+approval. Older checkpoint authorization/status statements below are historical.
+
+## Previous UI checkpoint — M2C
+
+The user rejected M2B visual acceptance and authorized navigation QA followed by
+compact Details polish. Scope: [M2C plan](design/ROUTE_DETAILS_M2C_PLAN.md).
+Evidence and pending screenshots: [M2C checkpoint](testing/ROUTE_DETAILS_M2C.md).
+Retain M2A/B state, Home and API/provider behavior. No commit, push, billable calls
+or future integrations. Stop for physical-iPhone screenshot review.
+
+## Previous UI checkpoint — M2B, 2026-11-15
+
+The user approved M2A subject to successful device smoke testing (still pending),
+and authorized functional published Route Details only. Preserve its React
+Navigation/retained sessions and Home design. Scope, handoff behavior and regression
+mapping: [M2B plan](design/ROUTE_DETAILS_M2B_PLAN.md). Actual evidence and screenshot
+checklist: [M2B record](testing/ROUTE_DETAILS_M2B.md). Stop for physical-iPhone
+screenshot review before M2C. No commits, pushes, paid requests or future integration.
+
+## Previous UI checkpoint — M2A, 2026-11-15
+
+Home's physical-iPhone visual design is approved at `803d292`. The user authorized
+M2A navigation architecture only on `feat/navigation-route-details`, based on
+`feat/home-screen-redesign`. React Navigation feasibility/decision, ownership,
+scope and acceptance are in [the M2A plan](design/NAVIGATION_ROUTE_DETAILS_PLAN.md).
+Implementation and automated verification are recorded [separately](testing/NAVIGATION_ROUTE_DETAILS.md).
+Stop for M2A review before M2B Route Details UI; M2C is a separate visual/device
+checkpoint. This overrides historical Home-only authorization and older proposed
+screen sequencing below, without accepting unperformed device checks. No commits,
+pushes, billable Mistral calls, Firebase, gRPC or GPS are authorized.
+
 ## Development Strategy
 
 Build Walkie incrementally using specification-driven development.
@@ -44,6 +83,29 @@ is inferred from health checks or automated mocks.
 
 ## Roadmap phases and priorities
 
+### Current screen-by-screen sequence — approved 2026-11-13
+
+Continue from checkpoint `87f527c` (`4d9cd48` implementation plus handoff), rather
+than main's older Phase 2A code. The new scoped sequence is:
+
+1. Home Screen: approved for implementation; match the Home reference closely,
+   expose genuine/source-attributed routes, functional local search and working
+   Home/planner navigation. Physical-iPhone screenshot acceptance remains pending.
+2. Route Planner: future map/planning interactions and visual polish.
+3. Route Details: future dedicated statistics/weather/POI experience.
+4. AI Hiking Preparation: future final visual/interaction polish.
+5. gRPC integration: future TEH assignment specification and implementation.
+6. Final polish: accessibility, responsiveness and consistency.
+
+Implement, test and visually review one phase before starting the next. Only
+Home is authorized now; retain the existing planner/results/preparation screens
+and API/provider behavior. The older phase descriptions below retain historical
+scope/evidence; the current Home approval supersedes their stop/no-Home/no-tabs
+instructions for Home only. See the [Home plan](design/HOME_SCREEN_PLAN.md),
+[design scope](design/README.md#home-screen--approved-2026-11-13) and
+[actual verification](testing/UI_REDESIGN.md). No commit, push, main merge or
+billable Mistral request is authorized in this session.
+
 ### Phase A — Repository clarity
 
 Align documentation and milestone status, establish the specification lifecycle,
@@ -81,9 +143,15 @@ Redesign Phase 1 is complete at `d700cd6`. The user authorized Phase 2A hiking
 results: compact statistics, spatial daily forecast cards with optional details,
 and compact POIs in the existing screen. See the [Phase 2A acceptance mapping](design/README.md#phase-2a--hiking-results-authorized-2026-11-10).
 The user approved Phase 2A's physical iPhone visual presentation; accessibility
-and untested interactions remain pending. Phase 2B is not authorized. Planning/map refinement, separate
-Route Details and forward/back flow, AI Preparation presentation and broader
-device/accessibility acceptance still require later approval. The accepted design direction
+and untested interactions remain pending. After rejecting Phase 2B's single-screen
+presentation on an iPhone, the user authorized UX recovery with two focused views:
+planner/results and preparation, preserving route and preparation state across
+back/forward navigation. Local navigation and the equipment checklist retain
+Specification 007 contracts/provider behavior. See the
+[UI verification record](testing/UI_REDESIGN.md#phase-2b-ux-recovery--2026-11-10).
+Stop for physical iPhone review; no staging/commit/push is authorized. Home,
+Discovery, GPS navigation and broader device/accessibility acceptance still
+require later approval. The longer-term design direction
 is Planning → Route Details → AI Preparation, without bottom tabs. Separate views
 and navigation are not part of Phase 1. Preserve route/weather/POI and real Mistral
 behavior. Warning generation still needs approved, tested rules.
@@ -256,3 +324,24 @@ test or explicit manual case before implementation; record actual results using
 the checkpoint template. A failed or pending required check prevents acceptance.
 Never weaken assertions to match implementation output. For 001, fixture-only
 criteria are historical and explicitly superseded by 002 real routing.
+
+## UI Milestone 3 / TEH Assignment 5 — catalogue RPC
+
+Separate from historical product M3 weather/POI enrichment. The user approved the
+gRPC-Web / Connect-ES / expo/fetch architecture after a successful physical-iPhone
+Expo Go + Cloudflare feasibility run (unary, streaming, cancellation, errors).
+M3B completes the four-method server service on the same transport and shared
+catalogue. See [M3B](../specs/008-grpc-catalogue/M3B.md) and the
+[checkpoint evidence](../specs/008-grpc-catalogue/verification.md). M3C integration
+and M3D finalization have since been authorized; the panel is removed. No merge
+or billable request is authorized.
+
+M3C now integrates all four RPC methods into explicit mobile catalogue/details actions
+using existing cards and Details presentation. Bundled Home remains the default;
+queries do not automatically fetch. The user confirmed main functionality on the iPhone and authorized M3D finalization;
+the redundant panel was removed with equivalent regression coverage. See
+[M3C scope/checklist](../specs/008-grpc-catalogue/M3C.md) and checkpoint evidence.
+
+For the final Assignment 5 demonstration and protocol limitation, use the
+[current submission guide](../specs/008-grpc-catalogue/spec.md). M3D authorizes commits
+and pushing feat/grpc-integration only, without merging or starting later features.

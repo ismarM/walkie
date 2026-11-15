@@ -16,6 +16,12 @@ The application combines route planning, weather forecasts, and nearby points of
 - Check weather forecasts along the route
 - Discover nearby mountain huts, viewpoints, shelters, and drinking water
 
+### Catalogue RPC (specification 008)
+
+Explicit online catalogue load, search, details and server streaming are implemented.
+See the [TEH Assignment 5 guide and demonstration](specs/008-grpc-catalogue/spec.md).
+The transport is binary gRPC-Web; instructor protocol acceptance remains unconfirmed.
+
 ### Planned functionality
 
 - Generate basic informational weather warnings
@@ -48,7 +54,8 @@ The initial version will not include offline interactive maps, voice-guided navi
 
 ## Architecture
 
-The mobile application communicates with the Walkie REST API.
+The mobile application uses the Walkie REST API for planning/preparation and binary
+gRPC-Web for its explicit online catalogue actions.
 
 The backend integrates third-party services and returns normalized data to the mobile application.
 
@@ -118,6 +125,7 @@ records implementation presence, not instructor acceptance.
 | Naloga 2 — Mountain data parsing | Implemented | [Guide](naloga2/README.md) and [dataset](naloga2/data/mountain_peaks.json): Slovenian mountain destination data |
 | Naloga 3 — Dynamic SURS/PC-Axis integration | Implemented | [Guide](naloga3/README.md): tourism statistics, including mountain municipalities; not hiking conditions |
 | Naloga 4 — LLM integration | Mandatory; planned, not implemented | No approved implementation scope or provider; see [Phase F](docs/DEVELOPMENT_PLAN.md#phase-f--mandatory-llm-integration-naloga-4) |
+| Naloga 5 — gRPC catalogue | Implemented; user-confirmed iPhone demo, final verification recorded separately | [Assignment guide, four RPC methods and demonstration](specs/008-grpc-catalogue/spec.md); binary gRPC-Web, instructor protocol acceptance pending |
 
 Naloga 4 requires dynamic retrieval from an LLM provider, prompts built from user
 input or changing context (not static prompts only), structured JSON output,

@@ -167,3 +167,76 @@ Never commit actual API keys.
 Use compatible Expo-supported versions of native libraries.
 
 Do not install unrelated libraries or introduce additional frameworks without a documented reason.
+
+## UI navigation and session ownership — M2A
+
+React Navigation 7 owns screen history through its built-in StackRouter and
+NavigationContainer. The approved two-control bottom bar selects Home/Planner
+roots. A retained session host preserves Planner's native map and revision-keyed
+Preparation even when their navigation entries are popped. No custom routing
+reducer or Expo Router is introduced. Transitions remain immediate.
+
+Planning inputs/results/request ownership live in usePlanningSession above the
+navigator. PlannerScreen owns its retained native map ref/readiness/fitting.
+Preparation's existing local state is retained independently of route membership;
+only plan invalidation/replanning disposes its revision boundary. FavoritesProvider
+owns the single device-local favorites store for Home and future Details.
+
+Published Route Details is distinct from generated Planner results. Its routeId
+contract was reserved in M2A and is implemented by M2B. Future 3D navigation,
+Firebase accounts and gRPC need their own approved specifications. See the
+[M2A design and acceptance mapping](design/NAVIGATION_ROUTE_DETAILS_PLAN.md) and
+[checkpoint evidence](testing/NAVIGATION_ROUTE_DETAILS.md).
+
+## Published Route Details — M2B
+
+Home selections open routeDetails({routeId}) without editing planning state.
+RouteDetailsScreen resolves the local catalogue through route-details.ts and shares
+favorites and licensed imagery with Home. Published geometry/waypoints remain
+explicitly unavailable. Generated ORS geometry/POIs are never shown as published
+traces or ordered itinerary points. No new backend/shared wire contract is needed.
+
+Planner handoff is explicit. Supported presets validate coordinates, preserve the
+entered date and require native confirmation before replacing nonempty input/plan
+state. A matching selected preset resumes the same session; unsupported presets
+open manual planning with a notice and preserve existing work. Confirmation verifies
+its captured selection against the current revision/inputs and active Details ID.
+
+Only an explicitly associated completed plan with matching route ID, input snapshot
+and valid revision can expose calculated forecasts or open Preparation. Forecasts
+retain their date, sample coordinates, daily-maximum semantics and Open-Meteo source.
+Preparation navigation is explicit and never generates. See the [M2B scope and test
+mapping](design/ROUTE_DETAILS_M2B_PLAN.md) and [checkpoint](testing/ROUTE_DETAILS_M2B.md).
+
+## Catalogue RPC — M3B
+
+The existing API origin also serves binary gRPC-Web using Connect's Express adapter.
+`apps/api/src/catalogue/service.ts` owns validation, lookup and search without
+transport imports; `transport.ts` maps protobuf/domain records and safe RPC errors.
+The authoritative sourced records/search live in `packages/shared/src/catalogue.ts`;
+Home continues to use that same bundled module immediately. Licensed assets stay
+mobile-local. No catalogue database, parallel record set or new provider is added.
+
+The four-method protobuf is [here](../packages/shared/proto/walkie/spike/v1/catalogue.proto).
+Its historical spike namespace is retained for compatibility. Generated source is
+checked for drift by `npm run grpc:check`, included in `npm run verify` and therefore
+existing CI. The mobile catalogue uses Connect-ES with expo/fetch through the
+same Cloudflare API tunnel; the user confirms successful physical-iPhone
+four-method catalogue functionality. M3D finalization is authorized. Planning/preparation REST, session and
+navigation ownership remain unchanged. [M3B scope](../specs/008-grpc-catalogue/M3B.md).
+
+## Mobile catalogue — M3C (main iPhone functionality user-confirmed)
+
+Expanded Home lists link to a retained Poti s spleta destination. All remote calls
+are explicit: load, submitted search, progressive load, and online-card selection
+for details. Bundled Home remains the offline default. Catalogue adapters own
+binary gRPC-Web/expo-fetch; a request hook owns aborts, duplicate in-flight guards,
+obsolete-response protection and background/hidden-screen cleanup. Navigation carries
+only route ID and an optional server-source discriminator. Validated remote Details
+use the existing presentation; local data is shown after remote failure only through
+an explicit labelled choice. Planner/Preparation sessions are independent and retain
+their previous ownership. [Files, tests and device checklist](../specs/008-grpc-catalogue/M3C.md).
+
+M3D removes the temporary feasibility panel/flag after user confirmation, migrating
+its regressions to CatalogueRegression.ui.test.tsx. [TEH submission guide](../specs/008-grpc-catalogue/spec.md).
+Instructor acceptance of gRPC-Web remains unconfirmed; no native HTTP/2 gRPC claim.

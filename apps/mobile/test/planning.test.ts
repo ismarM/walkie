@@ -1,8 +1,20 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createRequestVersion, localCalendarDate, mapCoordinates, routeWeatherSamples } from '../src/planning';
+import { createRequestVersion, localCalendarDate, mapCoordinates, mapSelectionHint, routeWeatherSamples } from '../src/planning';
 test('map coordinate conversion preserves correct axes', () => {
   assert.deepEqual(mapCoordinates({type:'LineString',coordinates:[[14,46],[15,47]]}),[{latitude:46,longitude:14},{latitude:47,longitude:15}]);
+});
+
+test('Phase 1C map instructions distinguish unselected points, replacements and fully populated presets', () => {
+  const start={latitude:46,longitude:14}, end={latitude:47,longitude:15};
+  assert.equal(mapSelectionHint('start',null,null),'Dotakni se zemljevida in izberi izhodišče.');
+  assert.equal(mapSelectionHint('end',null,null),'Dotakni se zemljevida in izberi cilj.');
+  assert.equal(mapSelectionHint('start',start,null),'Izhodišče je izbrano. Dotakni se zemljevida za zamenjavo izhodišča.');
+  assert.equal(mapSelectionHint('end',start,null),'Dotakni se zemljevida in izberi cilj.');
+  assert.equal(mapSelectionHint('start',null,end),'Dotakni se zemljevida in izberi izhodišče.');
+  assert.equal(mapSelectionHint('end',null,end),'Cilj je izbran. Dotakni se zemljevida za zamenjavo cilja.');
+  assert.equal(mapSelectionHint('start',start,end),'Obe točki sta izbrani. Dotakni se zemljevida za zamenjavo izhodišča.');
+  assert.equal(mapSelectionHint('end',start,end),'Obe točki sta izbrani. Dotakni se zemljevida za zamenjavo cilja.');
 });
 test('local date uses local calendar components', () => {
   assert.equal(localCalendarDate(new Date(2026,0,2,23,59)),'2026-01-02');

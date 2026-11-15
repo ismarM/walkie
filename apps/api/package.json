@@ -10,10 +10,14 @@
     "test": "tsx --test test/*.test.ts"
   },
   "dependencies": {
+    "@connectrpc/connect": "2.3.0",
+    "@connectrpc/connect-express": "2.3.0",
+    "@connectrpc/connect-node": "2.3.0",
     "@walkie/shared": "*",
     "express": "^5.1.0"
   },
   "devDependencies": {
+    "@connectrpc/connect-web": "2.3.0",
     "@types/express": "^5.0.0",
     "@types/supertest": "^6.0.0",
     "esbuild": "^0.28.2",

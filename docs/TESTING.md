@@ -193,3 +193,39 @@ Manual cases D1–D5 remain pending; automated maps are native-boundary doubles.
 configuration validation, LAN interface selection and safe health checks. See
 [development environment evidence](testing/DEV_ENVIRONMENT.md) for the actual local
 startup smoke and separate pending physical-device/tunnel checks.
+
+## Catalogue RPC M3B
+
+Specification/acceptance mapping: [M3B](../specs/008-grpc-catalogue/M3B.md).
+`apps/api/test/catalogue-service.test.ts` tests transport-independent validation,
+lookup, search, missing facts and abort handling. `catalogue-spike.test.ts` retains
+all spike assertions and covers all four methods over real local binary HTTP,
+malformed/oversized requests, unknown IDs, Unicode/trim limits, stream/search parity,
+pre-completion receipt, cancellation, deadlines, sanitized errors and bounded shutdown.
+Controlled blocked producers are test-only; production has no simulated delay.
+Existing UI/navigation/planning/preparation tests remain regression gates.
+
+`npm run verify` now also checks protobuf compilation and generated-source drift
+using `npm run grpc:check`. Regenerate explicitly with `npm run grpc:generate` after
+editing the active proto; the check itself does not edit tracked/generated source.
+Record device results separately; user-reported iPhone spike success does not claim
+new SearchRoutes/GetRouteDetails UI or Android device acceptance. Exact existing
+current demonstration commands are in [the assignment guide](../specs/008-grpc-catalogue/spec.md).
+
+### M3C mobile catalogue
+
+`Catalogue.ui.test.tsx` covers explicit list/search/stream/details actions, duplicate
+in-flight taps, query-edit cancellation, obsolete responses, partial-message updates,
+network/empty/cancel/retry states, details identity/races and explicit offline choices.
+`App.ui.test.tsx` additionally checks completed plan/map/Preparation/favorite retention
+through online browsing; navigation.test.ts covers catalogue/source history.
+`apps/api/test/catalogue-spike.test.ts` invokes the real mobile adapter over binary
+HTTP for all four methods, including malformed response and unknown/invalid ID cases.
+After user confirmation, panel regressions moved to CatalogueRegression.ui.test.tsx. Follow the
+[M3C iPhone checklist](../specs/008-grpc-catalogue/M3C.md#physical-iphone-acceptance-checklist);
+message reception and physical intermediate-frame observations are separate results.
+
+M3D: the two original panel cases now run against the real catalogue (partial update,
+cancel/stale rejection, unary retry, safe error/retry). No acceptance assertion was
+removed. The ordinary UI uses Slovenian safe errors instead of the panel's raw English
+diagnostics. Final counts and results are in the specification verification record.

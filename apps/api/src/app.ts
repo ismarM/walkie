@@ -1,3 +1,4 @@
+import { catalogueSpikeTransport } from './catalogue/transport';
 import express, { type ErrorRequestHandler } from 'express';
 import { HikePlanRequestSchema, type ApiError, type HealthResponse } from '@walkie/shared';
 import { createRouter, RoutingError } from './routing/ors';
@@ -10,6 +11,7 @@ export function createApp(route = createRouter(), weather = createWeather(), poi
   preparationOptions?: Parameters<typeof createPreparationService>[3]) {
   const app = express();
   app.disable('x-powered-by');
+  app.use(catalogueSpikeTransport());
   const env = preparationOptions?.env ?? process.env;
   const prepare = createPreparationService(route, weather, pois, {
     ...preparationOptions, env,

@@ -15,14 +15,19 @@
     "build:api": "npm run build -w @walkie/api",
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm run test --workspaces --if-present",
-    "verify": "npm run typecheck && npm run test:dev && npm test && npm run build:api",
+    "verify": "npm run grpc:check && npm run typecheck && npm run test:dev && npm test && npm run build:api",
     "dev": "node scripts/dev.mjs",
     "dev:check": "node scripts/dev-check.mjs",
-    "test:dev": "node --test scripts/test/*.test.mjs"
+    "test:dev": "node --test scripts/test/*.test.mjs",
+    "grpc:generate": "node scripts/check-grpc-codegen.mjs --write",
+    "grpc:check": "node scripts/check-grpc-codegen.mjs",
+    "grpc:probe": "tsx scripts/grpc-probe.ts"
   },
   "devDependencies": {
-    "typescript": "~6.0.3",
+    "@bufbuild/buf": "1.75.0",
+    "@bufbuild/protoc-gen-es": "2.17.0",
+    "@types/node": "^26.0.0",
     "tsx": "^4.20.0",
-    "@types/node": "^26.0.0"
+    "typescript": "~6.0.3"
   }
 }

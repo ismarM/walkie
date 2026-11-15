@@ -336,3 +336,36 @@ provider credentials and mode from Cloudflare/Expo children. Starting the workfl
 does not request generation. Billable preparation testing requires explicit user
 approval before pressing the preparation button; Step 5 implementation verification
 uses mocked provider responses only.
+
+## Catalogue RPC service — M3B
+
+Alongside REST, the API serves binary gRPC-Web at
+`/walkie.spike.v1.CatalogueSpikeService/{method}`. The namespace is retained from the
+verified iPhone spike for client compatibility. See the [active protobuf](../packages/shared/proto/walkie/spike/v1/catalogue.proto)
+and [M3B specification](../specs/008-grpc-catalogue/M3B.md). This is gRPC-Web, not
+native HTTP/2 gRPC or a REST-to-gRPC bridge. Existing REST contracts are unchanged.
+
+- `ListRoutes({})`: all sourced catalogue records in canonical order.
+- `GetRouteDetails({route_id})`: one sourced record and geometry/waypoint objects
+  with `reason: "not-sourced"`; no published GPS/waypoint data is invented.
+- `SearchRoutes({query})`: all matches in canonical order; normalized AND terms
+  match name, region and itinerary, case/accent-insensitively. Empty matches all.
+- `StreamRoutes({query})`: the same matches as separate protobuf response messages,
+  with sequence starting at 1, then successful terminal status. No simulated delays.
+
+Queries must be strings of at most 200 Unicode code points after trimming. Route
+IDs must match `[a-z0-9-]{1,64}` without normalization; malformed/missing IDs return
+INVALID_ARGUMENT and unknown well-formed IDs return NOT_FOUND. Absent numeric facts
+remain absent, absent preset remains null in domain adapters; provenance is retained.
+Request messages are limited to 2 KiB, response messages to 64 KiB. Oversized messages return
+RESOURCE_EXHAUSTED; malformed protobuf bytes return Connect's INTERNAL decode error.
+Decoded invalid fields return INVALID_ARGUMENT. Unexpected domain/server failures
+return sanitized INTERNAL. Cancellation/deadlines propagate, and failed/truncated
+streams do not become successful arrays. Mobile client default deadline is 10 seconds.
+The server drains shutdown requests for at most five seconds before closing sockets.
+
+All methods are implemented and covered over binary HTTP and exposed by explicit
+actions in the real mobile catalogue/Details flow. The user confirms main iPhone
+functionality. The temporary panel was removed in M3D after regression migration.
+See the [final assignment guide](../specs/008-grpc-catalogue/spec.md); instructor
+acceptance of gRPC-Web remains an outstanding clarification.
