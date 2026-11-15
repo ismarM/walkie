@@ -1,5 +1,44 @@
 # Walkie – Development Plan
 
+## Current UI status — Milestone 2 finalization
+
+The user reviewed M2C on a physical iPhone and approved the current Route Details
+visual presentation. Preserve it and Home. M2A/B/C implementation is authorized
+for final verification, scoped commits and pushing feat/navigation-route-details
+only; no merge into main. Final evidence: [Milestone 2 record](testing/MILESTONE_2_FINALIZATION.md).
+Next-work guidance: [handoff](design/MILESTONE_2_HANDOFF.md). Device interactions,
+accessibility and unresolved route-data questions remain distinct from visual
+approval. Older checkpoint authorization/status statements below are historical.
+
+## Previous UI checkpoint — M2C
+
+The user rejected M2B visual acceptance and authorized navigation QA followed by
+compact Details polish. Scope: [M2C plan](design/ROUTE_DETAILS_M2C_PLAN.md).
+Evidence and pending screenshots: [M2C checkpoint](testing/ROUTE_DETAILS_M2C.md).
+Retain M2A/B state, Home and API/provider behavior. No commit, push, billable calls
+or future integrations. Stop for physical-iPhone screenshot review.
+
+## Previous UI checkpoint — M2B, 2026-11-15
+
+The user approved M2A subject to successful device smoke testing (still pending),
+and authorized functional published Route Details only. Preserve its React
+Navigation/retained sessions and Home design. Scope, handoff behavior and regression
+mapping: [M2B plan](design/ROUTE_DETAILS_M2B_PLAN.md). Actual evidence and screenshot
+checklist: [M2B record](testing/ROUTE_DETAILS_M2B.md). Stop for physical-iPhone
+screenshot review before M2C. No commits, pushes, paid requests or future integration.
+
+## Previous UI checkpoint — M2A, 2026-11-15
+
+Home's physical-iPhone visual design is approved at `803d292`. The user authorized
+M2A navigation architecture only on `feat/navigation-route-details`, based on
+`feat/home-screen-redesign`. React Navigation feasibility/decision, ownership,
+scope and acceptance are in [the M2A plan](design/NAVIGATION_ROUTE_DETAILS_PLAN.md).
+Implementation and automated verification are recorded [separately](testing/NAVIGATION_ROUTE_DETAILS.md).
+Stop for M2A review before M2B Route Details UI; M2C is a separate visual/device
+checkpoint. This overrides historical Home-only authorization and older proposed
+screen sequencing below, without accepting unperformed device checks. No commits,
+pushes, billable Mistral calls, Firebase, gRPC or GPS are authorized.
+
 ## Development Strategy
 
 Build Walkie incrementally using specification-driven development.

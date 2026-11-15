@@ -167,3 +167,43 @@ Never commit actual API keys.
 Use compatible Expo-supported versions of native libraries.
 
 Do not install unrelated libraries or introduce additional frameworks without a documented reason.
+
+## UI navigation and session ownership — M2A
+
+React Navigation 7 owns screen history through its built-in StackRouter and
+NavigationContainer. The approved two-control bottom bar selects Home/Planner
+roots. A retained session host preserves Planner's native map and revision-keyed
+Preparation even when their navigation entries are popped. No custom routing
+reducer or Expo Router is introduced. Transitions remain immediate.
+
+Planning inputs/results/request ownership live in usePlanningSession above the
+navigator. PlannerScreen owns its retained native map ref/readiness/fitting.
+Preparation's existing local state is retained independently of route membership;
+only plan invalidation/replanning disposes its revision boundary. FavoritesProvider
+owns the single device-local favorites store for Home and future Details.
+
+Published Route Details is distinct from generated Planner results. Its routeId
+contract was reserved in M2A and is implemented by M2B. Future 3D navigation,
+Firebase accounts and gRPC need their own approved specifications. See the
+[M2A design and acceptance mapping](design/NAVIGATION_ROUTE_DETAILS_PLAN.md) and
+[checkpoint evidence](testing/NAVIGATION_ROUTE_DETAILS.md).
+
+## Published Route Details — M2B
+
+Home selections open routeDetails({routeId}) without editing planning state.
+RouteDetailsScreen resolves the local catalogue through route-details.ts and shares
+favorites and licensed imagery with Home. Published geometry/waypoints remain
+explicitly unavailable. Generated ORS geometry/POIs are never shown as published
+traces or ordered itinerary points. No new backend/shared wire contract is needed.
+
+Planner handoff is explicit. Supported presets validate coordinates, preserve the
+entered date and require native confirmation before replacing nonempty input/plan
+state. A matching selected preset resumes the same session; unsupported presets
+open manual planning with a notice and preserve existing work. Confirmation verifies
+its captured selection against the current revision/inputs and active Details ID.
+
+Only an explicitly associated completed plan with matching route ID, input snapshot
+and valid revision can expose calculated forecasts or open Preparation. Forecasts
+retain their date, sample coordinates, daily-maximum semantics and Open-Meteo source.
+Preparation navigation is explicit and never generates. See the [M2B scope and test
+mapping](design/ROUTE_DETAILS_M2B_PLAN.md) and [checkpoint](testing/ROUTE_DETAILS_M2B.md).

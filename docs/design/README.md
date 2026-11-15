@@ -21,6 +21,43 @@ conflicts must be resolved when the relevant screen is specified.
 Original PNG files are retained unchanged. Adding these references does not
 change the current app UI.
 
+## Current Route Details status — visually approved
+
+The user approved the current M2C Route Details presentation on a physical iPhone.
+Preserve this design and the previously approved Home appearance. Finalization
+covers M2A/B/C and a feature-branch push only, with no main merge or further design
+work. See [final evidence](../testing/MILESTONE_2_FINALIZATION.md) and the
+[next-milestone handoff](MILESTONE_2_HANDOFF.md). Interaction/accessibility cases
+remain pending unless separately confirmed; visual approval does not certify route
+identity, duration/elevation accuracy or explain the Austria-route observation.
+Older phase/status/authorization entries below are historical checkpoint records.
+
+## Previous Route Details checkpoint — M2C
+
+M2B was not visually accepted on the user's iPhone. The user authorized compact
+visual polish and navigation QA, treating the mockup as aspirational. See the
+[M2C scope](ROUTE_DETAILS_M2C_PLAN.md) and [results/device checklist](../testing/ROUTE_DETAILS_M2C.md).
+Preserve Home, M2A state ownership and verified data. Unsupported product features
+are not implied by the reference. Stop for another physical-iPhone screenshot review.
+
+## Previous Route Details checkpoint — M2B
+
+M2A is approved subject to physical-device smoke testing. M2B implements published
+Route Details from Walkie-Detailed.png using only existing source-attributed facts
+and licensed imagery. See the [M2B plan](ROUTE_DETAILS_M2B_PLAN.md) and [verification
+and screenshot checklist](../testing/ROUTE_DETAILS_M2B.md). Geometry/waypoints remain
+unavailable; generated forecasts are separately labelled and revision-bound. Stop
+for screenshot review before M2C. Home remains visually unchanged.
+
+## Previous navigation checkpoint — M2A
+
+The user approved state ownership and separate published Details/generated Planner
+results, and authorized React Navigation feasibility and M2A implementation only.
+See [the architecture decision and acceptance mapping](NAVIGATION_ROUTE_DETAILS_PLAN.md).
+Home's approved appearance and two bottom controls remain. Route Details UI needs
+M2A review and approval before M2B. M2C remains separate. No new mockup facts,
+GPS, accounts, transport integration, paid requests or Git publication are implied.
+
 ## Home Screen — approved 2026-11-13
 
 Final visual approval: the user reviewed Phase 1C on a physical iPhone and approved

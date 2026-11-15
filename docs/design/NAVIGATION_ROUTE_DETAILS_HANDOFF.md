@@ -6,7 +6,15 @@ Keep that design and the current Domov / Načrtuj pot tabs until an architecture
 milestone explicitly approves a navigation change. Do not merge this feature into
 main without approval.
 
-## Current ownership and invariants
+## M2A follow-up
+
+The [M2A plan](NAVIGATION_ROUTE_DETAILS_PLAN.md) records the subsequently approved
+React Navigation assessment and ownership changes. The extraction/sequence proposal
+below is historical: published Route Details must remain separate from generated
+Planner results. M2A does not implement Details UI. See its checkpoint record for
+actual checks and remaining device evidence.
+
+## Current ownership and invariants (handoff baseline)
 
 - `App.tsx` owns local Home/planner/preparation selection, inputs, original plan,
   plan revision, request versions and map readiness/fitting. The planner mounts
