@@ -12,7 +12,9 @@ import { HikingResults } from '../components/HikingResults';
 import { mapCoordinates, mapSelectionHint } from '../planning';
 import type { PlanningSession } from '../use-planning-session';
 
-export function PlannerScreen({session, active, onPrepare}: {session: PlanningSession; active: boolean; onPrepare: () => void}) {
+export function PlannerScreen({session, active, onPrepare, onView3D}: {
+  session: PlanningSession; active: boolean; onPrepare: () => void; onView3D: () => void;
+}) {
   const {manualPlanningRoute, selectedRoute, start, end, target, date, loading, plan, error, planRevision,
     parsed, dateInvalid, setStart, setEnd, setTarget, setDate, invalidate, loadPlan} = session;
   const [ready, setReady] = useState(false);
@@ -140,6 +142,7 @@ export function PlannerScreen({session, active, onPrepare}: {session: PlanningSe
       {!parsed.success && ((start !== null && end !== null) || dateInvalid) && <InlineStatus message={strings.validation} />}
       {error && <InlineStatus kind="error" message={error} />}
       {plan ? <HikingResults key={`results-${planRevision}`} plan={plan} onPrepare={() => onPrepare()}>
+        <Button title="Ogled v 3D" icon="terrain" variant="primary" onPress={onView3D} />
         {planButton}{coordinateDetails}
       </HikingResults> : <>
         {planButton}

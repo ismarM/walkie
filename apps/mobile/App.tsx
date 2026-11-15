@@ -1,13 +1,14 @@
 import { CatalogueScreen } from './src/catalogue/CatalogueScreen';
 import { RemoteRouteDetails } from './src/catalogue/RemoteRouteDetails';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView, StatusBar, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { SafeAreaProvider, initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { RouteDetailsScreen } from './src/screens/RouteDetailsScreen';
 import { associatedRoutePlan, plannerHandoff, planningSelectionKey, resolveRouteDetails } from './src/route-details';
 import { PlannerScreen } from './src/screens/PlannerScreen';
+import { NavigationPreviewScreen } from './src/screens/NavigationPreviewScreen';
 import { HomeNavigation } from './src/components/HomeNavigation';
 import { ScreenHost } from './src/components/ScreenHost';
 import { FavoritesProvider } from './src/FavoritesProvider';
@@ -29,6 +30,7 @@ function Walkie() {
   const session = usePlanningSession();
   const [catalogueVisited, setCatalogueVisited] = useState(false);
   const [plannerVisited, setPlannerVisited] = useState(false);
+  const [previewVisited, setPreviewVisited] = useState(false);
   const insets = useSafeAreaInsets();
   const currentSession = useRef(session);
   currentSession.current = session;
@@ -89,7 +91,7 @@ function Walkie() {
         {plannerVisited && <ScreenHost testID="planner-screen" active={screen === 'planner'}>
           <PlannerScreen session={session} active={screen === 'planner'} onPrepare={() => {
             if (session.plan && session.plannedHike) open({name: 'preparation', params: {planRevision: session.planRevision}});
-          }} />
+          }} onView3D={() => {setPreviewVisited(true); open({name: 'navigationPreview', params: undefined});}} />
         </ScreenHost>}
         {session.plan && session.plannedHike && <ScreenHost testID="preparation-screen" active={screen === 'preparation'}>
           <ScrollView contentContainerStyle={{flexGrow: 1, backgroundColor: colors.canvas, paddingBottom: insets.bottom + spacing.xxl}}
@@ -99,6 +101,12 @@ function Walkie() {
               active={screen === 'preparation'} onBack={back} />
           </ScrollView>
         </ScreenHost>}
+        {previewVisited && <ScreenHost testID="navigation-preview-screen" active={screen === 'navigationPreview'}>
+          <NavigationPreviewScreen session={session} active={screen === 'navigationPreview'} onBack={back} />
+        </ScreenHost>}
+        {/* Development-only entry: the 3D navigation preview is not part of the approved navigation yet. */}
+        {__DEV__ && screen !== 'navigationPreview' &&
+          <DevPreviewEntry onPress={() => {setPreviewVisited(true); open({name: 'navigationPreview', params: undefined});}} />}
         <PreparationRouteGuard routeRevision={route.name === 'preparation' ? route.params.planRevision : null}
           validRevision={session.plan && session.plannedHike ? session.planRevision : null}
           onInvalid={() => navigate('planner')} />
@@ -106,6 +114,15 @@ function Walkie() {
       </View>;
     }}</WalkieNavigator>
   </NavigationContainer>;
+}
+
+// Development-only entry point to the 3D navigation preview; stripped from release builds.
+function DevPreviewEntry({onPress}: {onPress: () => void}) {
+  const insets = useSafeAreaInsets();
+  return <Pressable accessibilityRole="button" accessibilityLabel="Odpri 3D predogled navigacije (razvojno)"
+    onPress={onPress} style={({pressed}) => [styles.devEntry, {bottom: insets.bottom + 86}, pressed && {opacity: 0.75}]}>
+    <Text style={styles.devEntryText}>3D · dev</Text>
+  </Pressable>;
 }
 
 // A removed plan cannot leave an empty preparation route active.
@@ -120,4 +137,7 @@ function PreparationRouteGuard({routeRevision, validRevision, onInvalid}: {
 const styles = StyleSheet.create({
   root: {flex: 1, backgroundColor: colors.canvas},
   overscroll: {position: 'absolute', top: -600, left: 0, right: 0, height: 600, backgroundColor: colors.forest},
+  devEntry: {position: 'absolute', right: spacing.lg, paddingHorizontal: spacing.md, paddingVertical: spacing.sm,
+    borderRadius: 999, backgroundColor: colors.forest, borderWidth: 1, borderColor: colors.glassLine},
+  devEntryText: {fontSize: 12, fontWeight: '800', color: colors.onForest},
 });

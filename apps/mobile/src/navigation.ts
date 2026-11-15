@@ -5,6 +5,7 @@ export type ScreenContracts = {
   home: undefined;
   catalogue: undefined;
   planner: undefined;
+  navigationPreview: undefined;
   preparation: {planRevision: number};
   routeDetails: {routeId: string; source?: 'server'};
 };
@@ -24,7 +25,9 @@ export function destinationAction(destination: Destination) {
 
 // Navigation state is not domain data; validate restored/injected route references.
 export function readDestination(route: {name: string; params?: unknown}): Destination {
-  if (route.name === 'home' || route.name === 'planner' || route.name === 'catalogue') return {name: route.name, params: undefined};
+  if (route.name === 'home' || route.name === 'planner' || route.name === 'catalogue' || route.name === 'navigationPreview') {
+    return {name: route.name, params: undefined};
+  }
   if (route.name === 'preparation' && typeof route.params === 'object' && route.params !== null &&
       'planRevision' in route.params && typeof route.params.planRevision === 'number' &&
       Number.isSafeInteger(route.params.planRevision) && route.params.planRevision >= 0) {
