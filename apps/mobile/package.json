@@ -13,6 +13,8 @@
     "test:ui": "jest --runInBand"
   },
   "dependencies": {
+    "@connectrpc/connect": "2.3.0",
+    "@connectrpc/connect-web": "2.3.0",
     "@expo/vector-icons": "^15.0.2",
     "@react-navigation/native": "^7.5.1",
     "@react-navigation/routers": "^7.6.5",

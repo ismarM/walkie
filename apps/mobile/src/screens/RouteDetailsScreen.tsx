@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatHikingDistance, formatHikingDuration, formatSlovenianNumber } from '@walkie/shared';
 import { useSharedFavorites } from '../FavoritesProvider';
 import { missingRouteFacts } from '../home-routes';
-import { resolveRouteDetails, type AssociatedRoutePlan } from '../route-details';
+import { resolveRouteDetails, type AssociatedRoutePlan, type PublishedRouteDetails } from '../route-details';
 import { routePhoto } from '../route-photos';
 import { DifficultyBadge } from '../components/DifficultyBadge';
 import { PublishedRouteAvailability } from '../components/PublishedRouteAvailability';
@@ -12,11 +12,11 @@ import { CalculatedRouteContext } from '../components/CalculatedRouteContext';
 import { Button, Disclosure, ForestHeader, Icon, InlineStatus, type IconName } from '../components/ui';
 import { colors, elevation, radii, spacing, typography } from '../theme';
 
-export function RouteDetailsScreen({routeId, associated, onBack, onOpenPlanner, onPrepare}: {
-  routeId: string; associated: AssociatedRoutePlan | null;
+export function RouteDetailsScreen({routeId, associated, onBack, onOpenPlanner, onPrepare, details: suppliedDetails}: {
+  details?: PublishedRouteDetails; routeId: string; associated: AssociatedRoutePlan | null;
   onBack: () => void; onOpenPlanner: () => void; onPrepare: () => void;
 }) {
-  const details = resolveRouteDetails(routeId);
+  const details = suppliedDetails ?? resolveRouteDetails(routeId);
   const favorites = useSharedFavorites();
   const [photoFailed, setPhotoFailed] = useState(false);
   const [linkError, setLinkError] = useState(false);

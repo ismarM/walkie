@@ -3,9 +3,10 @@ import { CommonActions } from '@react-navigation/routers';
 // Only identifiers belong in navigation params. Domain responses remain in sessions.
 export type ScreenContracts = {
   home: undefined;
+  catalogue: undefined;
   planner: undefined;
   preparation: {planRevision: number};
-  routeDetails: {routeId: string};
+  routeDetails: {routeId: string; source?: 'server'};
 };
 export type MountedScreens = ScreenContracts;
 export type ScreenName = keyof MountedScreens;
@@ -23,7 +24,7 @@ export function destinationAction(destination: Destination) {
 
 // Navigation state is not domain data; validate restored/injected route references.
 export function readDestination(route: {name: string; params?: unknown}): Destination {
-  if (route.name === 'home' || route.name === 'planner') return {name: route.name, params: undefined};
+  if (route.name === 'home' || route.name === 'planner' || route.name === 'catalogue') return {name: route.name, params: undefined};
   if (route.name === 'preparation' && typeof route.params === 'object' && route.params !== null &&
       'planRevision' in route.params && typeof route.params.planRevision === 'number' &&
       Number.isSafeInteger(route.params.planRevision) && route.params.planRevision >= 0) {
@@ -31,7 +32,9 @@ export function readDestination(route: {name: string; params?: unknown}): Destin
   }
   if (route.name === 'routeDetails' && typeof route.params === 'object' && route.params !== null &&
       'routeId' in route.params && validRouteId(route.params.routeId)) {
-    return {name: 'routeDetails', params: {routeId: route.params.routeId}};
+    const source = 'source' in route.params ? route.params.source : undefined;
+    if (source !== undefined && source !== 'server') throw new Error('Invalid catalogue source.');
+    return {name: 'routeDetails', params: {routeId: route.params.routeId, ...(source === 'server' ? {source} : {})}};
   }
   throw new Error('Invalid navigation destination.');
 }

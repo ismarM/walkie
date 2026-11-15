@@ -1,3 +1,5 @@
+import { CatalogueScreen } from './src/catalogue/CatalogueScreen';
+import { RemoteRouteDetails } from './src/catalogue/RemoteRouteDetails';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, ScrollView, StatusBar, StyleSheet, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
@@ -25,6 +27,7 @@ export default function App() {
 
 function Walkie() {
   const session = usePlanningSession();
+  const [catalogueVisited, setCatalogueVisited] = useState(false);
   const [plannerVisited, setPlannerVisited] = useState(false);
   const insets = useSafeAreaInsets();
   const currentSession = useRef(session);
@@ -33,6 +36,7 @@ function Walkie() {
   return <NavigationContainer>
     <WalkieNavigator>{({route, open, back}) => {
       const screen = route.name;
+      const Details = route.name === 'routeDetails' && route.params.source === 'server' ? RemoteRouteDetails : RouteDetailsScreen;
       currentDetailsId.current = route.name === 'routeDetails' ? route.params.routeId : null;
       function navigate(next: 'home' | 'planner') {
         if (next === 'planner') setPlannerVisited(true);
@@ -65,10 +69,14 @@ function Walkie() {
       return <View style={styles.root}>
         <View style={{height: insets.top, backgroundColor: colors.forest}} />
         <ScreenHost testID="home-screen" active={screen === 'home'}>
-          <HomeScreen onSelect={route => open({name: 'routeDetails', params: {routeId: route.id}})} />
+          <HomeScreen onBrowseRemote={() => {setCatalogueVisited(true); open({name: 'catalogue', params: undefined});}} onSelect={route => open({name: 'routeDetails', params: {routeId: route.id}})} />
         </ScreenHost>
+        {catalogueVisited && <ScreenHost testID="catalogue-screen" active={screen === 'catalogue'}>
+          <CatalogueScreen active={screen === 'catalogue'} onBack={() => open({name:'home', params:undefined})}
+            onSelect={routeId => open({name:'routeDetails', params:{routeId, source:'server'}})} />
+        </ScreenHost>}
         {route.name === 'routeDetails' && <ScreenHost testID="route-details-screen" active>
-          <RouteDetailsScreen key={route.params.routeId} routeId={route.params.routeId}
+          <Details key={`${route.params.source ?? 'bundled'}:${route.params.routeId}`} routeId={route.params.routeId}
             associated={associatedRoutePlan(route.params.routeId, session)} onBack={back}
             onOpenPlanner={() => openPlannerFromDetails(route.params.routeId)} onPrepare={() => {
               const associated = associatedRoutePlan(route.params.routeId, currentSession.current);

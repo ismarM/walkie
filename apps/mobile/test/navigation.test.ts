@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { CommonActions, StackRouter } from '@react-navigation/routers';
 import { destinationAction, readDestination, type Destination, type ScreenContracts } from '../src/navigation';
 
-const options = {routeNames: ['home', 'planner', 'preparation', 'routeDetails'], routeParamList: {}, routeGetIdList: {}};
+const options = {routeNames: ['home', 'planner', 'preparation', 'routeDetails', 'catalogue'], routeParamList: {}, routeGetIdList: {}};
 function session() {
   const router = StackRouter({initialRouteName: 'home'});
   let state = router.getInitialState(options);
@@ -91,4 +91,15 @@ test('M2B B6: Details IDs update without duplicates and contextual Back returns 
   assert.equal(navigation.back(),true); assert.deepEqual(navigation.current(),{name:'routeDetails',params:{routeId:'ojstrica'}});
   assert.equal(navigation.back(),true); assert.equal(navigation.current().name,'home');
   assert.equal(navigation.back(),false);
+});
+
+
+test('M3C catalogue and sourced details keep identifier-only history and validate remote origin', () => {
+  const navigation=session();
+  navigation.open({name:'catalogue',params:undefined});
+  navigation.open({name:'routeDetails',params:{routeId:'storzic',source:'server'}});
+  assert.deepEqual(navigation.current(),{name:'routeDetails',params:{routeId:'storzic',source:'server'}});
+  navigation.back();
+  assert.deepEqual(navigation.current(),{name:'catalogue',params:undefined});
+  assert.throws(() => readDestination({name:'routeDetails',params:{routeId:'storzic',source:'other'}}));
 });

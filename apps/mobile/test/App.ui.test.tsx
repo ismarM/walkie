@@ -1,3 +1,6 @@
+import * as catalogueRemote from '../src/catalogue/remote';
+import { homeRoutes } from '@walkie/shared';
+import { resolveRouteDetails } from '../src/route-details';
 import React from 'react';
 import { beforeEach, afterEach, expect, jest, test } from '@jest/globals';
 import { act, fireEvent, render, renderHook, screen, userEvent, waitFor, within } from '@testing-library/react-native';
@@ -1586,4 +1589,33 @@ test('M2C C1: different short/long provider results remain tied to explicit sele
     expect(fit).toHaveBeenLastCalledWith([{latitude:46.564,longitude:15.6481},{latitude:46.8,longitude:15.2},{latitude:46.5680831,longitude:15.6523331}],expect.anything());
     expect(prepare).not.toHaveBeenCalled();
   } finally {alert.mockRestore();}
+});
+
+
+test('M3C online list/details navigation preserves a completed plan, map, preparation checklist and favorites', async () => {
+  const spy = jest.spyOn(catalogueRemote, 'remoteCatalogue').mockReturnValue({
+    list: async () => [...homeRoutes], search: async () => [...homeRoutes],
+    details: async id => resolveRouteDetails(id)!, stream: async function* () {yield* homeRoutes;},
+  });
+  try {
+    await interactiveScreen();
+    await fireEvent.press(screen.getByRole('checkbox',{name:'Voda (1,5 l)'}));
+    const mapInstance=retainedPlanner().getByTestId('native-map',{includeHiddenElements:true});
+    await fireEvent.press(screen.getByRole('tab',{name:'Domov'}));
+    await fireEvent.press(screen.getAllByRole('button',{name:/^Prikaži vse:/})[0]!);
+    await fireEvent.press(screen.getByRole('button',{name:'Poti s spleta'}));
+    await fireEvent.press(screen.getByRole('button',{name:'Naloži poti'}));
+    await waitFor(() => expect(screen.getByRole('button',{name:'Podrobnosti: Storžič'})).toBeTruthy());
+    await fireEvent.press(screen.getByRole('button',{name:'Podrobnosti: Storžič'}));
+    await waitFor(() => expect(screen.getByTestId('route-details-scroll')).toBeTruthy());
+    await fireEvent.press(screen.getByRole('button',{name:'Dodaj med priljubljene: Storžič'}));
+    await fireEvent.press(screen.getByRole('button',{name:'Nazaj na prejšnji zaslon'}));
+    expect(screen.getByRole('button',{name:'Odstrani iz priljubljenih: Storžič'})).toBeSelected();
+    await fireEvent.press(screen.getByRole('tab',{name:'Načrtuj pot'}));
+    expect(screen.getByTestId('native-map')).toBe(mapInstance);
+    expect(screen.getByLabelText('Razdalja: 4,3 km')).toBeTruthy();
+    await enterPreparation();
+    expect(screen.getByRole('checkbox',{name:'Voda (1,5 l)'}).props.accessibilityState.checked).toBe(true);
+    expect(request).toHaveBeenCalledTimes(1); expect(prepare).toHaveBeenCalledTimes(1);
+  } finally {spy.mockRestore();}
 });

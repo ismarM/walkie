@@ -1,0 +1,58 @@
+// Four-method catalogue service; namespace retained for tested-client compatibility.
+syntax = "proto3";
+package walkie.spike.v1;
+
+service CatalogueSpikeService {
+  rpc ListRoutes(ListRoutesRequest) returns (ListRoutesResponse);
+  rpc GetRouteDetails(GetRouteDetailsRequest) returns (GetRouteDetailsResponse);
+  rpc SearchRoutes(SearchRoutesRequest) returns (SearchRoutesResponse);
+  rpc StreamRoutes(StreamRoutesRequest) returns (stream StreamRoutesResponse);
+}
+message ListRoutesRequest {}
+message ListRoutesResponse { repeated PublishedRoute routes = 1; }
+message GetRouteDetailsRequest { string route_id = 1; }
+message GetRouteDetailsResponse {
+  PublishedRoute route = 1;
+  Unavailable geometry = 2;
+  Unavailable waypoints = 3;
+}
+message SearchRoutesRequest { string query = 1; }
+message SearchRoutesResponse { repeated PublishedRoute routes = 1; }
+message StreamRoutesRequest { string query = 1; }
+message StreamRoutesResponse { PublishedRoute route = 1; uint32 sequence = 2; }
+message Unavailable { string reason = 1; } // Required value: "not-sourced".
+message Point { double latitude = 1; double longitude = 2; }
+message PlanningPreset {
+  Point start = 1;
+  Point end = 2;
+  repeated string source_urls = 3;
+}
+message Source { string name = 1; string url = 2; string checked = 3; }
+message PhotoCredit {
+  string author = 1; string title = 2; string url = 3;
+  string license = 4; string license_url = 5;
+}
+enum DifficultyLevel {
+  DIFFICULTY_LEVEL_UNSPECIFIED = 0;
+  DIFFICULTY_LEVEL_UNKNOWN = 1;
+  DIFFICULTY_LEVEL_EASY = 2;
+  DIFFICULTY_LEVEL_DEMANDING = 3;
+  DIFFICULTY_LEVEL_VERY_DEMANDING = 4;
+}
+message Difficulty {
+  DifficultyLevel level = 1;
+  optional string source_url = 2;
+  optional string classification = 3;
+}
+message PublishedRoute {
+  string id = 1; string name = 2; string region = 3;
+  string description = 4; string itinerary = 5;
+  uint32 duration_seconds = 6;
+  optional uint32 duration_upper_seconds = 7;
+  optional double distance_meters = 8;
+  optional double ascent_meters = 9;
+  optional double summit_meters = 10;
+  string tag = 11; Difficulty difficulty = 12; bool regional = 13;
+  Source source = 14; PhotoCredit photo = 15;
+  PlanningPreset preset = 16; // Absent maps to null, never (0,0).
+}

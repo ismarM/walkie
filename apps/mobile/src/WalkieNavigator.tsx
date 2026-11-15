@@ -18,7 +18,7 @@ function RetainedStack({children, renderSessions}: Props) {
   const route = state.routes[state.index];
   useEffect(() => {
     AccessibilityInfo.announceForAccessibility(route.name === 'home' ? 'Domov'
-      : route.name === 'planner' ? 'Načrt poti' : route.name === 'routeDetails' ? 'Podrobnosti poti' : 'Priprava na pohod');
+      : route.name === 'catalogue' ? 'Poti s spleta' : route.name === 'planner' ? 'Načrt poti' : route.name === 'routeDetails' ? 'Podrobnosti poti' : 'Priprava na pohod');
   }, [route.key, route.params]);
   return render(renderSessions({route: readDestination(route),
     open: destination => navigation.dispatch(destinationAction(destination)),
@@ -31,6 +31,7 @@ const RouteRegistration = () => null;
 export function WalkieNavigator({children}: {children: Props['renderSessions']}) {
   return <Stack.Navigator renderSessions={children}>
     <Stack.Screen name="home" component={RouteRegistration} />
+    <Stack.Screen name="catalogue" component={RouteRegistration} />
     <Stack.Screen name="routeDetails" component={RouteRegistration} />
     <Stack.Screen name="planner" component={RouteRegistration} />
     <Stack.Screen name="preparation" component={RouteRegistration} />

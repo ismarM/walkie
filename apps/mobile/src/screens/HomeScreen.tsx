@@ -18,7 +18,7 @@ function SectionHeading({title, onShowAll}: {title: string; onShowAll: () => voi
   </View>;
 }
 
-export function HomeScreen({onSelect}: {onSelect: (route: HomeRoute) => void}) {
+export function HomeScreen({onSelect, onBrowseRemote}: {onSelect: (route: HomeRoute) => void; onBrowseRemote?: () => void}) {
   const [query, setQuery] = useState('');
   const [catalogue, setCatalogue] = useState<'featured' | 'all' | 'regional' | 'favorites'>('featured');
   const [linkError, setLinkError] = useState(false);
@@ -87,6 +87,7 @@ export function HomeScreen({onSelect}: {onSelect: (route: HomeRoute) => void}) {
         <View style={styles.listHeader}><Text accessibilityRole="header" style={styles.sectionTitle}>{searching ? homeStrings.results
           : catalogue === 'favorites' ? 'Priljubljene poti' : catalogue === 'regional' ? homeStrings.regional : homeStrings.allRoutes}</Text>
           <Button title={homeStrings.showFeatured} variant="ghost" onPress={reset} /></View>
+        {onBrowseRemote && <Button title="Poti s spleta" variant="secondary" icon="cloud-download-outline" onPress={onBrowseRemote} />}
         <Text accessibilityLiveRegion="polite" style={typography.caption}>{routes.length} / {collection.length} poti</Text>
         {catalogue === 'favorites' && !favorites.ready ? <InlineStatus kind={favorites.busy ? 'loading' : 'info'}
           message={favorites.busy ? 'Nalagam priljubljene poti…' : 'Priljubljene poti trenutno niso na voljo.'} />
