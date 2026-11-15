@@ -3,6 +3,7 @@ import { beforeEach, afterEach, expect, jest, test } from '@jest/globals';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { Dimensions, Linking } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { FavoritesProvider } from '../src/FavoritesProvider';
 import { HomeScreen } from '../src/screens/HomeScreen';
 import { HomeNavigation } from '../src/components/HomeNavigation';
 import { File, Paths } from 'expo-file-system';
@@ -17,7 +18,7 @@ beforeEach(() => {
 afterEach(() => {Dimensions.set({window: originalWindow}); jest.restoreAllMocks();});
 async function mount() {
   const select = jest.fn();
-  await render(<SafeAreaProvider initialMetrics={metrics}><HomeScreen onSelect={select} /></SafeAreaProvider>);
+  await render(<SafeAreaProvider initialMetrics={metrics}><FavoritesProvider><HomeScreen onSelect={select} /></FavoritesProvider></SafeAreaProvider>);
   return select;
 }
 
@@ -26,9 +27,9 @@ test('Home H1/H2: initial composition contains four identifiable cards and each 
   expect(screen.getByText('Izpostavljena pot')).toBeTruthy();
   expect(screen.getByRole('header', {name: 'Predlogi zate'})).toBeTruthy();
   expect(screen.getByRole('header', {name: 'Okolica Maribora'})).toBeTruthy();
-  expect(screen.getAllByRole('button', {name: /^Načrtuj:/})).toHaveLength(4);
+  expect(screen.getAllByRole('button', {name: /^Podrobnosti:/})).toHaveLength(4);
   for (const name of ['Lovrenška jezera', 'Storžič', 'Ojstrica', 'Piramida (Maribor)']) {
-    await fireEvent.press(screen.getByRole('button', {name: `Načrtuj: ${name}`}));
+    await fireEvent.press(screen.getByRole('button', {name: `Podrobnosti: ${name}`}));
     expect(select).toHaveBeenLastCalledWith(expect.objectContaining({name}));
   }
   expect(screen.getByText('≈ 3 h 35 min')).toBeTruthy();
@@ -40,25 +41,25 @@ test('Home H1/H2: initial composition contains four identifiable cards and each 
 test('Home H2: search filters, empty feedback is explicit, clearing restores the default composition', async () => {
   await mount();
   await fireEvent.changeText(screen.getByLabelText('Išči pohodniške poti'), 'storzic');
-  expect(screen.getAllByRole('button', {name: /^Načrtuj:/})).toHaveLength(1);
-  expect(screen.getByRole('button', {name: 'Načrtuj: Storžič'})).toBeTruthy();
+  expect(screen.getAllByRole('button', {name: /^Podrobnosti:/})).toHaveLength(1);
+  expect(screen.getByRole('button', {name: 'Podrobnosti: Storžič'})).toBeTruthy();
   await fireEvent.changeText(screen.getByLabelText('Išči pohodniške poti'), 'Blejski');
-  expect(screen.getByRole('button', {name: 'Načrtuj: Ojstrica'})).toBeTruthy();
-  expect(screen.queryByRole('button', {name: 'Načrtuj: Storžič'})).toBeNull();
+  expect(screen.getByRole('button', {name: 'Podrobnosti: Ojstrica'})).toBeTruthy();
+  expect(screen.queryByRole('button', {name: 'Podrobnosti: Storžič'})).toBeNull();
   await fireEvent.changeText(screen.getByLabelText('Išči pohodniške poti'), 'zzz');
   expect(screen.getByText('Ni najdenih poti.')).toBeTruthy();
-  expect(screen.queryByRole('button', {name: /^Načrtuj:/})).toBeNull();
+  expect(screen.queryByRole('button', {name: /^Podrobnosti:/})).toBeNull();
   await fireEvent.press(screen.getByRole('button', {name: 'Počisti iskanje'}));
   expect(screen.getByText('Izpostavljena pot')).toBeTruthy();
-  expect(screen.getAllByRole('button', {name: /^Načrtuj:/})).toHaveLength(4);
+  expect(screen.getAllByRole('button', {name: /^Podrobnosti:/})).toHaveLength(4);
 });
 
 test.each(['Predlogi zate', 'Okolica Maribora'])('Home H2: Show all from %s exposes its catalogue, and Back restores the selection', async section => {
   await mount();
   await fireEvent.press(screen.getByRole('button', {name: `Prikaži vse: ${section}`}));
   expect(screen.getByRole('header', {name: section === 'Okolica Maribora' ? section : 'Vse poti'})).toBeTruthy();
-  expect(screen.getAllByRole('button', {name: /^Načrtuj:/})).toHaveLength(section === 'Okolica Maribora' ? 1 : 4);
-  if (section === 'Okolica Maribora') expect(screen.getByRole('button', {name:'Načrtuj: Piramida (Maribor)'})).toBeTruthy();
+  expect(screen.getAllByRole('button', {name: /^Podrobnosti:/})).toHaveLength(section === 'Okolica Maribora' ? 1 : 4);
+  if (section === 'Okolica Maribora') expect(screen.getByRole('button', {name:'Podrobnosti: Piramida (Maribor)'})).toBeTruthy();
   expect(screen.queryByText('Izpostavljena pot')).toBeNull();
   await fireEvent.press(screen.getByRole('button', {name: 'Nazaj na izbor'}));
   expect(screen.getByText('Izpostavljena pot')).toBeTruthy();
@@ -102,7 +103,7 @@ test('Phase 1B facts show verified ascent/distance, explicit missing fields, and
   expect(bled.queryByLabelText('Dolžina po viru: Ni podatka')).toBeNull();
   expect(bled.queryByLabelText('Vzpon po viru: Ni podatka')).toBeNull();
   expect(bled.queryByText('—')).toBeNull();
-  expect(bled.getByRole('button', {name:'Načrtuj: Ojstrica'}).props.accessibilityValue.text).toContain('Razdalja in vzpon nista navedena.');
+  expect(bled.getByRole('button', {name:'Podrobnosti: Ojstrica'}).props.accessibilityValue.text).toContain('Razdalja in vzpon nista navedena.');
   expect(bled.getByText('Neocenjeno')).toBeTruthy();
   expect(bled.queryByText('↑ 611 m')).toBeNull();
   expect(within(screen.getByTestId('home-card-piramida')).getByText('Lahka')).toBeTruthy();
@@ -126,8 +127,8 @@ test('Phase 1B favorites persist stable IDs across Home remounts and remain inde
   const nextSelect=await mount();
   await waitFor(()=>expect(screen.getByRole('button', {name:'Odstrani iz priljubljenih: Storžič'})).toBeSelected());
   await fireEvent.press(screen.getByRole('button', {name:'Prikaži priljubljene poti'}));
-  expect(screen.getAllByRole('button', {name:/^Načrtuj:/})).toHaveLength(1);
-  await fireEvent.press(screen.getByRole('button', {name:'Načrtuj: Storžič'}));
+  expect(screen.getAllByRole('button', {name:/^Podrobnosti:/})).toHaveLength(1);
+  await fireEvent.press(screen.getByRole('button', {name:'Podrobnosti: Storžič'}));
   expect(nextSelect).toHaveBeenCalledWith(expect.objectContaining({id:'storzic'}));
   await fireEvent.press(screen.getByRole('button', {name:'Odstrani iz priljubljenih: Storžič'}));
   expect(screen.getByText('Še nimaš priljubljenih poti.')).toBeTruthy();
@@ -147,9 +148,9 @@ test('Phase 1B every card has an accessible independent favorite control, includ
   }
   expect(select).not.toHaveBeenCalled();
   await fireEvent.press(screen.getByRole('button', {name:'Prikaži priljubljene poti'}));
-  expect(screen.getAllByRole('button',{name:/^Načrtuj:/})).toHaveLength(4);
+  expect(screen.getAllByRole('button',{name:/^Podrobnosti:/})).toHaveLength(4);
   await fireEvent.changeText(screen.getByLabelText('Išči pohodniške poti'),'blejski');
-  expect(screen.getAllByRole('button',{name:/^Načrtuj:/})).toHaveLength(1);
+  expect(screen.getAllByRole('button',{name:/^Podrobnosti:/})).toHaveLength(1);
   await fireEvent.press(screen.getByRole('button',{name:'Počisti iskanje'}));
   expect(screen.getByText('Izpostavljena pot')).toBeTruthy();
 });
@@ -207,7 +208,7 @@ test('Home H3: photograph failure retains an actionable, identified route; sourc
   const select = await mount();
   await fireEvent(screen.getByTestId('home-photo-storzic'), 'error');
   expect(screen.getByText('Fotografija ni na voljo')).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', {name: 'Načrtuj: Storžič'}));
+  await fireEvent.press(screen.getByRole('button', {name: 'Podrobnosti: Storžič'}));
   expect(select).toHaveBeenCalledTimes(1);
   await fireEvent.press(screen.getByRole('button', {name: 'Viri in fotografije'}));
   expect(screen.getByText(/JakobZ · CC BY-SA 3.0/)).toBeTruthy();
@@ -226,7 +227,7 @@ test.each([[320, 1], [375, 1], [390, 1], [430, 1], [390, 2], [844, 1]])('Home H6
   expect(screen.getByLabelText('Išči pohodniške poti')).toHaveStyle({minHeight: 48});
   expect(screen.getByRole('button', {name:'Prikaži priljubljene poti'})).toHaveStyle({minHeight:48,maxWidth:'100%',flexShrink:1});
   expect(screen.getByText('Priljubljene').props.allowFontScaling).not.toBe(false);
-  expect(screen.getByRole('button', {name: 'Načrtuj: Lovrenška jezera'})).toHaveStyle({minHeight: 48, minWidth: 48});
+  expect(screen.getByRole('button', {name: 'Podrobnosti: Lovrenška jezera'})).toHaveStyle({minHeight: 48, minWidth: 48});
   const navigate = jest.fn();
   await render(<SafeAreaProvider initialMetrics={metrics}><HomeNavigation screen="home" onNavigate={navigate} /></SafeAreaProvider>);
   expect(screen.getByRole('tab', {name: 'Domov'})).toBeSelected();

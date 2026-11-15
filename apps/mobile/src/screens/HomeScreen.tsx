@@ -7,7 +7,7 @@ import { homeStrings } from '../strings';
 import { colors, spacing, typography } from '../theme';
 import { Button, Disclosure, ForestHeader, Icon, InlineStatus } from '../components/ui';
 import { HomeRouteCard } from '../components/HomeRouteCard';
-import { useFavorites } from '../use-favorites';
+import { useSharedFavorites } from '../FavoritesProvider';
 
 function SectionHeading({title, onShowAll}: {title: string; onShowAll: () => void}) {
   return <View style={styles.sectionHeading}>
@@ -24,7 +24,7 @@ export function HomeScreen({onSelect}: {onSelect: (route: HomeRoute) => void}) {
   const [linkError, setLinkError] = useState(false);
   const {width, fontScale} = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const favorites = useFavorites();
+  const favorites = useSharedFavorites();
   const stacked = width < 360 || fontScale > 1.3;
   const collection = catalogue === 'regional' ? homeRoutes.filter(route => route.regional)
     : catalogue === 'favorites' ? homeRoutes.filter(route => favorites.ids.includes(route.id)) : homeRoutes;

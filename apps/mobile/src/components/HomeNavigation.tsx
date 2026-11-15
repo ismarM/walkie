@@ -3,15 +3,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { homeStrings } from '../strings';
 import { colors } from '../theme';
 import { Icon } from './ui';
+import type { ScreenName } from '../navigation';
 
 export function HomeNavigation({screen, onNavigate}: {
-  screen: 'home' | 'planner' | 'preparation'; onNavigate: (screen: 'home' | 'planner') => void;
+  screen: ScreenName; onNavigate: (screen: 'home' | 'planner') => void;
 }) {
   const insets = useSafeAreaInsets();
   return <View accessibilityRole="tablist" style={[styles.bar, {paddingBottom: Math.max(8, insets.bottom),
     paddingLeft: Math.max(16, insets.left), paddingRight: Math.max(16, insets.right)}]}>
     {(['home', 'planner'] as const).map(destination => {
-      const selected = destination === 'home' ? screen === 'home' : screen !== 'home';
+      const selected = destination === 'home' ? (screen === 'home' || screen === 'routeDetails') : (screen === 'planner' || screen === 'preparation');
       return <Pressable key={destination} accessibilityRole="tab" accessibilityState={{selected}}
         accessibilityLabel={destination === 'home' ? homeStrings.home : homeStrings.planner}
         onPress={() => onNavigate(destination)} style={({pressed}) => [styles.tab, pressed && styles.pressed]}>

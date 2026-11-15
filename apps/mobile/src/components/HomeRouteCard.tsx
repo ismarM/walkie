@@ -1,3 +1,4 @@
+import { routePhoto } from '../route-photos';
 import { useState } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { formatHikingDistance, formatHikingDuration, formatSlovenianNumber } from '@walkie/shared';
@@ -7,12 +8,6 @@ import { colors, elevation } from '../theme';
 import { DifficultyBadge } from './DifficultyBadge';
 import { Icon, type IconName } from './ui';
 
-const photos: Record<string, number> = {
-  'lovrenska-jezera': require('../../assets/routes/lovrenska-jezera.jpg'),
-  storzic: require('../../assets/routes/storzic.jpg'),
-  ojstrica: require('../../assets/routes/ojstrica.jpg'),
-  piramida: require('../../assets/routes/piramida.jpg'),
-};
 const duration = (seconds: number) => formatHikingDuration(seconds).replace(' 0 min', '');
 
 function metrics(route: HomeRoute): {icon: IconName; value: string; label: string}[] {
@@ -45,7 +40,7 @@ export function HomeRouteCard({route, variant = 'standard', onSelect, favorite, 
   const featured = variant === 'featured';
   const horizontal = variant === 'regional' && width >= 360 && fontScale <= 1.3;
   const fullWidth = variant !== 'standard' || width < 360 || fontScale > 1.3;
-  const photo = photos[route.id];
+  const photo = routePhoto(route.id);
   const image = <View testID={`home-photo-panel-${route.id}`}
     style={[styles.photoPanel, featured ? styles.heroImage : horizontal ? styles.regionalImage : styles.standardImage]}>
     {!failed && photo ? <Image testID={`home-photo-${route.id}`} source={photo} resizeMode="cover" accessible={false}
@@ -56,8 +51,8 @@ export function HomeRouteCard({route, variant = 'standard', onSelect, favorite, 
       </View>}
   </View>;
   return <View testID={`home-card-${route.id}`} style={[styles.shadow, elevation.card, fullWidth && styles.fullWidth, featured && styles.heroShadow]}>
-    <Pressable accessibilityRole="button" accessibilityLabel={`Načrtuj: ${route.name}`}
-      accessibilityHint={`${route.itinerary}. Odpre načrtovalnik brez omrežne zahteve. Objavljena trasa ni naložena.`}
+    <Pressable accessibilityRole="button" accessibilityLabel={`Podrobnosti: ${route.name}`}
+      accessibilityHint={`${route.itinerary}. Odpre podatke objavljene poti brez spreminjanja načrta.`}
       accessibilityValue={{text: `Podatki objavljene poti. ${metrics(route).map(stat => `${stat.label}: ${stat.value}`).join('. ')}. ${missingRouteFacts(route) ?? ''} ${route.tag}.${route.summitMeters === undefined ? '' : ` Vrh ${route.summitMeters} metrov nad morjem.`}`}}
       onPress={() => onSelect(route)}
       style={({pressed}) => [styles.card, horizontal && styles.horizontal, featured && styles.hero, pressed && styles.pressed]}>
