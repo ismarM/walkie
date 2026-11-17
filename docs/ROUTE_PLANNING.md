@@ -147,8 +147,8 @@ need a restricted Google Maps SDK key and native configuration before testing;
 follow https://docs.expo.dev/versions/latest/sdk/map-view/ . iOS uses Apple Maps
 by default. This milestone does not configure standalone distribution.
 
-Routing uses the fixed ORS foot-hiking GeoJSON endpoint, a 10-second timeout,
-validated provider responses, and no retry/fallback. The client waits 25 seconds, including parallel weather/POI enrichment.
+Routing uses `https://api.heigit.org/openrouteservice/v2/directions/foot-hiking/geojson`, a 20-second timeout,
+validated provider responses, and no retry/fallback. The client waits 35 seconds, including parallel weather/POI enrichment.
 ORS codes 2009 and 2010 with HTTP 404 map to ROUTE_NOT_FOUND; other provider
 failures are ROUTING_UNAVAILABLE. Elevation coordinates are reduced to lon/lat.
 

@@ -7,6 +7,13 @@ remain pending. Informal phone confirmation does not complete these cases.
 Checkpoint statements about committing or the next milestone in verification.md
 are historical; current priorities are in the [roadmap](../../docs/DEVELOPMENT_PLAN.md).
 
+## Current route-preview repair — 2026-11-17
+
+The user-authorized repair supersedes the historical endpoint and deadline values
+below: ORS uses `api.heigit.org/openrouteservice/v2/directions`, routing has a
+20-second deadline and mobile has 35 seconds. All validation, error contracts and
+no-fallback rules remain unchanged. See [API contract](../../docs/API_CONTRACT.md#route-preview-provider-migration--2026-11-17).
+
 ## Scope and prerequisites
 
 Enrich the existing real route with Open-Meteo forecasts and OpenStreetMap POIs

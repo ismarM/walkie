@@ -42,6 +42,8 @@ export function createApp(route = createRouter(), weather = createWeather(), poi
       return;
     }
     if (error instanceof RoutingError) {
+      // Only controlled diagnostic fields: never log credentials or provider bodies.
+      console.warn('Walkie routing failed', {code: error.code, reason: error.reason, upstreamStatus: error.upstreamStatus});
       res.status(error.code === 'ROUTE_NOT_FOUND' ? 404 : 503).json({error: {code: error.code, message: error.message}} satisfies ApiError);
       return;
     }

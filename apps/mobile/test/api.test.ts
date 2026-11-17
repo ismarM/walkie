@@ -4,6 +4,16 @@ import { requestPlan } from '../src/api';
 const input = {start:{latitude:46.53,longitude:15.6},end:{latitude:46.52,longitude:15.59},date:'2026-11-05'};
 const plan = {route:{distanceMeters:5200,durationSeconds:7200,elevationGainMeters:null,geometry:{type:'LineString',coordinates:[[15.6,46.53],[15.59,46.52]]}},weather:{status:'unavailable',samples:[]},pointsOfInterest:{status:'unavailable',items:[]},warnings:[]};
 function mockFetch(response: Response): typeof fetch { return (async () => response) as typeof fetch; }
+test('route preview: client accepts twenty seconds routing plus eight seconds enrichment', async context => {
+  context.mock.timers.enable({apis:['setTimeout']});
+  const result = requestPlan('https://host', input, async (_url, options) => {
+    await new Promise(resolve => setTimeout(resolve, 28000));
+    assert.equal(options?.signal?.aborted, false);
+    return Response.json(plan);
+  });
+  context.mock.timers.tick(28000);
+  assert.deepEqual(await result, plan);
+});
 test('client sends documented request and validates route response', async () => {
   const fetcher: typeof fetch = async (url, options) => {
     assert.equal(url,'http://localhost:3000/api/hikes/plan'); assert.equal(options?.method,'POST');
@@ -56,14 +66,14 @@ test('Phase 1: generic HTTP failures show safe Slovenian copy without exposing s
   await assert.rejects(requestPlan('https://host',input,mockFetch(Response.json({secret:'private detail'},{status:502}))),{message:'Načrtovanje trenutno ni na voljo. Poskusi znova pozneje.'});
 });
 
-test('003 client deadline allows twenty-five seconds for routing and enrichment', async context => {
+test('route preview fix: client deadline allows thirty-five seconds for routing and enrichment', async context => {
   context.mock.timers.enable({apis:['setTimeout']});
   let aborted = false;
   const fetcher: typeof fetch = async (_url, options) => new Promise((_resolve,reject) => {
     options?.signal?.addEventListener('abort',() => {aborted=true; reject(new Error('aborted'));});
   });
   const rejected = assert.rejects(requestPlan('https://host',input,fetcher),{message:'Načrtovanje je trajalo predolgo. Poskusi znova.'});
-  context.mock.timers.tick(24999); assert.equal(aborted,false);
+  context.mock.timers.tick(34999); assert.equal(aborted,false);
   context.mock.timers.tick(1); assert.equal(aborted,true);
   await rejected;
 });

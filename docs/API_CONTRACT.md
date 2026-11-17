@@ -284,7 +284,8 @@ verified entrances. No opening-hours or drinking-water safety claims are made.
 
 After routing, both enrichments run independently in parallel with eight-second
 end-to-end deadlines. Either failure preserves HTTP 200 and the route. Warnings
-remain empty. The mobile deadline is now 25 seconds (replacing 002's 15 seconds).
+remain empty. The mobile deadline is now 35 seconds (superseding the original 25-second
+enrichment budget; see the route-preview fix below).
 
 ### Specification 007 preparation integration (Steps 1–5)
 
@@ -310,7 +311,7 @@ Their HTTP status mappings are defined in the approved contract and implemented
 by the preparation service. The mobile client uses a separate 45-second deadline
 (including response body), validates the shared response and actual DTO, and
 rejects mismatched request IDs, endpoints, dates or preferences. The planning
-client retains its 25-second deadline. Localized errors and explicit retry leave
+client uses a 35-second deadline. Localized errors and explicit retry leave
 the original plan intact; Retry-After guides a bounded manual retry cooldown.
 
 Mode is backend-only: default/disabled returns safe 503; explicit mock is allowed
@@ -369,3 +370,18 @@ actions in the real mobile catalogue/Details flow. The user confirms main iPhone
 functionality. The temporary panel was removed in M3D after regression migration.
 See the [final assignment guide](../specs/008-grpc-catalogue/spec.md); instructor
 acceptance of gRPC-Web remains an outstanding clarification.
+
+## Route-preview provider migration — 2026-11-17
+
+The user-authorized route-preview repair migrates the retired
+`api.openrouteservice.org/v2/directions` endpoint to
+`api.heigit.org/openrouteservice/v2/directions`, following the
+[official ORS migration notice](https://ask.openrouteservice.org/t/deprecating-api-openrouteservice-org-in-favour-of-api-heigit-org/7912).
+The existing backend key and request/response contracts remain valid.
+
+Real Lovrenška routing took 15.7 seconds on the replacement endpoint. The routing
+deadline is therefore 20 seconds, replacing Specification 002's 10 seconds.
+The mobile deadline is 35 seconds, replacing Specification 003's 25 seconds,
+to cover routing plus the unchanged parallel eight-second enrichment budget and
+transport overhead. Requests remain bounded, without automatic retry or fake
+geometry. Error envelopes and network/timeout messages remain unchanged.
