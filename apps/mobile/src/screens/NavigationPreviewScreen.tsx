@@ -7,7 +7,8 @@ import { mapCoordinates, routeRegion } from '../planning';
 import { EndPin, StartPin } from '../components/MapPins';
 import { Icon, type IconName } from '../components/ui';
 import { colors, elevation, radii, spacing, typography } from '../theme';
-import type { PlanningSession } from '../use-planning-session';
+import type { HikePlanResponse } from '@walkie/shared';
+import { TerrainExperimentScreen } from './TerrainExperimentScreen';
 
 // Preview camera target when no route is calculated: the Julian Alps around Triglav.
 // This is a map viewpoint only, never presented as route or location data.
@@ -34,14 +35,17 @@ function sampleRouteDots<T>(points: T[]): T[] {
   return dots;
 }
 
-export function NavigationPreviewScreen({session, active, onBack}: {
-  session: PlanningSession; active: boolean; onBack: () => void;
+// Geometry source is resolved by the caller (session plan, associated plan or
+// cached route preview); this screen never picks a different route on its own.
+export function NavigationPreviewScreen({plan, routeName, subtitle, active, onBack}: {
+  plan: HikePlanResponse | null; routeName: string | null; subtitle?: string;
+  active: boolean; onBack: () => void;
 }) {
-  const {plan, selectedRoute} = session;
   const insets = useSafeAreaInsets();
   const map = useRef<MapView>(null);
   const [mode, setMode] = useState<'3d' | '2d'>('3d');
   const [ready, setReady] = useState(false);
+  const [experiment, setExperiment] = useState(false);
 
   const coordinates = useMemo(() => (plan ? mapCoordinates(plan.route.geometry) : []), [plan]);
   const routeDots = useMemo(() => sampleRouteDots(coordinates), [coordinates]);
@@ -56,15 +60,17 @@ export function NavigationPreviewScreen({session, active, onBack}: {
     // Face the camera along the route's overall direction for a natural angle.
     const heading = (Math.atan2((end.longitude - start.longitude) * scale.lon,
       (end.latitude - start.latitude) * scale.lat) * 180) / Math.PI;
+    // MapKit clamps pitch towards top-down as camera altitude grows; the immersive
+    // 3D frame therefore caps altitude (long routes crop) while 2D fits everything.
+    const altitude = mode === '3d' ? Math.min(Math.max(span * 0.9, 1700), 6500) : Math.max(span * 1.4, 2200);
     return {center: {latitude: region.latitude, longitude: region.longitude},
-      pitch: mode === '3d' ? 58 : 0, heading: mode === '3d' ? heading : 0,
-      altitude: Math.max(span * (mode === '3d' ? 1.5 : 1.2), 2200), zoom: 13};
+      pitch: mode === '3d' ? 65 : 0, heading: mode === '3d' ? heading : 0, altitude, zoom: 13};
   }, [coordinates, mode]);
 
   const flyTo = (target: Camera) => map.current?.animateCamera(target, {duration: 900});
   useEffect(() => { if (active && ready) flyTo(camera); }, [camera, active, ready]);
 
-  const routeName = selectedRoute ? selectedRoute.name : plan ? 'Izračunana pot' : 'Predogled navigacije';
+  const title = routeName ?? (plan ? 'Izračunana pot' : 'Predogled navigacije');
   const metrics: [IconName, string, string][] | null = plan ? [
     ['arrow-left-right', 'Razdalja', formatHikingDistance(plan.route.distanceMeters)],
     ['clock-outline', 'Trajanje', `~ ${formatHikingDuration(plan.route.durationSeconds)}`],
@@ -72,6 +78,7 @@ export function NavigationPreviewScreen({session, active, onBack}: {
       : `↑ ${formatSlovenianNumber(plan.route.elevationGainMeters)} m`],
   ] : null;
 
+  if (experiment) return <TerrainExperimentScreen coordinates={coordinates} onClose={() => setExperiment(false)} />;
   return <View style={styles.root}>
     <MapView ref={map} style={StyleSheet.absoluteFill} accessibilityLabel="3D zemljevid poti"
       mapType={mode === '3d' ? terrainMapType : 'standard'}
@@ -99,9 +106,9 @@ export function NavigationPreviewScreen({session, active, onBack}: {
         <Icon name="arrow-left" size={22} color={colors.forest} />
       </Pressable>
       <View style={styles.headerText}>
-        <Text numberOfLines={1} style={styles.headerTitle}>{routeName}</Text>
+        <Text numberOfLines={1} style={styles.headerTitle}>{title}</Text>
         <Text numberOfLines={1} style={styles.headerSubtitle}>
-          {plan ? 'Predogled izračunane povezave' : 'Predogled 3D terena'}
+          {subtitle ?? (plan ? 'Predogled izračunane povezave' : 'Predogled 3D terena')}
         </Text>
       </View>
       <View style={styles.statusPill}>
@@ -116,13 +123,15 @@ export function NavigationPreviewScreen({session, active, onBack}: {
         caption={mode === '3d' ? '3D' : '2D'} />
       <MapControl icon="crosshairs-gps" label={coordinates.length ? 'Poravnaj pogled na pot' : 'Poravnaj pogled'}
         onPress={() => flyTo(camera)} />
+      {__DEV__ && <MapControl icon="flask-outline" label="Odpri poskus expo-maps (razvojno)"
+        onPress={() => setExperiment(true)} />}
     </View>
 
     <View style={[styles.bottom, {paddingBottom: insets.bottom + spacing.lg}]} pointerEvents="box-none">
       <View style={[styles.sheet, elevation.floating]}>
         <View style={styles.grabber} />
         {metrics ? <>
-          <Text accessibilityRole="header" style={styles.sheetTitle}>Podatki o poti</Text>
+          <Text accessibilityRole="header" style={styles.sheetTitle}>Izračunana povezava</Text>
           <View style={styles.metricRow}>
             {metrics.map(([icon, label, value]) => <View key={label} style={styles.metric}>
               <Icon name={icon} size={20} color={colors.leaf} />
@@ -130,7 +139,7 @@ export function NavigationPreviewScreen({session, active, onBack}: {
               <Text style={styles.metricValue}>{value}</Text>
             </View>)}
           </View>
-          <Text style={styles.sheetNote}>Izračunana povezava (openrouteservice). Ne potrjuje objavljene planinske trase.</Text>
+          <Text style={styles.sheetNote}>Izračun openrouteservice med izbranima točkama — čas in razdalja se lahko razlikujeta od objavljenega opisa poti.</Text>
         </> : <>
           <Text accessibilityRole="header" style={styles.sheetTitle}>Ni izbrane poti</Text>
           <Text style={styles.sheetNote}>V načrtovalcu izračunaj pot, da se tukaj prikaže njena 3D trasa s podatki. Zemljevid prikazuje Julijske Alpe.</Text>
@@ -174,8 +183,8 @@ const styles = StyleSheet.create({
   controlActive: {backgroundColor: colors.primary},
   controlCaption: {fontSize: 15, fontWeight: '800', letterSpacing: 0.3, color: colors.forest},
   controlCaptionActive: {color: colors.onForest},
-  routeDot: {width: 11, height: 11, borderRadius: 6, backgroundColor: colors.route,
-    borderWidth: 2, borderColor: '#ffffff'},
+  routeDot: {width: 7, height: 7, borderRadius: 4, backgroundColor: colors.route,
+    borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.9)'},
   bottom: {position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: spacing.lg},
   sheet: {backgroundColor: 'rgba(255,255,255,0.96)', borderRadius: radii.hero, padding: spacing.md,
     gap: spacing.sm, alignItems: 'stretch'},

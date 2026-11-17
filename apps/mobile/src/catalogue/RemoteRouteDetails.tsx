@@ -6,8 +6,8 @@ import { Button, InlineStatus } from '../components/ui';
 import { remoteCatalogue } from './remote';
 import { useRemoteRequest } from './use-remote-request';
 
-export function RemoteRouteDetails(props: {routeId: string; associated: AssociatedRoutePlan | null;
-  onBack: () => void; onOpenPlanner: () => void; onPrepare: () => void;}) {
+export function RemoteRouteDetails(props: {active?: boolean; routeId: string; associated: AssociatedRoutePlan | null;
+  onBack: () => void; onOpenPlanner: () => void; onPrepare: () => void; onView3D: () => void;}) {
   const request = useRemoteRequest<PublishedRouteDetails | null>(null);
   const [bundled, setBundled] = useState<string | null>(null);
   function load() {

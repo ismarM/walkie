@@ -8,6 +8,15 @@ import { favoriteStorage } from '../src/favorite-storage';
 import { RouteDetailsScreen } from '../src/screens/RouteDetailsScreen';
 import type { AssociatedRoutePlan } from '../src/route-details';
 
+jest.mock('react-native-maps', () => {
+  const {View} = require('react-native');
+  return {__esModule: true, default: View, Marker: View, Polyline: View};
+});
+jest.mock('../src/api', () => ({
+  ...jest.requireActual<object>('../src/api'),
+  requestRoutePreview: jest.fn(async () => {throw new Error('preview offline');}),
+}));
+
 const window = {...Dimensions.get('window')};
 const metrics = {frame:{x:0,y:0,width:390,height:844},insets:{top:47,left:0,right:0,bottom:34}};
 beforeEach(() => {
@@ -15,10 +24,10 @@ beforeEach(() => {
   jest.spyOn(favoriteStorage,'write').mockResolvedValue(undefined);
 });
 afterEach(() => {jest.restoreAllMocks(); Dimensions.set({window});});
-async function mount(routeId = 'storzic', associated: AssociatedRoutePlan | null = null) {
+async function mount(routeId = 'storzic', associated: AssociatedRoutePlan | null = null, onView3D?: () => void) {
   const onBack = jest.fn(), onOpenPlanner = jest.fn(), onPrepare = jest.fn();
   await render(<SafeAreaProvider initialMetrics={metrics}><FavoritesProvider>
-    <RouteDetailsScreen routeId={routeId} associated={associated} onBack={onBack} onOpenPlanner={onOpenPlanner} onPrepare={onPrepare} />
+    <RouteDetailsScreen routeId={routeId} associated={associated} onBack={onBack} onOpenPlanner={onOpenPlanner} onPrepare={onPrepare} onView3D={onView3D} />
   </FavoritesProvider></SafeAreaProvider>);
   return {onBack,onOpenPlanner,onPrepare};
 }
@@ -45,12 +54,15 @@ test('M2B B2: published hero, sourced statistics/difficulty and itinerary never 
   expect(screen.getByText(/JakobZ · CC BY-SA 3.0/)).toBeTruthy();
   expect(screen.getByTestId('published-geometry-unavailable')).toBeTruthy();
   expect(screen.getByTestId('published-waypoints-unavailable')).toBeTruthy();
-  for (const unsupported of [/7,8 km/,/820 m/,/Krožna pot/,/Pes prijazen/,/Ocene pohodnikov/,/Vreme danes/,/18 °C/,/4 točke/]) {
+  for (const unsupported of [/7,8 km/,/820 m/,/Vreme danes/,/18 °C/,/4 točke/]) {
     expect(screen.queryByText(unsupported)).toBeNull();
   }
   for (const name of [/Začni navigacijo/,/Prenesi offline/,/Odpri AI pripravo/]) expect(screen.queryByRole('button',{name})).toBeNull();
+  expect(screen.queryByTestId('details-demo-timeline')).toBeNull();
+  expect(screen.queryByTestId('details-demo-reviews')).toBeNull();
+  expect(screen.queryByText('Demo podatki')).toBeNull();
   expect(actions.onPrepare).not.toHaveBeenCalled(); expect(actions.onOpenPlanner).not.toHaveBeenCalled();
-  await fireEvent.press(screen.getByRole('button',{name:'Odpri v načrtovalniku'}));
+  await fireEvent.press(screen.getByRole('button',{name:'Uredi pot'}));
   expect(actions.onOpenPlanner).toHaveBeenCalledTimes(1);
   await fireEvent.press(screen.getByRole('button',{name:'Nazaj na prejšnji zaslon'})); expect(actions.onBack).toHaveBeenCalledTimes(1);
 });
@@ -71,14 +83,14 @@ test('M2B B2: sparse published facts and unavailable photo remain honest and rea
   await fireEvent(screen.getByTestId('details-photo'),'error');
   expect(screen.getByText('Fotografija ni na voljo.')).toBeTruthy();
   expect(screen.getByRole('header',{name:'Ojstrica'})).toBeTruthy();
-  expect(screen.getByRole('button',{name:'Odpri v načrtovalniku'})).toBeEnabled();
+  expect(screen.getByRole('button',{name:'Uredi pot'})).toBeEnabled();
 });
 
 test('M2B B1/B2: unknown route is recoverable without another route or planning action', async () => {
   const actions = await mount('not-in-catalogue');
   expect(screen.getByRole('header',{name:'Pot ni na voljo'})).toBeTruthy();
   expect(screen.queryByTestId('details-photo')).toBeNull();
-  expect(screen.queryByRole('button',{name:'Odpri v načrtovalniku'})).toBeNull();
+  expect(screen.queryByRole('button',{name:'Uredi pot'})).toBeNull();
   await fireEvent.press(screen.getByRole('button',{name:'Nazaj na prejšnji zaslon'}));
   expect(actions.onBack).toHaveBeenCalledTimes(1); expect(actions.onOpenPlanner).not.toHaveBeenCalled();
 });
@@ -98,6 +110,7 @@ test('M2B B2: source and photo-license links open and failed links have a retrya
 
 test('M2B B5: calculated forecasts are separate, preserve zero values and never become a published map or waypoint list', async () => {
   const actions = await mount('storzic',associated);
+  await fireEvent.press(screen.getByRole('button',{name:'Vreme in priprava'}));
   const calculated = within(screen.getByTestId('calculated-route-context'));
   expect(calculated.getByText('Napoved za izračunano povezavo')).toBeTruthy();
   expect(calculated.getByText('Izračunana povezava · 2028-02-29')).toBeTruthy();
@@ -106,7 +119,13 @@ test('M2B B5: calculated forecasts are separate, preserve zero values and never 
   await fireEvent.press(screen.getByRole('button',{name:'Podrobnosti napovedi'}));
   expect(calculated.getByText('Vir napovedi: Open-Meteo.')).toBeTruthy();
   expect(screen.getByLabelText('Dolžina po viru: 3,6 km')).toBeTruthy();
-  expect(screen.queryByText('2,4 km')).toBeNull(); expect(screen.queryByText('Synthetic POI')).toBeNull();
+  // Calculated statistics are shown only inside the map card, labelled as the
+  // user's own calculation — never inside the published facts strip.
+  expect(within(screen.getByTestId('details-map-preview')).getByText('2,4 km')).toBeTruthy();
+  expect(within(screen.getByTestId('details-map-preview')).getByText('Tvoj izračun')).toBeTruthy();
+  expect(within(screen.getByTestId('details-metric-strip')).queryByText('2,4 km')).toBeNull();
+  expect(screen.queryByText('Synthetic POI')).toBeNull();
+  await fireEvent.press(screen.getByRole('button',{name:'Zemljevid in točke'}));
   expect(screen.getByTestId('published-geometry-unavailable')).toBeTruthy();
   expect(actions.onPrepare).not.toHaveBeenCalled();
   await fireEvent.press(screen.getByRole('button',{name:'Odpri AI pripravo'})); expect(actions.onPrepare).toHaveBeenCalledTimes(1);
@@ -115,12 +134,14 @@ test('M2B B5: calculated forecasts are separate, preserve zero values and never 
 test('M2B B5: an unrelated association cannot show another route forecast or enable preparation', async () => {
   const actions = await mount('ojstrica',associated);
   expect(screen.queryByText('0,0 °C')).toBeNull(); expect(screen.queryByRole('button',{name:'Odpri AI pripravo'})).toBeNull();
+  await fireEvent.press(screen.getByRole('button',{name:'Vreme in priprava'}));
   await fireEvent.press(screen.getByRole('button',{name:'Najprej načrtuj za AI pripravo'}));
   expect(actions.onOpenPlanner).toHaveBeenCalledTimes(1); expect(actions.onPrepare).not.toHaveBeenCalled();
 });
 
 test('M2B B5: missing calculated weather stays unavailable while preparation still requires an explicit action', async () => {
   const actions = await mount('storzic',{...associated,plan:{...associated.plan,weather:{status:'unavailable',samples:[]}}});
+  await fireEvent.press(screen.getByRole('button',{name:'Vreme in priprava'}));
   expect(screen.getByText(/Napoved za izračunano povezavo ni na voljo/)).toBeTruthy();
   expect(screen.queryByText('0,0 °C')).toBeNull(); expect(screen.getByRole('button',{name:'Odpri AI pripravo'})).toBeEnabled();
   expect(actions.onPrepare).not.toHaveBeenCalled();
@@ -139,12 +160,37 @@ test('M2C C2: secondary information is collapsed, legal photo credit stays visib
   expect(screen.getByRole('link',{name:'Licenca fotografije · CC BY-SA 3.0'})).toBeTruthy();
 });
 
+test('Premium: real itinerary replaces demo stops and preparation is revealed explicitly', async () => {
+  const actions = await mount('lovrenska-jezera');
+  expect(screen.getByText('Lovrenc na Pohorju → Lovrenška jezera · enosmerno')).toBeTruthy();
+  expect(screen.getByLabelText('Čas po viru: ≈ 3 h 35 min')).toBeTruthy();
+  expect(screen.getByLabelText('Vzpon po viru: ↑ 1.050 m')).toBeTruthy();
+  expect(screen.queryByText(/Rogla/)).toBeNull();
+  expect(screen.queryByText('Krožna pot')).toBeNull();
+  expect(screen.queryByTestId('details-demo-timeline')).toBeNull();
+  expect(screen.queryByTestId('calculated-route-context')).toBeNull();
+  await fireEvent.press(screen.getByRole('button',{name:'Vreme in priprava'}));
+  expect(screen.getByTestId('calculated-route-context')).toBeTruthy();
+  expect(actions.onPrepare).not.toHaveBeenCalled();
+});
+
+test('Polish: map expand affordance opens the 3D preview for an associated calculation', async () => {
+  const onView3D = jest.fn();
+  await mount('storzic', associated, onView3D);
+  expect(screen.getByTestId('details-map-preview')).toBeTruthy();
+  expect(screen.queryByRole('button', {name: 'Zemljevid poti'})).toBeNull();
+  await fireEvent.press(screen.getByRole('button', {name: 'Odpri pot v 3D pogledu'}));
+  await fireEvent.press(screen.getByRole('button', {name: 'Ogled v 3D'}));
+  expect(onView3D).toHaveBeenCalledTimes(2);
+});
+
 test('M2C C3: spatial three-card forecast hides coordinates and keeps missing middle truthful', async () => {
   const weather={status:'available' as const,samples:[
     {latitude:46,longitude:14,date:'2028-02-29',temperatureC:0,precipitationProbability:0,windSpeedKmh:0},
     {latitude:47,longitude:15,date:'2028-02-29',temperatureC:5,precipitationProbability:20,windSpeedKmh:10},
   ]};
   await mount('storzic',{...associated,plan:{...associated.plan,weather}});
+  await fireEvent.press(screen.getByRole('button',{name:'Vreme in priprava'}));
   expect(within(screen.getByTestId('details-forecast-0')).getByText('0,0 °C')).toBeTruthy();
   expect(within(screen.getByTestId('details-forecast-1')).getByText('Ni podatka')).toBeTruthy();
   expect(within(screen.getByTestId('details-forecast-2')).getByText('5,0 °C')).toBeTruthy();
@@ -160,6 +206,7 @@ test('M2C C3: complete spatial samples show three distinct forecasts without dup
     {latitude:47,longitude:15,date:'2028-02-29',temperatureC:3,precipitationProbability:30,windSpeedKmh:7}];
   await mount('storzic',{...associated,plan:{...associated.plan,route:{...associated.plan.route,
     geometry:{type:'LineString',coordinates:[[14,46],[14.5,46.5],[15,47]]}},weather:{status:'available',samples}}});
+  await fireEvent.press(screen.getByRole('button',{name:'Vreme in priprava'}));
   for(let index=0;index<3;index++) {
     const card=within(screen.getByTestId(`details-forecast-${index}`));
     expect(card.getByText(['Izhodišče','Sredina','Cilj'][index])).toBeTruthy();

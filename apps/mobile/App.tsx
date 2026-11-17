@@ -6,7 +6,8 @@ import { NavigationContainer } from '@react-navigation/native';
 import { SafeAreaProvider, initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { RouteDetailsScreen } from './src/screens/RouteDetailsScreen';
-import { associatedRoutePlan, plannerHandoff, planningSelectionKey, resolveRouteDetails } from './src/route-details';
+import { associatedRoutePlan, plannerHandoff, planningSelectionKey, resolveRouteDetails, type PlanningReference } from './src/route-details';
+import { cachedRoutePreview } from './src/use-route-preview';
 import { PlannerScreen } from './src/screens/PlannerScreen';
 import { NavigationPreviewScreen } from './src/screens/NavigationPreviewScreen';
 import { HomeNavigation } from './src/components/HomeNavigation';
@@ -15,6 +16,7 @@ import { FavoritesProvider } from './src/FavoritesProvider';
 import { PreparationPanel } from './src/PreparationPanel';
 import { usePlanningSession } from './src/use-planning-session';
 import { WalkieNavigator } from './src/WalkieNavigator';
+import type { ScreenContracts } from './src/navigation';
 import { colors, spacing } from './src/theme';
 
 const fallbackMetrics = {frame: {x: 0, y: 0, width: 0, height: 0}, insets: {top: 0, left: 0, right: 0, bottom: 0}};
@@ -30,15 +32,17 @@ function Walkie() {
   const session = usePlanningSession();
   const [catalogueVisited, setCatalogueVisited] = useState(false);
   const [plannerVisited, setPlannerVisited] = useState(false);
-  const [previewVisited, setPreviewVisited] = useState(false);
   const insets = useSafeAreaInsets();
   const currentSession = useRef(session);
   currentSession.current = session;
+  const lastDetails = useRef<ScreenContracts['routeDetails'] | null>(null);
   const currentDetailsId = useRef<string | null>(null);
   return <NavigationContainer>
     <WalkieNavigator>{({route, open, back}) => {
       const screen = route.name;
-      const Details = route.name === 'routeDetails' && route.params.source === 'server' ? RemoteRouteDetails : RouteDetailsScreen;
+      if (route.name === 'routeDetails') lastDetails.current = route.params;
+      const detailsParams = lastDetails.current;
+      const Details = detailsParams?.source === 'server' ? RemoteRouteDetails : RouteDetailsScreen;
       currentDetailsId.current = route.name === 'routeDetails' ? route.params.routeId : null;
       function navigate(next: 'home' | 'planner') {
         if (next === 'planner') setPlannerVisited(true);
@@ -77,21 +81,22 @@ function Walkie() {
           <CatalogueScreen active={screen === 'catalogue'} onBack={() => open({name:'home', params:undefined})}
             onSelect={routeId => open({name:'routeDetails', params:{routeId, source:'server'}})} />
         </ScreenHost>}
-        {route.name === 'routeDetails' && <ScreenHost testID="route-details-screen" active>
-          <Details key={`${route.params.source ?? 'bundled'}:${route.params.routeId}`} routeId={route.params.routeId}
-            associated={associatedRoutePlan(route.params.routeId, session)} onBack={back}
-            onOpenPlanner={() => openPlannerFromDetails(route.params.routeId)} onPrepare={() => {
-              const associated = associatedRoutePlan(route.params.routeId, currentSession.current);
-              if (!associated) {openPlannerFromDetails(route.params.routeId); return;}
+        {detailsParams && <ScreenHost testID="route-details-screen" active={screen === 'routeDetails'}>
+          <Details key={`${detailsParams.source ?? 'bundled'}:${detailsParams.routeId}`} routeId={detailsParams.routeId} active={screen === 'routeDetails'}
+            associated={associatedRoutePlan(detailsParams.routeId, session)} onBack={back}
+            onView3D={() => open({name: 'navigationPreview', params: {routeId: detailsParams.routeId}})}
+            onOpenPlanner={() => openPlannerFromDetails(detailsParams.routeId)} onPrepare={() => {
+              const associated = associatedRoutePlan(detailsParams.routeId, currentSession.current);
+              if (!associated) {openPlannerFromDetails(detailsParams.routeId); return;}
               // Keep the contextual Back destination even when entering from Details.
               navigate('planner');
               open({name: 'preparation', params: {planRevision: associated.revision}});
             }} />
         </ScreenHost>}
         {plannerVisited && <ScreenHost testID="planner-screen" active={screen === 'planner'}>
-          <PlannerScreen session={session} active={screen === 'planner'} onPrepare={() => {
+          <PlannerScreen session={session} active={screen === 'planner'} suspendMap={screen === 'routeDetails' || screen === 'navigationPreview'} onPrepare={() => {
             if (session.plan && session.plannedHike) open({name: 'preparation', params: {planRevision: session.planRevision}});
-          }} onView3D={() => {setPreviewVisited(true); open({name: 'navigationPreview', params: undefined});}} />
+          }} onView3D={() => open({name: 'navigationPreview', params: undefined})} />
         </ScreenHost>}
         {session.plan && session.plannedHike && <ScreenHost testID="preparation-screen" active={screen === 'preparation'}>
           <ScrollView contentContainerStyle={{flexGrow: 1, backgroundColor: colors.canvas, paddingBottom: insets.bottom + spacing.xxl}}
@@ -101,12 +106,14 @@ function Walkie() {
               active={screen === 'preparation'} onBack={back} />
           </ScrollView>
         </ScreenHost>}
-        {previewVisited && <ScreenHost testID="navigation-preview-screen" active={screen === 'navigationPreview'}>
-          <NavigationPreviewScreen session={session} active={screen === 'navigationPreview'} onBack={back} />
+        {/* Preview geometry lives outside this map. Planner and Details release their
+            native maps while 3D is active, so only one MKMapView renders at a time. */}
+        {route.name === 'navigationPreview' && <ScreenHost testID="navigation-preview-screen" active>
+          <NavigationPreviewScreen {...preview3DContent(route.params?.routeId, session)} active onBack={back} />
         </ScreenHost>}
-        {/* Development-only entry: the 3D navigation preview is not part of the approved navigation yet. */}
-        {__DEV__ && screen !== 'navigationPreview' &&
-          <DevPreviewEntry onPress={() => {setPreviewVisited(true); open({name: 'navigationPreview', params: undefined});}} />}
+        {/* Development-only entry for the no-route preview state; Planner owns the real one. */}
+        {__DEV__ && screen === 'home' &&
+          <DevPreviewEntry onPress={() => open({name: 'navigationPreview', params: undefined})} />}
         <PreparationRouteGuard routeRevision={route.name === 'preparation' ? route.params.planRevision : null}
           validRevision={session.plan && session.plannedHike ? session.planRevision : null}
           onInvalid={() => navigate('planner')} />
@@ -116,12 +123,27 @@ function Walkie() {
   </NavigationContainer>;
 }
 
+// Resolves what the 3D preview shows without ever switching to a different route:
+// a specific route uses the user's own matching calculation first, then that
+// route's cached automatic ORS preview; no fallback to unrelated session plans.
+function preview3DContent(routeId: string | undefined, session: PlanningReference) {
+  if (!routeId) {
+    return {plan: session.plan, routeName: session.selectedRoute?.name ?? null, subtitle: undefined};
+  }
+  const name = resolveRouteDetails(routeId)?.route.name ?? null;
+  const associated = associatedRoutePlan(routeId, session);
+  if (associated) return {plan: associated.plan, routeName: name, subtitle: 'Tvoj izračun (ORS)'};
+  const cached = cachedRoutePreview(routeId);
+  return {plan: cached?.plan ?? null, routeName: name,
+    subtitle: cached ? 'Samodejni izračunani predogled (ORS)' : undefined};
+}
+
 // Development-only entry point to the 3D navigation preview; stripped from release builds.
 function DevPreviewEntry({onPress}: {onPress: () => void}) {
   const insets = useSafeAreaInsets();
   return <Pressable accessibilityRole="button" accessibilityLabel="Odpri 3D predogled navigacije (razvojno)"
     onPress={onPress} style={({pressed}) => [styles.devEntry, {bottom: insets.bottom + 86}, pressed && {opacity: 0.75}]}>
-    <Text style={styles.devEntryText}>3D · dev</Text>
+    <Text style={styles.devEntryText}>3D</Text>
   </Pressable>;
 }
 
@@ -137,7 +159,7 @@ function PreparationRouteGuard({routeRevision, validRevision, onInvalid}: {
 const styles = StyleSheet.create({
   root: {flex: 1, backgroundColor: colors.canvas},
   overscroll: {position: 'absolute', top: -600, left: 0, right: 0, height: 600, backgroundColor: colors.forest},
-  devEntry: {position: 'absolute', right: spacing.lg, paddingHorizontal: spacing.md, paddingVertical: spacing.sm,
-    borderRadius: 999, backgroundColor: colors.forest, borderWidth: 1, borderColor: colors.glassLine},
-  devEntryText: {fontSize: 12, fontWeight: '800', color: colors.onForest},
+  devEntry: {position: 'absolute', right: spacing.lg, paddingHorizontal: spacing.sm, paddingVertical: 5,
+    borderRadius: 999, backgroundColor: 'rgba(25,61,41,0.55)', borderWidth: 1, borderColor: colors.glassLine},
+  devEntryText: {fontSize: 11, fontWeight: '800', color: colors.onForest},
 });

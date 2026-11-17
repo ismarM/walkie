@@ -5,7 +5,9 @@ export type ScreenContracts = {
   home: undefined;
   catalogue: undefined;
   planner: undefined;
-  navigationPreview: undefined;
+  // Without routeId the 3D preview shows the planning session's calculation;
+  // with routeId it shows that route's associated plan or cached ORS preview.
+  navigationPreview: {routeId?: string} | undefined;
   preparation: {planRevision: number};
   routeDetails: {routeId: string; source?: 'server'};
 };
@@ -25,8 +27,13 @@ export function destinationAction(destination: Destination) {
 
 // Navigation state is not domain data; validate restored/injected route references.
 export function readDestination(route: {name: string; params?: unknown}): Destination {
-  if (route.name === 'home' || route.name === 'planner' || route.name === 'catalogue' || route.name === 'navigationPreview') {
-    return {name: route.name, params: undefined};
+  if (route.name === 'home' || route.name === 'planner' || route.name === 'catalogue') return {name: route.name, params: undefined};
+  if (route.name === 'navigationPreview') {
+    if (route.params === undefined || route.params === null) return {name: 'navigationPreview', params: undefined};
+    if (typeof route.params === 'object' && 'routeId' in route.params && validRouteId(route.params.routeId)) {
+      return {name: 'navigationPreview', params: {routeId: route.params.routeId}};
+    }
+    throw new Error('Invalid navigation destination.');
   }
   if (route.name === 'preparation' && typeof route.params === 'object' && route.params !== null &&
       'planRevision' in route.params && typeof route.params.planRevision === 'number' &&

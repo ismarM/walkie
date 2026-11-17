@@ -128,12 +128,12 @@ test('M3C remote Details handles unknown/invalid data, retry, explicit bundled f
   details.mockRejectedValueOnce(new ConnectError('not found',Code.NotFound));
   function SafeArea({children}:{children:React.ReactNode}) {return <SafeAreaProvider initialMetrics={{frame:{x:0,y:0,width:390,height:844},insets:{top:0,left:0,right:0,bottom:0}}}>{children}</SafeAreaProvider>;}
   const callbacks={onBack:jest.fn(),onOpenPlanner:jest.fn(),onPrepare:jest.fn()};
-  const mounted = await render(<FavoritesProvider><RemoteRouteDetails routeId="storzic" associated={null} {...callbacks} /></FavoritesProvider>, {wrapper:SafeArea});
+  const mounted = await render(<FavoritesProvider><RemoteRouteDetails onView3D={jest.fn()} routeId="storzic" associated={null} {...callbacks} /></FavoritesProvider>, {wrapper:SafeArea});
   await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Te poti ni v spletnem katalogu.'));
   await press('Poskusi znova');
   await waitFor(() => expect(screen.getByTestId('route-details-scroll')).toBeTruthy());
   const gate=deferred<Awaited<ReturnType<typeof details>>>(); details.mockReturnValueOnce(gate.promise);
-  await mounted.rerender(<FavoritesProvider><RemoteRouteDetails routeId="ojstrica" associated={null} {...callbacks} /></FavoritesProvider>);
+  await mounted.rerender(<FavoritesProvider><RemoteRouteDetails onView3D={jest.fn()} routeId="ojstrica" associated={null} {...callbacks} /></FavoritesProvider>);
   const signal=details.mock.calls[2]![1];
   await press('Odpri shranjeni opis'); expect(signal.aborted).toBe(true);
   await act(async () => {gate.resolve(resolveRouteDetails('storzic')!);});
@@ -165,12 +165,12 @@ test('M3C remote Details rejects invalid IDs and ignores an obsolete selection o
   function SafeArea({children}:{children:React.ReactNode}) {return <SafeAreaProvider initialMetrics={{frame:{x:0,y:0,width:390,height:844},insets:{top:0,left:0,right:0,bottom:0}}}>{children}</SafeAreaProvider>;}
   const props={associated:null,onBack:jest.fn(),onOpenPlanner:jest.fn(),onPrepare:jest.fn()};
   details.mockRejectedValueOnce(new ConnectError('invalid',Code.InvalidArgument));
-  const mounted=await render(<FavoritesProvider><RemoteRouteDetails {...props} routeId="../invalid" /></FavoritesProvider>,{wrapper:SafeArea});
+  const mounted=await render(<FavoritesProvider><RemoteRouteDetails onView3D={jest.fn()} {...props} routeId="../invalid" /></FavoritesProvider>,{wrapper:SafeArea});
   await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Preveri iskalni izraz ali izbrano pot.'));
   const gate=deferred<Awaited<ReturnType<typeof details>>>(); details.mockReturnValueOnce(gate.promise);
-  await mounted.rerender(<FavoritesProvider><RemoteRouteDetails {...props} routeId="storzic" /></FavoritesProvider>);
+  await mounted.rerender(<FavoritesProvider><RemoteRouteDetails onView3D={jest.fn()} {...props} routeId="storzic" /></FavoritesProvider>);
   const signal=details.mock.calls[1]![1];
-  await mounted.rerender(<FavoritesProvider><RemoteRouteDetails {...props} routeId="ojstrica" /></FavoritesProvider>);
+  await mounted.rerender(<FavoritesProvider><RemoteRouteDetails onView3D={jest.fn()} {...props} routeId="ojstrica" /></FavoritesProvider>);
   await waitFor(() => expect(screen.getByRole('header',{name:'Ojstrica'})).toBeTruthy());
   expect(signal.aborted).toBe(true);
   await act(async () => {gate.resolve(resolveRouteDetails('storzic')!);});
