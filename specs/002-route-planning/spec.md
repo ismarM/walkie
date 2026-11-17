@@ -17,6 +17,13 @@ See the [current roadmap](../../docs/DEVELOPMENT_PLAN.md) for priorities.
 Let Android and iOS users select two map points and a hiking date, request a real
 openrouteservice hiking route, and view its geometry and statistics.
 
+## Current route-preview repair — 2026-11-17
+
+The user-authorized repair supersedes the historical endpoint and deadline values
+below: ORS uses `api.heigit.org/openrouteservice/v2/directions`, routing has a
+20-second deadline and mobile has 35 seconds. All validation, error contracts and
+no-fallback rules remain unchanged. See [API contract](../../docs/API_CONTRACT.md#route-preview-provider-migration--2026-11-17).
+
 ## Scope
 
 - One planning screen with a map initially centered on Slovenia.

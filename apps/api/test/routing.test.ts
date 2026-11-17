@@ -6,7 +6,7 @@ const feature = {type:'Feature',geometry:{type:'LineString',coordinates:[[14,46,
 function fetchResponse(data: unknown, status = 200): typeof fetch { return async () => Response.json(data,{status}); }
 test('constructs hiking request and normalizes altitude and summary', async () => {
   const route = await createRouter('private', async (url, options) => {
-    assert.equal(url,'https://api.openrouteservice.org/v2/directions/foot-hiking/geojson');
+    assert.equal(url,'https://api.heigit.org/openrouteservice/v2/directions/foot-hiking/geojson');
     assert.equal(options?.method,'POST');
     assert.deepEqual(options?.headers,{'Content-Type':'application/json',Authorization:'private'});
     assert.deepEqual(JSON.parse(options!.body as string),{coordinates:[[14,46],[15,47]],elevation:true});
@@ -17,6 +17,17 @@ test('constructs hiking request and normalizes altitude and summary', async () =
 test('missing elevation remains null', async () => {
   const data = {...feature,properties:{summary:feature.properties.summary}};
   assert.equal((await createRouter('key',fetchResponse({type:'FeatureCollection',features:[data]}))(input)).elevationGainMeters,null);
+});
+
+test('route preview: a valid provider response after fifteen seconds is accepted', async context => {
+  context.mock.timers.enable({apis:['setTimeout']});
+  const result = createRouter('key', async (_url, options) => {
+    await new Promise(resolve => setTimeout(resolve, 15000));
+    assert.equal(options?.signal?.aborted, false);
+    return Response.json({type:'FeatureCollection', features:[feature]});
+  })(input);
+  context.mock.timers.tick(15000);
+  assert.equal((await result).distanceMeters, 1234);
 });
 
 test('Phase 1C route audit: provider time and cumulative ascent pass through without catalogue or altitude-difference substitution', async () => {
@@ -48,7 +59,16 @@ test('upstream timeout aborts and returns safe unavailable error', async () => {
   const pending: typeof fetch = async (_url, options) => new Promise((_resolve,reject) => {
     options?.signal?.addEventListener('abort',() => reject(new Error('private upstream detail')));
   });
-  await assert.rejects(createRouter('key',pending,5)(input),{code:'ROUTING_UNAVAILABLE'});
+  await assert.rejects(createRouter('key',pending,5)(input),{code:'ROUTING_UNAVAILABLE',reason:'timeout'});
+});
+
+test('route preview diagnostics distinguish HTTP, configuration, network and malformed responses without raw errors', async () => {
+  await assert.rejects(createRouter('',fetchResponse({}))(input), {reason:'missing_key'});
+  await assert.rejects(createRouter('key',async () => {throw new TypeError('private network detail');})(input),
+    {reason:'network',message:'Routing is unavailable. Check server configuration or try again later.'});
+  await assert.rejects(createRouter('key',async () => new Response('<html>private upstream body</html>',{status:502}))(input),
+    {reason:'upstream_http',upstreamStatus:502,message:'Routing is unavailable. Check server configuration or try again later.'});
+  await assert.rejects(createRouter('key',fetchResponse({}))(input), {reason:'invalid_response',upstreamStatus:200});
 });
 
 test('002 provider schema rejects invalid geometry and statistics rather than inventing data', async () => {
@@ -65,7 +85,7 @@ test('002 provider schema rejects invalid geometry and statistics rather than in
   }
 });
 
-test('002 default provider deadline is ten seconds, including response body reading', async context => {
+test('route preview fix: default provider deadline is twenty seconds, including response body reading', async context => {
   context.mock.timers.enable({apis:['setTimeout']});
   let aborted = false;
   const fetcher: typeof fetch = async (_url, options) => ({
@@ -77,7 +97,7 @@ test('002 default provider deadline is ten seconds, including response body read
   const result = createRouter('key',fetcher)(input);
   const rejected = assert.rejects(result,{code:'ROUTING_UNAVAILABLE'});
   await Promise.resolve();
-  context.mock.timers.tick(9999); assert.equal(aborted,false);
+  context.mock.timers.tick(19999); assert.equal(aborted,false);
   context.mock.timers.tick(1); assert.equal(aborted,true);
   await rejected;
 });
