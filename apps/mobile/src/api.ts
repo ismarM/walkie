@@ -41,3 +41,7 @@ export async function requestPlan(baseUrl: string, input: HikePlanRequest, fetch
     throw new PlanClientError(strings.errors.unavailable);
   } finally { clearTimeout(timer); }
 }
+
+// Same validated planning endpoint; separate name lets callers distinguish
+// read-only catalogue previews from explicit session calculations.
+export { requestPlan as requestRoutePreview };

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
-import MapView, { Marker, Polyline } from 'react-native-maps';
+import MapView, { Marker, Polyline, type Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatSlovenianNumber, type GeoPoint } from '@walkie/shared';
 import { Button, Disclosure, ForestHeader, Icon, InlineStatus } from '../components/ui';
@@ -12,7 +12,9 @@ import { HikingResults } from '../components/HikingResults';
 import { mapCoordinates, mapSelectionHint } from '../planning';
 import type { PlanningSession } from '../use-planning-session';
 
-export function PlannerScreen({session, active, onPrepare}: {session: PlanningSession; active: boolean; onPrepare: () => void}) {
+export function PlannerScreen({session, active, onPrepare, onView3D, suspendMap = false}: {
+  session: PlanningSession; active: boolean; suspendMap?: boolean; onPrepare: () => void; onView3D: () => void;
+}) {
   const {manualPlanningRoute, selectedRoute, start, end, target, date, loading, plan, error, planRevision,
     parsed, dateInvalid, setStart, setEnd, setTarget, setDate, invalidate, loadPlan} = session;
   const [ready, setReady] = useState(false);
@@ -20,6 +22,8 @@ export function PlannerScreen({session, active, onPrepare}: {session: PlanningSe
   useEffect(() => { if (!active) setLayoutReady(false); }, [active]);
   const map = useRef<MapView>(null);
   const needsFit = useRef(false);
+  const viewport = useRef<Region>({latitude: 46.15, longitude: 14.8, latitudeDelta: 1.6, longitudeDelta: 2.5});
+  useEffect(() => { if (suspendMap) setReady(false); }, [suspendMap]);
   const insets = useSafeAreaInsets();
   const {height} = useWindowDimensions();
   const coordinates = useMemo(() => plan ? mapCoordinates(plan.route.geometry) : [], [plan]);
@@ -29,7 +33,7 @@ export function PlannerScreen({session, active, onPrepare}: {session: PlanningSe
       edgePadding: {top: 70, right: 50, bottom: 50, left: 50}, animated: true,
     });
   }
-  useEffect(() => { needsFit.current = true; }, [coordinates, ready, selectedRoute]);
+  useEffect(() => { needsFit.current = true; }, [coordinates, selectedRoute]);
   useEffect(() => {
     if (!active || !ready || !layoutReady || !map.current || !needsFit.current) return;
     if (coordinates.length) fitRoute();
@@ -108,8 +112,9 @@ export function PlannerScreen({session, active, onPrepare}: {session: PlanningSe
       </View>}
       <View style={[styles.mapFrame, elevation.card]}>
         <View style={styles.mapClip}>
-          <MapView ref={map} style={{height: Math.round(Math.min(440, Math.max(280, height * 0.42)))}} accessibilityLabel={strings.map}
-            initialRegion={{latitude: 46.15, longitude: 14.8, latitudeDelta: 1.6, longitudeDelta: 2.5}}
+          {!suspendMap && <MapView ref={map} style={{height: Math.round(Math.min(440, Math.max(280, height * 0.42)))}} accessibilityLabel={strings.map}
+            initialRegion={viewport.current}
+            onRegionChangeComplete={region => { viewport.current = region; }}
             onMapReady={() => setReady(true)}
             onLayout={event => setLayoutReady(active && event.nativeEvent.layout.width > 0 && event.nativeEvent.layout.height > 0)}
             onPress={event => {
@@ -121,7 +126,7 @@ export function PlannerScreen({session, active, onPrepare}: {session: PlanningSe
             {end && <Marker coordinate={end} title={strings.end} pinColor="red" anchor={{x: 0.5, y: 0.5}}><EndPin /></Marker>}
             {plan?.pointsOfInterest.items.map(poi => <Marker key={poi.id} coordinate={poi} title={poi.name} description={poiLabels[poi.type]} pinColor="purple" />)}
             {coordinates.length > 0 && <Polyline coordinates={coordinates} strokeColor={colors.route} strokeWidth={5} lineCap="round" lineJoin="round" />}
-          </MapView>
+          </MapView>}
           <View pointerEvents="none" style={styles.mapTop}>
             {loading ? <View style={[styles.mapChip, elevation.floating]}>
               <ActivityIndicator size="small" color={colors.onForest} accessibilityLabel={strings.loading} />
@@ -140,6 +145,7 @@ export function PlannerScreen({session, active, onPrepare}: {session: PlanningSe
       {!parsed.success && ((start !== null && end !== null) || dateInvalid) && <InlineStatus message={strings.validation} />}
       {error && <InlineStatus kind="error" message={error} />}
       {plan ? <HikingResults key={`results-${planRevision}`} plan={plan} onPrepare={() => onPrepare()}>
+        <Button title="Ogled v 3D" icon="terrain" variant="primary" onPress={onView3D} />
         {planButton}{coordinateDetails}
       </HikingResults> : <>
         {planButton}
