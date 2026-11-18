@@ -1,3 +1,11 @@
+jest.mock('../src/auth/AuthProvider', () => ({
+  AuthProvider: ({children}: any) => children,
+  useAuth: () => ({user: {uid:'regression-user', providerData:[]}, initializing:false}),
+}));
+jest.mock('../src/favorite-storage', () => {
+ const actual = jest.requireActual<typeof import('../src/favorite-storage')>('../src/favorite-storage');
+ return {...actual, accountFavoriteStorage: () => actual.favoriteStorage};
+});
 import * as catalogueRemote from '../src/catalogue/remote';
 import { homeRoutes } from '@walkie/shared';
 import { resolveRouteDetails } from '../src/route-details';
