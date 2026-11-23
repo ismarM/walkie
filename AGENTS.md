@@ -69,6 +69,8 @@ A fresh worktree or a freshly pulled branch is NOT ready to run.
   backend health through the given URL.
 - Device testing uses the EAS development build, never Expo Go / root `npm run dev`.
   See `docs/testing/DEVICE_RUN.md`.
+  The one-command path is `npm run device` (copies missing .env files from the main
+  checkout, runs the preflight, starts API + tunnels + Metro and prints the QR).
 
 ## Testing
 
