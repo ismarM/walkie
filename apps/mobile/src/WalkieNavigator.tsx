@@ -31,6 +31,7 @@ const RouteRegistration = () => null;
 
 export function WalkieNavigator({children}: {children: Props['renderSessions']}) {
   return <Stack.Navigator renderSessions={children}>
+    <Stack.Screen name="savedPlans" component={RouteRegistration} />
     <Stack.Screen name="profile" component={RouteRegistration} />
     <Stack.Screen name="home" component={RouteRegistration} />
     <Stack.Screen name="catalogue" component={RouteRegistration} />

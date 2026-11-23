@@ -1,0 +1,48 @@
+import { useState } from 'react';
+import { Alert, ScrollView, Text, TextInput } from 'react-native';
+import { SavedPlanSchema, type SavedPlan } from '@walkie/shared';
+import { Button } from '../components/ui';
+import type { PlanningSession } from '../use-planning-session';
+import { useRecords } from './use-records';
+export function SavedPlansScreen({uid, session, onOpen}: {uid:string; session:PlanningSession; onOpen:()=>void}) {
+  const store = useRecords(uid, 'plans');
+  const [name, setName] = useState('Moj pohod'), [error, setError] = useState<string|null>(null);
+  const [editing, setEditing] = useState<SavedPlan|null>(null);
+  async function save(copy = false) {
+    try {
+      if (!session.plan || !session.plannedHike) return;
+      const id = !copy && editing ? editing.id : `plan-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const plan = SavedPlanSchema.parse({id, name, routeId:session.selectedRoute?.id ?? null,
+        geometrySource:'openrouteservice', orderedWaypoints:[session.plannedHike.start, session.plannedHike.end],
+        departureDateTime:editing?.departureDateTime ?? null, plannedStops:[], revision:!copy && editing ? editing.revision + 1 : 1,
+        lastModified:new Date().toISOString(), request:session.plannedHike, results:session.plan});
+      await store.write(id, JSON.stringify(plan)); setEditing(plan); setError(null);
+    } catch {setError('Načrta ni mogoče shraniti. Preveri ime, velikost trase ali počakaj na sinhronizacijo.');}
+  }
+  function open(plan: SavedPlan) {
+    const apply = () => {session.restore(plan); setEditing(plan); setName(plan.name); onOpen();};
+    if (session.start || session.end || session.plan) Alert.alert('Odpri shranjeni načrt?', 'Trenutna izbira v planerju bo zamenjana.', [{text:'Prekliči',style:'cancel'}, {text:'Odpri',onPress:apply}]);
+    else apply();
+  }
+  return <ScrollView contentContainerStyle={{padding:24,gap:16}}><Text accessibilityRole="header" style={{fontSize:28}}>Moje poti</Text>
+    <Text>{store.status}</Text><Button title="Poskusi sinhronizirati" disabled={!store.ready || store.busy} onPress={() => void store.sync()} />
+    <TextInput accessibilityLabel="Ime načrta" value={name} maxLength={100} onChangeText={setName} style={{padding:12,borderWidth:1}} />
+    <Button title="Shrani nov načrt" onPress={() => {setEditing(null); setName('Moj pohod');}} />
+    <Text>{editing ? `Urejanje: ${editing.name}` : 'Nov shranjeni načrt'}</Text>
+    <Button title={editing ? 'Shrani spremembe načrta' : 'Shrani trenutni načrt'} disabled={!session.plan || !store.ready || store.busy} onPress={() => void save()} />
+    {editing && <Button title="Shrani kot novo kopijo" disabled={!session.plan || store.busy} onPress={() => void save(true)} />}
+    {error && <Text accessibilityRole="alert">{error}</Text>}
+    {store.ready && store.records.length === 0 && <Text>Še nimaš shranjenih načrtov. Najprej izračunaj pot v planerju.</Text>}
+    {store.records.map(record => {
+      let payload: unknown; try {payload = JSON.parse(record.payload);} catch {return <Text key={record.id}>Načrta ni mogoče prebrati.</Text>;}
+      const parsed = SavedPlanSchema.safeParse(payload);
+      if (!parsed.success) return <Text key={record.id}>Nepodprta različica načrta.</Text>;
+      const plan = parsed.data;
+      return <ScrollView key={plan.id} contentContainerStyle={{gap:8,paddingVertical:12}}><Text>{plan.name} · {plan.request.date} · v{plan.revision}</Text>
+        <Text>Izračun ORS · shranjeni rezultati z dne {plan.lastModified.slice(0,10)}. Vreme se ne osveži samodejno.</Text>
+        <Button title={`Odpri / uredi: ${plan.name}`} onPress={() => open(plan)} />
+        <Button title={`Izbriši: ${plan.name}`} disabled={store.busy} onPress={() => Alert.alert('Izbrišem načrt?', plan.name, [{text:'Prekliči',style:'cancel'}, {text:'Izbriši',style:'destructive',onPress:() => {void store.write(plan.id, '', true).then(() => {if (editing?.id === plan.id) setEditing(null);}).catch(() => setError('Brisanje ni uspelo. Poskusi znova.'));}}])} />
+      </ScrollView>;
+    })}
+  </ScrollView>;
+}

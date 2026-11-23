@@ -229,3 +229,10 @@ M3D: the two original panel cases now run against the real catalogue (partial up
 cancel/stale rejection, unary retry, safe error/retry). No acceptance assertion was
 removed. The ordinary UI uses Slovenian safe errors instead of the panel's raw English
 diagnostics. Final counts and results are in the specification verification record.
+
+## F2 saved plans and favorites
+
+Run `npm run test:rules` (Java 21, local Firestore emulator) in addition to
+`npm run verify` and the Expo compatibility/export gates. CI runs both gates.
+See [F2 contracts, setup, acceptance mapping and device checklist](product/F2_SAVED_PLANS.md).
+Mandatory development-client login supersedes historical guest/Expo Go setup.

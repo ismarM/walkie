@@ -1,3 +1,4 @@
+import { SavedPlansScreen } from './src/saved/SavedPlansScreen';
 import { AuthProvider, useAuth } from './src/auth/AuthProvider';
 import { AuthScreen, AuthLoading, ProfileScreen } from './src/auth/AuthScreens';
 import { CatalogueScreen } from './src/catalogue/CatalogueScreen';
@@ -39,6 +40,7 @@ export function AuthGate() {
 
 function Walkie() {
   const session = usePlanningSession();
+  const auth = useAuth();
   const [catalogueVisited, setCatalogueVisited] = useState(false);
   const [plannerVisited, setPlannerVisited] = useState(false);
   const insets = useSafeAreaInsets();
@@ -126,7 +128,10 @@ function Walkie() {
         <PreparationRouteGuard routeRevision={route.name === 'preparation' ? route.params.planRevision : null}
           validRevision={session.plan && session.plannedHike ? session.planRevision : null}
           onInvalid={() => navigate('planner')} />
-        {screen === 'profile' && <ProfileScreen />}
+        {screen === 'profile' && <ProfileScreen onSavedPlans={() => open({name:'savedPlans',params:undefined})} />}
+        <ScreenHost testID="saved-plans-screen" active={screen === 'savedPlans'}>
+          <SavedPlansScreen uid={auth.user!.uid} session={session} onOpen={() => navigate('planner')} />
+        </ScreenHost>
         <HomeNavigation screen={screen} onNavigate={navigate} />
       </View>;
     }}</WalkieNavigator>

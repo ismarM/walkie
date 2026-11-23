@@ -4,6 +4,7 @@ import { CommonActions } from '@react-navigation/routers';
 export type ScreenContracts = {
   home: undefined;
   profile: undefined;
+  savedPlans: undefined;
   catalogue: undefined;
   planner: undefined;
   // Without routeId the 3D preview shows the planning session's calculation;
@@ -28,7 +29,7 @@ export function destinationAction(destination: Destination) {
 
 // Navigation state is not domain data; validate restored/injected route references.
 export function readDestination(route: {name: string; params?: unknown}): Destination {
-  if (route.name === 'profile' || route.name === 'home' || route.name === 'planner' || route.name === 'catalogue') return {name: route.name, params: undefined};
+  if (route.name === 'savedPlans' || route.name === 'profile' || route.name === 'home' || route.name === 'planner' || route.name === 'catalogue') return {name: route.name, params: undefined};
   if (route.name === 'navigationPreview') {
     if (route.params === undefined || route.params === null) return {name: 'navigationPreview', params: undefined};
     if (typeof route.params === 'object' && 'routeId' in route.params && validRouteId(route.params.routeId)) {

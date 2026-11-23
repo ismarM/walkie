@@ -42,15 +42,15 @@ export function AuthScreen() {
     </View><Text style={styles.footer}>Manj iskanja. Več narave.</Text>
   </Frame>;
 }
-export function ProfileScreen() {
+export function ProfileScreen({onSavedPlans}: {onSavedPlans?:()=>void}) {
   const auth = useAuth();
   const [name, setName] = useState(auth.user?.displayName ?? '');
   return <Frame><Text style={styles.heading}>Tvoj profil</Text><View style={styles.card}>
     {auth.user?.photoURL && <Image source={{uri:auth.user.photoURL}} accessibilityLabel="Profilna fotografija" style={{width:80,height:80,borderRadius:40,alignSelf:'center'}} />}
     <Text style={styles.heading}>{auth.user?.displayName || 'Pohodnik'}</Text><Text selectable style={styles.body}>{auth.user?.email}</Text>
     <Text style={styles.body}>Prijava: {auth.user?.providerData.map(p => p.providerId === 'google.com' ? 'Google' : 'E-pošta in geslo').join(', ')}</Text>
-    <Text style={styles.body}>Priljubljene poti so shranjene samo na tej napravi za tvoj račun. Sinhronizacija še ni na voljo.</Text>
-    <Text style={styles.body}>Prikazno ime</Text><TextInput accessibilityLabel="Prikazno ime" value={name} onChangeText={setName} maxLength={80} style={styles.input} editable={!auth.busy} />
+    <Text style={styles.body}>Načrti in priljubljene poti se sinhronizirajo s tvojim računom.</Text>
+    <Button title="Moje poti" onPress={() => onSavedPlans?.()} /><Text style={styles.body}>Prikazno ime</Text><TextInput accessibilityLabel="Prikazno ime" value={name} onChangeText={setName} maxLength={80} style={styles.input} editable={!auth.busy} />
     <Button title="Shrani ime" disabled={auth.busy} onPress={() => void auth.saveName(name)} /><Feedback />
     {auth.user?.providerData.some(p => p.providerId === 'password') && <Button title="Ponastavi geslo" secondary disabled={auth.busy} onPress={() => void auth.reset(auth.user?.email ?? '')} />}
     <Button title="Odjavi se" secondary disabled={auth.busy} onPress={() => void auth.logout()} />

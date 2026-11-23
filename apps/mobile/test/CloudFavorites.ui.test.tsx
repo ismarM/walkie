@@ -1,0 +1,34 @@
+import {test,expect,jest} from '@jest/globals';
+import {Alert} from 'react-native';
+import {renderHook,waitFor,act} from '@testing-library/react-native';
+import {useCloudFavorites} from '../src/saved/use-cloud-favorites';
+import {favoriteStorage,accountFavoriteStorage} from '../src/favorite-storage';
+import {encodeFavorites} from '../src/favorites';
+import * as cloud from '../src/saved/cloud';
+test('legacy favorites require explicit consent, declining preserves originals and never uploads',async()=>{
+ const read = jest.spyOn(favoriteStorage,'read').mockResolvedValue(encodeFavorites(['storzic'],['storzic']));
+ const account = jest.spyOn(require('../src/favorite-storage'),'accountFavoriteStorage').mockReturnValue({read:async()=>null,write:async()=>{}});
+ const alert = jest.spyOn(Alert,'alert').mockImplementation(()=>{});
+ const hook = await renderHook(()=>useCloudFavorites('consent-user'));
+ await waitFor(()=>expect(alert).toHaveBeenCalled());
+ expect(hook.result.current.ids).toEqual([]);
+ expect(cloud.pushRecord).not.toHaveBeenCalled();
+ const buttons = alert.mock.calls[0][2]!;
+ await act(async()=>{buttons[0].onPress?.();});
+ expect(await favoriteStorage.read()).toContain('storzic');
+ expect(cloud.pushRecord).not.toHaveBeenCalled();
+ await hook.unmount(); read.mockRestore(); account.mockRestore(); alert.mockRestore();
+});
+test('accepting migration copies each unique favorite once and leaves legacy untouched',async()=>{
+ const read=jest.spyOn(favoriteStorage,'read').mockResolvedValue(encodeFavorites(['storzic'],['storzic']));
+ const account=jest.spyOn(require('../src/favorite-storage'),'accountFavoriteStorage').mockReturnValue({read:async()=>encodeFavorites(['storzic'],['storzic']),write:async()=>{}});
+ const alert=jest.spyOn(Alert,'alert').mockImplementation(()=>{});
+ const hook=await renderHook(()=>useCloudFavorites('accept-user'));
+ await waitFor(()=>expect(alert).toHaveBeenCalled());
+ await act(async()=>alert.mock.calls[0][2]![1].onPress?.());
+ await waitFor(()=>expect(hook.result.current.ids).toEqual(['storzic']));
+ await waitFor(()=>expect(hook.result.current.busy).toBe(false));
+ expect(cloud.pushRecord).toHaveBeenCalledTimes(1);
+ expect(await favoriteStorage.read()).toContain('storzic');
+ await hook.unmount(); read.mockRestore(); account.mockRestore(); alert.mockRestore();
+});

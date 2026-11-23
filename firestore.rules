@@ -1,0 +1,16 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{kind}/{id} {
+      function owner() { return request.auth != null && request.auth.uid == uid && kind in ['plans', 'favorites']; }
+      allow read: if owner();
+      allow create, update: if owner()
+        && request.resource.data.keys().hasOnly(['id', 'version', 'deleted', 'payload'])
+        && request.resource.data.id == id
+        && request.resource.data.version is string && request.resource.data.version.size() <= 100
+        && request.resource.data.deleted is bool
+        && request.resource.data.payload is string && request.resource.data.payload.size() < 350000;
+      allow delete: if owner();
+    }
+  }
+}
