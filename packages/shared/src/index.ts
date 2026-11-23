@@ -4,3 +4,5 @@ export * from './hiking-format';
 export * from './hiking-time';
 
 export * from './catalogue';
+
+export * from './saved-plan';

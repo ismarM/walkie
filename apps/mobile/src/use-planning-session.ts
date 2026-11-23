@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { HikePlanRequestSchema, type GeoPoint, type HikePlanRequest, type HikePlanResponse } from '@walkie/shared';
+import { HikePlanRequestSchema, type GeoPoint, type HikePlanRequest, type HikePlanResponse, type SavedPlan } from '@walkie/shared';
 import { PlanClientError, requestPlan } from './api';
-import { type HomeRoute } from './home-routes';
+import { homeRoutes, type HomeRoute } from './home-routes';
 import { createRequestVersion, localCalendarDate } from './planning';
 import { strings } from './strings';
 import { supportedPreset } from './route-details';
@@ -54,6 +54,11 @@ export function usePlanningSession() {
     } finally { if (version.isCurrent(current)) { pending.current = false; setLoading(false); } }
   }
   return {manualPlanningRoute, openManualPlanning: setManualPlanningRoute, selectedRoute, start, end, target, date, loading, plan, error, plannedHike, planRevision,
+    restore(saved: SavedPlan) {
+      invalidate(); setManualPlanningRoute(null); setStart(saved.request.start); setEnd(saved.request.end);
+      setDate(saved.request.date); setSelectedRoute(homeRoutes.find(r => r.id === saved.routeId) ?? null);
+      setPlannedHike(saved.request); setPlan(saved.results);
+    },
     parsed, dateInvalid, setStart, setEnd, setTarget, setDate, invalidate, selectRoute, loadPlan};
 }
 export type PlanningSession = ReturnType<typeof usePlanningSession>;

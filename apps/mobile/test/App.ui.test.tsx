@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 jest.mock('../src/auth/AuthProvider', () => ({
   AuthProvider: ({children}: any) => children,
   useAuth: () => ({user: {uid:'regression-user', providerData:[]}, initializing:false}),
@@ -1505,10 +1506,12 @@ test('M2B B4: a delayed replacement callback cannot overwrite inputs after leavi
 });
 
 test('M2B B5: Details favorite write failure/retry is shared with Home without a false saved heart', async () => {
-  const write = jest.spyOn(favoriteStorage,'write').mockRejectedValueOnce(new Error('disk unavailable'));
+  // F2 moved account persistence to AsyncStorage; keep the same failure/retry assertions.
+  const write = jest.spyOn(AsyncStorage,'setItem');
   try {
     await render(<App />);
     await fireEvent.press(screen.getByRole('button',{name:'Podrobnosti: Storžič'}));
+    write.mockClear(); write.mockRejectedValueOnce(new Error('disk unavailable'));
     await fireEvent.press(screen.getByRole('button',{name:'Dodaj med priljubljene: Storžič'}));
     expect(screen.getByText(/Sprememba ni bila shranjena/)).toBeTruthy();
     expect(screen.getByRole('button',{name:'Dodaj med priljubljene: Storžič'})).not.toBeSelected();
@@ -1520,7 +1523,8 @@ test('M2B B5: Details favorite write failure/retry is shared with Home without a
     expect(screen.getByRole('button',{name:'Odstrani iz priljubljenih: Storžič'})).toBeSelected();
     await fireEvent.press(screen.getByRole('button',{name:'Nazaj na prejšnji zaslon'}));
     expect(screen.getByRole('button',{name:'Odstrani iz priljubljenih: Storžič'})).toBeSelected();
-    expect(write).toHaveBeenCalledTimes(2);
+    // Failed local write, successful retry, cloud acknowledgement, then remote merge.
+    expect(write.mock.calls.filter(([key]) => key.endsWith(':favorites'))).toHaveLength(4);
     expect(request).not.toHaveBeenCalled(); expect(prepare).not.toHaveBeenCalled();
   } finally {write.mockRestore();}
 });

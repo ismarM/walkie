@@ -1,0 +1,28 @@
+import {test,expect,jest,beforeEach} from '@jest/globals';
+import {renderHook,act,waitFor} from '@testing-library/react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {useRecords} from '../src/saved/use-records';
+import * as cloud from '../src/saved/cloud';
+jest.mock('@react-native-async-storage/async-storage',()=>require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
+jest.mock('../src/saved/cloud',()=>({fetchRecords:jest.fn(),pushRecord:jest.fn()}));
+beforeEach(async()=>{await AsyncStorage.clear(); jest.mocked(cloud.fetchRecords).mockResolvedValue([]); jest.mocked(cloud.pushRecord).mockResolvedValue();});
+test('offline save survives remount, sync retries identical document and account B cannot see A',async()=>{
+ jest.mocked(cloud.fetchRecords).mockRejectedValue(new Error('offline'));
+ jest.mocked(cloud.pushRecord).mockRejectedValue(new Error('offline'));
+ const a = await renderHook(()=>useRecords('alice','plans'));
+ await waitFor(()=>expect(a.result.current.ready && !a.result.current.busy).toBe(true));
+ await act(async()=>{await a.result.current.write('one','saved-results');});
+ await waitFor(()=>expect(a.result.current.busy).toBe(false));
+ expect(a.result.current.records[0].payload).toBe('saved-results');
+ await a.unmount();
+ const restored = await renderHook(()=>useRecords('alice','plans'));
+ await waitFor(()=>expect(restored.result.current.records).toHaveLength(1));
+ const b = await renderHook(()=>useRecords('bob','plans'));
+ await waitFor(()=>expect(b.result.current.ready).toBe(true));
+ expect(b.result.current.records).toEqual([]);
+ jest.mocked(cloud.pushRecord).mockResolvedValue();
+ await waitFor(()=>expect(restored.result.current.busy).toBe(false));
+ await act(async()=>{await restored.result.current.sync();});
+ expect(cloud.pushRecord).toHaveBeenCalledWith('alice','plans',expect.objectContaining({id:'one',payload:'saved-results'}),null);
+ await restored.unmount(); await b.unmount();
+});
