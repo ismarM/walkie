@@ -13,3 +13,18 @@ export const favoriteStorage: FavoriteStorage = {
     await new File(Paths.document, 'walkie-favorites-v1.json').write(value);
   },
 };
+
+
+// Legacy device favorites remain untouched and are never adopted by a signed-in user.
+export function accountFavoriteStorage(uid: string): FavoriteStorage {
+  const filename = 'walkie-account-' + Array.from(uid).map(c => c.codePointAt(0)!.toString(16)).join('-') + '-favorites-v1.json';
+  return {
+    async read() {
+      const file = new File(Paths.document, filename);
+      if (!file.exists) return null;
+      if (file.size > 16384) throw new Error('Invalid favorites data');
+      return file.text();
+    },
+    async write(value) {await new File(Paths.document, filename).write(value);},
+  };
+}

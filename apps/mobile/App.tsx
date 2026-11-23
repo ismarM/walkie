@@ -1,3 +1,5 @@
+import { AuthProvider, useAuth } from './src/auth/AuthProvider';
+import { AuthScreen, AuthLoading, ProfileScreen } from './src/auth/AuthScreens';
 import { CatalogueScreen } from './src/catalogue/CatalogueScreen';
 import { RemoteRouteDetails } from './src/catalogue/RemoteRouteDetails';
 import { useEffect, useRef, useState } from 'react';
@@ -24,8 +26,15 @@ const fallbackMetrics = {frame: {x: 0, y: 0, width: 0, height: 0}, insets: {top:
 export default function App() {
   return <SafeAreaProvider initialMetrics={initialWindowMetrics ?? fallbackMetrics}>
     <StatusBar barStyle="light-content" />
-    <FavoritesProvider><Walkie /></FavoritesProvider>
+    <AuthProvider><AuthGate /></AuthProvider>
   </SafeAreaProvider>;
+}
+
+export function AuthGate() {
+  const auth = useAuth();
+  if (auth.initializing) return <AuthLoading />;
+  if (!auth.user) return <AuthScreen />;
+  return <FavoritesProvider key={auth.user.uid} accountId={auth.user.uid}><Walkie /></FavoritesProvider>;
 }
 
 function Walkie() {
@@ -44,7 +53,7 @@ function Walkie() {
       const detailsParams = lastDetails.current;
       const Details = detailsParams?.source === 'server' ? RemoteRouteDetails : RouteDetailsScreen;
       currentDetailsId.current = route.name === 'routeDetails' ? route.params.routeId : null;
-      function navigate(next: 'home' | 'planner') {
+      function navigate(next: 'home' | 'planner' | 'profile') {
         if (next === 'planner') setPlannerVisited(true);
         open({name: next, params: undefined});
       }
@@ -117,6 +126,7 @@ function Walkie() {
         <PreparationRouteGuard routeRevision={route.name === 'preparation' ? route.params.planRevision : null}
           validRevision={session.plan && session.plannedHike ? session.planRevision : null}
           onInvalid={() => navigate('planner')} />
+        {screen === 'profile' && <ProfileScreen />}
         <HomeNavigation screen={screen} onNavigate={navigate} />
       </View>;
     }}</WalkieNavigator>

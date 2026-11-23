@@ -1,3 +1,11 @@
+jest.mock('../src/auth/AuthProvider', () => ({
+  AuthProvider: ({children}: any) => children,
+  useAuth: () => ({user: {uid:'regression-user', providerData:[]}, initializing:false}),
+}));
+jest.mock('../src/favorite-storage', () => {
+ const actual = jest.requireActual<typeof import('../src/favorite-storage')>('../src/favorite-storage');
+ return {...actual, accountFavoriteStorage: () => actual.favoriteStorage};
+});
 import React from 'react';
 import { jest, test, expect, beforeEach, afterEach } from '@jest/globals';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';

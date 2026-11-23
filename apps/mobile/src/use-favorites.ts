@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { decodeFavorites, encodeFavorites } from './favorites';
-import { favoriteStorage } from './favorite-storage';
+import { favoriteStorage, accountFavoriteStorage } from './favorite-storage';
 import { homeRoutes } from './home-routes';
 
 const knownIds = homeRoutes.map(route => route.id);
 
-export function useFavorites() {
+export function useFavorites(accountId?: string) {
+  const storage = accountId ? accountFavoriteStorage(accountId) : favoriteStorage;
   const [ids, setIds] = useState<string[]>([]);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(true);
@@ -19,7 +20,7 @@ export function useFavorites() {
     pending.current = true; operation.current = null;
     setBusy(true); setError(null);
     try {
-      const saved = decodeFavorites(await favoriteStorage.read(), knownIds);
+      const saved = decodeFavorites(await storage.read(), knownIds);
       if (mounted.current) {setIds(saved); setReady(true);}
     } catch {
       if (mounted.current) setError('Priljubljenih poti ni mogoče prebrati. Poskusi znova.');
@@ -33,7 +34,7 @@ export function useFavorites() {
     pending.current = true; operation.current = next;
     setBusy(true); setError(null);
     try {
-      await favoriteStorage.write(encodeFavorites(next, knownIds));
+      await storage.write(encodeFavorites(next, knownIds));
       // A heart is marked saved only after the local write succeeds.
       if (mounted.current) setIds(next);
     } catch {
