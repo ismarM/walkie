@@ -131,3 +131,22 @@ Do not use root `npm run dev` for this review. Do not merge before iPhone approv
 - Firestore Console/rule publication, real cross-device sync, airplane-mode
   lifecycle, and physical iPhone acceptance are pending. No production deployment,
   paid Mistral calls, environment-file edits or merge were performed.
+
+## Setup follow-up — 2026-11-23
+
+At the user's subsequent request, `firebase deploy --only firestore:rules
+--project walkie-9094e --non-interactive` enabled Firestore, automatically created
+`(default)` as STANDARD in **nam5 (US)**, compiled and published the repository
+rules. The CLI created the database during deployment rather than requiring a
+separate explicit location selection. A read-only `firestore:databases:list`
+confirmed nam5. No database deletion or recreation was attempted; the user has
+been informed and the regional-location decision remains pending. The earlier
+Frankfurt setup recommendation does not describe the deployed database.
+
+Backend, Cloudflare and `expo start --dev-client --tunnel --clear` were started
+from this F2 worktree using existing F1 environment values supplied only to child
+processes. No environment file was modified. Local and tunneled `/api/health`
+returned HTTP 200 with `{ "status": "ok" }`; Metro reported development-build mode
+and `/status` returned `packager-status:running`. This is startup evidence only,
+not authenticated cross-device or physical iPhone acceptance. Temporary tunnel
+addresses are intentionally not stored here.
