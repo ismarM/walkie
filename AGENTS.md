@@ -51,6 +51,25 @@ Before making changes, read:
 15. Do not perform destructive Git operations.
 16. Do not push to remote repositories without explicit approval.
 
+## Local Environment and Device Runs
+
+Every git worktree has its own `node_modules` and its own ignored `.env` files.
+A fresh worktree or a freshly pulled branch is NOT ready to run.
+
+- After creating a worktree, switching branches, or pulling changes to
+  `package-lock.json`, run `npm install --include=dev` in the repository root.
+- `apps/mobile/.env` must contain the public Firebase/Google sign-in variables
+  listed in `docs/auth/F1_SETUP.md`; `apps/api/.env` must contain `ORS_API_KEY`.
+  Never print, commit or invent these values. If they are missing, tell the user
+  which variable names are missing and where to copy them from; do not edit
+  `.env` files unless the user explicitly allows it.
+- Before telling the user to test on the iPhone, run
+  `EXPO_PUBLIC_API_URL=<tunnel-url> npm run mobile:check` and report its result.
+  It checks Node, stale `node_modules`, sign-in configuration (names only) and
+  backend health through the given URL.
+- Device testing uses the EAS development build, never Expo Go / root `npm run dev`.
+  See `docs/testing/DEVICE_RUN.md`.
+
 ## Testing
 
 - Follow `docs/TESTING.md` and record verification at every checkpoint.

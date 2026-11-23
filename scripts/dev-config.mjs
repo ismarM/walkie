@@ -60,3 +60,33 @@ export async function checkHealth(baseUrl, fetcher = fetch) {
 export function assertNode() {
   if (process.versions.node !== nodeVersion) throw Error(`Use Node ${nodeVersion} (see .nvmrc).`);
 }
+// Public Firebase/Google configuration required by mandatory sign-in (F1).
+// Only names are ever reported; values stay private.
+export const mobileAuthVariables = [
+  'EXPO_PUBLIC_FIREBASE_API_KEY', 'EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN', 'EXPO_PUBLIC_FIREBASE_PROJECT_ID',
+  'EXPO_PUBLIC_FIREBASE_APP_ID', 'EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID', 'EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID',
+];
+export function missingMobileAuth(env) {
+  return mobileAuthVariables.filter(name => !env[name]?.trim() || /replace|your[-_]|placeholder/i.test(env[name]));
+}
+// Compares direct workspace dependencies with package-lock.json. Detects a stale
+// node_modules after pulling a branch (e.g. expo-dev-client missing).
+export function staleDependencies(directory = root) {
+  const readJson = path => JSON.parse(readFileSync(path, 'utf8'));
+  const lock = readJson(`${directory}/package-lock.json`).packages ?? {};
+  const workspaces = Object.keys(lock).filter(key => key === '' || (!key.includes('node_modules') && lock[key]?.name));
+  const problems = [];
+  for (const workspace of workspaces) {
+    const manifest = lock[workspace];
+    const names = Object.keys({...manifest.dependencies, ...manifest.devDependencies});
+    for (const name of names) {
+      const candidates = [workspace && `${workspace}/node_modules/${name}`, `node_modules/${name}`].filter(Boolean);
+      const key = candidates.find(candidate => lock[candidate]);
+      if (!key || lock[key].link) continue;
+      const installedPath = `${directory}/${key}/package.json`;
+      const installed = existsSync(installedPath) ? readJson(installedPath).version : undefined;
+      if (installed !== lock[key].version) problems.push(`${name} (${workspace || 'root'}): expected ${lock[key].version}, found ${installed ?? 'missing'}`);
+    }
+  }
+  return [...new Set(problems)];
+}

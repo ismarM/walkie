@@ -47,5 +47,6 @@ Process: new branch `feat/f3-planner` from `origin/main`, write a short F3 spec
 with acceptance criteria and get user approval first, add tests, run
 `npm run verify` and `npx expo install --check`, open a draft PR, and wait for
 the user's iPhone review. Use the development build (not Expo Go) as described in
-`docs/product/F2_SAVED_PLANS.md` → "iPhone launch". Tell the user if a new native
+`docs/testing/DEVICE_RUN.md`, and run `npm run mobile:check` before asking the
+user to test on the iPhone. Tell the user if a new native
 dependency requires a new EAS development build.

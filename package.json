@@ -18,6 +18,7 @@
     "verify": "npm run grpc:check && npm run typecheck && npm run test:dev && npm test && npm run build:api",
     "dev": "node scripts/dev.mjs",
     "dev:check": "node scripts/dev-check.mjs",
+    "mobile:check": "node scripts/mobile-check.mjs",
     "test:dev": "node --test scripts/test/*.test.mjs",
     "grpc:generate": "node scripts/check-grpc-codegen.mjs --write",
     "grpc:check": "node scripts/check-grpc-codegen.mjs",
