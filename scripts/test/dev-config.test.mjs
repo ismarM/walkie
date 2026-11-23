@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { readEnvironment, validateApi, validateUrl, lanUrl, defaultLanHost, checkHealth } from '../dev-config.mjs';
+import { readEnvironment, validateApi, validateUrl, lanUrl, defaultLanHost, checkHealth, missingMobileAuth, mobileAuthVariables, staleDependencies } from '../dev-config.mjs';
+import { mkdirSync } from 'node:fs';
 test('environment files load explicitly with shell precedence and no example loading', () => {
  const directory=mkdtempSync(`${tmpdir()}/walkie-dev-`);
  try {
@@ -43,4 +44,32 @@ test('LAN selection prefers the routed interface over VMware and Docker addresse
   assert.equal(defaultLanHost(interfaces,lookup),undefined);
  }
  assert.throws(()=>lanUrl(3000,undefined,interfaces,null));
+});
+
+test('mobile sign-in check reports missing or placeholder names without values',()=>{
+ const complete=Object.fromEntries(mobileAuthVariables.map(name=>[name,'synthetic-value']));
+ assert.deepEqual(missingMobileAuth(complete),[]);
+ assert.deepEqual(missingMobileAuth({}),mobileAuthVariables);
+ assert.deepEqual(missingMobileAuth({...complete,EXPO_PUBLIC_FIREBASE_API_KEY:' ',EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID:'replace-me'}),['EXPO_PUBLIC_FIREBASE_API_KEY','EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID']);
+});
+
+test('stale dependency check detects missing and outdated workspace packages and skips links',()=>{
+ const directory=mkdtempSync(`${tmpdir()}/walkie-deps-`);
+ try {
+  const lock={packages:{
+   '':{name:'walkie',devDependencies:{tsx:'^4'}},
+   'apps/mobile':{name:'@walkie/mobile',dependencies:{'expo-dev-client':'~58','@walkie/shared':'*',react:'19.3.0'}},
+   'node_modules/tsx':{version:'4.20.0'},
+   'node_modules/expo-dev-client':{version:'58.0.21'},
+   'node_modules/@walkie/shared':{resolved:'packages/shared',link:true},
+   'apps/mobile/node_modules/react':{version:'19.3.0'},
+  }};
+  writeFileSync(`${directory}/package-lock.json`,JSON.stringify(lock));
+  const install=(path,version)=>{mkdirSync(`${directory}/${path}`,{recursive:true});writeFileSync(`${directory}/${path}/package.json`,JSON.stringify({version}));};
+  install('node_modules/tsx','4.19.0');
+  install('apps/mobile/node_modules/react','19.3.0');
+  assert.deepEqual(staleDependencies(directory),['tsx (root): expected 4.20.0, found 4.19.0','expo-dev-client (apps/mobile): expected 58.0.21, found missing']);
+  install('node_modules/tsx','4.20.0');install('node_modules/expo-dev-client','58.0.21');
+  assert.deepEqual(staleDependencies(directory),[]);
+ } finally {rmSync(directory,{recursive:true});}
 });
