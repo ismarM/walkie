@@ -1,5 +1,5 @@
 import { assertNode, apiEnvironment, mobileEnvironment, validateApi, validateUrl, lanUrl } from './dev-config.mjs';
-import { selectPorts, startSession, sessionOptions, requireApiEnvironment, checkDevelopmentApiPort } from './dev-session.mjs';
+import { selectPorts, startSession, sessionOptions, requireApiEnvironment, checkDevelopmentApiPort, mobileFilePublicEnvironment } from './dev-session.mjs';
 try {
   assertNode();
   const {mode,devClient} = sessionOptions(process.argv.slice(2));
@@ -13,6 +13,6 @@ try {
   if (port !== preferredPort) console.log(`API port ${preferredPort} is occupied; using ${port}. Existing processes are left running.`);
   if (expoPort !== preferredExpoPort) console.log(`Expo port ${preferredExpoPort} is occupied; using ${expoPort}. Existing processes are left running.`);
   const url = mode === 'lan' ? lanUrl(port,process.env.WALKIE_DEV_HOST) : mode === 'configured' ? validateUrl(mobileEnvironment().EXPO_PUBLIC_API_URL) : undefined;
-  const session = await startSession({port,expoPort,apiEnv,mode,url,devClient,onFailure:error => {console.error(error.message);process.exitCode = 1;}});
+  const session = await startSession({port,expoPort,apiEnv,mode,url,devClient,mobileFileEnv:mobileFilePublicEnvironment(),onFailure:error => {console.error(error.message);process.exitCode = 1;}});
   await session.done;
 } catch (error) {console.error(error.name === 'AbortError' ? 'Development session stopped.' : error.message);process.exitCode = process.exitCode || (error.name === 'AbortError' ? 0 : 1);}

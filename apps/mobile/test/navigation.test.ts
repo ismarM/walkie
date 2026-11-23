@@ -103,3 +103,11 @@ test('M3C catalogue and sourced details keep identifier-only history and validat
   assert.deepEqual(navigation.current(),{name:'catalogue',params:undefined});
   assert.throws(() => readDestination({name:'routeDetails',params:{routeId:'storzic',source:'other'}}));
 });
+
+test('F3: createRoute and the Create 3D source are valid destinations; other sources are rejected', () => {
+  assert.deepEqual(readDestination({name: 'createRoute'}), {name: 'createRoute', params: undefined});
+  assert.deepEqual(readDestination({name: 'navigationPreview', params: {source: 'createRoute'}}),
+    {name: 'navigationPreview', params: {source: 'createRoute'}});
+  assert.throws(() => readDestination({name: 'navigationPreview', params: {source: 'planner'}}));
+  assert.throws(() => readDestination({name: 'navigationPreview', params: {source: 'createRoute', geometry: []}}));
+});

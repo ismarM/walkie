@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CalendarDateSchema, GeoPointSchema, HikePlanRequestSchema } from './contracts';
+import { CalendarDateSchema, EndpointHikeRequestSchema, GeoPointSchema } from './contracts';
 
 const Text = (max: number) => z.string().min(1).max(max);
 const NonblankText = (max: number) => Text(max)
@@ -8,7 +8,8 @@ const PoiIdSchema = z.string().regex(/^osm-(node|way|relation)-[1-9]\d*$/).max(8
 const RequestIdSchema = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 const PointSchema = GeoPointSchema.strict();
 // Keep existing planning validation, including distinct endpoints, while rejecting extras.
-const PreparationHikeSchema = HikePlanRequestSchema.safeExtend({
+// Preparation recalculates start→end only, so intermediate points are rejected (F3 decision 2).
+const PreparationHikeSchema = EndpointHikeRequestSchema.safeExtend({
   start: PointSchema, end: PointSchema,
 }).strict();
 

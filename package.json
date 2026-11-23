@@ -19,6 +19,7 @@
     "dev": "node scripts/dev.mjs",
     "dev:check": "node scripts/dev-check.mjs",
     "mobile:check": "node scripts/mobile-check.mjs",
+    "device": "node scripts/device.mjs",
     "test:dev": "node --test scripts/test/*.test.mjs",
     "grpc:generate": "node scripts/check-grpc-codegen.mjs --write",
     "grpc:check": "node scripts/check-grpc-codegen.mjs",

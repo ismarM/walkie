@@ -4,10 +4,10 @@ import MapView, { Polyline, Marker, type Camera } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatHikingDistance, formatHikingDuration, formatSlovenianNumber } from '@walkie/shared';
 import { mapCoordinates, routeRegion } from '../planning';
-import { EndPin, StartPin } from '../components/MapPins';
+import { EndPin, StartPin, ViaPin } from '../components/MapPins';
 import { Icon, type IconName } from '../components/ui';
 import { colors, elevation, radii, spacing, typography } from '../theme';
-import type { HikePlanResponse } from '@walkie/shared';
+import type { GeoPoint, HikePlanResponse } from '@walkie/shared';
 import { TerrainExperimentScreen } from './TerrainExperimentScreen';
 
 // Preview camera target when no route is calculated: the Julian Alps around Triglav.
@@ -37,8 +37,10 @@ function sampleRouteDots<T>(points: T[]): T[] {
 
 // Geometry source is resolved by the caller (session plan, associated plan or
 // cached route preview); this screen never picks a different route on its own.
-export function NavigationPreviewScreen({plan, routeName, subtitle, active, onBack}: {
+export function NavigationPreviewScreen({plan, routeName, subtitle, viaPoints = [], active, onBack}: {
   plan: HikePlanResponse | null; routeName: string | null; subtitle?: string;
+  // F3: the user's ordered intermediate points for this exact plan (never inferred from geometry).
+  viaPoints?: GeoPoint[];
   active: boolean; onBack: () => void;
 }) {
   const insets = useSafeAreaInsets();
@@ -95,6 +97,8 @@ export function NavigationPreviewScreen({plan, routeName, subtitle, active, onBa
           anchor={{x: 0.5, y: 0.5}} tracksViewChanges={false} accessible={false}>
           <View style={styles.routeDot} />
         </Marker>)}
+        {viaPoints.map((point, index) => <Marker key={`via-${index}`} testID="via-marker" coordinate={point}
+          title={`Vmesna točka ${index + 1}`} anchor={{x: 0.5, y: 0.5}}><ViaPin number={index + 1} /></Marker>)}
         <Marker coordinate={coordinates[0]} title="Izhodišče" anchor={{x: 0.5, y: 0.5}}><StartPin /></Marker>
         <Marker coordinate={coordinates[coordinates.length - 1]} title="Cilj" anchor={{x: 0.5, y: 0.5}}><EndPin /></Marker>
       </>}
@@ -139,7 +143,9 @@ export function NavigationPreviewScreen({plan, routeName, subtitle, active, onBa
               <Text style={styles.metricValue}>{value}</Text>
             </View>)}
           </View>
-          <Text style={styles.sheetNote}>Izračun openrouteservice med izbranima točkama — čas in razdalja se lahko razlikujeta od objavljenega opisa poti.</Text>
+          <Text style={styles.sheetNote}>{viaPoints.length
+            ? 'Izračun openrouteservice skozi izbrane točke — čas in vzpon sta oceni usmerjevalnika, ne preverjena planinska pot.'
+            : 'Izračun openrouteservice med izbranima točkama — čas in razdalja se lahko razlikujeta od objavljenega opisa poti.'}</Text>
         </> : <>
           <Text accessibilityRole="header" style={styles.sheetTitle}>Ni izbrane poti</Text>
           <Text style={styles.sheetNote}>V načrtovalcu izračunaj pot, da se tukaj prikaže njena 3D trasa s podatki. Zemljevid prikazuje Julijske Alpe.</Text>

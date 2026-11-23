@@ -3,7 +3,7 @@ import { formatSlovenianNumber } from '@walkie/shared';
 import { Keyboard, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { filterHomeRoutes, homeRoutes, missingRouteFacts, type HomeRoute } from '../home-routes';
-import { homeStrings } from '../strings';
+import { createStrings, homeStrings } from '../strings';
 import { colors, spacing, typography } from '../theme';
 import { Button, Disclosure, ForestHeader, Icon, InlineStatus } from '../components/ui';
 import { HomeRouteCard } from '../components/HomeRouteCard';
@@ -18,7 +18,7 @@ function SectionHeading({title, onShowAll}: {title: string; onShowAll: () => voi
   </View>;
 }
 
-export function HomeScreen({onSelect, onBrowseRemote}: {onSelect: (route: HomeRoute) => void; onBrowseRemote?: () => void}) {
+export function HomeScreen({onSelect, onBrowseRemote, onCreateRoute}: {onSelect: (route: HomeRoute) => void; onBrowseRemote?: () => void; onCreateRoute?: () => void}) {
   const [query, setQuery] = useState('');
   const [catalogue, setCatalogue] = useState<'featured' | 'all' | 'regional' | 'favorites'>('featured');
   const [linkError, setLinkError] = useState(false);
@@ -71,6 +71,8 @@ export function HomeScreen({onSelect, onBrowseRemote}: {onSelect: (route: HomeRo
         <InlineStatus kind="error" message={favorites.error} />
         <Button title="Poskusi znova s priljubljenimi" busy={favorites.busy} variant="secondary" onPress={favorites.retry} />
       </View>}
+      {/* F3 entry: a distinct "create from scratch" flow, separate from editing a published route. */}
+      {onCreateRoute && <Button title={createStrings.entry} icon="map-marker-plus-outline" variant="secondary" onPress={onCreateRoute} />}
       {!list ? <>
         {card(homeRoutes[0]!, 'featured')}
         <View style={styles.section}>

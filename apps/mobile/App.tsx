@@ -1,4 +1,8 @@
 import { SavedPlansScreen } from './src/saved/SavedPlansScreen';
+import { PlansStoreProvider, usePlansStore } from './src/saved/PlansStoreProvider';
+import { CreateRouteScreen } from './src/screens/CreateRouteScreen';
+import { useRouteDraft, type RouteDraftSession } from './src/use-route-draft';
+import { createStrings } from './src/strings';
 import { AuthProvider, useAuth } from './src/auth/AuthProvider';
 import { AuthScreen, AuthLoading, ProfileScreen } from './src/auth/AuthScreens';
 import { CatalogueScreen } from './src/catalogue/CatalogueScreen';
@@ -35,12 +39,17 @@ export function AuthGate() {
   const auth = useAuth();
   if (auth.initializing) return <AuthLoading />;
   if (!auth.user) return <AuthScreen />;
-  return <FavoritesProvider key={auth.user.uid} accountId={auth.user.uid}><Walkie /></FavoritesProvider>;
+  // Keyed by account: switching accounts remounts every session, including the Create draft.
+  return <FavoritesProvider key={auth.user.uid} accountId={auth.user.uid}>
+    <PlansStoreProvider uid={auth.user.uid}><Walkie /></PlansStoreProvider>
+  </FavoritesProvider>;
 }
 
 function Walkie() {
   const session = usePlanningSession();
-  const auth = useAuth();
+  const draft = useRouteDraft();
+  const plansStore = usePlansStore();
+  const [createVisited, setCreateVisited] = useState(false);
   const [catalogueVisited, setCatalogueVisited] = useState(false);
   const [plannerVisited, setPlannerVisited] = useState(false);
   const insets = useSafeAreaInsets();
@@ -55,6 +64,7 @@ function Walkie() {
       const detailsParams = lastDetails.current;
       const Details = detailsParams?.source === 'server' ? RemoteRouteDetails : RouteDetailsScreen;
       currentDetailsId.current = route.name === 'routeDetails' ? route.params.routeId : null;
+      function openCreate() { setCreateVisited(true); open({name: 'createRoute', params: undefined}); }
       function navigate(next: 'home' | 'planner' | 'profile') {
         if (next === 'planner') setPlannerVisited(true);
         open({name: next, params: undefined});
@@ -86,7 +96,7 @@ function Walkie() {
       return <View style={styles.root}>
         <View style={{height: insets.top, backgroundColor: colors.forest}} />
         <ScreenHost testID="home-screen" active={screen === 'home'}>
-          <HomeScreen onBrowseRemote={() => {setCatalogueVisited(true); open({name: 'catalogue', params: undefined});}} onSelect={route => open({name: 'routeDetails', params: {routeId: route.id}})} />
+          <HomeScreen onCreateRoute={openCreate} onBrowseRemote={() => {setCatalogueVisited(true); open({name: 'catalogue', params: undefined});}} onSelect={route => open({name: 'routeDetails', params: {routeId: route.id}})} />
         </ScreenHost>
         {catalogueVisited && <ScreenHost testID="catalogue-screen" active={screen === 'catalogue'}>
           <CatalogueScreen active={screen === 'catalogue'} onBack={() => open({name:'home', params:undefined})}
@@ -105,9 +115,14 @@ function Walkie() {
             }} />
         </ScreenHost>}
         {plannerVisited && <ScreenHost testID="planner-screen" active={screen === 'planner'}>
-          <PlannerScreen session={session} active={screen === 'planner'} suspendMap={screen === 'routeDetails' || screen === 'navigationPreview'} onPrepare={() => {
+          <PlannerScreen session={session} active={screen === 'planner'} suspendMap={screen === 'routeDetails' || screen === 'navigationPreview' || screen === 'createRoute'} onPrepare={() => {
             if (session.plan && session.plannedHike) open({name: 'preparation', params: {planRevision: session.planRevision}});
           }} onView3D={() => open({name: 'navigationPreview', params: undefined})} />
+        </ScreenHost>}
+        {/* The Create map renders only while Create is active, so 3D and Planner never share a native map with it. */}
+        {createVisited && <ScreenHost testID="create-route-screen" active={screen === 'createRoute'}>
+          <CreateRouteScreen session={draft} store={plansStore} active={screen === 'createRoute'}
+            onView3D={() => { if (draft.result) open({name: 'navigationPreview', params: {source: 'createRoute'}}); }} />
         </ScreenHost>}
         {session.plan && session.plannedHike && <ScreenHost testID="preparation-screen" active={screen === 'preparation'}>
           <ScrollView contentContainerStyle={{flexGrow: 1, backgroundColor: colors.canvas, paddingBottom: insets.bottom + spacing.xxl}}
@@ -120,7 +135,8 @@ function Walkie() {
         {/* Preview geometry lives outside this map. Planner and Details release their
             native maps while 3D is active, so only one MKMapView renders at a time. */}
         {route.name === 'navigationPreview' && <ScreenHost testID="navigation-preview-screen" active>
-          <NavigationPreviewScreen {...preview3DContent(route.params?.routeId, session)} active onBack={back} />
+          <NavigationPreviewScreen {...(route.params && 'source' in route.params ? createPreview3DContent(draft)
+            : preview3DContent(route.params?.routeId, session))} active onBack={back} />
         </ScreenHost>}
         {/* Development-only entry for the no-route preview state; Planner owns the real one. */}
         {__DEV__ && screen === 'home' &&
@@ -130,7 +146,7 @@ function Walkie() {
           onInvalid={() => navigate('planner')} />
         {screen === 'profile' && <ProfileScreen onSavedPlans={() => open({name:'savedPlans',params:undefined})} />}
         <ScreenHost testID="saved-plans-screen" active={screen === 'savedPlans'}>
-          <SavedPlansScreen uid={auth.user!.uid} session={session} onOpen={() => navigate('planner')} />
+          <SavedPlansScreen session={session} onOpen={() => navigate('planner')} createSession={draft} onOpenCreate={openCreate} />
         </ScreenHost>
         <HomeNavigation screen={screen} onNavigate={navigate} />
       </View>;
@@ -151,6 +167,14 @@ function preview3DContent(routeId: string | undefined, session: PlanningReferenc
   const cached = cachedRoutePreview(routeId);
   return {plan: cached?.plan ?? null, routeName: name,
     subtitle: cached ? 'Samodejni izračunani predogled (ORS)' : undefined};
+}
+
+// F3: exactly the draft's current calculation and its ordered via points. A stale
+// or missing calculation shows the empty state; 3D never shows a superseded line.
+function createPreview3DContent(draft: RouteDraftSession) {
+  const result = draft.result;
+  return {plan: result?.plan ?? null, routeName: draft.draft.origin?.name ?? createStrings.title,
+    subtitle: result ? createStrings.preview3D : undefined, viaPoints: result?.request.via ?? []};
 }
 
 // Development-only entry point to the 3D navigation preview; stripped from release builds.

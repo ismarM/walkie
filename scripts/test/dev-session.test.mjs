@@ -239,3 +239,33 @@ test('invalid Metro links never become QR codes; readiness failure cleans up chi
  await assert.rejects(startSession({...h.config,devClient:true},{...h.options,fetchMetro:async()=>({ok:false}),printQr:async()=>{printed=true;}}),/Metro did not provide/);
  assert.equal(printed,false);assert.equal(h.killed.length,3);
 });
+
+test('development build forwards public sign-in values from apps/mobile/.env despite EXPO_NO_DOTENV; secrets and stale API URL never',async()=>{
+ const {mobileFilePublicEnvironment}=await import('../dev-session.mjs');
+ const file=mobileFilePublicEnvironment({EXPO_PUBLIC_FIREBASE_API_KEY:'public-firebase',EXPO_PUBLIC_API_URL:'https://stale.example.com',
+  GOOGLE_IOS_URL_SCHEME:'build-only',PATH:'/bin'});
+ assert.deepEqual(file,{EXPO_PUBLIC_FIREBASE_API_KEY:'public-firebase'});
+ const h=harness();const links=[];
+ const session=await startSession({...h.config,devClient:true,mobileFileEnv:{...file,EXPO_PUBLIC_ORS_API_KEY:'leak'}},{...h.options,
+  fetchMetro:async()=>({ok:true,json:async()=>({url:'walkie://?__expo_url=https%3A%2F%2Fmetro.ngrok.app'})}),
+  printQr:async()=>{},onDevClientLink:async(link,url)=>links.push([link,url])});
+ try {
+  const expo=h.launches[2];
+  assert.equal(expo.env.EXPO_PUBLIC_FIREBASE_API_KEY,'public-firebase');
+  assert.equal(expo.env.EXPO_PUBLIC_API_URL,'https://fresh-api.trycloudflare.com');
+  assert.equal(expo.env.EXPO_PUBLIC_ORS_API_KEY,undefined);
+  assert.equal(expo.env.EXPO_NO_DOTENV,'1');
+  assert.deepEqual(links,[['walkie://expo-development-client/?url=https%3A%2F%2Fmetro.ngrok.app%2F','https://fresh-api.trycloudflare.com']]);
+ }finally{await session.stop();}
+});
+
+test('tunnel-mode development build waits until Metro reports the HTTPS tunnel instead of a LAN URL',async()=>{
+ const h=harness();const qr=[];let calls=0;
+ const session=await startSession({...h.config,devClient:true},{...h.options,
+  fetchMetro:async()=>({ok:true,json:async()=>({url:++calls<3?'walkie://?url=http%3A%2F%2F192.168.0.43%3A8081':'walkie://?url=https%3A%2F%2Fmetro.ngrok.app'})}),
+  printQr:async url=>qr.push(url)});
+ try {
+  assert.equal(calls,3);
+  assert.deepEqual(qr,['walkie://expo-development-client/?url=https%3A%2F%2Fmetro.ngrok.app%2F']);
+ }finally{await session.stop();}
+});

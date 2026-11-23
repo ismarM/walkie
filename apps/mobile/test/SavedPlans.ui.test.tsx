@@ -5,13 +5,14 @@ import {renderHook,render,act,fireEvent,screen,waitFor} from '@testing-library/r
 import {SavedPlanSchema} from '@walkie/shared';
 import {usePlanningSession} from '../src/use-planning-session';
 import {SavedPlansScreen} from '../src/saved/SavedPlansScreen';
+import {PlansStoreProvider} from '../src/saved/PlansStoreProvider';
 const start={latitude:46,longitude:14},end={latitude:47,longitude:15};
 const saved=SavedPlanSchema.parse({id:'original',name:'Original',routeId:null,geometrySource:'openrouteservice',orderedWaypoints:[start,end],departureDateTime:null,plannedStops:[],revision:1,lastModified:'2026-11-23T10:00:00.000Z',request:{start,end,date:'2026-11-24'},results:{route:{distanceMeters:1000,durationSeconds:600,geometry:{type:'LineString',coordinates:[[14,46],[15,47]]}},weather:{status:'unavailable',samples:[]},pointsOfInterest:{status:'unavailable',items:[]},warnings:[]}});
 test('save, list, open/edit and delete use the real planning session and durable store',async()=>{
  const hook=await renderHook(()=>usePlanningSession());
  await act(async()=>hook.result.current.restore(saved));
  const open=jest.fn();
- const view=await render(<SavedPlansScreen uid="screen-user" session={hook.result.current} onOpen={open} />);
+ const view=await render(<PlansStoreProvider uid="screen-user"><SavedPlansScreen session={hook.result.current} onOpen={open} /></PlansStoreProvider>);
  await waitFor(()=>expect(screen.getByText('Sinhronizirano')).toBeTruthy());
  await fireEvent.changeText(screen.getByLabelText('Ime načrta'),'Testni pohod');
  await fireEvent.press(screen.getByText('Shrani trenutni načrt'));

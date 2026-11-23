@@ -15,7 +15,30 @@ in Expo Go. Use the installed EAS development build ("Walkie" dev client).
 Each git worktree has separate `node_modules` and `.env` files; a worktree that
 worked yesterday does not mean a new one is configured.
 
-## Steps
+## One command (recommended)
+
+From the repository root of any worktree:
+
+```sh
+npm run device
+```
+
+It (1) copies a missing `apps/api/.env` / `apps/mobile/.env` from the main checkout
+(never overwrites, never prints values), (2) runs `npm install --include=dev` if
+`node_modules` is stale, (3) runs the mobile preflight (Node, dependencies, sign-in
+variable names, `ORS_API_KEY`), (4) starts the API, the Cloudflare API tunnel
+(verifies public health) and Metro with `--dev-client --tunnel`, and (5) prints a QR
+code and writes it to `.expo/walkie-dev-client-qr.png`. Scan it with the iPhone
+camera; it opens the Walkie development build. Ctrl+C stops everything it started.
+Requires `cloudflared` and `@expo/ngrok` on the machine and a free port 3000.
+
+Launcher fixes included with this command (they also apply to
+`npm run dev -- --dev-client`): public `EXPO_PUBLIC_*` values from `apps/mobile/.env`
+are forwarded to Expo (it runs with `EXPO_NO_DOTENV`, so sign-in values were
+previously missing), and in tunnel mode the QR waits for Metro's HTTPS tunnel
+instead of an unreachable LAN URL.
+
+## Steps (manual alternative)
 
 1. Repository root: `nvm use` and `npm install --include=dev`.
 2. Terminal 1: `cd apps/api && npm run dev`

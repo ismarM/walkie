@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
 import { mkdirSync, writeFileSync, readFileSync, unlinkSync, existsSync } from 'node:fs';
-import { root, checkHealth, validateUrl } from './dev-config.mjs';
+import { root, checkHealth, validateUrl, mobileEnvironment } from './dev-config.mjs';
 
 export const sessionFile = `${root}/.expo/walkie-dev.json`;
 // Backend provider configuration is never inherited by public-facing children.
@@ -16,6 +16,13 @@ export function publicEnvironment(env, privateEnv = env) {
   return Object.fromEntries(Object.entries(env).filter(([key, value]) =>
     !backendSecret.test(key) && key !== 'PREPARATION_MODE' &&
     !(typeof value === 'string' && secrets.some(secret => value.includes(secret)))));
+}
+// Expo runs with EXPO_NO_DOTENV, so public client values from apps/mobile/.env
+// (e.g. EXPO_PUBLIC_FIREBASE_*) must be forwarded explicitly. The API URL always
+// comes from the session; secrets are still removed by publicEnvironment().
+export function mobileFilePublicEnvironment(env = mobileEnvironment()) {
+  return Object.fromEntries(Object.entries(env).filter(([key, value]) =>
+    key.startsWith('EXPO_PUBLIC_') && key !== 'EXPO_PUBLIC_API_URL' && typeof value === 'string'));
 }
 export function assertFreePort(port) {
   return new Promise((resolve,reject) => {
@@ -131,12 +138,12 @@ function childGroupAlive(child) {
   }
 }
 
-export async function startSession({port,expoPort,apiEnv,mode,url,devClient = false,onFailure = () => {}}, {
+export async function startSession({port,expoPort,apiEnv,mode,url,devClient = false,mobileFileEnv = {},onFailure = () => {}}, {
   spawnProcess = spawn, health = checkHealth, sleep = delay,
   save = state => {mkdirSync(`${root}/.expo`,{recursive:true});writeFileSync(sessionFile,JSON.stringify(state),{mode:0o600});},
   clear = () => {try {if (JSON.parse(readFileSync(sessionFile,'utf8')).pid === process.pid) unlinkSync(sessionFile);} catch {}},
   kill = signalChildGroup, isAlive = childGroupAlive,
-  fetchMetro = fetch, printQr = printDevelopmentQr,
+  fetchMetro = fetch, printQr = printDevelopmentQr, onDevClientLink = () => {},
   shutdownGraceMs = 1500, shutdownKillMs = 1000,
 } = {}) {
   const children = [];
@@ -214,7 +221,7 @@ export async function startSession({port,expoPort,apiEnv,mode,url,devClient = fa
       await waitHealth(url,90,1000,90000);
     }
     if (stopping) throw Error('Development session stopped.');
-    const mobileEnv = publicEnvironment({...process.env,EXPO_PUBLIC_API_URL:url,EXPO_NO_DOTENV:'1'},apiEnv);
+    const mobileEnv = publicEnvironment({...mobileFileEnv,...process.env,EXPO_PUBLIC_API_URL:url,EXPO_NO_DOTENV:'1'},apiEnv);
     if (devClient) mobileEnv.EXPO_NO_QR_CODE = '1';
     if (mode === 'lan') mobileEnv.REACT_NATIVE_PACKAGER_HOSTNAME = new URL(url).hostname;
     else delete mobileEnv.REACT_NATIVE_PACKAGER_HOSTNAME;
@@ -228,7 +235,13 @@ export async function startSession({port,expoPort,apiEnv,mode,url,devClient = fa
           const response = await fetchMetro(`http://127.0.0.1:${expoPort}/_expo/open?platform=ios&runtime=custom`,
             {signal: AbortSignal.any([controller.signal, AbortSignal.timeout(2000)])});
           if (!response.ok) throw Error('Metro is not ready.');
-          link = developmentClientUrl(await response.json());
+          const candidate = developmentClientUrl(await response.json());
+          // Expo answers with a LAN URL until ngrok is ready; a phone behind Wi-Fi
+          // isolation cannot reach it. In tunnel mode wait for the HTTPS tunnel URL.
+          if (mode === 'tunnel' && !decodeURIComponent(new URL(candidate).searchParams.get('url') ?? '').startsWith('https://')) {
+            throw Error('Metro tunnel is not ready.');
+          }
+          link = candidate;
           break;
         } catch {
           if (!stopping) await sleep(1000,undefined,{signal:controller.signal});
@@ -236,6 +249,7 @@ export async function startSession({port,expoPort,apiEnv,mode,url,devClient = fa
       }
       if (!link || stopping) throw Error('Metro did not provide a development-client URL within the startup window.');
       await printQr(link);
+      await onDevClientLink(link, url);
     }
     return {stop,url,done};
   } catch (error) {
