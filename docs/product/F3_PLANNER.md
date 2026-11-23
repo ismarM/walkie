@@ -201,4 +201,19 @@ Harness change: `SavedPlans.ui.test.tsx` now provides the store via `PlansStoreP
 (same UID, assertions unchanged).
 
 No new dependencies and no native configuration changes → the existing EAS
-development build is sufficient. Manual checks M1–M5 remain open.
+development build is sufficient.
+
+## Device checkpoint — 2026-11-24 (iPhone, EAS development build)
+
+- Session started with the new one-command launcher `npm run device` (see
+  `docs/testing/DEVICE_RUN.md`): `.env` files copied from the main checkout,
+  `EXPO_PUBLIC_API_URL=<tunnel> npm run mobile:check` → "Mobile preflight passed",
+  QR pointed at the HTTPS Metro tunnel, Metro reported `packager-status:running`.
+- The user tested on the iPhone and reported that it works ("Super dela") and
+  asked for the merge. Individual results for M1–M5 were not itemized; a regression
+  seen later in any of M1–M5 should be treated as an F3 bug.
+- Launcher fixes found during this run (in PR #11): Expo dev-client sessions now
+  receive public `EXPO_PUBLIC_*` sign-in values despite `EXPO_NO_DOTENV`, and the
+  tunnel-mode QR waits for the HTTPS Metro tunnel instead of a LAN URL.
+- `npm run verify` after the launcher change: dev scripts 41/41, API 210/210,
+  mobile unit 80/80, mobile UI 171/171, shared 50/50, typecheck and build pass.

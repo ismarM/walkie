@@ -1,58 +1,70 @@
 # Walkie — Handoff for the next agent
 
-Last updated: 2026-11-24, F3 implemented on `feat/f3-planner` (draft PR, awaiting iPhone review).
+Last updated: 2026-11-24, after merging F3 (PR #11) into `main`.
 
 ## Current state
 
 - **F1** (mandatory Firebase sign-in, Google Sign-In, email/password, Profile) — merged (PR #7).
-- **F2** (Saved plans "Moje poti" + favorites sync) — merged (PR #9) at the
-  user's explicit request. Automated checks passed (`npm run verify`, rules
-  emulator tests, `npx expo install --check`, Android/iOS export). See
-  `docs/product/F2_SAVED_PLANS.md` for design, verification and Firebase setup.
-- Firestore: `(default)` database, `europe-west3` (Frankfurt), Standard edition,
-  owner-only rules published and pinned in `firebase.json`.
+- **F2** (Saved plans "Moje poti" + favorites sync, Firestore `europe-west3`) — merged (PR #9).
+- **Dev preflight** (`npm run mobile:check`) — merged (PR #10).
+- **F3** ("Ustvari svojo pot" / Planner 2.0) — merged (PR #11). Spec, decisions and
+  verification: `docs/product/F3_PLANNER.md`. User reported it working on the iPhone.
+  - `POST /api/hikes/plan` accepts optional `via` (≤8) and returns validated
+    `route.legs` (see `docs/API_CONTRACT.md`).
+  - Pure domain `apps/mobile/src/route-draft.ts`, session `use-route-draft.ts`,
+    screen `screens/CreateRouteScreen.tsx`, shared `saved/PlansStoreProvider.tsx`.
+  - `SavedPlan` is additive: 2..10 `orderedWaypoints`, `editor: 'create'`.
+  - Preparation (AI/weather/gear) still accepts only two-point hikes; that is F5.
+- **One-command device run:** `npm run device` from the repository root of any
+  worktree (copies missing `.env` from the main checkout, preflight, API + tunnels +
+  Metro, prints the QR and writes `.expo/walkie-dev-client-qr.png`).
 
-## Product decision that overrides the blueprint
+## Product decisions that override older documents
 
-Sign-in is **mandatory**; there is no guest mode. Ignore guest-mode mentions in
-`WALKIE_PRODUCT_BLUEPRINT_V3.md` (F1 and F3 sections).
+- Sign-in is **mandatory**; there is no guest mode. Ignore guest-mode mentions in
+  `WALKIE_PRODUCT_BLUEPRINT_V3.md` and `WALKIE_ROUTE_BUILDER_ROADMAP.md`.
+- F3 kept `/api/hikes/plan` (v1, extended with `via`) instead of the roadmap's
+  proposed `/api/v2/routes/calculate` and server snapshot registry. Do not introduce
+  v2 endpoints or a snapshot registry without asking the user.
 
-## Open items carried over from F2
+## Open items
 
-1. Physical iPhone acceptance of F2 was **not** recorded before merge. Before or
-   at the start of F3, run the F2 checklist on device (save → kill app → reopen;
-   open/edit/delete; favorites migration prompt and account switching; restore on
-   a second device). Fix regressions on a separate branch.
-2. Known F2 limitations: the existing two-point planner is reused; departure time
-   and breaks are stored but not editable in UI; concurrent-edit conflicts are
-   kept locally (plans can be saved as a copy).
+1. **F2 bug (reported, not fixed):** in Moje poti the "Urejanje: X" state survives
+   selecting a different route in the Planner; "Shrani spremembe načrta" would then
+   overwrite plan X with an unrelated route and bump its revision. Fix on a separate
+   branch only after the user agrees.
+2. F2 device checklist (save → kill app → reopen; favorites migration; account
+   switch; second device) has not been itemized on device.
+3. Known F3 limitations: date is always today (date picker is F5); reorder via
+   up/down buttons only; clients older than F3 show Create plans as unsupported.
 
-## Next milestone: F3 — "Ustvari svojo pot" / Planner 2.0
+## Next milestone: F4 — Koče, POI in postanki
 
-Read first: `AGENTS.md`, `docs/` core docs, blueprint section 3C and section 7
-(F3 row), `docs/product/WALKIE_ROUTE_BUILDER_ROADMAP.md`, `docs/ROUTE_PLANNING.md`.
+Read first: `AGENTS.md`, core `docs/`, blueprint V3 §3 C1, §4A (`RouteStop`,
+`RoutePOI`, rules 1–4) and §7 (F4 row), roadmap §4 "Geometry-based discovery" and
+"Add a candidate without claiming accessibility", roadmap §8 F4, and
+`docs/product/F3_PLANNER.md`. Inspect `apps/api/src/enrichment.ts` (`createPois`,
+current Overpass query, 500-vertex skip) before designing.
 
-Scope (from blueprint):
-- Standalone "create route" screen: start/end point, intermediate waypoints,
-  reordering, shared routing engine with the existing planner.
-- Correct state continuity: create → compute → view in 3D → back → edit → save
-  without unnecessary recomputation.
-- 2D/3D preview; saving goes through the F2 saved-plan model (bump plan version,
-  keep geometry source and ordered waypoints).
+Expected scope (to be confirmed in a spec):
+- On-demand discovery of real candidates along the current calculated geometry
+  (huts, wilderness huts, shelters, viewpoints, water; benches optional), with
+  source, location kind and corridor distance; complete / partial / unavailable /
+  empty are distinct states.
+- Candidates stay separate from selected stops. "Dodaj kot postanek" inserts the
+  point into the F3 ordered points, recalculates through the same router and shows
+  the distance/time/ascent delta with accept/undo; a failed detour keeps the old plan.
+- Planned break duration per stop stored in the saved plan (`plannedStops`, schema
+  migration from the F3 shape); no ETA/schedule yet (F5).
+- Never present proximity as verified access, open status or potable water.
 
-Out of scope for F3: POI/huts (F4), schedule/ETA/weather/gear (F5), GPS
-navigation (F7), paid Mistral calls, backend auth endpoints.
+Out of scope for F4: departure time/ETA/weather/gear/AI (F5), GPX (F6), GPS (F7),
+paid Mistral calls, authenticated backend endpoints, redesign of existing screens.
 
-Process: new branch `feat/f3-planner` from `origin/main`, write a short F3 spec
-with acceptance criteria and get user approval first, add tests, run
-`npm run verify` and `npx expo install --check`, open a draft PR, and wait for
-the user's iPhone review. Use the development build (not Expo Go) as described in
-`docs/testing/DEVICE_RUN.md`, and run `npm run mobile:check` before asking the
-user to test on the iPhone. Tell the user if a new native
-dependency requires a new EAS development build.
-
-## F3 status (2026-11-24)
-
-Implemented on `feat/f3-planner` per `docs/product/F3_PLANNER.md` (approved spec).
-Automated checks pass; iPhone checks M1–M5 and the F2 device checklist are still open.
-Do not merge before the user's iPhone review.
+Process: branch `feat/f4-poi-stops` from `origin/main`, `npm install --include=dev`,
+write `docs/product/F4_POI_STOPS.md` with acceptance criteria and get user approval
+before coding, mock Overpass/ORS in tests, run `npm run verify`,
+`npm run test:rules`, `cd apps/mobile && npx expo install --check`, then
+`npm run device` and report the `mobile:check` result before asking for the iPhone
+test. Open a draft PR; merge only after the user's iPhone review. No
+Co-Authored-By lines in commits.
