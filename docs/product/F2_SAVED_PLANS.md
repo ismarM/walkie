@@ -41,17 +41,24 @@ No account data is copied into another UID's storage. Concurrent conflicting
 changes remain pending and visible; this is conservative conflict detection, not
 an automatic conflict-resolution policy. Plan copies are the provided recovery UI.
 
-## Firebase setup (manual, production not deployed by this PR)
+## Firebase setup and repeatable provisioning
 
 1. Open Firebase Console and select the same project used by F1's public config.
-2. Build → Firestore Database → Create database → Standard edition → choose a
-   suitable European location deliberately (database location cannot be changed).
+2. Build → Firestore Database → Create database → Standard edition → select
+   Frankfurt (`europe-west3`), as chosen by the user (database location cannot be changed).
 3. Choose Production mode. Do not enable open test rules.
 4. Open Firestore → Rules, replace the editor contents with repository
    `firestore.rules`, then Publish. Confirm the published rules match the file.
-   Alternatively after reviewing the target project: `npx firebase deploy
+   Alternatively explicitly provision the selected region first: `npx firebase
+   firestore:databases:create '(default)' --location europe-west3 --edition standard
+   --project <actual-project-id>`. Verify the database location with
+   `npx firebase firestore:databases:list --project <actual-project-id>`.
+   Then publish rules: `npx firebase deploy
    --only firestore:rules --project <actual-project-id>` from root.
-5. No composite indexes, service-account keys or new .env values are needed.
+5. Repository `firebase.json` also pins creation to `europe-west3` / `standard`,
+   preventing the CLI from defaulting a missing database to nam5. This setting
+   does not relocate an existing database. No composite indexes, service-account
+   keys or new .env values are needed.
    Use the existing F1 authenticated account. Permission errors remain visible
    until Firestore exists and rules have been published.
 
@@ -150,3 +157,30 @@ returned HTTP 200 with `{ "status": "ok" }`; Metro reported development-build mo
 and `/status` returned `packager-status:running`. This is startup evidence only,
 not authenticated cross-device or physical iPhone acceptance. Temporary tunnel
 addresses are intentionally not stored here.
+
+## Frankfurt correction — 2026-11-23 (completed)
+
+The user chose Frankfurt / Standard and explicitly requested Frankfurt before
+phone testing. The nam5 default database was verified empty with an authenticated
+all-descendants query, then client writes were blocked using temporary deny-all
+rules outside the repository. A second all-descendants query after the freeze
+again found no documents. Only that empty Firestore database was deleted; Firebase
+Authentication accounts and environment files were not modified.
+
+After the documented five-minute ID-reuse interval, the explicit command
+`firebase firestore:databases:create '(default)' --location europe-west3 --edition
+standard --project walkie-9094e --non-interactive` succeeded. Repository owner-only
+rules were re-published. Final read-only database metadata confirmed `(default)`,
+`locationId: europe-west3`, `databaseEdition: STANDARD`, `type: FIRESTORE_NATIVE`.
+The published Rules API release was fetched and its source compared byte-for-byte
+with repository `firestore.rules`: matched. This supersedes the pending regional
+decision in the previous setup-follow-up record.
+
+To prevent recurrence, `firebase.json` now explicitly pins `location: europe-west3`
+and `edition: standard`. While the database was absent, `firebase deploy --dry-run`
+confirmed it would create in europe-west3, not nam5. `npm run test:rules` passed
+again with the updated configuration; `git diff --check` passed. No mobile/runtime
+code changed in this correction, so the full application suite was not repeated.
+One concurrent database-list request during service provisioning returned 403;
+the final repeat succeeded and confirmed the expected metadata. Device and actual
+cross-device account acceptance remain pending; the PR remains draft.

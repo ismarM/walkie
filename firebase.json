@@ -1,1 +1,15 @@
-{"firestore":{"rules":"firestore.rules"},"emulators":{"firestore":{"port":8080},"ui":{"enabled":false}}}
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "location": "europe-west3",
+    "edition": "standard"
+  },
+  "emulators": {
+    "firestore": {
+      "port": 8080
+    },
+    "ui": {
+      "enabled": false
+    }
+  }
+}
