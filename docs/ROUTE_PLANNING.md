@@ -190,3 +190,22 @@ without any developer flag. Existing `npm run dev -- --tunnel` and Expo Go workf
 is unchanged. See the [M3C physical-iPhone checklist](../specs/008-grpc-catalogue/M3C.md#physical-iphone-acceptance-checklist)
 for all four actions and offline choices; the assignment guide also documents the
 Node message probe. The temporary developer panel/flag has been removed.
+
+### Development build launcher
+
+Run `npm run dev -- --dev-client` for an already installed Walkie development
+build that registers the `walkie` URL scheme. The default remains Expo Go.
+The launcher starts the API, waits for its Cloudflare tunnel, then starts Metro
+with `--dev-client --scheme walkie --tunnel ngrok`. Once Metro is ready it prints
+a separate QR and `walkie://expo-development-client/?url=…` deep link containing
+Metro's actual bundle URL. Scan that QR with the device camera. This command does
+not build or install the native client; rebuild it if its native modules or scheme
+change. The Expo QR is suppressed in this mode to show only the requested deep link.
+
+`apps/api/.env` must exist; missing files produce an explicit error before any
+child starts, even when shell credentials exist. Files are never created or edited
+by the launcher. Development-client mode refuses an occupied API port (3000 by
+default), so an old backend cannot silently be hidden by port fallback. Stop the
+old process yourself and retry; no unowned process is killed. Metro retains the
+existing free-port selection. Optional `--lan` or `--configured` networking flags
+can be combined with `--dev-client`; omitting them uses both tunnels.

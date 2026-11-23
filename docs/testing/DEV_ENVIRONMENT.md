@@ -257,3 +257,43 @@ post-shutdown process check. Automated process-group regressions remain passed.
 No Mistral request, unrelated-process termination or environment-file edit was
 performed during finalization. The environment checksum still matches the value
 recorded above. No push is authorized.
+
+## Development-client launcher — 2026-11-23
+
+User-authorized tooling scope; no application milestone or API contract change.
+`npm run dev -- --dev-client` selects the installed native development build,
+with `walkie` scheme, API/Cloudflare and Metro/ngrok tunnels. Expo Go stays the
+default. The explicit mode refuses an occupied API port instead of selecting a
+fallback; previous occupied-port recovery remains for Expo Go. Both modes now
+report a missing apps/api/.env before reading credentials or spawning children.
+This supersedes optional-file launcher behavior; low-level environment readers
+and the standalone API still support shell configuration as before.
+
+Acceptance mapping (scripts/test/dev-session.test.mjs):
+
+- `development build options compose...`: default, explicit mode, combined LAN,
+  invalid, duplicate and conflicting flags.
+- `missing private env is explicit...`: required file, occupied 3000, other bind
+  errors and successful preflight; no termination of existing processes.
+- `development build waits for Metro...`: API -> Cloudflare -> Metro, exact CLI
+  arguments, fresh API URL, transient Metro readiness, requested deep-link QR using
+  the bundle tunnel rather than the API origin, suppression of Expo's alternative QR.
+- `invalid Metro links never become QR codes...`: malformed/unsafe links, old and
+  new Expo link forms, failed readiness and owned-child cleanup.
+
+The installed Expo CLI uses a newer `walkie://?__expo_url=…` link. The launcher
+reads GET /_expo/open and reuses Expo's installed QR renderer to emit the requested
+`walkie://expo-development-client/?url=…` form. No dependencies added; these CLI
+internals should be rechecked when upgrading Expo.
+
+Actual Linux/Node 24.22.2 checks: port 3000 had no listening process (`lsof -nP
+-iTCP:3000 -sTCP:LISTEN`). `npm run dev -- --dev-client` exited 1 with the explicit
+missing apps/api/.env message before starting children. No env files were changed.
+Live API/tunnel startup and QR scanning on an installed native client remain
+pending: private API configuration is absent in this checkout. Automated tunnel
+and Metro tests use controlled boundaries and do not establish device acceptance.
+
+Final verification: `npm ci --include=dev` completed; `npm run verify` passed
+protobuf drift/compilation, strict workspace typechecks, 511 tests (34 tooling,
+204 API, 70 mobile unit, 162 UI, 41 shared; zero failed/skipped), and API build.
+`git diff --check` passed. No new dependency or environment-file changes.

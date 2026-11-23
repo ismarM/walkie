@@ -1,8 +1,9 @@
+import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
-import { mkdirSync, writeFileSync, readFileSync, unlinkSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, unlinkSync, existsSync } from 'node:fs';
 import { root, checkHealth, validateUrl } from './dev-config.mjs';
 
 export const sessionFile = `${root}/.expo/walkie-dev.json`;
@@ -35,6 +36,43 @@ export async function selectPorts(port, expoPort, check = assertFreePort) {
   };
   const selectedPort = await available(port,expoPort);
   return {port:selectedPort,expoPort:await available(expoPort,selectedPort)};
+}
+// Keep Expo Go as the default for existing workflows.
+export function sessionOptions(args) {
+  const networks = args.filter(arg => ['--lan','--tunnel','--configured'].includes(arg));
+  if (new Set(args).size !== args.length || networks.length > 1 ||
+      args.some(arg => !['--lan','--tunnel','--configured','--dev-client'].includes(arg))) {
+    throw Error('Usage: npm run dev -- [--tunnel | --lan | --configured] [--dev-client]');
+  }
+  return {mode: networks[0]?.slice(2) ?? 'tunnel', devClient: args.includes('--dev-client')};
+}
+export function requireApiEnvironment(exists = existsSync) {
+  if (!exists(`${root}/apps/api/.env`)) {
+    throw Error('Missing apps/api/.env. Configure it privately from apps/api/.env.example before running npm run dev. No environment files were changed.');
+  }
+}
+export async function checkDevelopmentApiPort(port, check = assertFreePort) {
+  try {await check(port);} catch (error) {
+    if (error.code !== 'EADDRINUSE') throw error;
+    throw Error(`API port ${port} is occupied, possibly by an old backend. Stop that process before starting a development build. No existing process was stopped.`);
+  }
+}
+export function developmentClientUrl(info) {
+  const link = new URL(info.url);
+  if (link.protocol !== 'walkie:') throw Error('Metro did not return a Walkie development-client URL.');
+  const address = link.searchParams.get('__expo_url') ?? link.searchParams.get('url');
+  const metro = new URL(address);
+  if (!['http:', 'https:'].includes(metro.protocol) || metro.username || metro.password) {
+    throw Error('Metro returned an invalid development server URL.');
+  }
+  return `walkie://expo-development-client/?url=${encodeURIComponent(metro.href)}`;
+}
+async function printDevelopmentQr(url) {
+  // Reuse the installed Expo CLI QR renderer; no additional dependency.
+  const require = createRequire(import.meta.url);
+  const cli = require.resolve('@expo/cli/package.json');
+  require(`${cli.slice(0, -'package.json'.length)}build/src/utils/qr.js`).printQRCode(url).print();
+  console.log(`Development build: ${url}`);
 }
 export function tunnelUrl(child, timeout = 30000, signal) {
   return new Promise((resolve,reject) => {
@@ -93,11 +131,12 @@ function childGroupAlive(child) {
   }
 }
 
-export async function startSession({port,expoPort,apiEnv,mode,url,onFailure = () => {}}, {
+export async function startSession({port,expoPort,apiEnv,mode,url,devClient = false,onFailure = () => {}}, {
   spawnProcess = spawn, health = checkHealth, sleep = delay,
   save = state => {mkdirSync(`${root}/.expo`,{recursive:true});writeFileSync(sessionFile,JSON.stringify(state),{mode:0o600});},
   clear = () => {try {if (JSON.parse(readFileSync(sessionFile,'utf8')).pid === process.pid) unlinkSync(sessionFile);} catch {}},
   kill = signalChildGroup, isAlive = childGroupAlive,
+  fetchMetro = fetch, printQr = printDevelopmentQr,
   shutdownGraceMs = 1500, shutdownKillMs = 1000,
 } = {}) {
   const children = [];
@@ -176,11 +215,28 @@ export async function startSession({port,expoPort,apiEnv,mode,url,onFailure = ()
     }
     if (stopping) throw Error('Development session stopped.');
     const mobileEnv = publicEnvironment({...process.env,EXPO_PUBLIC_API_URL:url,EXPO_NO_DOTENV:'1'},apiEnv);
+    if (devClient) mobileEnv.EXPO_NO_QR_CODE = '1';
     if (mode === 'lan') mobileEnv.REACT_NATIVE_PACKAGER_HOSTNAME = new URL(url).hostname;
     else delete mobileEnv.REACT_NATIVE_PACKAGER_HOSTNAME;
     save({pid:process.pid,port,url});
     console.log('API ready. Starting Expo. Scan the new QR code; no API URL editing is needed.');
-    launch(process.execPath,[`${root}/node_modules/expo/bin/cli`,'start','--go','--clear','--port',String(expoPort),...(mode === 'tunnel' ? ['--tunnel','ngrok'] : ['--lan'])],`${root}/apps/mobile`,mobileEnv);
+    launch(process.execPath,[`${root}/node_modules/expo/bin/cli`,'start',...(devClient ? ['--dev-client','--scheme','walkie'] : ['--go']),'--clear','--port',String(expoPort),...(mode === 'tunnel' ? ['--tunnel','ngrok'] : ['--lan'])],`${root}/apps/mobile`,mobileEnv);
+    if (devClient) {
+      let link;
+      for (let attempt = 0; attempt < 90 && !stopping; attempt++) {
+        try {
+          const response = await fetchMetro(`http://127.0.0.1:${expoPort}/_expo/open?platform=ios&runtime=custom`,
+            {signal: AbortSignal.any([controller.signal, AbortSignal.timeout(2000)])});
+          if (!response.ok) throw Error('Metro is not ready.');
+          link = developmentClientUrl(await response.json());
+          break;
+        } catch {
+          if (!stopping) await sleep(1000,undefined,{signal:controller.signal});
+        }
+      }
+      if (!link || stopping) throw Error('Metro did not provide a development-client URL within the startup window.');
+      await printQr(link);
+    }
     return {stop,url,done};
   } catch (error) {
     await stop();

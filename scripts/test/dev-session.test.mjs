@@ -195,3 +195,47 @@ test('Mistral tunnel launch passes explicit mode/key only to API and performs he
   assert.deepEqual(h.launches[2].args.slice(-2),['--tunnel','ngrok']);
  }finally{await session.stop();}
 });
+
+test('development build options compose with networking and reject ambiguous flags',async()=>{
+ const {sessionOptions}=await import('../dev-session.mjs');
+ assert.deepEqual(sessionOptions(['--dev-client']),{mode:'tunnel',devClient:true});
+ assert.deepEqual(sessionOptions([]),{mode:'tunnel',devClient:false});
+ assert.deepEqual(sessionOptions(['--lan','--dev-client']),{mode:'lan',devClient:true});
+ for(const args of [['--bad'],['--lan','--tunnel'],['--dev-client','--dev-client']]) assert.throws(()=>sessionOptions(args),/Usage/);
+});
+test('missing private env is explicit and occupied development API port fails without fallback',async()=>{
+ const {requireApiEnvironment,checkDevelopmentApiPort}=await import('../dev-session.mjs');
+ assert.throws(()=>requireApiEnvironment(()=>false),/Missing apps\/api\/\.env/);
+ requireApiEnvironment(()=>true);
+ await assert.rejects(checkDevelopmentApiPort(3000,async()=>{throw Object.assign(Error(),{code:'EADDRINUSE'});}),/API port 3000 is occupied.*old backend/);
+ await assert.rejects(checkDevelopmentApiPort(3000,async()=>{throw Error('denied');}),/denied/);
+ await checkDevelopmentApiPort(3000,async()=>{});
+});
+test('development build waits for Metro and prints a QR for its bundle tunnel',async()=>{
+ const h=harness();const qr=[];let calls=0;
+ const session=await startSession({...h.config,devClient:true},{...h.options,
+  fetchMetro:async url=>{
+   assert.equal(url,'http://127.0.0.1:8082/_expo/open?platform=ios&runtime=custom');
+   if(++calls===1) throw Error('starting');
+   return {ok:true,json:async()=>({url:'walkie://?__expo_url=https%3A%2F%2Fmetro.ngrok.app'})};
+  },printQr:async url=>qr.push(url)});
+ try {
+  assert.equal(calls,2);
+  assert.deepEqual(qr,['walkie://expo-development-client/?url=https%3A%2F%2Fmetro.ngrok.app%2F']);
+  const expo=h.launches[2];
+  assert.equal(expo.env.EXPO_NO_QR_CODE,'1');
+  assert.ok(expo.args.includes('--dev-client'));assert.ok(!expo.args.includes('--go'));
+  assert.equal(expo.args[expo.args.indexOf('--scheme')+1],'walkie');
+  assert.deepEqual(expo.args.slice(-2),['--tunnel','ngrok']);
+  assert.equal(expo.env.EXPO_PUBLIC_API_URL,'https://fresh-api.trycloudflare.com');
+ }finally{await session.stop();}
+});
+test('invalid Metro links never become QR codes; readiness failure cleans up children',async()=>{
+ const {developmentClientUrl}=await import('../dev-session.mjs');
+ for(const url of ['exp://host','walkie://?url=file:///private','walkie://?url=https://user:pass@host']) assert.throws(()=>developmentClientUrl({url}));
+ assert.equal(developmentClientUrl({url:'walkie://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081'}),
+  'walkie://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081%2F');
+ const h=harness();let printed=false;
+ await assert.rejects(startSession({...h.config,devClient:true},{...h.options,fetchMetro:async()=>({ok:false}),printQr:async()=>{printed=true;}}),/Metro did not provide/);
+ assert.equal(printed,false);assert.equal(h.killed.length,3);
+});
