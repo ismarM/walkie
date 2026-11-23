@@ -4,18 +4,24 @@ import { strings } from './strings';
 
 // Only this controlled client error is suitable for direct presentation.
 export class PlanClientError extends Error {}
+// A caller-initiated cancellation; not an error to present as a failure.
+export class PlanCancelledError extends Error {}
 
 export { requestPreparation } from './preparation-api';
 
-export async function requestPlan(baseUrl: string, input: HikePlanRequest, fetcher: typeof fetch = fetch, timeoutMs = 35000): Promise<HikePlanResponse> {
+export async function requestPlan(baseUrl: string, input: HikePlanRequest, fetcher: typeof fetch = fetch, timeoutMs = 35000,
+  cancel?: AbortSignal): Promise<HikePlanResponse> {
   let url: URL;
   try { url = new URL(baseUrl); } catch { throw new PlanClientError(strings.errors.configuration); }
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) throw new PlanClientError(strings.errors.configuration);
   const parsed = HikePlanRequestSchema.safeParse(input);
   if (!parsed.success) throw new PlanClientError(strings.errors.invalidInput);
   const body = parsed.data;
+  if (cancel?.aborted) throw new PlanCancelledError();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const onCancel = () => controller.abort();
+  cancel?.addEventListener('abort', onCancel, {once: true});
   try {
     const response = await fetcher(`${baseUrl.replace(/\/$/, '')}/api/hikes/plan`, {
       method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body), signal: controller.signal,
@@ -35,11 +41,12 @@ export async function requestPlan(baseUrl: string, input: HikePlanRequest, fetch
     if (!result.success) throw new PlanClientError(strings.errors.invalidResponse);
     return result.data;
   } catch (error) {
+    if (cancel?.aborted) throw new PlanCancelledError();
     if (controller.signal.aborted) throw new PlanClientError(strings.errors.timeout);
     if (error instanceof TypeError) throw new PlanClientError(strings.errors.network);
     if (error instanceof PlanClientError) throw error;
     throw new PlanClientError(strings.errors.unavailable);
-  } finally { clearTimeout(timer); }
+  } finally { clearTimeout(timer); cancel?.removeEventListener('abort', onCancel); }
 }
 
 // Same validated planning endpoint; separate name lets callers distinguish

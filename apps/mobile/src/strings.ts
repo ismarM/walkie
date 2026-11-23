@@ -39,6 +39,41 @@ export const strings = {
     timeout: 'Načrtovanje je trajalo predolgo. Poskusi znova.',
   },
 };
+// F3 "Ustvari svojo pot".
+export const createStrings = {
+  entry: 'Ustvari svojo pot', title: 'Ustvari svojo pot',
+  intro: 'Sestavi svojo pot iz izhodišča, vmesnih točk in cilja.',
+  map: 'Zemljevid za dodajanje točk poti',
+  empty: 'Kam želiš hoditi? Dotakni se zemljevida in izberi izhodišče.',
+  tapStart: 'Dotakni se zemljevida in izberi izhodišče.', tapEnd: 'Dotakni se zemljevida in izberi cilj.',
+  tapVia: 'Dotik zemljevida doda vmesno točko pred ciljem.',
+  full: 'Doseženo je največje število točk (10). Odstrani točko, da dodaš novo.',
+  points: 'Točke poti', start: 'Izhodišče', end: 'Cilj', via: (n: number) => `Vmesna točka ${n}`,
+  moveUp: (label: string) => `Premakni gor: ${label}`, moveDown: (label: string) => `Premakni dol: ${label}`,
+  remove: (label: string) => `Odstrani: ${label}`,
+  clear: 'Počisti vse', clearTitle: 'Počistim vse točke?', clearBody: 'Izbrane točke in prikazan izračun bodo odstranjeni iz osnutka. Shranjeni načrti ostanejo.',
+  cancel: 'Prekliči', confirmClear: 'Počisti',
+  calculate: 'Izračunaj pot', recalculate: 'Izračunaj znova', calculating: 'Računam pot …', cancelCalculation: 'Prekliči izračun',
+  cancelled: 'Izračun je preklican. Prejšnji izračun ostaja prikazan, če obstaja.',
+  retry: 'Poskusi znova', needTwo: 'Za izračun izberi vsaj izhodišče in cilj.',
+  duplicate: 'Zaporedni točki ne smeta biti enaki. Premakni ali odstrani eno od njiju.',
+  stale: 'Prejšnji izračun — ne ustreza več točkam. Izračunaj znova ali razveljavi spremembe.',
+  revert: 'Razveljavi spremembe',
+  noRoute: 'Poti skozi izbrane točke ni bilo mogoče najti. Premakni točke bližje poti ali jih odstrani.',
+  summary: 'Izračunana pot (ORS)', legs: 'Odseki', leg: (from: string, to: string) => `${from} → ${to}`,
+  view3D: 'Ogled v 3D', saveHeading: 'Shrani v Moje poti', name: 'Ime načrta', defaultName: 'Moja pot',
+  save: 'Shrani', saveChanges: 'Shrani spremembe', saveCopy: 'Shrani kot kopijo',
+  saveNeedsCurrent: 'Shraniš lahko samo izračun, ki ustreza trenutnim točkam.',
+  saving: 'Shranjujem …', saved: (revision: number) => `Shranjeno v Moje poti (različica ${revision}).`,
+  saveInvalid: 'Načrta ni mogoče shraniti. Preveri ime in izračun.',
+  saveFailed: 'Načrta ni mogoče shraniti. Počakaj, da se sinhronizacija konča, in poskusi znova.',
+  editing: (name: string, revision: number) => `Urejaš shranjeni načrt: ${name} (različica ${revision})`,
+  newPlan: 'Nov osnutek', newPlanTitle: 'Začnem nov osnutek?', newPlanBody: 'Trenutne točke in izračun bodo odstranjeni iz osnutka. Shranjeni načrti ostanejo.',
+  preparation: 'Priprava za poti z vmesnimi točkami bo na voljo v naslednji fazi.',
+  openTitle: 'Odpri shranjeni načrt?', openBody: 'Trenutni osnutek v »Ustvari svojo pot« bo zamenjan.',
+  preview3D: 'Tvoja pot (ORS)', via3D: (n: number) => `Vmesna točka ${n}`,
+};
+
 export const poiLabels = {
   mountain_hut: 'Planinska koča', drinking_water: 'Pitna voda', shelter: 'Zavetje', viewpoint: 'Razgledna točka',
 };

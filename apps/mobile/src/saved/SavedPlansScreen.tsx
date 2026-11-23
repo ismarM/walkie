@@ -3,9 +3,13 @@ import { Alert, ScrollView, Text, TextInput } from 'react-native';
 import { SavedPlanSchema, type SavedPlan } from '@walkie/shared';
 import { Button } from '../components/ui';
 import type { PlanningSession } from '../use-planning-session';
-import { useRecords } from './use-records';
-export function SavedPlansScreen({uid, session, onOpen}: {uid:string; session:PlanningSession; onOpen:()=>void}) {
-  const store = useRecords(uid, 'plans');
+import type { RouteDraftSession } from '../use-route-draft';
+import { createStrings } from '../strings';
+import { usePlansStore } from './PlansStoreProvider';
+export function SavedPlansScreen({session, onOpen, createSession, onOpenCreate}: {session:PlanningSession; onOpen:()=>void;
+  // F3: Create plans reopen in "Ustvari svojo pot"; absent props keep the F2 behaviour.
+  createSession?: RouteDraftSession; onOpenCreate?: () => void}) {
+  const store = usePlansStore();
   const [name, setName] = useState('Moj pohod'), [error, setError] = useState<string|null>(null);
   const [editing, setEditing] = useState<SavedPlan|null>(null);
   async function save(copy = false) {
@@ -20,12 +24,20 @@ export function SavedPlansScreen({uid, session, onOpen}: {uid:string; session:Pl
     } catch {setError('Načrta ni mogoče shraniti. Preveri ime, velikost trase ali počakaj na sinhronizacijo.');}
   }
   function open(plan: SavedPlan) {
+    if (plan.editor === 'create') {
+      if (!createSession || !onOpenCreate) return;
+      const applyCreate = () => {createSession.restore(plan); onOpenCreate();};
+      if (createSession.draft.points.length) Alert.alert(createStrings.openTitle, createStrings.openBody, [{text:'Prekliči',style:'cancel'}, {text:'Odpri',onPress:applyCreate}]);
+      else applyCreate();
+      return;
+    }
     const apply = () => {session.restore(plan); setEditing(plan); setName(plan.name); onOpen();};
     if (session.start || session.end || session.plan) Alert.alert('Odpri shranjeni načrt?', 'Trenutna izbira v planerju bo zamenjana.', [{text:'Prekliči',style:'cancel'}, {text:'Odpri',onPress:apply}]);
     else apply();
   }
   return <ScrollView contentContainerStyle={{padding:24,gap:16}}><Text accessibilityRole="header" style={{fontSize:28}}>Moje poti</Text>
-    <Text>{store.status}</Text><Button title="Poskusi sinhronizirati" disabled={!store.ready || store.busy} onPress={() => void store.sync()} />
+    <Text>{store.status}</Text>
+    {onOpenCreate && createSession && <Button title={createStrings.entry} variant="secondary" onPress={onOpenCreate} />}<Button title="Poskusi sinhronizirati" disabled={!store.ready || store.busy} onPress={() => void store.sync()} />
     <TextInput accessibilityLabel="Ime načrta" value={name} maxLength={100} onChangeText={setName} style={{padding:12,borderWidth:1}} />
     <Button title="Shrani nov načrt" onPress={() => {setEditing(null); setName('Moj pohod');}} />
     <Text>{editing ? `Urejanje: ${editing.name}` : 'Nov shranjeni načrt'}</Text>
@@ -39,7 +51,7 @@ export function SavedPlansScreen({uid, session, onOpen}: {uid:string; session:Pl
       if (!parsed.success) return <Text key={record.id}>Nepodprta različica načrta.</Text>;
       const plan = parsed.data;
       return <ScrollView key={plan.id} contentContainerStyle={{gap:8,paddingVertical:12}}><Text>{plan.name} · {plan.request.date} · v{plan.revision}</Text>
-        <Text>Izračun ORS · shranjeni rezultati z dne {plan.lastModified.slice(0,10)}. Vreme se ne osveži samodejno.</Text>
+        <Text>{plan.editor === 'create' ? `Ustvari svojo pot · ${plan.orderedWaypoints.length} točk · ` : ''}Izračun ORS · shranjeni rezultati z dne {plan.lastModified.slice(0,10)}. Vreme se ne osveži samodejno.</Text>
         <Button title={`Odpri / uredi: ${plan.name}`} onPress={() => open(plan)} />
         <Button title={`Izbriši: ${plan.name}`} disabled={store.busy} onPress={() => Alert.alert('Izbrišem načrt?', plan.name, [{text:'Prekliči',style:'cancel'}, {text:'Izbriši',style:'destructive',onPress:() => {void store.write(plan.id, '', true).then(() => {if (editing?.id === plan.id) setEditing(null);}).catch(() => setError('Brisanje ni uspelo. Poskusi znova.'));}}])} />
       </ScrollView>;

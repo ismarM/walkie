@@ -51,6 +51,30 @@ Request:
 - Unsupported forecast dates must not produce fabricated weather values.
 - Route availability is determined by the routing provider.
 
+### Intermediate points (F3, optional, backward compatible)
+
+The request may include `"via": [{"latitude": …, "longitude": …}, …]` with 0–8 points.
+ORS receives `[start, ...via, end]` in that order. Validation additionally requires
+that no two **consecutive** points (start, via…, end) are identical; non-consecutive
+revisits are allowed. Requests without `via` behave exactly as before.
+
+When ORS returns per-segment data, `route.legs` is present:
+
+```json
+"legs": [
+  {"distanceMeters": 1500, "durationSeconds": 1200, "startIndex": 0, "endIndex": 2},
+  {"distanceMeters": 2500, "durationSeconds": 2000, "startIndex": 2, "endIndex": 4}
+]
+```
+
+One leg per pair of consecutive requested points, taken from ORS `segments`, with
+`startIndex`/`endIndex` from ORS `way_points` (indices into `geometry.coordinates`).
+Legs are contiguous and cover the whole geometry. With `via` points, missing or
+inconsistent segment data is rejected as `503 ROUTING_UNAVAILABLE`; legs are never
+synthesized. Weather and POI enrichment use the returned geometry as before.
+
+`POST /api/hikes/preparation` still accepts only two-point hikes (`via` is rejected).
+
 ### Successful Response (HTTP 200)
 
 The following is a **mock schema example**, not a real hiking route.

@@ -1,6 +1,6 @@
 # Walkie — Handoff for the next agent
 
-Last updated: 2026-11-23, after merging F2 (PR #9) into `main`.
+Last updated: 2026-11-24, F3 implemented on `feat/f3-planner` (draft PR, awaiting iPhone review).
 
 ## Current state
 
@@ -50,3 +50,9 @@ the user's iPhone review. Use the development build (not Expo Go) as described i
 `docs/testing/DEVICE_RUN.md`, and run `npm run mobile:check` before asking the
 user to test on the iPhone. Tell the user if a new native
 dependency requires a new EAS development build.
+
+## F3 status (2026-11-24)
+
+Implemented on `feat/f3-planner` per `docs/product/F3_PLANNER.md` (approved spec).
+Automated checks pass; iPhone checks M1–M5 and the F2 device checklist are still open.
+Do not merge before the user's iPhone review.

@@ -27,7 +27,7 @@ export function createApp(route = createRouter(), weather = createWeather(), poi
   app.post('/api/hikes/plan', async (req, res) => {
     const parsed = HikePlanRequestSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({error: {code: 'INVALID_REQUEST', message: 'Provide distinct valid start/end coordinates and a YYYY-MM-DD calendar date.'}} satisfies ApiError);
+      res.status(400).json({error: {code: 'INVALID_REQUEST', message: 'Provide distinct valid start/end coordinates, at most 8 via points without consecutive duplicates, and a YYYY-MM-DD calendar date.'}} satisfies ApiError);
       return;
     }
     const plannedRoute = await route(parsed.data);

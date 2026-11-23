@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PlannedRouteSchema, toGeoJsonCoordinate, type HikePlanRequest, type PlannedRoute } from '@walkie/shared';
+import { orderedRequestPoints, PlannedRouteSchema, toGeoJsonCoordinate, type HikePlanRequest, type PlannedRoute } from '@walkie/shared';
 
 export class RoutingError extends Error {
   constructor(public readonly code: 'ROUTE_NOT_FOUND' | 'ROUTING_UNAVAILABLE',
@@ -15,12 +15,15 @@ const responseSchema = z.object({
   features: z.array(z.object({
     type: z.literal('Feature'),
     geometry: z.object({type: z.literal('LineString'), coordinates: z.array(coordinate).min(2)}),
-    properties: z.object({summary: z.object({distance: number, duration: number}), ascent: number.optional()}),
+    properties: z.object({summary: z.object({distance: number, duration: number}), ascent: number.optional(),
+      segments: z.array(z.object({distance: number, duration: number})).optional(),
+      way_points: z.array(z.number().int().nonnegative()).optional()}),
   })).min(1),
 });
 export function createRouter(apiKey = process.env.ORS_API_KEY, fetcher: typeof fetch = fetch, timeoutMs = 20000) {
   return async (input: HikePlanRequest): Promise<PlannedRoute> => {
     if (!apiKey?.trim()) throw new RoutingError('ROUTING_UNAVAILABLE', 'missing_key');
+    const points = orderedRequestPoints(input);
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     let upstreamStatus: number | undefined;
@@ -28,7 +31,7 @@ export function createRouter(apiKey = process.env.ORS_API_KEY, fetcher: typeof f
       const response = await fetcher('https://api.heigit.org/openrouteservice/v2/directions/foot-hiking/geojson', {
         method: 'POST', signal: controller.signal,
         headers: {'Content-Type': 'application/json', Authorization: apiKey},
-        body: JSON.stringify({coordinates: [toGeoJsonCoordinate(input.start), toGeoJsonCoordinate(input.end)], elevation: true}),
+        body: JSON.stringify({coordinates: points.map(toGeoJsonCoordinate), elevation: true}),
       });
       upstreamStatus = response.status;
       const data: unknown = await response.json();
@@ -38,11 +41,13 @@ export function createRouter(apiKey = process.env.ORS_API_KEY, fetcher: typeof f
         throw new RoutingError('ROUTING_UNAVAILABLE', 'upstream_http', response.status);
       }
       const feature = responseSchema.parse(data).features[0]!;
+      const legs = routeLegs(feature.properties, points.length, feature.geometry.coordinates.length);
       return PlannedRouteSchema.parse({
         distanceMeters: feature.properties.summary.distance,
         durationSeconds: feature.properties.summary.duration,
         elevationGainMeters: feature.properties.ascent ?? null,
         geometry: {type: 'LineString', coordinates: feature.geometry.coordinates.map(([lon, lat]) => [lon, lat])},
+        ...(legs ? {legs} : {}),
       });
     } catch (error) {
       if (error instanceof RoutingError) throw error;
@@ -51,4 +56,21 @@ export function createRouter(apiKey = process.env.ORS_API_KEY, fetcher: typeof f
         : error instanceof TypeError ? 'network' : 'invalid_response', upstreamStatus);
     } finally { clearTimeout(timer); }
   };
+}
+
+// ORS returns one segment per pair of requested points and one way_point index per
+// requested point. Legs are only derived from that data, never synthesized. With
+// intermediate points the legs are required; inconsistent data is an invalid response.
+function routeLegs(properties: {segments?: {distance: number; duration: number}[]; way_points?: number[]},
+  pointCount: number, vertexCount: number) {
+  const {segments, way_points: indices} = properties;
+  const consistent = segments !== undefined && indices !== undefined && segments.length === pointCount - 1 &&
+    indices.length === pointCount && indices[0] === 0 && indices[indices.length - 1] === vertexCount - 1 &&
+    indices.every((value, index) => index === 0 || value >= indices[index - 1]!);
+  if (!consistent) {
+    if (pointCount > 2) throw new Error('Inconsistent route segments.');
+    return undefined;
+  }
+  return segments.map((segment, index) => ({distanceMeters: segment.distance, durationSeconds: segment.duration,
+    startIndex: indices[index]!, endIndex: indices[index + 1]!}));
 }

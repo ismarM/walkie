@@ -8,13 +8,40 @@ export const CalendarDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine
   const date = new Date(`${value}T00:00:00Z`);
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }, 'Expected a valid calendar date.');
-export const HikePlanRequestSchema = z.object({start: GeoPointSchema, end: GeoPointSchema, date: CalendarDateSchema})
-  .refine(({start, end}) => start.latitude !== end.latitude || start.longitude !== end.longitude, 'Start and end must differ.');
+const samePoint = (a: {latitude: number; longitude: number}, b: {latitude: number; longitude: number}) =>
+  a.latitude === b.latitude && a.longitude === b.longitude;
+const EndpointRequestSchema = z.object({start: GeoPointSchema, end: GeoPointSchema, date: CalendarDateSchema});
+// F3: at most 8 intermediate points, so a route has 2..10 ordered points in total.
+export const MAX_VIA_POINTS = 8;
+/** Two-point request used where intermediate points are not supported (preparation). */
+export const EndpointHikeRequestSchema = EndpointRequestSchema
+  .refine(({start, end}) => !samePoint(start, end), 'Start and end must differ.');
+export const HikePlanRequestSchema = EndpointRequestSchema.extend({via: z.array(GeoPointSchema).max(MAX_VIA_POINTS).optional()})
+  .refine(({start, end}) => !samePoint(start, end), 'Start and end must differ.')
+  .refine(request => orderedRequestPoints(request).every((point, index, all) => index === 0 || !samePoint(point, all[index - 1]!)),
+    'Consecutive points must differ.');
+/** Routing order: start, every via point in order, end. */
+export function orderedRequestPoints(request: {start: GeoPoint; end: GeoPoint; via?: GeoPoint[] | undefined}): GeoPoint[] {
+  return [request.start, ...(request.via ?? []), request.end];
+}
 const CoordinateSchema = z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]);
 export const RouteGeometrySchema = z.object({type: z.literal('LineString'), coordinates: z.array(CoordinateSchema).min(2)});
+// One leg per pair of consecutive requested points; indices refer to geometry vertices.
+export const RouteLegSchema = z.object({
+  distanceMeters: z.number().finite().nonnegative(), durationSeconds: z.number().finite().nonnegative(),
+  startIndex: z.number().int().nonnegative(), endIndex: z.number().int().nonnegative(),
+});
 export const PlannedRouteSchema = z.object({
   distanceMeters: z.number().nonnegative(), durationSeconds: z.number().nonnegative(),
   elevationGainMeters: z.number().nonnegative().nullable().optional(), geometry: RouteGeometrySchema,
+  legs: z.array(RouteLegSchema).min(1).max(MAX_VIA_POINTS + 1).optional(),
+}).superRefine((route, ctx) => {
+  if (!route.legs?.length) return;
+  const last = route.geometry.coordinates.length - 1;
+  const valid = route.legs.every((leg, index, legs) => leg.startIndex <= leg.endIndex && leg.endIndex <= last &&
+    (index === 0 ? leg.startIndex === 0 : leg.startIndex === legs[index - 1]!.endIndex)) &&
+    route.legs[route.legs.length - 1]!.endIndex === last;
+  if (!valid) ctx.addIssue({code: 'custom', path: ['legs'], message: 'Legs must be contiguous and cover the geometry.'});
 });
 export const WeatherSampleSchema = GeoPointSchema.extend({date: CalendarDateSchema, temperatureC: z.number(), precipitationProbability: z.number().min(0).max(100), windSpeedKmh: z.number().nonnegative()});
 export const WeatherResultSchema = z.discriminatedUnion('status', [
@@ -34,6 +61,7 @@ export type GeoPoint = z.infer<typeof GeoPointSchema>;
 export type HikePlanRequest = z.infer<typeof HikePlanRequestSchema>;
 export type RouteGeometry = z.infer<typeof RouteGeometrySchema>;
 export type PlannedRoute = z.infer<typeof PlannedRouteSchema>;
+export type RouteLeg = z.infer<typeof RouteLegSchema>;
 export type WeatherSample = z.infer<typeof WeatherSampleSchema>;
 export type WeatherResult = z.infer<typeof WeatherResultSchema>;
 export type PointOfInterest = z.infer<typeof PointOfInterestSchema>;

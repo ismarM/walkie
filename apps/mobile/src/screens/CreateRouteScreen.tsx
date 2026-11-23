@@ -1,0 +1,208 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import MapView, { Marker, Polyline, type Region } from 'react-native-maps';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { formatHikingDistance, formatHikingDuration, formatSlovenianNumber } from '@walkie/shared';
+import { Button, ForestHeader, Icon, InlineStatus } from '../components/ui';
+import { EndPin, StartPin, ViaPin } from '../components/MapPins';
+import { colors, elevation, radii, spacing, typography } from '../theme';
+import { createStrings as t, strings } from '../strings';
+import { mapCoordinates } from '../planning';
+import { MAX_ROUTE_POINTS, pointRole } from '../route-draft';
+import type { RouteDraftSession } from '../use-route-draft';
+import type { PlansStore } from '../saved/PlansStoreProvider';
+
+export function pointLabel(index: number, count: number) {
+  const role = pointRole(index, count);
+  return role === 'start' ? t.start : role === 'end' ? t.end : t.via(index);
+}
+
+// F3 standalone "Ustvari svojo pot". All routing and persistence logic lives in
+// useRouteDraft / route-draft; this component only renders and dispatches commands.
+export function CreateRouteScreen({session, store, active, suspendMap = false, onView3D}: {
+  session: RouteDraftSession; store: PlansStore; active: boolean; suspendMap?: boolean; onView3D: () => void;
+}) {
+  const {draft, status, saveState, result, stale, loading} = session;
+  const insets = useSafeAreaInsets();
+  const {height} = useWindowDimensions();
+  const map = useRef<MapView>(null);
+  const viewport = useRef<Region>({latitude: 46.15, longitude: 14.8, latitudeDelta: 1.6, longitudeDelta: 2.5});
+  const [ready, setReady] = useState(false);
+  const [name, setName] = useState(draft.origin?.name ?? t.defaultName);
+  useEffect(() => { setName(draft.origin?.name ?? t.defaultName); }, [draft.origin?.id]);
+  const showMap = active && !suspendMap;
+  useEffect(() => { if (!showMap) setReady(false); }, [showMap]);
+
+  // The line shown is the last calculation; when stale it is drawn muted and dashed.
+  const shown = draft.calculated;
+  const coordinates = useMemo(() => shown ? mapCoordinates(shown.plan.route.geometry) : [], [shown]);
+  const fitted = useRef<object | null>(null);
+  useEffect(() => {
+    if (!showMap || !ready || !map.current || !shown || fitted.current === shown) return;
+    fitted.current = shown;
+    map.current.fitToCoordinates(coordinates, {edgePadding: {top: 70, right: 50, bottom: 50, left: 50}, animated: true});
+  }, [showMap, ready, shown, coordinates]);
+
+  const count = draft.points.length;
+  const hint = count >= MAX_ROUTE_POINTS ? t.full : count === 0 ? t.tapStart : count === 1 ? t.tapEnd : t.tapVia;
+  const duplicate = count >= 2 && !session.request;
+  const route = result?.plan.route;
+  const saveDisabled = !result || loading || !store.ready || store.busy || saveState.kind === 'saving' || !name.trim();
+
+  function confirmClear() {
+    Alert.alert(t.clearTitle, t.clearBody, [{text: t.cancel, style: 'cancel'},
+      {text: t.confirmClear, style: 'destructive', onPress: session.clear}]);
+  }
+  function confirmNew() {
+    Alert.alert(t.newPlanTitle, t.newPlanBody, [{text: t.cancel, style: 'cancel'},
+      {text: t.newPlan, style: 'destructive', onPress: session.reset}]);
+  }
+  return <ScrollView contentContainerStyle={[styles.container, {paddingBottom: insets.bottom + spacing.xxl}]}
+    keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="never" automaticallyAdjustKeyboardInsets>
+    <View style={styles.overscroll} />
+    <ForestHeader style={styles.header}>
+      <Text accessibilityRole="header" style={styles.title}>{t.title}</Text>
+      <Text style={styles.intro}>{t.intro}</Text>
+    </ForestHeader>
+    <View style={styles.body}>
+      {draft.origin && <InlineStatus icon="pencil-outline" message={t.editing(draft.origin.name, draft.origin.revision)} />}
+      <View style={[styles.mapFrame, elevation.card]}>
+        <View style={styles.mapClip}>
+          {showMap ? <MapView ref={map} style={{height: Math.round(Math.min(420, Math.max(260, height * 0.4)))}}
+            accessibilityLabel={t.map} initialRegion={viewport.current}
+            onRegionChangeComplete={region => { viewport.current = region; }}
+            onMapReady={() => setReady(true)}
+            onPress={event => session.addPoint(event.nativeEvent.coordinate)}>
+            {draft.points.map((entry, index) => {
+              const role = pointRole(index, count);
+              return <Marker key={entry.id} coordinate={entry.point} title={pointLabel(index, count)} anchor={{x: 0.5, y: 0.5}}>
+                {role === 'start' ? <StartPin /> : role === 'end' ? <EndPin /> : <ViaPin number={index} />}
+              </Marker>;
+            })}
+            {coordinates.length > 0 && <Polyline coordinates={coordinates} strokeWidth={5} lineCap="round" lineJoin="round"
+              strokeColor={stale ? colors.muted : colors.route} lineDashPattern={stale ? [8, 8] : undefined} />}
+          </MapView> : <View style={{height: Math.round(Math.min(420, Math.max(260, height * 0.4)))}} />}
+          <View pointerEvents="none" style={styles.mapTop}>
+            <View style={[styles.mapChip, elevation.floating]}>
+              {loading ? <ActivityIndicator size="small" color={colors.onForest} accessibilityLabel={t.calculating} />
+                : <Icon name="gesture-tap" size={18} color={colors.onForest} />}
+              <Text accessibilityLiveRegion="polite" style={styles.mapChipText}>{loading ? t.calculating : hint}</Text>
+            </View>
+          </View>
+        </View>
+      </View>
+
+      {count === 0 ? <View style={styles.empty}>
+        <Icon name="map-marker-plus-outline" size={22} color={colors.leaf} />
+        <Text style={styles.emptyText}>{t.empty}</Text>
+      </View> : <View style={[styles.card, elevation.card]}>
+        <Text accessibilityRole="header" style={typography.heading}>{t.points}</Text>
+        {draft.points.map((entry, index) => {
+          const label = pointLabel(index, count);
+          return <View key={entry.id} style={styles.pointRow}>
+            {pointRole(index, count) === 'start' ? <StartPin /> : pointRole(index, count) === 'end' ? <EndPin /> : <ViaPin number={index} />}
+            <View style={styles.pointText}>
+              <Text style={styles.pointLabel}>{label}</Text>
+              <Text style={styles.coordinates}>
+                {formatSlovenianNumber(entry.point.latitude, 5)}; {formatSlovenianNumber(entry.point.longitude, 5)}
+              </Text>
+            </View>
+            <RowButton icon="arrow-up" label={t.moveUp(label)} disabled={index === 0 || loading} onPress={() => session.movePoint(index, -1)} />
+            <RowButton icon="arrow-down" label={t.moveDown(label)} disabled={index === count - 1 || loading} onPress={() => session.movePoint(index, 1)} />
+            <RowButton icon="close" label={t.remove(label)} disabled={loading} onPress={() => session.removePoint(index)} />
+          </View>;
+        })}
+        <Button title={t.clear} variant="ghost" icon="delete-outline" disabled={loading} onPress={confirmClear} />
+      </View>}
+
+      {count === 1 && <InlineStatus message={t.needTwo} />}
+      {duplicate && <InlineStatus kind="error" message={t.duplicate} />}
+      {stale && !loading && <InlineStatus message={t.stale} />}
+      {stale && !loading && <Button title={t.revert} variant="secondary" icon="undo" onPress={session.revert} />}
+      {status.kind === 'error' && <InlineStatus kind="error" message={status.message} />}
+      {status.kind === 'cancelled' && <InlineStatus message={t.cancelled} />}
+      {loading ? <Button title={t.cancelCalculation} variant="secondary" icon="close-circle-outline" onPress={session.cancel} />
+        : !result && <Button title={status.kind === 'error' ? t.retry : draft.calculated ? t.recalculate : t.calculate}
+          icon={status.kind === 'error' ? 'refresh' : 'map-marker-path'} disabled={!session.request}
+          onPress={() => void session.calculate()} />}
+
+      {route && <View style={[styles.card, elevation.card]}>
+        <Text accessibilityRole="header" style={typography.heading}>{t.summary}</Text>
+        <View style={styles.metricRow}>
+          <Metric label={strings.distance} value={formatHikingDistance(route.distanceMeters)} />
+          <Metric label={strings.providerDuration} value={`~ ${formatHikingDuration(route.durationSeconds)}`} />
+          <Metric label={strings.elevation} value={route.elevationGainMeters == null ? strings.unavailable
+            : `↑ ${formatSlovenianNumber(route.elevationGainMeters)} m`} />
+        </View>
+        {route.legs && route.legs.length > 1 && <View style={styles.legs}>
+          <Text style={typography.overline}>{t.legs}</Text>
+          {route.legs.map((leg, index) => <Text key={index} style={typography.caption}>
+            {t.leg(pointLabel(index, route.legs!.length + 1), pointLabel(index + 1, route.legs!.length + 1))}: {formatHikingDistance(leg.distanceMeters)} · ~ {formatHikingDuration(leg.durationSeconds)}
+          </Text>)}
+        </View>}
+        <Text style={typography.caption}>{strings.providerTimeCaveat}</Text>
+        <Text style={typography.caption}>{strings.providerElevationCaveat}</Text>
+        <Text style={typography.caption}>{strings.routing}</Text>
+        <Button title={t.view3D} icon="terrain" onPress={onView3D} />
+        <InlineStatus message={t.preparation} />
+      </View>}
+
+      {(draft.calculated || draft.origin) && <View style={[styles.card, elevation.card]}>
+        <Text accessibilityRole="header" style={typography.heading}>{t.saveHeading}</Text>
+        <TextInput accessibilityLabel={t.name} value={name} maxLength={100} onChangeText={setName} style={styles.input} />
+        {!result && <InlineStatus message={t.saveNeedsCurrent} />}
+        <Button title={draft.origin ? t.saveChanges : t.save} icon="content-save-outline" disabled={saveDisabled}
+          busy={saveState.kind === 'saving'} onPress={() => void session.save(store, name, 'save')} />
+        {draft.origin && <Button title={t.saveCopy} variant="secondary" icon="content-copy" disabled={saveDisabled}
+          onPress={() => void session.save(store, name, 'copy')} />}
+        {saveState.kind === 'saved' && draft.origin && <InlineStatus icon="check-circle-outline" message={t.saved(draft.origin.revision)} />}
+        {saveState.kind === 'saved' && <Text style={typography.caption}>{store.status}</Text>}
+        {saveState.kind === 'error' && <InlineStatus kind="error" message={saveState.message} />}
+      </View>}
+      {count > 0 && <Button title={t.newPlan} variant="ghost" icon="file-outline" disabled={loading} onPress={confirmNew} />}
+    </View>
+  </ScrollView>;
+}
+
+function RowButton({icon, label, disabled, onPress}: {icon: 'arrow-up' | 'arrow-down' | 'close'; label: string; disabled: boolean; onPress: () => void}) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{disabled}} disabled={disabled}
+    onPress={onPress} style={({pressed}) => [styles.rowButton, disabled && styles.rowButtonDisabled, pressed && styles.pressed]}>
+    <Icon name={icon} size={20} color={disabled ? colors.disabledText : colors.primary} />
+  </Pressable>;
+}
+function Metric({label, value}: {label: string; value: string}) {
+  return <View style={styles.metric}>
+    <Text style={styles.metricLabel}>{label}</Text>
+    <Text style={typography.metric}>{value}</Text>
+  </View>;
+}
+const styles = StyleSheet.create({
+  container: {flexGrow: 1, backgroundColor: colors.canvas},
+  overscroll: {position: 'absolute', top: -600, left: 0, right: 0, height: 600, backgroundColor: colors.forest},
+  header: {paddingHorizontal: 20, paddingTop: spacing.sm, paddingBottom: spacing.xl, gap: spacing.sm,
+    borderBottomLeftRadius: 28, borderBottomRightRadius: 28},
+  title: {...typography.display, color: colors.onForest},
+  intro: {fontSize: 15, lineHeight: 21, color: colors.onForestMuted},
+  body: {paddingHorizontal: spacing.lg, paddingTop: spacing.lg, gap: spacing.lg},
+  mapFrame: {borderRadius: radii.hero, backgroundColor: colors.surface},
+  mapClip: {borderRadius: radii.hero, overflow: 'hidden', borderWidth: 3, borderColor: colors.surface},
+  mapTop: {position: 'absolute', top: spacing.md, left: spacing.md, right: spacing.md, alignItems: 'center'},
+  mapChip: {flexDirection: 'row', alignItems: 'center', gap: spacing.sm, maxWidth: '100%',
+    paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: 18, backgroundColor: 'rgba(25,61,41,0.92)'},
+  mapChipText: {fontSize: 13, lineHeight: 18, fontWeight: '600', color: colors.onForest, flexShrink: 1},
+  empty: {flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg},
+  emptyText: {...typography.caption, flexShrink: 1, textAlign: 'center'},
+  card: {backgroundColor: colors.surface, borderRadius: radii.card, padding: spacing.md, gap: spacing.sm},
+  pointRow: {flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 48},
+  pointText: {flex: 1, gap: 1},
+  pointLabel: {...typography.heading, fontSize: 15, lineHeight: 20},
+  coordinates: {...typography.caption, fontVariant: ['tabular-nums']},
+  rowButton: {width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.soft},
+  rowButtonDisabled: {opacity: 0.4},
+  metricRow: {flexDirection: 'row', gap: spacing.sm},
+  metric: {flex: 1, gap: 3, padding: spacing.sm, borderRadius: radii.control, backgroundColor: colors.soft},
+  metricLabel: {...typography.overline, fontSize: 10, letterSpacing: 0.7},
+  legs: {gap: 2},
+  input: {padding: 12, borderWidth: 1, borderColor: colors.divider, borderRadius: radii.control, fontSize: 16, color: colors.text},
+  pressed: {opacity: 0.75},
+});
