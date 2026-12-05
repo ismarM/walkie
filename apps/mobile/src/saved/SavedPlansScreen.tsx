@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, ScrollView, Text, TextInput } from 'react-native';
 import { SavedPlanSchema, type SavedPlan } from '@walkie/shared';
 import { Button } from '../components/ui';
@@ -11,10 +11,32 @@ export function SavedPlansScreen({session, onOpen, createSession, onOpenCreate}:
   createSession?: RouteDraftSession; onOpenCreate?: () => void}) {
   const store = usePlansStore();
   const [name, setName] = useState('Moj pohod'), [error, setError] = useState<string|null>(null);
-  const [editing, setEditing] = useState<SavedPlan|null>(null);
+  // "Urejanje: X" is bound to the Planner selection it was opened/saved in. Selecting
+  // another route or plan changes session.selectionId, which detaches it, so saving can
+  // never overwrite X with an unrelated route.
+  const [edited, setEdited] = useState<{plan: SavedPlan; selection: number}|null>(null);
+  const editing = edited && edited.selection === session.selectionId ? edited.plan : null;
+  const setEditing = (plan: SavedPlan|null, selection = session.selectionId) => setEdited(plan ? {plan, selection} : null);
+  useEffect(() => { setName(editing?.name ?? 'Moj pohod'); }, [editing?.id]);
+  /** The stored version of a plan, or null if it was deleted or is unreadable. */
+  function stored(id: string): SavedPlan | null {
+    const record = store.records.find(r => r.id === id);
+    if (!record) return null;
+    try { const parsed = SavedPlanSchema.safeParse(JSON.parse(record.payload)); return parsed.success ? parsed.data : null; } catch { return null; }
+  }
   async function save(copy = false) {
     try {
       if (!session.plan || !session.plannedHike) return;
+      if (!copy && editing) {
+        // Never overwrite a plan that was deleted or changed elsewhere (e.g. another device).
+        const current = stored(editing.id);
+        if (!current || current.revision !== editing.revision) {
+          Alert.alert(current ? 'Načrt je bil medtem spremenjen' : 'Načrt ne obstaja več',
+            'Izvirnega načrta ne bom prepisal. Shranim trenutno pot kot nov načrt?',
+            [{text:'Prekliči',style:'cancel'}, {text:'Shrani kot nov načrt',onPress:() => void save(true)}]);
+          return;
+        }
+      }
       const id = !copy && editing ? editing.id : `plan-${Date.now()}-${Math.random().toString(36).slice(2)}`;
       const plan = SavedPlanSchema.parse({id, name, routeId:session.selectedRoute?.id ?? null,
         geometrySource:'openrouteservice', orderedWaypoints:[session.plannedHike.start, session.plannedHike.end],
@@ -31,7 +53,7 @@ export function SavedPlansScreen({session, onOpen, createSession, onOpenCreate}:
       else applyCreate();
       return;
     }
-    const apply = () => {session.restore(plan); setEditing(plan); setName(plan.name); onOpen();};
+    const apply = () => {const selection = session.restore(plan); setEditing(plan, selection); setName(plan.name); onOpen();};
     if (session.start || session.end || session.plan) Alert.alert('Odpri shranjeni načrt?', 'Trenutna izbira v planerju bo zamenjana.', [{text:'Prekliči',style:'cancel'}, {text:'Odpri',onPress:apply}]);
     else apply();
   }

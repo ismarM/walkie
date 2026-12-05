@@ -19,6 +19,12 @@ export function usePlanningSession() {
   const [error, setError] = useState<string | null>(null);
   const [plannedHike, setPlannedHike] = useState<HikePlanRequest | null>(null);
   const [planRevision, setPlanRevision] = useState(0);
+  // Identity of the user's current itinerary choice. It changes whenever another route
+  // or a saved plan is selected (not on point edits), so state bound to an earlier
+  // selection — such as "Urejanje: X" in Moje poti — can detect that it no longer applies.
+  const selection = useRef(0);
+  const [selectionId, setSelectionId] = useState(0);
+  function newSelection() { selection.current += 1; setSelectionId(selection.current); return selection.current; }
   const version = useRef(createRequestVersion()).current;
   const pending = useRef(false);
   const parsed = HikePlanRequestSchema.safeParse({start, end, date});
@@ -32,6 +38,7 @@ export function usePlanningSession() {
   function selectRoute(route: HomeRoute) {
     // Selecting a different itinerary is an input edit. Mere navigation never invalidates.
     const preset = supportedPreset(route);
+    newSelection();
     if (!preset) { setManualPlanningRoute(route); return; }
     setManualPlanningRoute(null);
     invalidate();
@@ -53,11 +60,19 @@ export function usePlanningSession() {
       if (version.isCurrent(current)) setError(cause instanceof PlanClientError ? cause.message : strings.errors.unavailable);
     } finally { if (version.isCurrent(current)) { pending.current = false; setLoading(false); } }
   }
-  return {manualPlanningRoute, openManualPlanning: setManualPlanningRoute, selectedRoute, start, end, target, date, loading, plan, error, plannedHike, planRevision,
+  function openManualPlanning(route: HomeRoute | null) {
+    // A different (manual) itinerary is a new selection; null only resumes the current one.
+    if (route) newSelection();
+    setManualPlanningRoute(route);
+  }
+  return {manualPlanningRoute, openManualPlanning, selectedRoute, selectionId, start, end, target, date, loading, plan, error, plannedHike, planRevision,
+    /** Restores a saved plan without routing; returns the new selection identity. */
     restore(saved: SavedPlan) {
+      const id = newSelection();
       invalidate(); setManualPlanningRoute(null); setStart(saved.request.start); setEnd(saved.request.end);
       setDate(saved.request.date); setSelectedRoute(homeRoutes.find(r => r.id === saved.routeId) ?? null);
       setPlannedHike(saved.request); setPlan(saved.results);
+      return id;
     },
     parsed, dateInvalid, setStart, setEnd, setTarget, setDate, invalidate, selectRoute, loadPlan};
 }
