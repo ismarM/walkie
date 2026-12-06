@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { placeSearchFocus } from '@walkie/shared';
+import { useOptionalHikerProfile } from '../profile/HikerProfileProvider';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import MapView, { Marker, Polyline, type Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,6 +16,7 @@ import { HikingResults } from '../components/HikingResults';
 import { mapCoordinates, mapSelectionHint } from '../planning';
 import type { PlanningSession } from '../use-planning-session';
 
+const INITIAL_CENTRE = {latitude: 46.15, longitude: 14.8};
 export function PlannerScreen({session, active, onPrepare, onView3D, suspendMap = false, draftPoints = 0, onResumeDraft}: {
   session: PlanningSession; active: boolean; suspendMap?: boolean; onPrepare: () => void; onView3D: () => void;
   /** Points of the unfinished "Ustvari svojo pot" draft; > 0 shows a way back to it. */
@@ -25,9 +28,11 @@ export function PlannerScreen({session, active, onPrepare, onView3D, suspendMap 
   const [layoutReady, setLayoutReady] = useState(false);
   useEffect(() => { if (!active) setLayoutReady(false); }, [active]);
   const map = useRef<MapView>(null);
-  const viewport0 = useRef<Region>({latitude: 46.15, longitude: 14.8, latitudeDelta: 1.6, longitudeDelta: 2.5});
+  const viewport0 = useRef<Region>({...INITIAL_CENTRE, latitudeDelta: 1.6, longitudeDelta: 2.5});
+  // F5P D7: the home region biases search only while the map is still untouched.
+  const homeRegion = useOptionalHikerProfile()?.profile?.homeRegion ?? null;
   // F5S: search fills the selected point (start, then finish) exactly like a map tap. It never calculates and never clears the plan.
-  const search = usePlaceSearch({focus: () => ({latitude: viewport0.current.latitude, longitude: viewport0.current.longitude})});
+  const search = usePlaceSearch({focus: () => placeSearchFocus({latitude: viewport0.current.latitude, longitude: viewport0.current.longitude}, INITIAL_CENTRE, homeRegion)});
   const [notice, setNotice] = useState<string | null>(null);
   const roleOptions = [{key: 'start' as const, label: placeStrings.roles.start}, {key: 'end' as const, label: placeStrings.roles.end}];
   function choose(point: GeoPoint, label: PointLabel) {

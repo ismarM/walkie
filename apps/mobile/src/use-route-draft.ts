@@ -4,6 +4,7 @@ import { PlanCancelledError, PlanClientError, requestPlan } from './api';
 import { requestRoutePois } from './poi-api';
 import { localCalendarDate } from './planning';
 import { scheduleFromSaved, usePlanSchedule } from './plan-schedule';
+import { usePlanSeed } from './profile/HikerProfileProvider';
 import { addPoint, clearPoints, placePoint, replacePoint, type PlaceRole, currentResult, draftFingerprint, draftFromSaved, draftRequest, emptyDraft, isStale, plannedStops,
   movePoint, removePoint, revertToCalculated, toSavedPlan, type CalculatedRoute, type DraftPoint, type DraftStop, type RouteDraft } from './route-draft';
 import { candidatesForRoute, routeDelta, setBreak, snapOffsetMeters, stopFromPoi, withInsertedPoint, type RouteDelta } from './route-stops';
@@ -41,7 +42,7 @@ export function useRouteDraft() {
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const [undo, setUndo] = useState<Undo | null>(null);
   const [includeOptional, setIncludeOptional] = useState(false);
-  const schedule = usePlanSchedule();
+  const schedule = usePlanSchedule(usePlanSeed());
   const side = useRef<{discovery: AbortController | null; proposal: {id: number; controller: AbortController} | null}>({discovery: null, proposal: null});
   useEffect(() => () => {
     request.current?.controller.abort(); request.current = null;
@@ -212,7 +213,7 @@ export function useRouteDraft() {
     /** Opens a saved Create plan as a new draft. The stored result is current — no routing call. */
     restore: (saved: SavedPlan) => {
       abortPending();
-      setDraft(draftFromSaved(saved, pointId)); schedule.restore(scheduleFromSaved(saved));
+      setDraft(draftFromSaved(saved, pointId)); schedule.restore(scheduleFromSaved(saved, schedule.seed().experience));
       setStatus({kind: 'idle'}); setSaveState({kind: 'idle'}); dropProposal(); dropDiscovery(); setUndo(null);
     },
     /** Starts an empty draft, detached from any saved plan. */

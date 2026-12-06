@@ -1,6 +1,6 @@
 # Walkie: current status and next steps
 
-Snapshot checked 2026-12-06. F4 (PR #13) and F5 (PR #15) are merged.
+Snapshot checked 2026-12-06. F4 (PR #13), F5 (PR #15) and F5S (PR #17, `main` @ `b6fcb97`) are merged.
 Architecture: [current code map](../ARCHITECTURE.md).
 Startup/troubleshooting: [device runbook](../testing/DEVICE_RUN.md).
 Current evidence: [stabilization record](../testing/STABILIZATION_2026-12-06.md).
@@ -17,8 +17,9 @@ Current evidence: [stabilization record](../testing/STABILIZATION_2026-12-06.md)
 | Expo SDK 58 patch alignment | **Merged**, PR #14 | Included in F4. User reports installing a new iOS EAS development build. |
 | F4 candidates, detour proposals, stops/breaks | Implemented; user-approved for PR #13 merge, subject to CI. See the PR for live merge state. | Final local gates pass. The iPhone planning connection and candidate-retention result are confirmed; individual unrecorded device cases remain distinct from that approval. |
 | F5 schedule, ETA, hourly weather, exact-route preparation | **Merged, PR #15; user iPhone review: works as expected.** See [F5 spec](F5_SMART_PREPARATION.md) and [verification](../testing/F5_VERIFICATION.md). | Automated tests mock Open-Meteo, Mistral and the native map; iPhone/Hermes `Intl` time-zone behaviour, live Open-Meteo and live Mistral are unverified. |
-| F5S location search (peaks, huts, places, addresses; optional "my location"; waypoint names) | **Implemented on a draft PR; not merged — awaiting the user's iPhone review.** See [F5S spec](LOCATION_SEARCH.md) and [verification](../testing/LOCATION_SEARCH_VERIFICATION.md). | Provider spikes S1–S3 run live and recorded; automated tests mock ORS and `expo-location`. Needs a new EAS development build (native `expo-location`). iPhone cases pending. |
-| F5P profile + onboarding / F6 / F7 | Not started | F5P is a separate planned milestone (no onboarding code in F5). GPX and GPS work is not authorized. |
+| F5S location search (peaks, huts, places, addresses; optional "my location"; waypoint names) | **Merged, PR #17 (`b6fcb97`); user iPhone review: works as expected.** See [F5S spec](LOCATION_SEARCH.md) and [verification](../testing/LOCATION_SEARCH_VERIFICATION.md). | Provider spikes S1–S3 run live and recorded; automated tests mock ORS and `expo-location`. Requires the EAS development build that includes native `expo-location`. Individual device cases were approved as a whole, not recorded one by one. |
+| F5P profile + onboarding (home region, areas, experience, pace, hike length; personalized Home; profile pace for new plans) | **Approved (D1–D8) and implemented on a draft PR; not merged — awaiting the user's iPhone review.** See [F5P spec](F5P_ONBOARDING.md) and [verification](../testing/F5P_VERIFICATION.md). | `npm run verify` and emulator rules tests pass; Firestore mocked in app tests. Production Firestore rules with the profile block were deployed on 2026-12-06 (user-approved). iPhone cases pending. |
+| F6 / F7 | Not started | GPX and GPS work is not authorized. |
 
 “Implemented” means code exists. “Merged” means included in main. “Tested” must
 name its actual automated/live/device evidence. None alone implies full acceptance.

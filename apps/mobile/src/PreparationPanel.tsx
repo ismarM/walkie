@@ -9,6 +9,7 @@ import { PreparationClientError } from './preparation-api';
 import { adviceOutdatedReasons, ageLabel, forecastCurrent, inputsOf, localClock, localDateLabel, outdatedText, preferencesFingerprint,
   type PlanScheduleSession } from './plan-schedule';
 import { createRequestVersion } from './planning';
+import { useOptionalHikerProfile } from './profile/HikerProfileProvider';
 import { Button, Disclosure, FormField, InlineStatus } from './components/ui';
 import { PreparationContent, PreparationDetails } from './components/PreparationContent';
 import { colors, radii, spacing, typography } from './theme';
@@ -31,6 +32,7 @@ export function PreparationPanel({route, schedule, active = true, onBack}: {
   route: SelectedRouteSnapshot | null; schedule: PlanScheduleSession; active?: boolean; onBack?: () => void;
 }) {
   const state = schedule.state;
+  const profilePace = useOptionalHikerProfile()?.profile?.pace ?? null;
   const activeRef = useRef(active); activeRef.current = active;
   const inputs = useMemo(() => inputsOf(state, route), [state, route]);
   const result = useMemo(() => route ? computeSchedule(route, inputs) : null, [route, inputs]);
@@ -228,6 +230,7 @@ export function PreparationPanel({route, schedule, active = true, onBack}: {
         <Text style={paceNow === pace ? styles.selectedText : typography.body}>{PACE_LABELS[pace].name}</Text>
         <Text style={paceNow === pace ? styles.selectedCaption : typography.caption}>{PACE_LABELS[pace].detail}</Text>
       </Pressable>)}</View>
+      {profilePace !== null && paceNow === profilePace && <Text testID="pace-from-profile" style={typography.caption}>Tvoj običajni tempo iz profila.</Text>}
       <Text style={typography.caption}>{PACE_NOTE}</Text>
     </View>
 

@@ -1,6 +1,31 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // F5P: one typed hiker profile per account. Owner only; every field validated.
+    match /users/{uid}/profile/{docId} {
+      function profileOwner() { return request.auth != null && request.auth.uid == uid && docId == 'hiker'; }
+      function nullOrIn(value, allowed) { return value == null || value in allowed; }
+      function validProfile(d) {
+        return d.keys().hasOnly(['schemaVersion', 'onboarding', 'homeRegion', 'preferredAreas', 'experience', 'pace', 'hikeLength', 'updatedAt'])
+          && d.keys().hasAll(['schemaVersion', 'onboarding', 'homeRegion', 'preferredAreas', 'experience', 'pace', 'hikeLength', 'updatedAt'])
+          && d.schemaVersion == 1
+          && d.onboarding is map
+          && d.onboarding.keys().hasOnly(['status', 'version', 'at']) && d.onboarding.keys().hasAll(['status', 'version', 'at'])
+          && d.onboarding.status in ['completed', 'skipped'] && d.onboarding.version == 1
+          && d.onboarding.at is string && d.onboarding.at.size() <= 40
+          && nullOrIn(d.homeRegion, ['pomurska', 'podravska', 'koroska', 'savinjska', 'zasavska', 'posavska', 'jugovzhodna',
+               'osrednjeslovenska', 'gorenjska', 'primorsko-notranjska', 'goriska', 'obalno-kraska', 'outside-slovenia'])
+          && d.preferredAreas is list && d.preferredAreas.size() <= 3
+          && d.preferredAreas.hasOnly(['julijske-alpe', 'karavanke', 'kamnisko-savinjske-alpe', 'pohorje-kozjak',
+               'predalpsko-hribovje', 'primorska-kras', 'dolenjska-bela-krajina', 'severovzhod'])
+          && nullOrIn(d.experience, ['beginner', 'regular', 'experienced'])
+          && nullOrIn(d.pace, ['relaxed', 'standard', 'brisk'])
+          && nullOrIn(d.hikeLength, ['short', 'half-day', 'full-day'])
+          && d.updatedAt is string && d.updatedAt.size() <= 40;
+      }
+      allow read, delete: if profileOwner();
+      allow create, update: if profileOwner() && validProfile(request.resource.data);
+    }
     match /users/{uid}/{kind}/{id} {
       function owner() { return request.auth != null && request.auth.uid == uid && kind in ['plans', 'favorites']; }
       allow read: if owner();

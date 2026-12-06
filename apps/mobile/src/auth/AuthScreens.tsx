@@ -3,6 +3,8 @@ import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, Sc
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '../theme';
 import { useAuth } from './AuthProvider';
+import { HikerProfileCard } from '../profile/HikerProfileCard';
+import { useOptionalHikerProfile } from '../profile/HikerProfileProvider';
 
 function Frame({children}: PropsWithChildren) {
   return <SafeAreaView style={styles.root}><KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -44,17 +46,34 @@ export function AuthScreen() {
 }
 export function ProfileScreen({onSavedPlans}: {onSavedPlans?:()=>void}) {
   const auth = useAuth();
+  const hiker = useOptionalHikerProfile();
   const [name, setName] = useState(auth.user?.displayName ?? '');
-  return <Frame><Text style={styles.heading}>Tvoj profil</Text><View style={styles.card}>
-    {auth.user?.photoURL && <Image source={{uri:auth.user.photoURL}} accessibilityLabel="Profilna fotografija" style={{width:80,height:80,borderRadius:40,alignSelf:'center'}} />}
-    <Text style={styles.heading}>{auth.user?.displayName || 'Pohodnik'}</Text><Text selectable style={styles.body}>{auth.user?.email}</Text>
-    <Text style={styles.body}>Prijava: {auth.user?.providerData.map(p => p.providerId === 'google.com' ? 'Google' : 'E-pošta in geslo').join(', ')}</Text>
-    <Text style={styles.body}>Načrti in priljubljene poti se sinhronizirajo s tvojim računom.</Text>
-    <Button title="Moje poti" onPress={() => onSavedPlans?.()} /><Text style={styles.body}>Prikazno ime</Text><TextInput accessibilityLabel="Prikazno ime" value={name} onChangeText={setName} maxLength={80} style={styles.input} editable={!auth.busy} />
-    <Button title="Shrani ime" disabled={auth.busy} onPress={() => void auth.saveName(name)} /><Feedback />
-    {auth.user?.providerData.some(p => p.providerId === 'password') && <Button title="Ponastavi geslo" secondary disabled={auth.busy} onPress={() => void auth.reset(auth.user?.email ?? '')} />}
-    <Button title="Odjavi se" secondary disabled={auth.busy} onPress={() => void auth.logout()} />
-  </View></Frame>;
+  const shown = auth.user?.displayName || 'Pohodnik';
+  const initials = shown.trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toLocaleUpperCase('sl-SI') ?? '').join('');
+  return <Frame>
+    <View style={styles.profileHero}>
+      {auth.user?.photoURL ? <Image source={{uri:auth.user.photoURL}} accessibilityLabel="Profilna fotografija" style={styles.avatar} />
+        : <View style={[styles.avatar, styles.initials]} accessible={false}><Text style={styles.initialsText}>{initials}</Text></View>}
+      <View style={{flex:1, gap:2}}>
+        <Text accessibilityRole="header" style={styles.profileName}>{shown}</Text>
+        <Text selectable style={styles.profileMeta}>{auth.user?.email}</Text>
+        <Text style={styles.profileMeta}>Prijava: {auth.user?.providerData.map(p => p.providerId === 'google.com' ? 'Google' : 'E-pošta in geslo').join(', ')}</Text>
+      </View>
+    </View>
+    {hiker && <HikerProfileCard />}
+    <View style={styles.card}>
+      <Text style={styles.subheading}>Moje poti</Text>
+      <Text style={styles.body}>Načrti in priljubljene poti se sinhronizirajo s tvojim računom.</Text>
+      <Button title="Moje poti" onPress={() => onSavedPlans?.()} />
+    </View>
+    <View style={styles.card}>
+      <Text style={styles.subheading}>Račun</Text>
+      <Text style={styles.body}>Prikazno ime</Text><TextInput accessibilityLabel="Prikazno ime" value={name} onChangeText={setName} maxLength={80} style={styles.input} editable={!auth.busy} />
+      <Button title="Shrani ime" disabled={auth.busy} onPress={() => void auth.saveName(name)} /><Feedback />
+      {auth.user?.providerData.some(p => p.providerId === 'password') && <Button title="Ponastavi geslo" secondary disabled={auth.busy} onPress={() => void auth.reset(auth.user?.email ?? '')} />}
+      <Button title="Odjavi se" secondary disabled={auth.busy} onPress={() => void auth.logout()} />
+    </View>
+  </Frame>;
 }
 export function AuthLoading() {
   return <SafeAreaView style={[styles.root, {justifyContent:'center',alignItems:'center'}]}><Text style={styles.heading}>Walkie</Text><ActivityIndicator color={colors.primary} /><Text style={styles.body}>Pripravljamo tvojo pot …</Text></SafeAreaView>;
@@ -72,4 +91,10 @@ const styles = StyleSheet.create({
   secondary:{backgroundColor:colors.soft},buttonText:{color:colors.onForest,fontSize:15,fontWeight:'700',textAlign:'center'},
   separator:{textAlign:'center',color:colors.muted},error:{color:colors.error,fontSize:15,lineHeight:22},
   footer:{color:colors.muted,textAlign:'center',fontSize:13},
+  profileHero:{flexDirection:'row',alignItems:'center',gap:16,backgroundColor:colors.forest,borderRadius:28,padding:20},
+  avatar:{width:72,height:72,borderRadius:36},initials:{backgroundColor:colors.leaf,alignItems:'center',justifyContent:'center'},
+  initialsText:{color:colors.onForest,fontSize:26,fontWeight:'800'},
+  profileName:{color:colors.onForest,fontSize:24,lineHeight:29,fontWeight:'800',letterSpacing:-0.5},
+  profileMeta:{color:colors.onForestMuted,fontSize:14,lineHeight:20},
+  subheading:{color:colors.forest,fontSize:18,fontWeight:'800'},
 });

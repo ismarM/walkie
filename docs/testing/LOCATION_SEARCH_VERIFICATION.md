@@ -1,7 +1,7 @@
 # F5S — Location Search: verification record
 
 Date: 2026-12-06 · Branch `feat/f5s-location-search` · Specification [LOCATION_SEARCH.md](../product/LOCATION_SEARCH.md) (rev. 2) ·
-Status: implemented, **draft PR, not merged — awaiting the user's iPhone review**. Environment: Linux, Node 24.22.2.
+Status: implemented and **merged (PR #17, `b6fcb97`, 2026-12-06)** after the user's iPhone review ("works as expected"; individual device cases were not recorded one by one) and passing CI. Environment: Linux, Node 24.22.2.
 
 ## Provider spikes (live; run once by hand, not part of the automated suite)
 
