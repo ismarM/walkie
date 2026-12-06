@@ -243,6 +243,8 @@ Depends on F3. Reuse current Overpass service with bounded chunking, coverage/re
 
 Acceptance: all category fixtures, dense >500-vertex geometry, complete-empty/partial/unavailable distinctions, loop/self-crossing insertion, failed detour retains old route, snapped-location mismatch is not called verified access, no stale POIs after owner/geometry changes. One bounded live successful route/OSM inspection and device add-stop flow are release gates; retry later if provider unavailable, never fabricate. Risks: public Overpass load, centre coordinates and source completeness.
 
+> **F5P (hiker profile + onboarding): merged in PR #18 (`c381dfd`, 2026-12-06)** — see [F5P_ONBOARDING.md](F5P_ONBOARDING.md). F5S location search: PR #17.
+
 ### F5 — Departure schedule, waypoint ETA, weather, equipment and AI
 
 **Status 2026-12-06: merged in PR #15 after iPhone review; the authoritative specification is [F5_SMART_PREPARATION.md](F5_SMART_PREPARATION.md), which supersedes this section where they differ (hourly weather at ETAs, per-waypoint IANA zones with cross-zone support, pace presets, stateless exact-route snapshot, F5P profile milestone).**
