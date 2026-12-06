@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import MapView, { Polyline, Marker, type Camera } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { formatHikingDistance, formatHikingDuration, formatSlovenianNumber } from '@walkie/shared';
+import { ROUTE_FIGURE_LABELS, formatHikingDistance, formatHikingDuration, formatSlovenianNumber, routeFigures, type PacePreset } from '@walkie/shared';
 import { mapCoordinates, routeRegion } from '../planning';
 import { EndPin, StartPin, ViaPin } from '../components/MapPins';
 import { Icon, type IconName } from '../components/ui';
@@ -37,7 +37,8 @@ function sampleRouteDots<T>(points: T[]): T[] {
 
 // Geometry source is resolved by the caller (session plan, associated plan or
 // cached route preview); this screen never picks a different route on its own.
-export function NavigationPreviewScreen({plan, routeName, subtitle, viaPoints = [], active, onBack}: {
+export function NavigationPreviewScreen({plan, routeName, subtitle, viaPoints = [], pace = null, active, onBack}: {
+  pace?: PacePreset | null;
   plan: HikePlanResponse | null; routeName: string | null; subtitle?: string;
   // F3: the user's ordered intermediate points for this exact plan (never inferred from geometry).
   viaPoints?: GeoPoint[];
@@ -75,7 +76,7 @@ export function NavigationPreviewScreen({plan, routeName, subtitle, viaPoints = 
   const title = routeName ?? (plan ? 'Izračunana pot' : 'Predogled navigacije');
   const metrics: [IconName, string, string][] | null = plan ? [
     ['arrow-left-right', 'Razdalja', formatHikingDistance(plan.route.distanceMeters)],
-    ['clock-outline', 'Trajanje', `~ ${formatHikingDuration(plan.route.durationSeconds)}`],
+    ['clock-outline', ROUTE_FIGURE_LABELS.walkingTime, `~ ${formatHikingDuration(routeFigures(plan.route, pace).walkingSeconds!)}`],
     ['terrain', 'Vzpon', plan.route.elevationGainMeters == null ? 'Ni podatka'
       : `↑ ${formatSlovenianNumber(plan.route.elevationGainMeters)} m`],
   ] : null;

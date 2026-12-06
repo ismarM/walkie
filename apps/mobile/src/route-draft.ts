@@ -1,6 +1,7 @@
 import { HikePlanRequestSchema, MAX_VIA_POINTS, SavedPlanSchema, orderedRequestPoints,
   type GeoPoint, type HikePlanRequest, type HikePlanResponse, type PlannedStop, type SavedPlan } from '@walkie/shared';
 import { poiCategoryLabels, createStrings } from './strings';
+import { savedScheduleFields, type PlanScheduleState } from './plan-schedule';
 
 // F3 "Ustvari svojo pot" domain. Pure and UI-free: the ordered `points` array is the
 // single source of truth; roles (start / via / finish) are derived from position.
@@ -47,9 +48,10 @@ export function revertToCalculated(draft: RouteDraft): RouteDraft {
   return draft.calculated ? {...draft, points: draft.calculated.points} : draft;
 }
 
-/** Identity of routing inputs: coordinates, their order and the date. IDs are irrelevant. */
-export function draftFingerprint(points: DraftPoint[], date: string): string {
-  return JSON.stringify([date, points.map(({point}) => [point.latitude, point.longitude])]);
+/** Identity of routing inputs: coordinates and their order. IDs are irrelevant. F5: the date is NOT part of route
+ * identity (changing the departure never reroutes); the parameter is kept for call-site compatibility. */
+export function draftFingerprint(points: DraftPoint[], _date?: string): string {
+  return JSON.stringify(points.map(({point}) => [point.latitude, point.longitude]));
 }
 export function draftRequest(draft: RouteDraft): HikePlanRequest | null {
   if (draft.points.length < 2) return null;
@@ -67,7 +69,7 @@ export function currentResult(draft: RouteDraft): CalculatedRoute | null {
 export const isStale = (draft: RouteDraft) => draft.calculated !== null && currentResult(draft) === null;
 
 /** Builds the F2 saved plan. Editing keeps the ID and bumps the revision; a copy starts at revision 1. */
-export function toSavedPlan(draft: RouteDraft, name: string, mode: 'save' | 'copy', now: Date, newId: () => string): SavedPlan | null {
+export function toSavedPlan(draft: RouteDraft, name: string, mode: 'save' | 'copy', now: Date, newId: () => string, schedule?: PlanScheduleState): SavedPlan | null {
   const result = currentResult(draft);
   if (!result) return null;
   const update = mode === 'save' && draft.origin !== null;
@@ -78,6 +80,7 @@ export function toSavedPlan(draft: RouteDraft, name: string, mode: 'save' | 'cop
     departureDateTime: draft.origin?.departureDateTime ?? null, plannedStops: plannedStops(draft),
     revision: update ? draft.origin!.revision + 1 : 1, lastModified: now.toISOString(),
     request: result.request, results: result.plan,
+    ...(schedule ? savedScheduleFields(schedule, {results: result.plan}) : {}),
   });
   return parsed.success ? parsed.data : null;
 }
@@ -94,7 +97,7 @@ export function activeStops(draft: RouteDraft): {stop: DraftStop; index: number}
   });
 }
 export const totalBreakMinutes = (draft: RouteDraft) => activeStops(draft).reduce((sum, {stop}) => sum + stop.breakMinutes, 0);
-function plannedStops(draft: RouteDraft): PlannedStop[] {
+export function plannedStops(draft: RouteDraft): PlannedStop[] {
   return activeStops(draft).map(({stop, index}) => ({id: `stop-${stop.pointId}`.slice(0, 100), waypointIndex: index,
     breakMinutes: stop.breakMinutes, label: stopLabel(stop, index).slice(0, 100), source: stop.source, ...(stop.poi ? {poi: stop.poi} : {})}));
 }

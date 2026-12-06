@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
-import { HikePlanRequestSchema, type GeoPoint, type HikePlanRequest, type HikePlanResponse, type SavedPlan } from '@walkie/shared';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { HikePlanRequestSchema, buildSelectedRoute, type GeoPoint, type HikePlanRequest, type HikePlanResponse, type SavedPlan } from '@walkie/shared';
 import { PlanClientError, requestPlan } from './api';
 import { homeRoutes, type HomeRoute } from './home-routes';
 import { createRequestVersion, localCalendarDate } from './planning';
 import { strings } from './strings';
 import { supportedPreset } from './route-details';
+import { scheduleFromSaved, usePlanSchedule } from './plan-schedule';
 
 // Session lifetime is independent of the current navigation route.
 export function usePlanningSession() {
@@ -19,6 +20,7 @@ export function usePlanningSession() {
   const [error, setError] = useState<string | null>(null);
   const [plannedHike, setPlannedHike] = useState<HikePlanRequest | null>(null);
   const [planRevision, setPlanRevision] = useState(0);
+  const schedule = usePlanSchedule();
   // Identity of the user's current itinerary choice. It changes whenever another route
   // or a saved plan is selected (not on point edits), so state bound to an earlier
   // selection — such as "Urejanje: X" in Moje poti — can detect that it no longer applies.
@@ -38,7 +40,7 @@ export function usePlanningSession() {
   function selectRoute(route: HomeRoute) {
     // Selecting a different itinerary is an input edit. Mere navigation never invalidates.
     const preset = supportedPreset(route);
-    newSelection();
+    newSelection(); schedule.reset();
     if (!preset) { setManualPlanningRoute(route); return; }
     setManualPlanningRoute(null);
     invalidate();
@@ -60,15 +62,18 @@ export function usePlanningSession() {
       if (version.isCurrent(current)) setError(cause instanceof PlanClientError ? cause.message : strings.errors.unavailable);
     } finally { if (version.isCurrent(current)) { pending.current = false; setLoading(false); } }
   }
+  // F5: the exact route snapshot the schedule, forecast, AI and 3D figures read (null until a plan matches the inputs).
+  const selectedPlanRoute = useMemo(() => plan && plannedHike ? buildSelectedRoute({request: plannedHike, plan, publishedRouteId: selectedRoute?.id ?? null,
+    waypointTimeZones: plan.waypointTimeZones ?? schedule.state.zones}) : null, [plan, plannedHike, selectedRoute?.id, schedule.state.zones]);
   function openManualPlanning(route: HomeRoute | null) {
     // A different (manual) itinerary is a new selection; null only resumes the current one.
     if (route) newSelection();
     setManualPlanningRoute(route);
   }
-  return {manualPlanningRoute, openManualPlanning, selectedRoute, selectionId, start, end, target, date, loading, plan, error, plannedHike, planRevision,
+  return {schedule, selectedPlanRoute, manualPlanningRoute, openManualPlanning, selectedRoute, selectionId, start, end, target, date, loading, plan, error, plannedHike, planRevision,
     /** Restores a saved plan without routing; returns the new selection identity. */
     restore(saved: SavedPlan) {
-      const id = newSelection();
+      const id = newSelection(); schedule.restore(scheduleFromSaved(saved));
       invalidate(); setManualPlanningRoute(null); setStart(saved.request.start); setEnd(saved.request.end);
       setDate(saved.request.date); setSelectedRoute(homeRoutes.find(r => r.id === saved.routeId) ?? null);
       setPlannedHike(saved.request); setPlan(saved.results);

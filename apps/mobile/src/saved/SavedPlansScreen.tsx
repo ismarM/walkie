@@ -1,3 +1,4 @@
+import { savedScheduleFields } from '../plan-schedule';
 import { useEffect, useState } from 'react';
 import { Alert, ScrollView, Text, TextInput } from 'react-native';
 import { SavedPlanSchema, type SavedPlan } from '@walkie/shared';
@@ -40,8 +41,9 @@ export function SavedPlansScreen({session, onOpen, createSession, onOpenCreate}:
       const id = !copy && editing ? editing.id : `plan-${Date.now()}-${Math.random().toString(36).slice(2)}`;
       const plan = SavedPlanSchema.parse({id, name, routeId:session.selectedRoute?.id ?? null,
         geometrySource:'openrouteservice', orderedWaypoints:[session.plannedHike.start, session.plannedHike.end],
-        departureDateTime:editing?.departureDateTime ?? null, plannedStops:[], revision:!copy && editing ? editing.revision + 1 : 1,
-        lastModified:new Date().toISOString(), request:session.plannedHike, results:session.plan});
+        plannedStops:[], revision:!copy && editing ? editing.revision + 1 : 1,
+        lastModified:new Date().toISOString(), request:session.plannedHike, results:session.plan,
+        ...savedScheduleFields(session.schedule.state, {results:session.plan})});
       await store.write(id, JSON.stringify(plan)); setEditing(plan); setError(null);
     } catch {setError('Načrta ni mogoče shraniti. Preveri ime, velikost trase ali počakaj na sinhronizacijo.');}
   }

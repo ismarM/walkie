@@ -147,7 +147,7 @@ export function PlannerScreen({session, active, onPrepare, onView3D, suspendMap 
       </View>
       {!parsed.success && ((start !== null && end !== null) || dateInvalid) && <InlineStatus message={strings.validation} />}
       {error && <InlineStatus kind="error" message={error} />}
-      {plan ? <HikingResults key={`results-${planRevision}`} plan={plan} onPrepare={() => onPrepare()}>
+      {plan ? <HikingResults key={`results-${planRevision}`} plan={plan} pace={session.schedule.state.pace} onPrepare={() => onPrepare()}>
         <Button title="Ogled v 3D" icon="terrain" variant="primary" onPress={onView3D} />
         {planButton}{coordinateDetails}
       </HikingResults> : <>

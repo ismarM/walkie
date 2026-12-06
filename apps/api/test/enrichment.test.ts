@@ -118,6 +118,7 @@ async function assertOverpassFailure(fetcher: typeof fetch) {
       latitude:46,longitude,date:input.date,temperatureC:8,precipitationProbability:30,windSpeedKmh:12,
     }))},
     pointsOfInterest:{status:'unavailable',items:[]},warnings:[],
+    waypointTimeZones:['Europe/Ljubljana','Europe/Ljubljana'], // F5 additive: destination zone per ordered point
   });
 }
 

@@ -1,10 +1,7 @@
 import {
-  HikePlanResponseSchema, PreparationContextSchema, PreparationPoiSchema,
-  PreparationRequestSchema, PreparationWeatherSchema,
-  type PlannedRoute, type PointsOfInterestResult, type PreparationContext,
-  type PreparationPois, type PreparationWeather, type RouteStatistics, type WeatherResult,
+  PreparationContextSchema, PreparationPreferencesSchema, SelectedRouteSnapshotSchema,
+  type PreparationContext, type PreparationPreferences, type ScheduleResult, type ScheduleWeather, type SelectedRouteSnapshot,
 } from '@walkie/shared';
-import { supportsForecast } from '../enrichment';
 
 export const MAX_CONTEXT_BYTES = 12 * 1024;
 
@@ -21,60 +18,26 @@ export function serializeBoundedJson(value: unknown, maxBytes: number): string {
   return json;
 }
 
-// Projection helpers consume normalized data validated at the boundary below.
-function projectRouteStatistics(route: PlannedRoute): RouteStatistics {
-  return {
-    distanceMeters: route.distanceMeters,
-    durationSeconds: route.durationSeconds,
-    elevationGainMeters: route.elevationGainMeters ?? null,
-  };
-}
-
-function projectWeather(weather: WeatherResult, date: string, now: Date): PreparationWeather {
-  const projected = PreparationWeatherSchema.parse(weather);
-  if (projected.status === 'available' && !supportsForecast(date, now)) {
-    // Retrieval should already mark unsupported dates unavailable. Reject stale facts.
-    throw new Error('Available preparation forecast is outside the supported horizon.');
-  }
-  return projected;
-}
-
-function shortenPoiName(name: string, type: string): string {
-  if (!name.trim()) return type.replaceAll('_', ' ');
-  let end = Math.min(name.length, 120);
+function shortenLabel(name: string, fallback: string): string {
+  if (!name.trim()) return fallback;
+  let end = Math.min(name.length, 100);
   // A boundary inside a surrogate pair must omit the whole final code point.
-  if (end < name.length && /[\uD800-\uDBFF]/.test(name[end - 1]!) &&
-      /[\uDC00-\uDFFF]/.test(name[end]!)) end--;
+  if (end < name.length && /[\uD800-\uDBFF]/.test(name[end - 1]!) && /[\uDC00-\uDFFF]/.test(name[end]!)) end--;
   return name.slice(0, end);
 }
 
-function projectPois(pois: PointsOfInterestResult): PreparationPois {
-  if (pois.status === 'unavailable') return {status: 'unavailable', items: [], omittedCount: 0};
-  if (pois.items.length > 1000) throw new Error('Too many preparation POIs.');
-  // Validate every ID, including items which will be omitted from the prompt.
-  const items = pois.items.map(poi => PreparationPoiSchema.parse({
-    id: poi.id, name: shortenPoiName(poi.name, poi.type), type: poi.type,
-  }));
-  if (new Set(items.map(poi => poi.id)).size !== items.length) {
-    throw new Error('Preparation POI IDs must be unique.');
-  }
-  items.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-  return {status: pois.status, items: items.slice(0, 10), omittedCount: items.length - Math.min(items.length, 10)};
-}
-
-/** Project a freshly retrieved planning result, without retrieving or mutating it.
- * The caller supplies retrieval time explicitly so the transformation is deterministic.
- */
-export function createPreparationContext(request: unknown, plan: unknown, now: Date): PreparationContext {
-  const input = PreparationRequestSchema.parse(request);
-  const result = HikePlanResponseSchema.parse(plan);
-  if (!Number.isFinite(now.getTime())) throw new Error('Invalid preparation retrieval time.');
+/** Projects the exact selected route, its schedule, the hourly forecast and the SELECTED stops only.
+ * Published facts, unselected candidates and any rediscovered POIs are never part of the context. */
+export function createPreparationContext(input: {route: SelectedRouteSnapshot; schedule: ScheduleResult; weather: ScheduleWeather;
+  preferences: PreparationPreferences}): PreparationContext {
+  const route = SelectedRouteSnapshotSchema.parse(input.route);
   const context = PreparationContextSchema.parse({
-    hike: input.hike,
-    route: projectRouteStatistics(result.route),
-    weather: projectWeather(result.weather, input.hike.date, now),
-    pointsOfInterest: projectPois(result.pointsOfInterest),
-    preferences: input.preferences,
+    route: {distanceMeters: route.stats.distanceMeters, elevationGainMeters: route.stats.elevationGainMeters,
+      providerWalkingSeconds: route.stats.providerDurationSeconds, statsSource: route.stats.statsSource, waypointCount: route.waypoints.length},
+    schedule: input.schedule, weather: input.weather,
+    stops: [...route.stops].sort((a, b) => a.waypointIndex - b.waypointIndex).map(stop => ({pointIndex: stop.waypointIndex,
+      label: shortenLabel(stop.label, `Točka ${stop.waypointIndex}`), category: stop.category ?? null, source: stop.source, breakMinutes: stop.breakMinutes})),
+    preferences: PreparationPreferencesSchema.parse(input.preferences),
   });
   serializeBoundedJson(context, MAX_CONTEXT_BYTES);
   return context;

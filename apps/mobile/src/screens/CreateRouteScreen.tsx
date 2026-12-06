@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import MapView, { Marker, Polyline, type Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { formatHikingDistance, formatHikingDuration, formatSlovenianNumber } from '@walkie/shared';
+import { ROUTE_FIGURE_LABELS, formatHikingDistance, formatHikingDuration, formatSlovenianNumber, routeFigures } from '@walkie/shared';
+import { PreparationPanel } from '../PreparationPanel';
 import { Button, ForestHeader, Icon, InlineStatus } from '../components/ui';
 import { EndPin, StartPin, ViaPin } from '../components/MapPins';
 import { colors, elevation, radii, spacing, typography } from '../theme';
@@ -152,14 +153,14 @@ export function CreateRouteScreen({session, store, active, suspendMap = false, o
         <Text accessibilityRole="header" style={typography.heading}>{t.summary}</Text>
         <View style={styles.metricRow}>
           <Metric label={strings.distance} value={formatHikingDistance(route.distanceMeters)} />
-          <Metric label={strings.providerDuration} value={`~ ${formatHikingDuration(route.durationSeconds)}`} />
+          <Metric label={ROUTE_FIGURE_LABELS.walkingTime} value={`~ ${formatHikingDuration(routeFigures(route, session.schedule.state.pace).walkingSeconds!)}`} />
           <Metric label={strings.elevation} value={route.elevationGainMeters == null ? strings.unavailable
             : `↑ ${formatSlovenianNumber(route.elevationGainMeters)} m`} />
         </View>
         {route.legs && route.legs.length > 1 && <View style={styles.legs}>
           <Text style={typography.overline}>{t.legs}</Text>
           {route.legs.map((leg, index) => <Text key={index} style={typography.caption}>
-            {t.leg(pointLabel(index, route.legs!.length + 1), pointLabel(index + 1, route.legs!.length + 1))}: {formatHikingDistance(leg.distanceMeters)} · ~ {formatHikingDuration(leg.durationSeconds)}
+            {t.leg(pointLabel(index, route.legs!.length + 1), pointLabel(index + 1, route.legs!.length + 1))}: {formatHikingDistance(leg.distanceMeters)} · ~ {formatHikingDuration(leg.durationSeconds * routeFigures(route, session.schedule.state.pace).factor)}
           </Text>)}
         </View>}
         {totalBreakMinutes(draft) > 0 && <Text style={styles.breaks}>{stopStrings.totalBreaks(totalBreakMinutes(draft))}</Text>}
@@ -167,10 +168,13 @@ export function CreateRouteScreen({session, store, active, suspendMap = false, o
         <Text style={typography.caption}>{strings.providerElevationCaveat}</Text>
         <Text style={typography.caption}>{strings.routing}</Text>
         <Button title={t.view3D} icon="terrain" onPress={onView3D} />
-        <InlineStatus message={t.preparation} />
       </View>}
 
       <RouteStopsPanel session={session} />
+
+      {session.selectedRoute && <View style={[styles.card, elevation.card]} testID="create-preparation">
+        <PreparationPanel route={session.selectedRoute} schedule={session.schedule} active={active} />
+      </View>}
 
       {(draft.calculated || draft.origin) && <View style={[styles.card, elevation.card]}>
         <Text accessibilityRole="header" style={typography.heading}>{t.saveHeading}</Text>

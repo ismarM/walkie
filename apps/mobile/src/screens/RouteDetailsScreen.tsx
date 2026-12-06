@@ -60,7 +60,7 @@ export function RouteDetailsScreen({routeId, associated, onBack, onOpenPlanner, 
     ...(route.preset?.sources.map((url, index) => ({label: `Vir izbrane točke ${index + 1}`, url})) ?? []),
   ];
   const creditLabels = ['Izvirna fotografija', `Licenca fotografije · ${route.photo.license}`];
-  const mapCard = <RoutePreviewCard active={active} plan={previewPlan} source={own ? 'own' : previewPlan ? 'auto' : null}
+  const mapCard = <RoutePreviewCard active={active} pace={own?.pace ?? null} plan={previewPlan} source={own ? 'own' : previewPlan ? 'auto' : null}
     preview={preview} onOpen3D={() => onView3D?.()} />;
   return <ScrollView testID="route-details-scroll" contentInsetAdjustmentBehavior="never"
     style={{backgroundColor: colors.forestDeep}} contentContainerStyle={{backgroundColor: colors.canvas}}>

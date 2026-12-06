@@ -85,10 +85,16 @@ Home's bundled catalogue and backend catalogue share `packages/shared/src/catalo
 Explicit remote catalogue actions use Connect-ES / `expo/fetch` gRPC-Web for list,
 search, details and streaming. It is not native HTTP/2 gRPC.
 
-The existing two-point Preparation flow calls `/api/hikes/preparation`; the server
-recalculates/enriches and supports explicit mock or configured Mistral mode.
-It is separate from route planning. No Mistral call is needed for startup or
-planning. F5 multi-point scheduling/preparation is not implemented here.
+F5 schedule and preparation work on the exact selected route. The app sends a stateless
+route snapshot (waypoints with IANA zones, legs, totals, F4 stops, fingerprint — no
+geometry) and the departure to `POST /api/hikes/forecast` (free: schedule + hourly
+Open-Meteo at each ETA + sunrise/sunset) or `POST /api/hikes/preparation` (same, plus
+explicit AI advice in mock or configured Mistral mode). Neither endpoint receives a router,
+so AI can never recalculate geometry. `packages/shared` owns the pure schedule
+(`computeSchedule`), time-zone, pace, fingerprint and `SelectedRoute`/`routeFigures`
+modules used by mobile and API; zones come from the offline `@photostructure/tz-lookup`
+resolver (`apps/api/src/timezone`). No Mistral call is needed for startup, planning or
+forecast. See [F5 spec](product/F5_SMART_PREPARATION.md).
 Foreground GPS navigation, GPX and PDF export are not current working features.
 
 Automated tests mock external services/native boundaries. They prove contracts

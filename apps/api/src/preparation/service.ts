@@ -1,10 +1,10 @@
 import {
-  PlannedRouteSchema, PreparationDto, PreparationNoticeCodeSchema,
-  PreparationRequestSchema, PreparationResponseSchema,
+  PreparationDto, PreparationRequestSchema, PreparationResponseSchema, checkSuggestionsAgainstContext, expectedNoticeCodes,
   type ApiError, type PreparationContext, type PreparationResponse,
 } from '@walkie/shared';
-import { createRouter } from '../routing/ors';
-import { createWeather, createPois } from '../enrichment';
+import { computeForecast, ForecastRequestError } from '../forecast/core';
+import type { ScheduleWeatherProvider } from '../forecast/weather';
+import type { TimeZoneResolver } from '../timezone/resolver';
 import { createPreparationContext, PreparationSizeError, serializeBoundedJson } from './context';
 import { buildPreparationPrompt } from './prompt';
 import { generateMockPreparation } from './mock';
@@ -60,7 +60,7 @@ type Options = {
   cooldown?: ReturnType<typeof createPreparationCooldown>;
   clock?: () => Date;
   reserve?: ReturnType<typeof createPreparationUsageGuard>;
-  deadlines?: Partial<{overall: number; route: number; enrichment: number; generation: number}>;
+  deadlines?: Partial<{overall: number; enrichment: number; generation: number}>;
 };
 
 // Also settles when an injected operation ignores cancellation. No later stage starts.
@@ -81,13 +81,12 @@ async function bounded<T>(operation: () => Promise<T>, ms: number, signal: Abort
   } finally {clearTimeout(timer); signal.removeEventListener('abort', abort);}
 }
 
-export function createPreparationService(
-  route: ReturnType<typeof createRouter>, weather: ReturnType<typeof createWeather>,
-  pois: ReturnType<typeof createPois>, options: Options = {},
-) {
+/** F5 v2. There is deliberately NO router parameter: preparation can never recalculate geometry.
+ * It advises on the exact route snapshot it was given, plus freshly retrieved hourly weather. */
+export function createPreparationService(weather: ScheduleWeatherProvider, resolveZone: TimeZoneResolver, options: Options = {}) {
   const {env = process.env, generate = generateMockPreparation, clock = () => new Date(),
     reserve = reserveProcessAttempt, cooldown = processCooldown} = options;
-  const deadlines = {overall: 40000, route: 10000, enrichment: 8000, generation: 20000, ...options.deadlines};
+  const deadlines = {overall: 40000, enrichment: 10000, generation: 20000, ...options.deadlines};
   return async (input: unknown): Promise<PreparationResponse> => {
     const parsed = PreparationRequestSchema.safeParse(input);
     if (!parsed.success) throw new PreparationError(400, 'INVALID_REQUEST');
@@ -112,19 +111,15 @@ export function createPreparationService(
     };
     try {
       let context: PreparationContext;
+      let forecast: Awaited<ReturnType<typeof computeForecast>>;
       try {
-        const plannedRoute = PlannedRouteSchema.parse(await bounded(() => route(parsed.data.hike), deadlines.route, signal, unavailable));
+        forecast = await bounded(() => computeForecast({schemaVersion: 2, requestId: parsed.data.requestId, route: parsed.data.route,
+          schedule: parsed.data.schedule}, {resolve: resolveZone, weather, clock}), deadlines.enrichment, signal, unavailable);
         checkDeadline();
-        const [forecast, pointsOfInterest] = await Promise.all([
-          bounded(() => weather(plannedRoute, parsed.data.hike.date), deadlines.enrichment, signal, unavailable)
-            .catch(() => ({status: 'unavailable' as const, samples: []})),
-          bounded(() => pois(plannedRoute), deadlines.enrichment, signal, unavailable)
-            .catch(() => ({status: 'unavailable' as const, items: []})),
-        ]);
-        checkDeadline();
-        context = createPreparationContext(parsed.data, {route: plannedRoute, weather: forecast, pointsOfInterest, warnings: []}, clock());
+        context = createPreparationContext({route: forecast.route, schedule: forecast.schedule, weather: forecast.weather, preferences: parsed.data.preferences});
         buildPreparationPrompt(context); // Enforce the existing validated prompt boundary before generation.
       } catch (error) {
+        if (error instanceof ForecastRequestError) throw new PreparationError(400, 'INVALID_REQUEST');
         if (error instanceof PreparationSizeError) throw new PreparationError(413, 'INVALID_REQUEST');
         if (error instanceof PreparationError) throw error;
         throw unavailable();
@@ -144,17 +139,11 @@ export function createPreparationService(
       try {
         if (typeof json !== 'string' || Buffer.byteLength(json, 'utf8') > 16 * 1024) throw invalidOutput();
         const suggestions = PreparationDto.fromJson(json).toJSON();
-        const noticeCodes = PreparationNoticeCodeSchema.options.filter(code => {
-          switch (code) {
-            case 'WEATHER_UNAVAILABLE': return context.weather.status === 'unavailable';
-            case 'POIS_UNAVAILABLE': return context.pointsOfInterest.status === 'unavailable';
-            case 'NO_POIS_FOUND': return context.pointsOfInterest.status === 'available' && context.pointsOfInterest.items.length === 0;
-            case 'POIS_TRUNCATED': return context.pointsOfInterest.omittedCount > 0;
-            case 'ELEVATION_UNAVAILABLE': return context.route.elevationGainMeters === null;
-          }
-        });
-        const response = PreparationResponseSchema.parse({schemaVersion: 1, requestId: parsed.data.requestId,
-          source, context, suggestions, noticeCodes});
+        if (checkSuggestionsAgainstContext(context, suggestions) !== null) throw invalidOutput();
+        const noticeCodes = expectedNoticeCodes({schedule: forecast.schedule, weather: forecast.weather,
+          elevationGainMeters: forecast.route.stats.elevationGainMeters, stopCount: forecast.route.stops.length});
+        const response = PreparationResponseSchema.parse({schemaVersion: 2, requestId: parsed.data.requestId, ...forecast.core,
+          source, suggestions, noticeCodes});
         serializeBoundedJson(response, 32 * 1024);
         checkDeadline();
         return response;

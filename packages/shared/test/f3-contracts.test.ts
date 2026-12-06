@@ -21,8 +21,11 @@ test('F3: legs must be contiguous and cover the geometry', () => {
  for (const legs of [[leg(0,1)], [leg(0,1),leg(0,2)], [leg(0,2),leg(2,3)], [leg(1,2)], []])
   assert.equal(PlannedRouteSchema.safeParse({...route, legs}).success, false);
 });
-test('F3 decision 2: preparation still accepts only two-point hikes', () => {
+// F5 supersedes F3 decision 2 (docs/product/F5_SMART_PREPARATION.md, D1/D8): preparation no longer
+// recalculates start→end. Multi-point routes are supported through the exact route snapshot, and the
+// old recalculating hike request (two-point or via) is rejected.
+test('F5 supersedes F3 decision 2: the v1 hike request is rejected; via routes use the snapshot', () => {
  const base = {schemaVersion:1, requestId:'r1', preferences:{experience:null, availableMinutes:null}};
- assert.ok(PreparationRequestSchema.safeParse({...base, hike:{start:A,end:C,date:'2026-11-24'}}).success);
+ assert.equal(PreparationRequestSchema.safeParse({...base, hike:{start:A,end:C,date:'2026-11-24'}}).success, false);
  assert.equal(PreparationRequestSchema.safeParse({...base, hike:{start:A,end:C,via:[B],date:'2026-11-24'}}).success, false);
 });

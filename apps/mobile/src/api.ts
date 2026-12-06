@@ -10,7 +10,7 @@ export class PlanClientError extends Error {}
 // A caller-initiated cancellation; not an error to present as a failure.
 export class PlanCancelledError extends Error {}
 
-export { requestPreparation } from './preparation-api';
+export { requestPreparation, requestForecast } from './preparation-api';
 
 export async function requestPlan(baseUrl: string, input: HikePlanRequest, fetcher: typeof fetch = fetch, timeoutMs = 35000,
   cancel?: AbortSignal): Promise<HikePlanResponse> {

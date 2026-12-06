@@ -1,7 +1,7 @@
 # Walkie: current status and next steps
 
-Snapshot checked 2026-12-06. F4 is implemented and user-approved for merge after
-passing CI. No F5 development is authorized by this finalization.
+Snapshot checked 2026-12-06. F4 is merged (PR #13). F5 was approved and implemented on a
+feature branch the same day (draft PR; no merge before the user's iPhone review).
 Architecture: [current code map](../ARCHITECTURE.md).
 Startup/troubleshooting: [device runbook](../testing/DEVICE_RUN.md).
 Current evidence: [stabilization record](../testing/STABILIZATION_2026-12-06.md).
@@ -17,7 +17,8 @@ Current evidence: [stabilization record](../testing/STABILIZATION_2026-12-06.md)
 | F2 wrong-plan editing fix | **Merged**, PR #12 | Included in current F4 branch; historical “unmerged because CI fails” note is obsolete. |
 | Expo SDK 58 patch alignment | **Merged**, PR #14 | Included in F4. User reports installing a new iOS EAS development build. |
 | F4 candidates, detour proposals, stops/breaks | Implemented; user-approved for PR #13 merge, subject to CI. See the PR for live merge state. | Final local gates pass. The iPhone planning connection and candidate-retention result are confirmed; individual unrecorded device cases remain distinct from that approval. |
-| F5 / F6 / F7 | Not started in this task | No new schedule/ETA/preparation, GPX or GPS work authorized. Existing two-point Preparation and 3D preview predate these milestones. |
+| F5 schedule, ETA, hourly weather, exact-route preparation | **Implemented on `feat/f5-smart-preparation` (draft PR); not merged — awaits the user's iPhone review.** See [F5 spec](F5_SMART_PREPARATION.md) and [verification](../testing/F5_VERIFICATION.md). | Automated tests mock Open-Meteo, Mistral and the native map; iPhone/Hermes `Intl` time-zone behaviour, live Open-Meteo and live Mistral are unverified. |
+| F5P profile + onboarding / F6 / F7 | Not started | F5P is a separate planned milestone (no onboarding code in F5). GPX and GPS work is not authorized. |
 
 “Implemented” means code exists. “Merged” means included in main. “Tested” must
 name its actual automated/live/device evidence. None alone implies full acceptance.
