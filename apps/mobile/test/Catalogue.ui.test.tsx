@@ -64,7 +64,8 @@ test('M3C all user actions use the four adapters; remote Details/favorites/back 
   await press('Podrobnosti: Storžič');
   await waitFor(() => expect(screen.getByTestId('route-details-scroll')).toBeTruthy());
   expect(details).toHaveBeenCalledWith('storzic',expect.any(AbortSignal));
-  expect(screen.getByTestId('published-geometry-unavailable')).toBeTruthy();
+  // F6: the verified trail is bundled and resolved by id; the server catalogue contract is unchanged.
+  expect(screen.getByTestId('published-geometry-verified')).toBeTruthy();
   await press('Dodaj med priljubljene: Storžič');
   await waitFor(() => expect(screen.getByRole('button',{name:'Odstrani iz priljubljenih: Storžič'})).toBeTruthy());
   await press('Nazaj na prejšnji zaslon');

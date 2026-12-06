@@ -17,6 +17,7 @@ import { HomeScreen } from './src/screens/HomeScreen';
 import { RouteDetailsScreen } from './src/screens/RouteDetailsScreen';
 import { associatedRoutePlan, plannerHandoff, planningSelectionKey, resolveRouteDetails, type PlanningReference } from './src/route-details';
 import { cachedRoutePreview } from './src/use-route-preview';
+import { verifiedTrail } from '@walkie/shared';
 import { PlannerScreen } from './src/screens/PlannerScreen';
 import { NavigationPreviewScreen } from './src/screens/NavigationPreviewScreen';
 import { HomeNavigation } from './src/components/HomeNavigation';
@@ -169,13 +170,17 @@ function Walkie() {
 }
 
 // Resolves what the 3D preview shows without ever switching to a different route:
-// a specific route uses the user's own matching calculation first, then that
+// a specific route with a verified trail shows that trail (F6); otherwise it uses the user's own matching calculation first, then that
 // route's cached automatic ORS preview; no fallback to unrelated session plans.
 function preview3DContent(routeId: string | undefined, session: PlanningReference) {
   if (!routeId) {
     return {plan: session.plan, routeName: session.selectedRoute?.name ?? null, subtitle: undefined, pace: session.schedule?.state.pace ?? null};
   }
-  const name = resolveRouteDetails(routeId)?.route.name ?? null;
+  const published = resolveRouteDetails(routeId)?.route ?? null;
+  const name = published?.name ?? null;
+  // F6: a route with a verified trail always previews that trail, never a calculation.
+  const trail = verifiedTrail(routeId);
+  if (trail) return {plan: null, trail, publishedRoute: published, routeName: name, subtitle: 'Preverjena trasa · OpenStreetMap'};
   const associated = associatedRoutePlan(routeId, session);
   if (associated) return {plan: associated.plan, routeName: name, subtitle: 'Tvoj izračun (ORS)', pace: associated.pace};
   const cached = cachedRoutePreview(routeId);

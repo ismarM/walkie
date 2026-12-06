@@ -1,6 +1,13 @@
 # Walkie – Development Plan
 
-## Current checkpoint — 2026-12-06 (updated after F5P)
+## Current checkpoint — 2026-12-06 (F6 verified trails, read-only)
+
+The user approved F6 D1–D11 and D13–D16 and authorized the verified-trail display (Lovrenška full, Storžič
+geometry-only) on `feat/f6-verified-trails` as a draft PR; no merge before the user's iPhone review. D12 (walking-time
+rule) must be validated first; trail ETAs/planning (spec F6b) are not authorized. See [F6 spec](product/F6_VERIFIED_GPX.md)
+and [verification](testing/F6_VERIFICATION.md).
+
+## Previous checkpoint — 2026-12-06 (updated after F5P)
 
 F4 (#13), F5 (#15), F5S location search (#17, `b6fcb97`) and F5P hiker profile + onboarding
 (#18, `main` @ `c381dfd`) are merged after the user's iPhone reviews

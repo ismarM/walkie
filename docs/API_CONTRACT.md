@@ -3,6 +3,8 @@
 Status: Implemented v1 contract with shared types and runtime validation. Real
 routing (002) and weather/POI enrichment (003) are implemented; device/live-provider
 acceptance remains pending. See the [milestone status](DEVELOPMENT_PLAN.md).
+F6 verified trails (read-only) add **no endpoint and no contract change**: trails are bundled in `packages/shared`
+and the gRPC catalogue wire form is unchanged ([F6 spec](product/F6_VERIFIED_GPX.md) §16).
 
 Base path: `/api`
 

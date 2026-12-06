@@ -7,7 +7,8 @@ import { mapCoordinates, routeRegion } from '../planning';
 import { EndPin, StartPin, ViaPin } from '../components/MapPins';
 import { Icon, type IconName } from '../components/ui';
 import { colors, elevation, radii, spacing, typography } from '../theme';
-import type { GeoPoint, HikePlanResponse } from '@walkie/shared';
+import type { GeoPoint, HikePlanResponse, HomeRoute, VerifiedTrail } from '@walkie/shared';
+import { publishedDurationText, trailMapCoordinates } from '../components/VerifiedTrail';
 import { TerrainExperimentScreen } from './TerrainExperimentScreen';
 
 // Preview camera target when no route is calculated: the Julian Alps around Triglav.
@@ -37,8 +38,10 @@ function sampleRouteDots<T>(points: T[]): T[] {
 
 // Geometry source is resolved by the caller (session plan, associated plan or
 // cached route preview); this screen never picks a different route on its own.
-export function NavigationPreviewScreen({plan, routeName, subtitle, viaPoints = [], pace = null, active, onBack}: {
+export function NavigationPreviewScreen({plan, trail = null, publishedRoute = null, routeName, subtitle, viaPoints = [], pace = null, active, onBack}: {
   pace?: PacePreset | null;
+  // F6: a verified trail is shown as-is (never mixed with a calculation); published figures stay labelled.
+  trail?: VerifiedTrail | null; publishedRoute?: HomeRoute | null;
   plan: HikePlanResponse | null; routeName: string | null; subtitle?: string;
   // F3: the user's ordered intermediate points for this exact plan (never inferred from geometry).
   viaPoints?: GeoPoint[];
@@ -50,7 +53,7 @@ export function NavigationPreviewScreen({plan, routeName, subtitle, viaPoints = 
   const [ready, setReady] = useState(false);
   const [experiment, setExperiment] = useState(false);
 
-  const coordinates = useMemo(() => (plan ? mapCoordinates(plan.route.geometry) : []), [plan]);
+  const coordinates = useMemo(() => (trail ? trailMapCoordinates(trail) : plan ? mapCoordinates(plan.route.geometry) : []), [plan, trail]);
   const routeDots = useMemo(() => sampleRouteDots(coordinates), [coordinates]);
   const camera = useMemo<Camera>(() => {
     if (coordinates.length === 0) {
@@ -73,8 +76,12 @@ export function NavigationPreviewScreen({plan, routeName, subtitle, viaPoints = 
   const flyTo = (target: Camera) => map.current?.animateCamera(target, {duration: 900});
   useEffect(() => { if (active && ready) flyTo(camera); }, [camera, active, ready]);
 
-  const title = routeName ?? (plan ? 'Izračunana pot' : 'Predogled navigacije');
-  const metrics: [IconName, string, string][] | null = plan ? [
+  const title = routeName ?? (trail ? 'Preverjena trasa' : plan ? 'Izračunana pot' : 'Predogled navigacije');
+  const metrics: [IconName, string, string][] | null = trail ? [
+    ['arrow-left-right', 'Razdalja', formatHikingDistance(trail.stats.distanceMeters)],
+    ['terrain', 'Vzpon', trail.stats.ascentMeters === null ? 'Ni preverjen' : `↑ ${formatSlovenianNumber(trail.stats.ascentMeters)} m`],
+    ...(publishedRoute ? [['clock-outline', 'Čas po viru', publishedDurationText(publishedRoute)] as [IconName, string, string]] : []),
+  ] : plan ? [
     ['arrow-left-right', 'Razdalja', formatHikingDistance(plan.route.distanceMeters)],
     ['clock-outline', ROUTE_FIGURE_LABELS.walkingTime, `~ ${formatHikingDuration(routeFigures(plan.route, pace).walkingSeconds!)}`],
     ['terrain', 'Vzpon', plan.route.elevationGainMeters == null ? 'Ni podatka'
@@ -113,7 +120,7 @@ export function NavigationPreviewScreen({plan, routeName, subtitle, viaPoints = 
       <View style={styles.headerText}>
         <Text numberOfLines={1} style={styles.headerTitle}>{title}</Text>
         <Text numberOfLines={1} style={styles.headerSubtitle}>
-          {subtitle ?? (plan ? 'Predogled izračunane povezave' : 'Predogled 3D terena')}
+          {subtitle ?? (trail ? 'Preverjena trasa markirane poti' : plan ? 'Predogled izračunane povezave' : 'Predogled 3D terena')}
         </Text>
       </View>
       <View style={styles.statusPill}>
@@ -136,7 +143,7 @@ export function NavigationPreviewScreen({plan, routeName, subtitle, viaPoints = 
       <View style={[styles.sheet, elevation.floating]}>
         <View style={styles.grabber} />
         {metrics ? <>
-          <Text accessibilityRole="header" style={styles.sheetTitle}>Izračunana povezava</Text>
+          <Text accessibilityRole="header" style={styles.sheetTitle}>{trail ? 'Preverjena trasa' : 'Izračunana povezava'}</Text>
           <View style={styles.metricRow}>
             {metrics.map(([icon, label, value]) => <View key={label} style={styles.metric}>
               <Icon name={icon} size={20} color={colors.leaf} />
@@ -144,7 +151,8 @@ export function NavigationPreviewScreen({plan, routeName, subtitle, viaPoints = 
               <Text style={styles.metricValue}>{value}</Text>
             </View>)}
           </View>
-          <Text style={styles.sheetNote}>{viaPoints.length
+          <Text style={styles.sheetNote}>{trail ? `Markirana pot po OpenStreetMap, preverjena glede na objavljeni opis. ${trail.stats.ascentMeters === null
+            ? 'Višina trase še ni preverjena. ' : ''}Čas je naveden po viru; Walkie ga za to traso ne računa.` : viaPoints.length
             ? 'Izračun openrouteservice skozi izbrane točke — čas in vzpon sta oceni usmerjevalnika, ne preverjena planinska pot.'
             : 'Izračun openrouteservice med izbranima točkama — čas in razdalja se lahko razlikujeta od objavljenega opisa poti.'}</Text>
         </> : <>
