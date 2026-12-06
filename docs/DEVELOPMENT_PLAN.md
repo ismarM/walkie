@@ -1,6 +1,12 @@
 # Walkie – Development Plan
 
-## Current checkpoint — 2026-12-06
+## Current checkpoint — 2026-12-06 (updated after F5S)
+
+F4 (#13), F5 (#15) and F5S location search (#17, `b6fcb97`) are merged after the
+user's iPhone reviews. F5P (hiker profile + onboarding) is **Approved and Implemented** on a draft PR
+([F5P_ONBOARDING.md](product/F5P_ONBOARDING.md), [verification](testing/F5P_VERIFICATION.md)); merge waits for the user's iPhone review.
+The paragraph below is the earlier stabilization checkpoint, kept as history.
+
 
 Stabilization is active. F1–F3, the F2 editing fix (#12) and Expo patches (#14)
 are merged. F4 is implemented; the user approved its iPhone result and authorized

@@ -15,3 +15,5 @@ export * from './selected-route';
 export * from './schedule';
 export * from './forecast';
 export * from './places';
+export * from './hiker-profile';
+export * from './recommendations';

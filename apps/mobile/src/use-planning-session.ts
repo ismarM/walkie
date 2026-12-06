@@ -6,6 +6,7 @@ import { createRequestVersion, localCalendarDate } from './planning';
 import { strings } from './strings';
 import { supportedPreset } from './route-details';
 import { scheduleFromSaved, usePlanSchedule } from './plan-schedule';
+import { usePlanSeed } from './profile/HikerProfileProvider';
 
 // Session lifetime is independent of the current navigation route.
 export function usePlanningSession() {
@@ -25,7 +26,7 @@ export function usePlanningSession() {
   const [error, setError] = useState<string | null>(null);
   const [plannedHike, setPlannedHike] = useState<HikePlanRequest | null>(null);
   const [planRevision, setPlanRevision] = useState(0);
-  const schedule = usePlanSchedule();
+  const schedule = usePlanSchedule(usePlanSeed());
   // Identity of the user's current itinerary choice. It changes whenever another route
   // or a saved plan is selected (not on point edits), so state bound to an earlier
   // selection — such as "Urejanje: X" in Moje poti — can detect that it no longer applies.
@@ -94,7 +95,7 @@ export function usePlanningSession() {
   return {startLabel, endLabel, stale, setPoint, revert, schedule, selectedPlanRoute, manualPlanningRoute, openManualPlanning, selectedRoute, selectionId, start, end, target, date, loading, plan, error, plannedHike, planRevision,
     /** Restores a saved plan without routing; returns the new selection identity. */
     restore(saved: SavedPlan) {
-      const id = newSelection(); schedule.restore(scheduleFromSaved(saved));
+      const id = newSelection(); schedule.restore(scheduleFromSaved(saved, schedule.seed().experience));
       invalidate(); setManualPlanningRoute(null); setStart(saved.request.start); setEnd(saved.request.end);
       setDate(saved.request.date); setSelectedRoute(homeRoutes.find(r => r.id === saved.routeId) ?? null);
       setPlannedHike(saved.request); setPlan(saved.results); setPlannedRouteId(saved.routeId);

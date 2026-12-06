@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { formatSlovenianNumber } from '@walkie/shared';
+import { useMemo, useState } from 'react';
+import { HOME_OUTSIDE, HOME_REGION_LABELS, anyRecommendationMatch, emptyAnswers, formatSlovenianNumber, hasAnyAnswer, rankHomeRoutes,
+  routesInHomeRegion } from '@walkie/shared';
 import { Keyboard, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { filterHomeRoutes, homeRoutes, missingRouteFacts, type HomeRoute } from '../home-routes';
@@ -8,6 +9,7 @@ import { colors, spacing, typography } from '../theme';
 import { Button, Disclosure, ForestHeader, Icon, InlineStatus } from '../components/ui';
 import { HomeRouteCard } from '../components/HomeRouteCard';
 import { useSharedFavorites } from '../FavoritesProvider';
+import { useOptionalHikerProfile } from '../profile/HikerProfileProvider';
 
 function SectionHeading({title, onShowAll}: {title: string; onShowAll: () => void}) {
   return <View style={styles.sectionHeading}>
@@ -26,7 +28,18 @@ export function HomeScreen({onSelect, onBrowseRemote, onCreateRoute}: {onSelect:
   const insets = useSafeAreaInsets();
   const favorites = useSharedFavorites();
   const stacked = width < 360 || fontScale > 1.3;
-  const collection = catalogue === 'regional' ? homeRoutes.filter(route => route.regional)
+  // F5P: personal order and reasons from sourced catalogue data; nothing is hidden. No profile = editorial order.
+  const hiker = useOptionalHikerProfile();
+  const answers = hiker?.answers ?? emptyAnswers();
+  const ranked = useMemo(() => rankHomeRoutes(homeRoutes, answers), [hiker?.profile]);
+  const reasonOf = (id: string) => ranked.find(item => item.route.id === id)?.reasons[0]?.label;
+  const personal = hasAnyAnswer(answers);
+  const region = answers.homeRegion !== null && answers.homeRegion !== HOME_OUTSIDE ? answers.homeRegion : null;
+  const inRegion = region ? routesInHomeRegion(homeRoutes, region) : [];
+  // No route in the user's region → the general regional selection stays (with an honest note).
+  const regionalRoutes = inRegion.length ? inRegion : homeRoutes.filter(route => route.regional);
+  const regionalTitle = region && inRegion.length ? `V tvoji regiji · ${HOME_REGION_LABELS[region]}` : homeStrings.regional;
+  const collection = catalogue === 'regional' ? regionalRoutes
     : catalogue === 'favorites' ? homeRoutes.filter(route => favorites.ids.includes(route.id)) : homeRoutes;
   const routes = filterHomeRoutes(collection, query);
   const searching = query.trim().length > 0;
@@ -35,7 +48,8 @@ export function HomeScreen({onSelect, onBrowseRemote, onCreateRoute}: {onSelect:
   function all(scope: 'all' | 'regional') { Keyboard.dismiss(); setQuery(''); setCatalogue(scope); }
   function reset() {setQuery(''); setCatalogue('featured');}
   function card(route: HomeRoute, variant: 'featured' | 'standard' | 'regional' = 'standard') {
-    return <HomeRouteCard key={route.id} route={route} variant={variant} onSelect={select}
+    const reason = variant === 'regional' ? undefined : reasonOf(route.id);
+    return <HomeRouteCard key={route.id} route={route} variant={variant} onSelect={select} {...(reason ? {reason} : {})}
       favorite={favorites.ids.includes(route.id)} favoritesBusy={!favorites.ready || favorites.busy} onToggleFavorite={favorites.toggle} />;
   }
   async function openSource(url: string) {
@@ -74,20 +88,29 @@ export function HomeScreen({onSelect, onBrowseRemote, onCreateRoute}: {onSelect:
       {/* F3 entry: a distinct "create from scratch" flow, separate from editing a published route. */}
       {onCreateRoute && <Button title={createStrings.entry} icon="map-marker-plus-outline" variant="secondary" onPress={onCreateRoute} />}
       {!list ? <>
-        {card(homeRoutes[0]!, 'featured')}
+        {card(ranked[0]!.route, 'featured')}
         <View style={styles.section}>
           <SectionHeading title={homeStrings.suggestions} onShowAll={() => all('all')} />
+          {hiker && !personal && <Pressable testID="personalize-entry" accessibilityRole="button" accessibilityLabel="Prilagodi predloge sebi"
+            onPress={() => hiker.openEditor({mode: 'all'})} style={styles.personalize}>
+            <Icon name="tune-variant" size={18} color={colors.primary} />
+            <Text style={styles.personalizeText}>Prilagodi predloge sebi</Text><Icon name="chevron-right" size={18} color={colors.primary} />
+          </Pressable>}
+          {personal && !anyRecommendationMatch(ranked) && <Text testID="general-suggestions" style={typography.caption}>
+            Za tvoje izbire še nimamo ujemajočih se poti, zato prikazujemo splošne predloge.</Text>}
           <View testID="home-recommendations" style={[styles.grid, stacked && styles.stacked]}>
-            {homeRoutes.slice(1, 3).map(route => card(route))}
+            {ranked.slice(1, 3).map(item => card(item.route))}
           </View>
         </View>
         <View style={styles.section}>
-          <SectionHeading title={homeStrings.regional} onShowAll={() => all('regional')} />
-          {homeRoutes.filter(route => route.regional).map(route => card(route, 'regional'))}
+          <SectionHeading title={regionalTitle} onShowAll={() => all('regional')} />
+          {region && !inRegion.length && <Text testID="region-fallback" style={typography.caption}>
+            V regiji {HOME_REGION_LABELS[region]} še nimamo preverjenih poti, zato prikazujemo splošne predloge.</Text>}
+          {regionalRoutes.map(route => card(route, 'regional'))}
         </View>
       </> : <View style={styles.list}>
         <View style={styles.listHeader}><Text accessibilityRole="header" style={styles.sectionTitle}>{searching ? homeStrings.results
-          : catalogue === 'favorites' ? 'Priljubljene poti' : catalogue === 'regional' ? homeStrings.regional : homeStrings.allRoutes}</Text>
+          : catalogue === 'favorites' ? 'Priljubljene poti' : catalogue === 'regional' ? regionalTitle : homeStrings.allRoutes}</Text>
           <Button title={homeStrings.showFeatured} variant="ghost" onPress={reset} /></View>
         {onBrowseRemote && <Button title="Poti s spleta" variant="secondary" icon="cloud-download-outline" onPress={onBrowseRemote} />}
         <Text accessibilityLiveRegion="polite" style={typography.caption}>{routes.length} / {collection.length} poti</Text>
@@ -146,6 +169,9 @@ const styles = StyleSheet.create({
   list: {backgroundColor: colors.canvas, borderRadius: 20, paddingTop: 14, gap: 12},
   listHeader: {flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between'},
   empty: {paddingVertical: 28, alignItems: 'center', gap: 8},
+  personalize: {flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 14, borderRadius: 16,
+    backgroundColor: colors.soft, alignSelf: 'flex-start'},
+  personalizeText: {fontSize: 14, fontWeight: '700', color: colors.primary},
   estimates: {fontSize: 11, lineHeight: 16, color: colors.muted, paddingHorizontal: 2},
   credit: {gap: 5, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.divider, paddingBottom: 12},
   link: {flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 48},

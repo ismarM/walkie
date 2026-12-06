@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { placeSearchFocus } from '@walkie/shared';
+import { useOptionalHikerProfile } from '../profile/HikerProfileProvider';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import MapView, { Marker, Polyline, type Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,6 +18,7 @@ import { BreakStepper, RouteStopsPanel, poiIcons } from '../components/RouteStop
 import type { RouteDraftSession } from '../use-route-draft';
 import type { PlansStore } from '../saved/PlansStoreProvider';
 
+const INITIAL_CENTRE = {latitude: 46.15, longitude: 14.8};
 export function pointLabel(index: number, count: number) {
   const role = pointRole(index, count);
   return role === 'start' ? t.start : role === 'end' ? t.end : t.via(index);
@@ -31,12 +34,14 @@ export function CreateRouteScreen({session, store, active, suspendMap = false, o
   const insets = useSafeAreaInsets();
   const {height} = useWindowDimensions();
   const map = useRef<MapView>(null);
-  const viewport = useRef<Region>({latitude: 46.15, longitude: 14.8, latitudeDelta: 1.6, longitudeDelta: 2.5});
+  const viewport = useRef<Region>({...INITIAL_CENTRE, latitudeDelta: 1.6, longitudeDelta: 2.5});
+  // F5P D7: the home region biases search only while the map is still untouched.
+  const homeRegion = useOptionalHikerProfile()?.profile?.homeRegion ?? null;
   const [ready, setReady] = useState(false);
   const [name, setName] = useState(draft.origin?.name ?? t.defaultName);
   useEffect(() => { setName(draft.origin?.name ?? t.defaultName); }, [draft.origin?.id]);
   // F5S: search only offers places; choosing one is an explicit edit of the points and never calculates or saves.
-  const search = usePlaceSearch({focus: () => ({latitude: viewport.current.latitude, longitude: viewport.current.longitude})});
+  const search = usePlaceSearch({focus: () => placeSearchFocus({latitude: viewport.current.latitude, longitude: viewport.current.longitude}, INITIAL_CENTRE, homeRegion)});
   const [role, setRole] = useState<PlaceRole>('auto');
   const [replaceIndex, setReplaceIndex] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);

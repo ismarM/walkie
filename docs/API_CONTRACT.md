@@ -481,3 +481,11 @@ Additive; no existing endpoint changed. Schemas: `PlaceSearchRequestSchema`, `Pl
 - Errors: `400 INVALID_REQUEST`, `413` (body too large), `429 PLACES_RATE_LIMITED` (+ `Retry-After`; 60/min per client), `503 PLACES_UNAVAILABLE`.
 - Remote provider: ORS Pelias `api.heigit.org/pelias/v1/autocomplete`, 4 s deadline, results cached in memory for 1 h, guard 40/min and 1 500/day.
   Queries and coordinates are never logged. `SavedPlan` gained optional `waypointLabels` (`PointLabel | null` per waypoint, display only).
+
+## F5P hiker profile — 2026-12-06
+
+No HTTP or gRPC contract change. The profile is stored by the mobile client directly in Firestore
+(`users/{uid}/profile/hiker`, schema `HikerProfileSchema` in `packages/shared/src/hiker-profile.ts`, validated by
+`firestore.rules`). The only effects on API requests: the existing Preparation `preferences.experience` may be
+pre-filled from the profile, and place search may receive the home region's seat-town coordinates as the
+existing optional `focus` while the map is untouched. No identifiers or other profile data are sent.

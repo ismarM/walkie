@@ -31,9 +31,11 @@ function RouteMetrics({route, featured}: {route: HomeRoute; featured: boolean}) 
   </View>;
 }
 
-export function HomeRouteCard({route, variant = 'standard', onSelect, favorite, favoritesBusy, onToggleFavorite}: {
+export function HomeRouteCard({route, variant = 'standard', onSelect, favorite, favoritesBusy, onToggleFavorite, reason}: {
   route: HomeRoute; variant?: 'featured' | 'standard' | 'regional'; onSelect: (route: HomeRoute) => void;
   favorite: boolean; favoritesBusy: boolean; onToggleFavorite: (id: string) => void;
+  /** F5P: why this route is suggested (from sourced data only). */
+  reason?: string;
 }) {
   const [failed, setFailed] = useState(false);
   const {width, fontScale} = useWindowDimensions();
@@ -53,7 +55,7 @@ export function HomeRouteCard({route, variant = 'standard', onSelect, favorite, 
   return <View testID={`home-card-${route.id}`} style={[styles.shadow, elevation.card, fullWidth && styles.fullWidth, featured && styles.heroShadow]}>
     <Pressable accessibilityRole="button" accessibilityLabel={`Podrobnosti: ${route.name}`}
       accessibilityHint={`${route.itinerary}. Odpre podatke objavljene poti brez spreminjanja načrta.`}
-      accessibilityValue={{text: `Podatki objavljene poti. ${metrics(route).map(stat => `${stat.label}: ${stat.value}`).join('. ')}. ${missingRouteFacts(route) ?? ''} ${route.tag}.${route.summitMeters === undefined ? '' : ` Vrh ${route.summitMeters} metrov nad morjem.`}`}}
+      accessibilityValue={{text: `Podatki objavljene poti. ${metrics(route).map(stat => `${stat.label}: ${stat.value}`).join('. ')}. ${missingRouteFacts(route) ?? ''} ${route.tag}.${route.summitMeters === undefined ? '' : ` Vrh ${route.summitMeters} metrov nad morjem.`}${reason ? ` Predlagano: ${reason}.` : ''}`}}
       onPress={() => onSelect(route)}
       style={({pressed}) => [styles.card, horizontal && styles.horizontal, featured && styles.hero, pressed && styles.pressed]}>
       {image}
@@ -61,8 +63,8 @@ export function HomeRouteCard({route, variant = 'standard', onSelect, favorite, 
         <Image testID="home-hero-shade" source={require('../../assets/hero-shade.png')} resizeMode="stretch"
           accessible={false} pointerEvents="none" style={styles.imageBounds} />
         <View style={styles.heroContent}>
-          <View style={styles.featureBadge}><Icon name="star-outline" size={16} color={colors.onForest} />
-            <Text style={styles.featureBadgeText}>{homeStrings.featured}</Text></View>
+          <View style={styles.featureBadge}><Icon name={reason ? 'star-four-points-outline' : 'star-outline'} size={16} color={colors.onForest} />
+            <Text style={styles.featureBadgeText}>{reason ?? homeStrings.featured}</Text></View>
           <View style={styles.heroSpace} />
           <View style={styles.heroHeading}>
             <View style={styles.heroCopy}>
@@ -79,6 +81,8 @@ export function HomeRouteCard({route, variant = 'standard', onSelect, favorite, 
           <Text style={styles.region}>{route.region}</Text></View>
         <RouteMetrics route={route} featured={false} />
         <DifficultyBadge difficulty={route.difficulty} />
+        {reason && <View testID={`home-reason-${route.id}`} style={styles.reason}><Icon name="star-four-points-outline" size={13} color={colors.leaf} />
+          <Text style={styles.reasonText}>{reason}</Text></View>}
       </View>}
     </Pressable>
     {/* A sibling of the route action: saving never activates navigation. */}
@@ -97,6 +101,8 @@ const styles = StyleSheet.create({
   fullWidth: {flexBasis: 'auto', flexGrow: 0},
   card: {minHeight: 48, minWidth: 48, borderRadius: 19, overflow: 'hidden', backgroundColor: colors.surface},
   pressed: {opacity: 0.85},
+  reason: {flexDirection: 'row', alignItems: 'center', gap: 4},
+  reasonText: {fontSize: 11, lineHeight: 16, fontWeight: '700', color: colors.leaf, flexShrink: 1},
   // Both dimensions override Image's bundled intrinsic size on iOS and Android.
   imageBounds: {position: 'absolute', top: 0, left: 0, width: '100%', height: '100%'},
   photoPanel: {overflow: 'hidden', backgroundColor: colors.soft},

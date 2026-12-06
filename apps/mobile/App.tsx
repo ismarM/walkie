@@ -7,6 +7,8 @@ import { AuthProvider, useAuth } from './src/auth/AuthProvider';
 import { AuthScreen, AuthLoading, ProfileScreen } from './src/auth/AuthScreens';
 import { CatalogueScreen } from './src/catalogue/CatalogueScreen';
 import { RemoteRouteDetails } from './src/catalogue/RemoteRouteDetails';
+import { HikerProfileProvider } from './src/profile/HikerProfileProvider';
+import { ProfileGate } from './src/profile/ProfileGate';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
@@ -40,9 +42,14 @@ export function AuthGate() {
   if (auth.initializing) return <AuthLoading />;
   if (!auth.user) return <AuthScreen />;
   // Keyed by account: switching accounts remounts every session, including the Create draft.
-  return <FavoritesProvider key={auth.user.uid} accountId={auth.user.uid}>
-    <PlansStoreProvider uid={auth.user.uid}><Walkie /></PlansStoreProvider>
-  </FavoritesProvider>;
+  // F5P: the hiker profile (and first-run onboarding) is per account too; it never blocks the app on errors.
+  return <HikerProfileProvider key={auth.user.uid} uid={auth.user.uid}>
+    <ProfileGate displayName={auth.user.displayName}>
+      <FavoritesProvider accountId={auth.user.uid}>
+        <PlansStoreProvider uid={auth.user.uid}><Walkie /></PlansStoreProvider>
+      </FavoritesProvider>
+    </ProfileGate>
+  </HikerProfileProvider>;
 }
 
 function Walkie() {

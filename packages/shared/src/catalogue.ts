@@ -1,4 +1,5 @@
 import type { GeoPoint } from './contracts';
+import type { HikingArea, HomeRegion } from './hiker-profile';
 
 // Editorial content only. No network, React or API response fixtures in this module.
 // Published itinerary estimates must never be substituted for a calculated plan.
@@ -71,6 +72,22 @@ export const homeRoutes: readonly HomeRoute[] = [
       sources: ['https://www.hribi.net/izhodisce/maribor/46.564/15.6481', 'https://www.hribi.net/tocka/razgledna_tocka/piramida/1311'] },
   },
 ];
+
+/**
+ * F5P personalization tags, kept apart from `HomeRoute` so the published catalogue record (and its gRPC wire
+ * form) is unchanged. homeRegion = statistical region (SURS) of the start point's municipality; areas = hiking
+ * area of the destination. A missing entry or empty list means "not sourced" and never matches.
+ */
+export const ROUTE_PROFILE_TAGS: Readonly<Record<string, {homeRegion: HomeRegion | null; areas: readonly HikingArea[]}>> = {
+  // Lovrenc na Pohorju municipality → Podravska; Lovrenška jezera lie on Pohorje.
+  'lovrenska-jezera': {homeRegion: 'podravska', areas: ['pohorje-kozjak']},
+  // Dom pod Storžičem (Tržič municipality) → Gorenjska; Storžič belongs to the Kamnik–Savinja Alps.
+  storzic: {homeRegion: 'gorenjska', areas: ['kamnisko-savinjske-alpe']},
+  // Bled municipality → Gorenjska; Lake Bled lies in the Julian Alps.
+  ojstrica: {homeRegion: 'gorenjska', areas: ['julijske-alpe']},
+  // Maribor → Podravska. No hiking-area tag: the hill's range is not sourced.
+  piramida: {homeRegion: 'podravska', areas: []},
+};
 
 const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('sl-SI').trim();
 

@@ -30,6 +30,7 @@ original brief's no-auth/no-database scope.
 | `use-route-draft.ts`, `route-draft.ts` | F3 ordered points and current/stale calculation; F4 candidates, detour proposal, selected stops, break durations and undo. Memory only until explicitly saved. |
 | `use-route-preview.ts` | Independent ORS catalogue-preview cache and in-flight requests. It does not own the Planner result and is cleared across authentication boundaries. |
 | `PlansStoreProvider`, `saved/use-records.ts` | One plans store per UID. AsyncStorage records + pending outbox survive restarts; direct Firestore reads/transactions synchronize them. Favorites use the same record mechanism through `FavoritesProvider`. |
+| `profile/` (`HikerProfileProvider`, `ProfileGate`, `OnboardingFlow`, `HikerProfileCard`, `cloud.ts`) | F5P hiker profile per UID: Firestore `users/{uid}/profile/hiker` (typed, rule-validated fields) + AsyncStorage cache with pending write. `ProfileGate` in `AuthGate` shows first-run onboarding only on a definitive "no record"; errors never block. Seeds new plans (`usePlanSeed`), personal Home order (`rankHomeRoutes`, `ROUTE_PROFILE_TAGS` in shared) and the place-search bias (`placeSearchFocus`). No backend involvement. |
 | `saved/cloud.ts`, `firestore.rules` | `users/{uid}/plans` and `users/{uid}/favorites`. Version comparison prevents silent cross-device overwrites; rules restrict access by UID. Deleted records use tombstones; payload is serialized validated plan data. |
 
 Firestore is configured for `europe-west3` (F2 setup); Firebase JS SDK selects
