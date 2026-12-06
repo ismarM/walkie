@@ -28,9 +28,18 @@ at each ETA, sunrise and sunset), deterministic warnings, the available-time bud
 Preparation screen and its navigation, F5S, F5P, F6, gRPC. The F5P design direction is preserved: the checklist
 reuses the existing checklist card design (progress bar, checkboxes, "Zakaj?" reasons).
 
-Not in scope: persisting ticks across app restarts or devices, and per-hiker customisation of the rules.
+Packing progress persists (added 2026-12-07, §4a). Not in scope: syncing ticks across devices, and per-hiker
+customisation of the rules.
 
 ## 3. Rules (`packages/shared/src/preparation.ts`, `PREPARATION_RULES`)
+
+The thresholds are **deliberately conservative guidance on what to consider packing. They are not safety
+requirements and guarantee nothing** (user decision, 2026-12-07). The app says so in two places:
+- The card shows "Previdni predlogi … smernice, ne zagotovilo varnosti. Prilagodi jih sebi in razmeram."
+- "Viri in omejitve" lists the key thresholds and says they are guidance, not requirements.
+
+Water is labelled "Voda: okoli X L" (a rough estimate, not "at least"). It always carries the reason "Ob vročini,
+večjem naporu ali brez možnosti dolivanja vzemi več."
 
 Inputs: the selected route snapshot (ascent, stops, walking estimate), the computed schedule, and the forecast that is
 current for exactly this route and schedule. Weather is used only from a real forecast. It is never guessed from the
@@ -45,7 +54,7 @@ season or date.
 | Sun protection | Clothing | highest forecast ≥ 25 °C | highest °C with the place and time |
 | Rain cover and dry spare clothes | Clothing | precipitation ≥ 60 % | % with the place and time |
 | Spare shirt | Clothing | ascent ≥ 600 m | ascent in m |
-| Water | Gear | walking hours × 0.5 L/h (0.75 L/h when ≥ 25 °C), rounded up to 0.5 L, at least 1 L. 1 L when the time is unknown. | hours × rate |
+| Water ("okoli X L") | Gear | walking hours × 0.5 L/h (0.75 L/h when ≥ 25 °C), rounded up to 0.5 L, at least 1 L. 1 L when the time is unknown. | "Groba ocena: hours × rate", plus "take more" in heat, with effort, or without refills |
 | Food | Gear | "Obrok in prigrizki" when elapsed time incl. breaks ≥ 4 h, otherwise "Prigrizek" | elapsed time |
 | First aid | Gear | always | basic equipment |
 | Phone | Gear | always; adds a power bank when elapsed time is ≥ 6 h | 112, elapsed time |
@@ -78,6 +87,26 @@ it drives the deterministic `TIME_BUDGET_EXCEEDED` warning.
   names out of the public Expo and tunnel environment, as a guard against stale local `.env` values. No `.env` file
   was changed.
 
+## 4a. Packing progress (persistent)
+
+- **What is stored:** the ticked rule IDs (`CHECKLIST_ITEM_IDS`) per saved plan, per account, on this device. The
+  key is `walkie-packing-v1:<uid>` in AsyncStorage, and the store keeps at most 200 plans (most recently used).
+  It is **not** stored in the saved plan, so ticking never bumps a plan revision or causes editing or sync conflicts,
+  and Firestore is unchanged.
+- **Unsaved plan:** ticks live in its session only.
+  - Saving (Moje poti or "Ustvari svojo pot") binds the ticks shown to the new plan ID.
+  - "Shrani kot kopijo" gives the copy its own progress; the original keeps its own.
+- **Opening a saved plan** restores its own ticks.
+  - Selecting a different route, a new draft, or another plan starts with that plan's ticks (empty if none).
+  - Recalculating the same hike (for example another date) keeps the ticks.
+- **Cold start:** a plan opened before the stored progress has loaded adopts it, unless the user already ticked.
+- **Robustness:** damaged storage is ignored entry by entry, and an unreadable store starts empty without blocking
+  the checklist. Deleting a saved plan removes its progress.
+- **Visibility:** ticks of items that currently do not apply (for example hat and gloves after the forecast
+  warmed) are remembered but not counted.
+- **Code:** `apps/mobile/src/packing-progress.tsx` (provider) and `packages/shared/src/packing-progress.ts` (pure
+  parse, prune and set helpers); session wiring in `usePlanSchedule` (`setPacked`, `bindPlan`, `restore`).
+
 ## 5. Acceptance mapping
 
 | # | Criterion | Evidence |
@@ -89,4 +118,6 @@ it drives the deterministic `TIME_BUDGET_EXCEEDED` warning.
 | A5 | Legacy saved plans stay compatible | shared AC-W4 (legacy `mock`, `mistral` and unknown source), mobile `plan-schedule.test.ts` legacy reopen and re-save |
 | A6 | Error code renamed with compatibility | API "F5R D5" test, mobile "F5R D5" mapping test |
 | A7 | Preparation screen, timeline, weather, warnings and navigation are kept | `Preparation.ui`, `App.ui` and `RouteDetailsScreen.ui` suites |
-| A8 | iPhone review | **Pending:** the user's device test before merge |
+| A8 | Ticks survive restarts and reopening saved plans and never mix plans | `PackingProgress.ui` (restart, per-plan isolation, save binding, copy, cold start, damaged storage, accounts, different route, delete), `CreateRoute.ui` F5 save → new draft → reopen, shared `f5r-packing-progress.test.ts` |
+| A9 | Thresholds are presented as conservative guidance; water as a rough estimate | shared F5R-P4 and F5R-11, `PackingProgress.ui` guidance, `Preparation.ui` disclaimer |
+| A10 | iPhone review | **Pending:** the user's device test before merge |

@@ -163,6 +163,7 @@ export function useRouteDraft() {
     setSaveState({kind: 'saving'});
     try {
       await store.write(plan.id, JSON.stringify(plan));
+      schedule.bindPlan(plan.id);
       setDraft(value => ({...value, origin: {id: plan.id, name: plan.name, revision: plan.revision,
         routeId: plan.routeId, departureDateTime: plan.departureDateTime}}));
       setSaveState({kind: 'saved'});

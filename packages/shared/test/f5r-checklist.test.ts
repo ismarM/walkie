@@ -59,8 +59,8 @@ test('F5R-4 heat ≥ 25 °C adds sun protection and raises water to 0.75 L/h', (
   assert.equal(item(run(weather([{t: 24.9}, {}, {}])), 'sun'), undefined);
   const hot = run(weather([{t: 25}, {}, {}]));
   assert.match(item(hot, 'sun')!.reasons[0]!, /25 °C \(začetek, 08:00\)/);
-  assert.equal(item(hot, 'water')!.label, 'Voda: vsaj 1,5 L'); // 2 h × 0.75
-  assert.equal(item(run(weather(mild())), 'water')!.label, 'Voda: vsaj 1 L'); // 2 h × 0.5
+  assert.equal(item(hot, 'water')!.label, 'Voda: okoli 1,5 L'); // 2 h × 0.75
+  assert.equal(item(run(weather(mild())), 'water')!.label, 'Voda: okoli 1 L'); // 2 h × 0.5
 });
 test('F5R-5 precipitation: ≥ 30 % waterproof jacket, ≥ 60 % rain cover; wind ≥ 30 km/h adds a reason to the shell', () => {
   assert.equal(item(run(weather([{p: 29}, {}, {}])), 'shell')!.label, 'Vetrovka ali lahka jakna');
@@ -82,7 +82,7 @@ test('F5R-6 ascent boundaries: ≥ 600 m spare shirt, ≥ 800 m poles; unknown a
 });
 test('F5R-7 duration: water scales and rounds up to 0.5 L; meal from 4 h and power bank from 6 h of elapsed time (breaks count)', () => {
   const r = route({seconds: 3 * 3600 + 60}); // just over 3 h walking → 1.51 L → 2 L
-  assert.equal(item(run(weather(mild()), r), 'water')!.label, 'Voda: vsaj 2 L');
+  assert.equal(item(run(weather(mild()), r), 'water')!.label, 'Voda: okoli 2 L');
   assert.equal(item(run(weather(mild()), r), 'food')!.label, 'Prigrizek');
   const withBreak = route({seconds: 3 * 3600 + 60, breakMinutes: 60}); // 4 h elapsed
   assert.equal(item(run(weather(mild()), withBreak), 'food')!.label, 'Obrok in prigrizki');
@@ -105,7 +105,7 @@ test('F5R-9 missing data never produces weather items: no departure, no forecast
   assert.deepEqual(none.notes, ['NO_DEPARTURE']);
   assert.ok(weatherItems.every(id => item(none, id) === undefined));
   assert.equal(item(none, 'shell')!.label, 'Vetrovka ali lahka jakna');
-  assert.equal(item(none, 'water')!.label, 'Voda: vsaj 1 L'); // from the route's walking estimate
+  assert.equal(item(none, 'water')!.label, 'Voda: okoli 1 L'); // from the route's walking estimate
   assert.deepEqual(run(null).notes, ['NO_FORECAST']);
   assert.deepEqual(run({status: 'unavailable', reason: 'provider_error', points: [], daily: []}).notes, ['WEATHER_UNAVAILABLE']);
   const partial = run(weather([{t: 3}], 'partial'));
@@ -117,6 +117,13 @@ test('F5R-10 no timing model: water falls back to the minimum with a stated reas
   const r = route();
   const result = buildPreparationChecklist({route: r, schedule: {status: 'unavailable', reason: 'no_timing_model'}, weather: null, walkingSeconds: null});
   assert.deepEqual(result.notes, ['NO_TIMING']);
-  assert.equal(item(result, 'water')!.label, `Voda: vsaj ${PREPARATION_RULES.minWaterLitres} L`);
+  assert.equal(item(result, 'water')!.label, `Voda: okoli ${PREPARATION_RULES.minWaterLitres} L`);
   assert.equal(item(result, 'food')!.label, 'Prigrizek');
+});
+test('F5R-11 water is a rough, conservative estimate with an explicit "take more" reason, also without timing', () => {
+  const water = item(run(weather(mild())), 'water')!;
+  assert.equal(water.label, 'Voda: okoli 1 L');
+  assert.deepEqual(water.reasons, ['Groba ocena: ≈ 2 h 0 min hoje × 0,5 L na uro, najmanj 1 L.', 'Ob vročini, večjem naporu ali brez možnosti dolivanja vzemi več.']);
+  const unknown = buildPreparationChecklist({route: route(), schedule: {status: 'unavailable', reason: 'no_timing_model'}, weather: null, walkingSeconds: null});
+  assert.deepEqual(item(unknown, 'water')!.reasons, ['Čas hoje ni znan, zato je to le osnovna količina.', 'Ob vročini, večjem naporu ali brez možnosti dolivanja vzemi več.']);
 });

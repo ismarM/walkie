@@ -15,7 +15,8 @@ export const PreparationPreferencesSchema = z.strictObject({
 });
 export type PreparationPreferences = z.infer<typeof PreparationPreferencesSchema>;
 
-/** Approved F5R thresholds (docs/product/F5R_DETERMINISTIC_PREPARATION.md). Changing one is a spec change. */
+/** F5R thresholds (docs/product/F5R_DETERMINISTIC_PREPARATION.md). They are deliberately conservative GUIDANCE for
+ * what to consider packing, not safety requirements or guarantees. Changing one is a spec change. */
 export const PREPARATION_RULES = {
   coldBelowC: 5,          // < 5 °C: warm layer, hat and gloves
   coolBelowC: 12,         // < 12 °C: extra warm layer
@@ -34,22 +35,26 @@ export const PREPARATION_RULES = {
 } as const;
 
 export type ChecklistGroup = 'clothing' | 'gear';
-export type ChecklistItemId =
-  | 'footwear' | 'shell' | 'warm-layer' | 'hat-gloves' | 'sun' | 'rain-cover' | 'spare-shirt'
-  | 'water' | 'food' | 'first-aid' | 'phone' | 'headlamp' | 'poles';
+/** Stable rule IDs. Packing progress is stored by these IDs, so renaming one is a data change. */
+export const CHECKLIST_ITEM_IDS = ['footwear', 'shell', 'warm-layer', 'hat-gloves', 'sun', 'rain-cover', 'spare-shirt',
+  'water', 'food', 'first-aid', 'phone', 'headlamp', 'poles'] as const;
+export const ChecklistItemIdSchema = z.enum(CHECKLIST_ITEM_IDS);
+export type ChecklistItemId = z.infer<typeof ChecklistItemIdSchema>;
 export type ChecklistItem = {id: ChecklistItemId; group: ChecklistGroup; label: string; reasons: string[]};
 export type ChecklistNote = 'NO_DEPARTURE' | 'NO_FORECAST' | 'WEATHER_UNAVAILABLE' | 'WEATHER_PARTIAL' | 'NO_TIMING' | 'NO_ELEVATION';
 export type PreparationChecklist = {items: ChecklistItem[]; notes: ChecklistNote[]};
 
 export const CHECKLIST_NOTE_TEXT: Record<ChecklistNote, string> = {
-  NO_DEPARTURE: 'Ura odhoda ni določena, zato oblačila po vremenu niso vključena.',
+  NO_DEPARTURE: 'Ura odhoda ni določena, zato oblačila po vremenu niso vključena. Nastavi uro odhoda za predloge po napovedi.',
   NO_FORECAST: 'Napoved za to časovnico še ni naložena, zato oblačila po vremenu niso vključena.',
-  WEATHER_UNAVAILABLE: 'Napoved ni na voljo, zato oblačila po vremenu niso vključena. Pred odhodom preverite uradno napoved.',
-  WEATHER_PARTIAL: 'Napoved je na voljo le za del točk; upoštevane so samo znane vrednosti.',
+  WEATHER_UNAVAILABLE: 'Napoved ni na voljo, zato oblačila po vremenu niso vključena. To ne pomeni lepega vremena: pred odhodom preveri uradno napoved.',
+  WEATHER_PARTIAL: 'Napoved je na voljo le za del točk; upoštevane so samo znane vrednosti. Drugje so razmere lahko drugačne.',
   NO_TIMING: 'Čas hoje za to pot ni znan, zato količina vode in hrane ni ocenjena po trajanju.',
   NO_ELEVATION: 'Podatek o vzponu ni na voljo, zato predlogi glede vzpona niso vključeni.',
 };
-export const CHECKLIST_DISCLAIMER = 'Seznam je sestavljen po stalnih pravilih iz poti, časovnice in napovedi. Ni varnostno navodilo: pred odhodom preverite uradno napoved in razmere na poti.';
+export const CHECKLIST_DISCLAIMER = 'Seznam je sestavljen po stalnih, previdno nastavljenih pravilih iz poti, časovnice in napovedi (npr. dodatna plast pod 12 °C, nepremočljiva jakna od 30 % verjetnosti padavin, okoli 0,5 L vode na uro hoje). To so smernice, ne varnostne zahteve ali zagotovilo: prilagodi jih sebi, izkušnjam in razmeram ter pred odhodom preveri uradno napoved in stanje poti.';
+/** Short line shown on the checklist card itself. */
+export const CHECKLIST_GUIDANCE = 'Previdni predlogi po poti, časovnici in napovedi — smernice, ne zagotovilo varnosti. Prilagodi jih sebi in razmeram.';
 
 export type ChecklistInput = {
   route: SelectedRouteSnapshot;
@@ -61,6 +66,7 @@ export type ChecklistInput = {
 };
 
 const clock = (iso: string) => iso.slice(11, 16);
+const WATER_MORE = 'Ob vročini, večjem naporu ali brez možnosti dolivanja vzemi več.';
 const deg = (value: number) => `${formatSlovenianNumber(Math.round(value))} °C`;
 const roundUpHalf = (litres: number) => Math.ceil(litres * 2) / 2;
 const decimal = (value: number) => formatSlovenianNumber(value, Number.isInteger(value) ? 0 : Number.isInteger(value * 10) ? 1 : 2);
@@ -132,11 +138,12 @@ export function buildPreparationChecklist(input: ChecklistInput): PreparationChe
   if (walkingSeconds !== null) {
     const rate = hot ? R.hotWaterLitresPerHour : R.waterLitresPerHour;
     const litres = Math.max(R.minWaterLitres, roundUpHalf(walkingSeconds / 3600 * rate));
-    const reasons = [`≈ ${formatHikingDuration(walkingSeconds)} hoje × ${decimal(rate)} L na uro (najmanj ${litresText(R.minWaterLitres)}).`];
+    const reasons = [`Groba ocena: ≈ ${formatHikingDuration(walkingSeconds)} hoje × ${decimal(rate)} L na uro, najmanj ${litresText(R.minWaterLitres)}.`];
     if (hot) reasons.push(`Toplo do ${deg(warmest!.temperatureC)}: več vode na uro.`);
-    add('water', 'gear', `Voda: vsaj ${litresText(litres)}`, reasons);
+    reasons.push(WATER_MORE);
+    add('water', 'gear', `Voda: okoli ${litresText(litres)}`, reasons);
   } else {
-    add('water', 'gear', `Voda: vsaj ${litresText(R.minWaterLitres)}`, ['Čas hoje ni znan; vzemite vsaj osnovno količino.']);
+    add('water', 'gear', `Voda: okoli ${litresText(R.minWaterLitres)}`, ['Čas hoje ni znan, zato je to le osnovna količina.', WATER_MORE]);
   }
   const long = elapsedHours !== null && elapsedHours >= R.mealFromHours;
   add('food', 'gear', long ? 'Obrok in prigrizki' : 'Prigrizek', [long

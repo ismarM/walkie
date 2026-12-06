@@ -225,6 +225,8 @@ test('F5 AC-S2/AC-W4/AC-A3: departure → timeline; a longer break shifts later 
   expect(sent.schedule).toEqual({departureDateTime: '2027-07-10T08:00:00+02:00', pace: 'relaxed'});
   expect(sent.route.stops).toEqual([expect.objectContaining({waypointIndex: 1, breakMinutes: 10})]);
 
+  // F5R: ticks made before saving belong to the saved plan; a new draft starts empty; reopening restores them.
+  await fireEvent.press(create().getByRole('checkbox', {name: 'Napolnjen telefon'}));
   await fireEvent.changeText(create().getByLabelText('Ime načrta'), 'Urnik');
   await fireEvent.press(create().getByRole('button', {name: 'Shrani'}));
   await waitFor(() => expect(create().getByText('Shranjeno v Moje poti (različica 1).')).toBeTruthy());
@@ -232,6 +234,7 @@ test('F5 AC-S2/AC-W4/AC-A3: departure → timeline; a longer break shifts later 
   await fireEvent.press(screen.getByRole('button', {name: 'Nov osnutek'}));
   await act(async () => alert.mock.calls.at(-1)![2]![1]!.onPress?.());
   expect(create().queryByTestId('schedule-headline')).toBeNull();
+  expect(create().queryByRole('checkbox', {name: 'Napolnjen telefon', checked: true})).toBeNull();
   await fireEvent.press(screen.getByRole('tab', {name: 'Profil'}));
   await fireEvent.press(screen.getByRole('button', {name: 'Moje poti'}));
   const saved = within(screen.getByTestId('saved-plans-screen'));
@@ -241,6 +244,7 @@ test('F5 AC-S2/AC-W4/AC-A3: departure → timeline; a longer break shifts later 
   expect(request).toHaveBeenCalledTimes(1);                                 // reopening never routes
   expect(create().getByTestId('schedule-headline')).toHaveTextContent('Odhod 08:00 · prihod ≈ 08:35');
   expect(create().getByRole('radio', {name: 'Počasen — približno +25 % časa'})).toBeSelected();
+  expect(create().getByRole('checkbox', {name: 'Napolnjen telefon'})).toBeChecked();
   expect(requestForecast.mock.calls.length).toBe(calls);                    // and never silently refreshes the forecast
   alert.mockRestore();
 });

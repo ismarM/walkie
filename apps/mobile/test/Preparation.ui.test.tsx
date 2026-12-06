@@ -170,14 +170,16 @@ test('F5R checklist: grouped, every item explains itself, ticking counts progres
   expect(list.getByText('Najnižja napoved na poti: 8 °C (začetek, 08:00).')).toBeTruthy();
   await fireEvent.press(list.getByRole('button', {name: 'Zakaj: Nepremočljiva jakna'}));
   expect(list.getByText('Verjetnost padavin do 30 % (začetek, 08:00).')).toBeTruthy();
-  await fireEvent.press(list.getByRole('button', {name: 'Zakaj: Voda: vsaj 1 L'}));
+  await fireEvent.press(list.getByRole('button', {name: 'Zakaj: Voda: okoli 1 L'}));
   expect(list.getByText(/≈ 1 h 10 min hoje × 0,5 L na uro/)).toBeTruthy();
   await fireEvent.press(list.getByRole('checkbox', {name: 'Napolnjen telefon'}));
   expect(list.getByRole('checkbox', {name: 'Napolnjen telefon'})).toBeChecked();
   expect(list.getByText('1/7 pripravljeno')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', {name: 'Viri in omejitve'}));
   expect(screen.getByText(/Umetna inteligenca se ne uporablja/)).toBeTruthy();
-  expect(screen.getByText(/Seznam je sestavljen po stalnih pravilih/)).toBeTruthy();
+  expect(screen.getByText(/Seznam je sestavljen po stalnih, previdno nastavljenih pravilih/)).toBeTruthy();
+  expect(screen.getByText(/To so smernice, ne varnostne zahteve ali zagotovilo/)).toBeTruthy();
+  expect(screen.getByTestId('checklist-guidance')).toHaveTextContent(/smernice, ne zagotovilo varnosti/);
   expect(screen.queryByText(/Mistral|ustvarjen z UI|AI priporočila/)).toBeNull();
   expect(screen.queryByText(/ovinek|druga pot|alternativ/i)).toBeNull();
   expect(screen.queryByRole('radio', {name: 'Začetnik'})).toBeNull(); // experience no longer changes anything here
@@ -228,5 +230,5 @@ test('GPX-like route without a timing model: stops listed, no times, explicit re
   expect(screen.queryByTestId('schedule-timeline')).toBeNull();
   expect(screen.getByTestId('checklist-note-NO_TIMING')).toBeTruthy();
   expect(screen.getByTestId('checklist-note-NO_ELEVATION')).toBeTruthy();
-  expect(screen.getByRole('checkbox', {name: 'Voda: vsaj 1 L'})).toBeTruthy();
+  expect(screen.getByRole('checkbox', {name: 'Voda: okoli 1 L'})).toBeTruthy();
 });

@@ -203,7 +203,7 @@ export function PreparationPanel({route, schedule, active = true, onBack}: {
       </Disclosure>}
     </View>}
 
-    <PreparationChecklistCard checklist={checklist} />
+    <PreparationChecklistCard checklist={checklist} packed={state.packed} onPackedChange={schedule.setPacked} />
 
     <Disclosure title={prepStrings.budgetTitle} expanded={prefsOpen} onToggle={() => setPrefsOpen(value => !value)}
       summary={preferences.success && preferences.data.availableMinutes !== null ? `${formatSlovenianNumber(preferences.data.availableMinutes)} min na voljo` : minutes.trim() ? 'Preverite čas' : 'Čas ni določen'}>

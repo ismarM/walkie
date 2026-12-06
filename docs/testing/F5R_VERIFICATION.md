@@ -46,27 +46,75 @@ change, both recorded in the F5R spec:
 One fixture fix: in `f5r-checklist.test.ts`, the base route had no stop at the via point, while the place-name case
 needed one.
 
+## Update 2026-12-07 — persistent packing progress, guidance wording
+
+- PR #21 merged into `main` (`1140abc`, CI passed). PR #22 was retargeted to `main` and has `main` merged in.
+- **Persistent progress** (spec §4a), plus the conservative-guidance wording and the water label "okoli X L"
+  (spec §3).
+- `npm run verify`: **exit 0, 494 tests, 0 failures** (43 tooling, 101 API, 81 mobile unit, 184 mobile UI, 85
+  shared).
+- New tests:
+  - `PackingProgress.ui.test.tsx`: 7 tests.
+  - `CreateRoute.ui` F5 test: save keeps the ticks, a new draft is empty, reopening restores them.
+  - `f5r-packing-progress.test.ts`: 4 tests.
+  - F5R-11 (water wording).
+  - `Preparation.ui`: guidance assertions.
+- Changed expectations (requirement change, documented here):
+  - App.ui "Recovery editing the route…": recalculating the same unsaved hike now keeps its ticks (1/6); a
+    different route starts empty (`PackingProgress.ui`).
+  - The water label changed from "vsaj" to "okoli", and the disclaimer text was updated.
+- Harness fix: the cold-start test originally spied on the mocked `AsyncStorage.getItem` and recursed (out of memory);
+  it now returns the stored value directly.
+- Robustness fix found by tests: the provider tolerates a storage mock or implementation that returns nothing.
+
 ## Device testing (iPhone, EAS development build) — pending, required before merge
 
-1. In this worktree: `npm run device`. It copies missing `.env` files from the main checkout, runs the preflight,
-   then starts the API, tunnels and Metro and prints the QR. Open the QR with the Walkie development build, not
-   Expo Go. No new native module was added, so the existing development build is sufficient.
-2. **Plan → Preparation:** plan any route, then open "Pripravi se na pohod".
-   - Without a departure, the checklist shows 6 base items and the note "Ura odhoda ni določena…".
-   - Nowhere is there an "AI" button or the words "AI", "UI" or "Mistral".
-3. **Set a departure** (for example tomorrow 08:00). After the forecast loads, weather items appear when they apply
-   (warm layer below 12 °C, waterproof jacket from 30 % precipitation, sun protection from 25 °C). Tap "Zakaj? +" on
-   an item: the reason names the value, the place and the time.
-4. **Ticks:** tick two items, go to Home and back, and to the Planner and back. The ticks and the progress
-   ("2/N pripravljeno") stay.
-5. **Change a break or the pace** in Create: weather items disappear briefly with the note "Napoved za to časovnico
-   še ni naložena…", then return once the new forecast loads.
-6. **Long or steep route** (for example Storžič): spare shirt (≥ 600 m ascent), poles (≥ 800 m), and meal or power
-   bank by duration.
-7. **Legacy plan:** open a plan in "Moje poti" that was saved earlier with AI advice. It opens with its departure,
-   pace and forecast, and no advice is shown. Save it again: it still opens.
-8. **Route Details** (calculated route): the button reads "Odpri pripravo" and opens the same screen.
-9. Check large text and the F5P visual style of the checklist card: spacing, the green progress bar, and 48 pt tap
-   targets.
+Setup: in this worktree run `npm run device`. It copies missing `.env` files from the main checkout, runs the
+preflight, and starts the API, tunnels and Metro, then prints a QR code. Open it with the **Walkie development
+build**, not Expo Go. No native module was added, so the installed development build is sufficient.
 
-Record the result here, or approve on the PR. Merge only after this review.
+A. **No AI, guidance wording.**
+   1. In "Načrtuj pot", plan any route and tap "Pripravi se na pohod".
+   2. Under "Kaj vzeti s seboj", read the line "Previdni predlogi … smernice, ne zagotovilo varnosti…".
+   3. Confirm there is no "AI", "UI" or "Mistral" anywhere and no experience selector. Experience stays in Profil.
+
+B. **Missing weather is handled.** Without a departure time:
+   1. 6 base items show, with the note "Ura odhoda ni določena… Nastavi uro odhoda…".
+   2. "Voda: okoli 1 L" → "Zakaj? +" shows "Groba ocena: …" and "Ob vročini, večjem naporu … vzemi več."
+
+C. **Weather-based items.**
+   1. Set a departure (for example tomorrow 08:00) and wait for the forecast.
+   2. Applicable items appear (extra layer below 12 °C, waterproof jacket from 30 %, sun protection from 25 °C).
+   3. "Zakaj? +" names the value, the place and the time.
+   4. Open "Viri in omejitve": the thresholds are listed as guidance.
+
+D. **Persistence across restarts.**
+   1. In "Profil → Moje poti", save the plan as "Test A".
+   2. Tick "Napolnjen telefon" and "Pohodni čevlji…". It should show 2/N.
+   3. Force-quit Walkie (swipe it away) and start it again from the dev build.
+   4. Open Test A from Moje poti, then Preparation. Both items are still ticked.
+
+E. **No mixing.**
+   1. Plan a different route and save it as "Test B". Its checklist is empty. Tick only "Voda…".
+   2. Reopen Test A: phone and boots are ticked, water is not.
+   3. Reopen Test B: only water is ticked.
+
+F. **Copy.**
+   1. Open Test A and tap "Shrani kot novo kopijo". The copy starts with A's ticks.
+   2. Untick one item on the copy, then reopen Test A: it is unchanged.
+
+G. **Ustvari svojo pot.**
+   1. Build A→B→C, calculate, tick an item, then tap "Shrani".
+   2. Tap "Nov osnutek": the checklist is empty.
+   3. Reopen the plan from Moje poti: the tick is back.
+
+H. **Old plans.** A plan saved before F5R (with AI advice) opens with its departure, pace and forecast and an empty
+   checklist. Saving it again works.
+
+I. **Delete.** Delete Test B, save a new plan, and confirm it starts empty.
+
+J. **Look and feel.**
+   1. Use large text: the checklist card keeps the F5P style (spacing, green progress bar, 48 pt targets).
+   2. Turn on airplane mode and reopen Test A: the ticks show and nothing errors.
+
+Record the result here, or approve on PR #22. Merge only after this review.

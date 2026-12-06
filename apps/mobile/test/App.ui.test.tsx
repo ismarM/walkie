@@ -563,8 +563,8 @@ for (const [width, fontScale, basis] of [[390, 1, 96], [320, 1, '100%'], [430, 2
 }
 
 // F5R: the Planner plan (6789 s, no ascent, no departure) gets the six base checklist items, with no AI request.
-const WATER = 'Voda: vsaj 1 L';
-const WATER_REASON = '≈ 1 h 53 min hoje × 0,5 L na uro (najmanj 1 L).';
+const WATER = 'Voda: okoli 1 L';
+const WATER_REASON = 'Groba ocena: ≈ 1 h 53 min hoje × 0,5 L na uro, najmanj 1 L.';
 const FIRST_AID = 'Osnovna prva pomoč (obliži, povoj, osebna zdravila)';
 async function interactiveScreen() {
   await plannedScreen();
@@ -672,14 +672,17 @@ test('Recovery Android Back returns to planner without resetting preparation',as
   } finally {subscription.mockRestore();}
 });
 
-test('Recovery editing the route after back removes preparation; the next plan starts with a fresh checklist',async()=>{
+// F5R persistent progress: ticks belong to the hike (planning session), so recalculating the same hike for another
+// date keeps them; a different route or plan starts empty (PackingProgress.ui).
+test('Recovery editing the route after back removes preparation until replanned; the same hike keeps its packing progress',async()=>{
   await plannedScreen();await enterPreparation();
   await fireEvent.press(screen.getByRole('checkbox',{name:WATER}));expect(screen.getByText('1/6 pripravljeno')).toBeTruthy();
   await backToPlanner();await fireEvent.changeText(screen.getByLabelText('Datum pohoda (LLLL-MM-DD)'),'2026-11-14');
   expect(screen.queryByTestId('preparation-screen',{includeHiddenElements:true})).toBeNull();
   expect(screen.queryByRole('button',{name:'Pripravi se na pohod'})).toBeNull();
   await fireEvent.press(screen.getByRole('button',{name:'Načrtuj pot'}));await enterPreparation();
-  expect(screen.getByText('0/6 pripravljeno')).toBeTruthy();expect(screen.getByText('Čas ni določen')).toBeTruthy();
+  expect(screen.getByText('1/6 pripravljeno')).toBeTruthy();expect(screen.getByRole('checkbox',{name:WATER})).toBeChecked();
+  expect(screen.getByText('Čas ni določen')).toBeTruthy();
   expect(request).toHaveBeenCalledTimes(2);
 });
 

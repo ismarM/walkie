@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { CHECKLIST_DISCLAIMER, CHECKLIST_NOTE_TEXT, type ChecklistGroup, type ChecklistItemId, type PreparationChecklist,
+import { CHECKLIST_DISCLAIMER, CHECKLIST_GUIDANCE, CHECKLIST_NOTE_TEXT, type ChecklistGroup, type ChecklistItemId, type PreparationChecklist,
   type ScheduleWeather, type SelectedRouteSnapshot } from '@walkie/shared';
 import { colors, radii, spacing, typography } from '../theme';
 import { Disclosure } from './ui';
@@ -10,16 +10,19 @@ const toggle = (current: Set<ChecklistItemId>, id: ChecklistItemId) => {
   const next = new Set(current); if (next.has(id)) next.delete(id); else next.add(id); return next;
 };
 
-/** F5R: deterministic clothing and packing checklist. Ticks are local to this screen and keyed by rule, so a
- * recalculated list keeps the items that still apply. Every item can show why it is on the list. */
-export function PreparationChecklistCard({checklist}: {checklist: PreparationChecklist}) {
-  const [checked, setChecked] = useState<Set<ChecklistItemId>>(() => new Set());
+/** F5R: deterministic clothing and packing checklist. Ticks are keyed by rule ID and owned by the plan's schedule
+ * session (persisted for saved plans), so a recalculated list keeps the items that still apply. Every item can show
+ * why it is on the list. */
+export function PreparationChecklistCard({checklist, packed, onPackedChange}: {checklist: PreparationChecklist;
+  packed: readonly ChecklistItemId[]; onPackedChange: (items: ChecklistItemId[]) => void}) {
+  const checked = new Set(packed);
   const [expanded, setExpanded] = useState<Set<ChecklistItemId>>(() => new Set());
   const {items, notes} = checklist;
+  const setChecked = (update: (current: Set<ChecklistItemId>) => Set<ChecklistItemId>) => onPackedChange([...update(checked)]);
   const done = items.filter(item => checked.has(item.id)).length;
   return <View style={styles.checklist} testID="preparation-checklist">
     <Text accessibilityRole="header" style={typography.heading}>Kaj vzeti s seboj</Text>
-    <Text style={typography.caption}>Predlogi po poti, časovnici in napovedi. Pri vsaki stvari tapni »Zakaj?«.</Text>
+    <Text style={typography.caption} testID="checklist-guidance">{CHECKLIST_GUIDANCE} Pri vsaki stvari tapni »Zakaj?«.</Text>
     <Text accessibilityLiveRegion="polite" style={styles.progressText}>{done}/{items.length} pripravljeno</Text>
     <View accessible accessibilityRole="progressbar" accessibilityLabel="Pripravljena oprema"
       accessibilityValue={{min: 0, max: items.length, now: done}} style={styles.track}>

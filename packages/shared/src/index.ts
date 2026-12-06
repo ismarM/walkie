@@ -19,3 +19,4 @@ export * from './hiker-profile';
 export * from './recommendations';
 export * from './trail/schema';
 export * from './trail/registry';
+export * from './packing-progress';

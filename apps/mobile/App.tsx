@@ -4,6 +4,7 @@ import { CreateRouteScreen } from './src/screens/CreateRouteScreen';
 import { useRouteDraft, type RouteDraftSession } from './src/use-route-draft';
 import { createStrings } from './src/strings';
 import { AuthProvider, useAuth } from './src/auth/AuthProvider';
+import { PackingProgressProvider } from './src/packing-progress';
 import { AuthScreen, AuthLoading, ProfileScreen } from './src/auth/AuthScreens';
 import { CatalogueScreen } from './src/catalogue/CatalogueScreen';
 import { RemoteRouteDetails } from './src/catalogue/RemoteRouteDetails';
@@ -47,7 +48,7 @@ export function AuthGate() {
   return <HikerProfileProvider key={auth.user.uid} uid={auth.user.uid}>
     <ProfileGate displayName={auth.user.displayName}>
       <FavoritesProvider accountId={auth.user.uid}>
-        <PlansStoreProvider uid={auth.user.uid}><Walkie /></PlansStoreProvider>
+        <PlansStoreProvider uid={auth.user.uid}><PackingProgressProvider uid={auth.user.uid}><Walkie /></PackingProgressProvider></PlansStoreProvider>
       </FavoritesProvider>
     </ProfileGate>
   </HikerProfileProvider>;
