@@ -1,6 +1,17 @@
 # Walkie – Development Plan
 
-## Current checkpoint — 2026-12-06 (F6 verified trails, read-only)
+## Current checkpoint — 2026-12-06 (Product Direction 2.0, planning only)
+
+The user agreed Product Direction 2.0: Walkie is a complete hiking companion that helps users discover, plan, prepare
+for, navigate and save their hikes. Generative AI is to be removed, and deterministic clothing and packing rules
+replace it. Catalogue expansion, live GPS and offline come before social features. The F5P design direction is kept.
+The user approved the [brief](PROJECT_BRIEF.md), the [roadmap](product/ROADMAP.md) and the
+[AI removal plan](product/AI_REMOVAL_PLAN.md). R0 (Naloga 4 tags) and F5R (one draft PR, no merge before the iPhone
+test) are authorized. F6C is not started. The Phase F (Naloga 4) conflict is handled by the R0 tags and by checking
+that grading no longer depends on `main` before removal.
+The M0–M7 and phase sections below are historical.
+
+## Previous checkpoint — 2026-12-06 (F6 verified trails, read-only)
 
 F6 verified-trail display (Lovrenška full, Storžič geometry-only) is **merged via PR #20** after passing CI, at the user's
 approval; iPhone verification was not confirmed. D12 (walking-time rule) must be validated before trail ETAs/planning

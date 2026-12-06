@@ -1,8 +1,12 @@
 # Walkie – Smart Hiking Assistant
 
-Walkie is a mobile application for planning and following hiking routes in Slovenia.
+Walkie is a complete hiking companion that helps users discover, plan, prepare for, navigate and save their hikes in
+Slovenia. It is built around Product Direction 2.0: see the [project brief](docs/PROJECT_BRIEF.md) and the
+[roadmap](docs/product/ROADMAP.md). Generative AI is being removed from the active product
+([removal plan](docs/product/AI_REMOVAL_PLAN.md), approved, not yet carried out).
 
-The application combines route planning, weather forecasts, and nearby points of interest into a single hiking experience.
+The feature list below is the original MVP record. For the current implemented state, see
+[current status](docs/product/NEXT_STEPS.md) and [architecture](docs/ARCHITECTURE.md).
 
 ## Features
 
@@ -24,15 +28,10 @@ The transport is binary gRPC-Web; instructor protocol acceptance remains unconfi
 
 ### Planned functionality
 
-- Generate basic informational weather warnings
-- Add the mandatory Naloga 4 LLM integration (scope and provider pending)
-- Follow a planned route using foreground GPS tracking
-- Display the user's current position on the route
-- Start and stop a hiking session
-- Export a route map as a PDF
-- Export routes in GPX format
-
-The initial version will not include offline interactive maps, voice-guided navigation, user accounts, or background GPS tracking.
+See the [roadmap](docs/product/ROADMAP.md), approved 2026-12-06. In order: preparation without AI using
+deterministic clothing and packing rules, catalogue expansion, live foreground GPS navigation, offline maps and
+routes, completed-hike history, and 3D terrain navigation. Social features (public routes, friends, shared activities)
+come after these. Voice-guided navigation, SOS and background GPS tracking are not planned.
 
 ## Technology Stack
 
@@ -124,7 +123,7 @@ records implementation presence, not instructor acceptance.
 | Naloga 1 — XML/JSON processing | Implemented | [Parser](naloga1/src/index.ts), [XML](naloga1/filtrirano.xml) and [JSON](naloga1/filtrirano.json): linked and filtered trail, weather and POI data |
 | Naloga 2 — Mountain data parsing | Implemented | [Guide](naloga2/README.md) and [dataset](naloga2/data/mountain_peaks.json): Slovenian mountain destination data |
 | Naloga 3 — Dynamic SURS/PC-Axis integration | Implemented | [Guide](naloga3/README.md): tourism statistics, including mountain municipalities; not hiking conditions |
-| Naloga 4 — LLM integration | Mandatory; planned, not implemented | No approved implementation scope or provider; see [Phase F](docs/DEVELOPMENT_PLAN.md#phase-f--mandatory-llm-integration-naloga-4) |
+| Naloga 4 — LLM integration | Implemented (spec 007, `1c7b066`; extended in F5); approved for removal from the product | [Spec 007](specs/007-ai-hiking-preparation/spec.md) and [verification](specs/007-ai-hiking-preparation/verification.md). Before removal it is to be preserved at Git tags `teh-naloga4-llm` and `walkie-ai-final` ([AI removal plan](docs/product/AI_REMOVAL_PLAN.md#1-preserve-the-naloga-4-implementation)). |
 | Naloga 5 — gRPC catalogue | Implemented; user-confirmed iPhone demo, final verification recorded separately | [Assignment guide, four RPC methods and demonstration](specs/008-grpc-catalogue/spec.md); binary gRPC-Web, instructor protocol acceptance pending |
 
 Naloga 4 requires dynamic retrieval from an LLM provider, prompts built from user
@@ -133,11 +132,10 @@ deserialization and programmatic processing through an appropriate model/schema,
 and meaningful display/use in the application. Submission is on GitHub within one
 week after the exercise presentation; the exact deadline is unknown.
 
-The proposed feature is an AI hiking preparation assistant using the selected
-route, date, optional user preferences and real route/weather/POI context. This is
-not approved implementation scope. Confirm with the instructor whether Expo/React
-Native satisfies “spletna aplikacija”; scope, provider and deadline also remain open.
-No LLM specification or `naloga4/` deliverable exists yet.
+The AI hiking preparation assistant, which uses the selected route, date, optional user preferences and real
+route/weather/POI context, was implemented as [Specification 007](specs/007-ai-hiking-preparation/spec.md) with Mistral and was later
+extended to F5 exact-route preparation. The paragraph above records the original assignment requirements. Product
+Direction 2.0 removes AI from the active product after the implementation is preserved at a tag.
 
 ## Safety
 

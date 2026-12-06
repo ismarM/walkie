@@ -1,100 +1,91 @@
-# Walkie – Project Brief
+# Walkie – Project Brief (Product Direction 2.0)
+
+Revised 2026-12-06 for Product Direction 2.0. The original MVP brief (two-point planner, no accounts, no AI
+chatbot) is kept in Git history; its scope is delivered or superseded. The roadmap is in
+[product/ROADMAP.md](product/ROADMAP.md). The plan for removing generative AI is in
+[product/AI_REMOVAL_PLAN.md](product/AI_REMOVAL_PLAN.md). This brief sets direction only. Each milestone still needs
+its own approved specification before anyone implements it.
 
 ## 1. Vision
 
-Walkie is a mobile hiking assistant that helps people plan and follow hiking routes in Slovenia.
+**Walkie is a complete hiking companion that helps users discover, plan, prepare for, navigate and save their hikes.**
 
-The goal is to combine information that is normally spread across multiple applications into one simple interface.
+Walkie gives hikers in Slovenia one connected flow: find the right route, turn it into a concrete plan, prepare for
+that exact plan, follow it on the trail and keep a record of it afterwards. Every figure has a source. Walkie does not
+invent route, time, weather or POI data.
 
-## 2. Problem
+## 2. Product pillars
 
-Planning a hike often requires several services:
+| Pillar | What the user gets | Built today (2026-12-06) | Next |
+|---|---|---|---|
+| **Discover** | A large, varied, personalized route catalogue | 4 editorial routes. 2 have verified trails (F6). F5P profile ranks Home. Location search (F5S). | Much larger catalogue with sources and filters, personalized by profile |
+| **Plan** | Accurate trail geometry, waypoints, rest stops, elevation | Planner, Create (2–10 points), POI stops and breaks (F4), verified trail display (F6) | Planning on verified trails (F6b, needs D12) |
+| **Prepare** | Weather along the route at arrival times, ETAs, clothing advice, packing checklist | Schedule and ETAs, hourly weather at each ETA, sunrise/sunset warnings (F5). Equipment advice currently comes from AI. | Deterministic clothing and packing rules that explain themselves (replaces AI) |
+| **Navigate** | Live GPS, offline maps, later 3D terrain navigation | 3D *preview* only. No GPS navigation. | Foreground GPS navigation (F7), then offline (F8), then 3D navigation |
+| **Save** | Saved plans, favorites, completed-hike history | Saved plans and favorites synced to Firestore (F2) | Completed hikes and personal history |
+| **Share** (later) | Public routes, friends, following, shared activities | Nothing. Firestore rules block all cross-user access. | Only after the pillars above, with a privacy specification |
 
-- A map or routing application
-- A weather forecast
-- Information about mountain huts and water sources
-- Information about route distance and difficulty
+## 3. Problem
 
-Walkie combines relevant information in one hiking plan.
+Planning a hike means juggling a route catalogue, a map or router, a weather forecast, hut and water information,
+timing and a packing list, and then a separate app on the trail. Walkie connects these around one selected route, so
+the forecast, timings and checklist always match the route the user will actually walk.
 
-## 3. Target Users
+## 4. Target users
 
-Recreational hikers in Slovenia, including beginners and more experienced hikers.
+Recreational hikers in Slovenia, from beginners to experienced hikers. The app targets iOS and Android smartphones and
+is developed and verified mainly on iPhone with the EAS development build.
 
-The initial release is designed for Android and iOS smartphones.
+## 5. Primary user journey
 
-## 4. Primary User Journey
+1. **Discover:** open Walkie, browse or search the catalogue, which is ordered by the hiker profile.
+2. **Review:** open Route Details to see published and measured figures, the verified trail and a 3D preview.
+3. **Plan:** adopt or adjust the route, add waypoints, stops and breaks, and set the departure.
+4. **Prepare:** check the ETA timeline, weather at each ETA, warnings, clothing advice and the packing checklist.
+5. **Navigate:** start the hike, follow live GPS on the planned route, keep working without signal, end the hike.
+6. **Save:** keep the plan and record the completed hike in personal history.
 
-1. Open Walkie.
-2. Select a starting location.
-3. Select a hiking destination.
-4. Choose a hiking date.
-5. Request a hiking plan.
-6. View the calculated route on a map.
-7. Review distance, duration, elevation data, weather, POIs, and warnings.
-8. Decide whether to start the hike.
+## 6. Product principles
 
-## 5. Core MVP
+- **No generative AI in the active product.** Preparation advice comes from transparent, deterministic, tested rules.
+  Each suggestion shows the reason that triggered it, for example "forecast 3 °C at the summit at 11:40".
+- **Provenance over polish.** Keep published, measured and calculated figures apart. "Verified" means the geometry
+  matches its source. It never means the route is safe.
+- **No fabricated data.** A failed provider shows as unavailable or partial. Walkie never substitutes invented values.
+- **Privacy by default.** Plans, tracks and locations stay private unless the user explicitly chooses to share.
+  Start points can reveal a home address.
+- **Keep the F5P design direction.** New screens follow the approved F5P onboarding and Profile visual language and
+  the approved Home and Route Details presentation.
+- **Honest capability.** Previews are not navigation. A screenshot or map export is not offline navigation.
 
-The first working version must support:
+## 7. Scope boundaries
 
-- Location selection
-- Date selection
-- Hiking route calculation
-- Route visualization
-- Route statistics
-- Weather integration
-- Points of interest
-- Basic informational recommendations
+In direction, each item delivered only through its own approved milestone:
 
-## 6. Navigation Extension
+- Firebase accounts and profile (already in place, superseding the original "no auth")
+- Large catalogue and backend catalogue storage
+- Foreground GPS navigation, offline maps and offline routes, completed-hike history
+- 3D terrain navigation (later)
+- Social features: public routes, friends, following, shared activities (after navigation and offline)
 
-After the core MVP works, implement a simple navigation mode.
+Excluded until separately approved:
 
-The user can:
+- Generative AI or LLM features of any kind
+- Background GPS tracking, which needs its own specification
+- SOS or emergency functionality, voice-guided turn-by-turn navigation, automatic rerouting
+- Payments, smartwatch support
 
-- Tap "Start Hike"
-- Grant foreground location permission
-- See their current GPS position
-- Follow the planned route visually
-- Recenter the map on their current position
-- Tap "End Hike"
+## 8. Success criteria (direction level)
 
-This is visual GPS assistance, not turn-by-turn navigation.
+- **Discover:** the catalogue covers clearly more Slovenian hikes than today. Every route has a recorded source and
+  licence, and the catalogue can be filtered and personalized.
+- **Plan and prepare:** a user can plan a route, see weather at each ETA and get a clothing and packing checklist with
+  a stated reason for every item, without any AI service configured.
+- **Navigate:** a user can follow a planned route with foreground GPS on a physical device, including in a declared
+  offline mode.
+- **Save:** a user can find completed hikes in their history across devices.
 
-## 7. Export Extension
+## 9. Project boundaries
 
-After navigation is working, implement:
-
-- Export Map to PDF
-- Save or share the PDF
-- Export the route as GPX, if time permits
-
-The PDF should contain a readable route map and essential route information.
-
-## 8. Explicitly Excluded
-
-- Authentication and user profiles
-- Social networking
-- Payments
-- SOS functionality
-- Voice-guided navigation
-- Automatic rerouting
-- Background GPS tracking
-- Offline interactive map downloads
-- AI chatbot
-- Smartwatch support
-
-## 9. Success Criteria
-
-The core MVP succeeds when a user can choose two locations and a date, receive a real hiking route, and view available weather and POI information in one interface.
-
-The navigation extension succeeds when a user can follow the route using foreground GPS tracking.
-
-The export extension succeeds when a user can generate and save a readable PDF of the planned hike.
-
-## 10. Project Boundaries
-
-Walkie is intended for hiking planning and informational assistance.
-
-It must not be presented as a certified emergency or safety navigation solution.
+Walkie provides hiking planning, information and navigation assistance. It is not a certified emergency or safety
+navigation solution. Users stay responsible for checking conditions, official forecasts and their own ability.
