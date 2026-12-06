@@ -1,6 +1,6 @@
 # F5S — Location Search (trailheads, huts, peaks, addresses, places)
 
-Status: **APPROVED (D1–D5, 2026-12-06) and IMPLEMENTED on a draft PR; not merged — awaiting the user's iPhone review.**
+Status: **APPROVED (D1–D5), IMPLEMENTED and MERGED — PR #17, `main` @ `b6fcb97` (2026-12-06), after the user's iPhone review ("works as expected") and passing CI.**
 Rev. 2 records the approvals, the results of spikes S1–S3 (see the
 [verification record](../testing/LOCATION_SEARCH_VERIFICATION.md)) and the deviations found during implementation (§12).
 Baseline: `main` @ `ac57a91` (F5 merged). The milestone is **F5S**; **F6 stays reserved for GPX**.
