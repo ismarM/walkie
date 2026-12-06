@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { OVERPASS_HEADERS, overpassUrl } from './poi-discovery';
 import { GeoPointSchema, WeatherSampleSchema, type PlannedRoute, type GeoPoint, type WeatherResult, type PointsOfInterestResult, type PointOfInterest } from '@walkie/shared';
 const rad = (n: number) => n * Math.PI / 180;
 const earth = 6371000;
@@ -62,7 +63,7 @@ export function createPois(fetcher: typeof fetch = fetch, timeout = 8000) {
     try { return await bounded(async signal => {
       const line=points(route).map(p=>`${p.latitude},${p.longitude}`).join(',');
       const query=`[out:json][timeout:7];(${categories.map(([key,value])=>`nwr["${key}"="${value}"](around:500,${line});`).join('')});out center;`;
-      const response=await fetcher('https://overpass-api.de/api/interpreter',{method:'POST',signal,headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({data:query}).toString()});
+      const response=await fetcher(overpassUrl(),{method:'POST',signal,headers:OVERPASS_HEADERS,body:new URLSearchParams({data:query}).toString()});
       if(!response.ok) throw new Error('POI HTTP failure');
       const data=z.object({remark:z.never().optional(),error:z.never().optional(),elements:z.array(z.unknown()).max(1000)}).parse(await response.json());
       const items: PointOfInterest[]=[]; const seen=new Set<string>();

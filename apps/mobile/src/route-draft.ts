@@ -1,5 +1,6 @@
 import { HikePlanRequestSchema, MAX_VIA_POINTS, SavedPlanSchema, orderedRequestPoints,
-  type GeoPoint, type HikePlanRequest, type HikePlanResponse, type SavedPlan } from '@walkie/shared';
+  type GeoPoint, type HikePlanRequest, type HikePlanResponse, type PlannedStop, type SavedPlan } from '@walkie/shared';
+import { poiCategoryLabels, createStrings } from './strings';
 
 // F3 "Ustvari svojo pot" domain. Pure and UI-free: the ordered `points` array is the
 // single source of truth; roles (start / via / finish) are derived from position.
@@ -9,9 +10,12 @@ export type PointRole = 'start' | 'via' | 'end';
 export type CalculatedRoute = {fingerprint: string; points: DraftPoint[]; request: HikePlanRequest; plan: HikePlanResponse};
 /** The saved plan this draft was opened from or last saved as. */
 export type DraftOrigin = {id: string; name: string; revision: number; routeId: string | null; departureDateTime: string | null};
-export type RouteDraft = {points: DraftPoint[]; date: string; calculated: CalculatedRoute | null; origin: DraftOrigin | null};
+/** F4: a planned stop attached to a draft point by ID, so reordering keeps it attached. */
+export type StopPoi = NonNullable<PlannedStop['poi']>;
+export type DraftStop = {pointId: string; breakMinutes: number; source: 'user' | 'openstreetmap'; poi?: StopPoi};
+export type RouteDraft = {points: DraftPoint[]; date: string; calculated: CalculatedRoute | null; origin: DraftOrigin | null; stops: DraftStop[]};
 
-export const emptyDraft = (date: string): RouteDraft => ({points: [], date, calculated: null, origin: null});
+export const emptyDraft = (date: string): RouteDraft => ({points: [], date, calculated: null, origin: null, stops: []});
 
 export function pointRole(index: number, count: number): PointRole {
   return index === 0 ? 'start' : index === count - 1 && count > 1 ? 'end' : 'via';
@@ -34,9 +38,10 @@ export function movePoint(draft: RouteDraft, index: number, delta: -1 | 1): Rout
 }
 export function removePoint(draft: RouteDraft, index: number): RouteDraft {
   if (index < 0 || index >= draft.points.length) return draft;
-  return {...draft, points: draft.points.filter((_, position) => position !== index)};
+  const removed = draft.points[index]!.id;
+  return {...draft, points: draft.points.filter((_, position) => position !== index), stops: draft.stops.filter(stop => stop.pointId !== removed)};
 }
-export const clearPoints = (draft: RouteDraft): RouteDraft => ({...draft, points: []});
+export const clearPoints = (draft: RouteDraft): RouteDraft => ({...draft, points: [], stops: []});
 /** Restores the exact points of the last successful calculation. */
 export function revertToCalculated(draft: RouteDraft): RouteDraft {
   return draft.calculated ? {...draft, points: draft.calculated.points} : draft;
@@ -70,17 +75,36 @@ export function toSavedPlan(draft: RouteDraft, name: string, mode: 'save' | 'cop
     id: update ? draft.origin!.id : newId(), name, editor: 'create',
     routeId: draft.origin?.routeId ?? null, geometrySource: 'openrouteservice',
     orderedWaypoints: orderedRequestPoints(result.request),
-    departureDateTime: draft.origin?.departureDateTime ?? null, plannedStops: [],
+    departureDateTime: draft.origin?.departureDateTime ?? null, plannedStops: plannedStops(draft),
     revision: update ? draft.origin!.revision + 1 : 1, lastModified: now.toISOString(),
     request: result.request, results: result.plan,
   });
   return parsed.success ? parsed.data : null;
 }
 
+/** Stop label: OSM name, else category, else the point's role. Never invented. */
+export function stopLabel(stop: DraftStop, index: number): string {
+  return stop.poi ? stop.poi.name ?? poiCategoryLabels[stop.poi.category] : createStrings.via(index);
+}
+/** Stops that apply to the current points: only intermediate points; user stops need a break. */
+export function activeStops(draft: RouteDraft): {stop: DraftStop; index: number}[] {
+  return draft.points.flatMap((point, index) => {
+    const stop = draft.stops.find(entry => entry.pointId === point.id);
+    return stop && index > 0 && index < draft.points.length - 1 && (stop.poi || stop.breakMinutes > 0) ? [{stop, index}] : [];
+  });
+}
+export const totalBreakMinutes = (draft: RouteDraft) => activeStops(draft).reduce((sum, {stop}) => sum + stop.breakMinutes, 0);
+function plannedStops(draft: RouteDraft): PlannedStop[] {
+  return activeStops(draft).map(({stop, index}) => ({id: `stop-${stop.pointId}`.slice(0, 100), waypointIndex: index,
+    breakMinutes: stop.breakMinutes, label: stopLabel(stop, index).slice(0, 100), source: stop.source, ...(stop.poi ? {poi: stop.poi} : {})}));
+}
+
 /** Reopens a saved plan with its stored result as current — no routing call. */
 export function draftFromSaved(saved: SavedPlan, ids: (index: number) => string): RouteDraft {
   const points = orderedRequestPoints(saved.request).map((point, index) => ({id: ids(index), point}));
-  return {points, date: saved.request.date,
+  const stops = saved.plannedStops.map(stop => ({pointId: points[stop.waypointIndex]!.id, breakMinutes: stop.breakMinutes,
+    source: stop.source, ...(stop.poi ? {poi: stop.poi} : {})}));
+  return {points, date: saved.request.date, stops,
     calculated: {fingerprint: draftFingerprint(points, saved.request.date), points, request: saved.request, plan: saved.results},
     origin: {id: saved.id, name: saved.name, revision: saved.revision, routeId: saved.routeId, departureDateTime: saved.departureDateTime}};
 }

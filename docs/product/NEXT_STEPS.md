@@ -1,6 +1,6 @@
 # Walkie — Handoff for the next agent
 
-Last updated: 2026-11-24, after merging F3 (PR #11) into `main`.
+Last updated: 2026-12-06 — F4 implemented on `feat/f4-poi-stops` (draft PR, awaiting iPhone review); F2 editing fix in PR #12.
 
 ## Current state
 
@@ -29,10 +29,11 @@ Last updated: 2026-11-24, after merging F3 (PR #11) into `main`.
 
 ## Open items
 
-1. **F2 bug (reported, not fixed):** in Moje poti the "Urejanje: X" state survives
-   selecting a different route in the Planner; "Shrani spremembe načrta" would then
-   overwrite plan X with an unrelated route and bump its revision. Fix on a separate
-   branch only after the user agrees.
+1. **F2 editing bug:** fixed on `fix/f2-editing-state` (PR #12). Not merged because CI's
+   `expo install --check` fails on `main` too, after new Expo SDK 58 patch releases.
+   Whether to upgrade Expo is your decision (it may need a new EAS dev build).
+1b. **F4:** see `docs/product/F4_POI_STOPS.md` §11–12. Pending: iPhone review, one
+   complete live Overpass run, and a choice of Overpass instance (`OVERPASS_URL`).
 2. F2 device checklist (save → kill app → reopen; favorites migration; account
    switch; second device) has not been itemized on device.
 3. Known F3 limitations: date is always today (date picker is F5); reorder via

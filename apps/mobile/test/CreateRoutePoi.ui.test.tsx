@@ -1,0 +1,224 @@
+jest.mock('../src/auth/AuthProvider', () => ({
+  AuthProvider: ({children}: any) => children,
+  useAuth: () => ({user: {uid: 'poi-user', providerData: []}, initializing: false}),
+}));
+jest.mock('../src/favorite-storage', () => {
+  const actual = jest.requireActual<typeof import('../src/favorite-storage')>('../src/favorite-storage');
+  return {...actual, accountFavoriteStorage: () => actual.favoriteStorage};
+});
+import React from 'react';
+import { beforeEach, expect, jest, test } from '@jest/globals';
+import { Alert } from 'react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import type { HikePlanResponse, RoutePoi, RoutePoisResponse } from '@walkie/shared';
+import { PlanClientError, requestPlan } from '../src/api';
+import { requestRoutePois } from '../src/poi-api';
+import { resetRoutePreviews } from '../src/use-route-preview';
+import { stopStrings, strings } from '../src/strings';
+import App from '../App';
+
+// F4 UI flows (docs/product/F4_POI_STOPS.md AC8/AC9/AC11). Only the native map, the
+// planning HTTP client and the POI HTTP client are mocked; sessions and storage are real.
+jest.mock('react-native-maps', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  return {
+    __esModule: true,
+    default: React.forwardRef((props: {onMapReady?: () => void}, ref: unknown) => {
+      React.useImperativeHandle(ref, () => ({fitToCoordinates: jest.fn(), animateCamera: jest.fn()}));
+      React.useEffect(() => { props.onMapReady?.(); }, []);
+      return React.createElement(View, {...props, testID: 'native-map'});
+    }),
+    Marker: (props: {testID?: string}) => React.createElement(View, {...props, testID: props.testID ?? 'marker'}),
+    Polyline: (props: {testID?: string}) => React.createElement(View, {...props, testID: props.testID ?? 'route-line'}),
+  };
+});
+jest.mock('../src/api', () => {
+  const actual = jest.requireActual<typeof import('../src/api')>('../src/api');
+  return {PlanClientError: actual.PlanClientError, PlanCancelledError: actual.PlanCancelledError,
+    requestRoutePreview: jest.fn(async () => { throw new Error('preview offline'); }),
+    requestPlan: jest.fn(), requestPreparation: jest.fn()};
+});
+jest.mock('../src/poi-api', () => ({requestRoutePois: jest.fn()}));
+const plan = jest.mocked(requestPlan);
+const pois = jest.mocked(requestRoutePois);
+
+const A = {latitude: 46.30, longitude: 14.00}, B = {latitude: 46.30, longitude: 14.04};
+const HUT = {latitude: 46.3005, longitude: 14.02};
+function planFor(points: {latitude: number; longitude: number}[], distanceMeters: number, elevationGainMeters: number | null = 300): HikePlanResponse {
+  return {route: {distanceMeters, durationSeconds: 3000 + distanceMeters / 10, elevationGainMeters,
+    geometry: {type: 'LineString', coordinates: points.map(p => [p.longitude, p.latitude] as [number, number])},
+    legs: points.slice(1).map((_, i) => ({distanceMeters: 1000, durationSeconds: 600, startIndex: i, endIndex: i + 1}))},
+    weather: {status: 'unavailable', samples: []}, pointsOfInterest: {status: 'unavailable', items: []}, warnings: []};
+}
+const hut: RoutePoi = {id: 'osm-node-11', osmType: 'node', osmId: 11, category: 'mountain_hut', name: 'Koča pod Vrhom',
+  ...HUT, locationKind: 'node', distanceFromRouteMeters: 55, alongRouteMeters: 1500};
+const water: RoutePoi = {id: 'osm-way-12', osmType: 'way', osmId: 12, category: 'drinking_water', name: null,
+  latitude: 46.3001, longitude: 14.03, locationKind: 'area_centre', distanceFromRouteMeters: 120, alongRouteMeters: 2300};
+const response = (extra: Partial<RoutePoisResponse> = {}): RoutePoisResponse => ({status: 'complete', reason: null,
+  coverage: {coveredMeters: 3000, totalMeters: 3000, chunks: 1, coveredChunks: 1}, corridorMeters: 300,
+  retrievedAt: '2026-12-06T10:15:00.000Z', source: 'openstreetmap', attribution: '© OpenStreetMap contributors',
+  queryVersion: 'f4-1', items: [hut, water], ...extra});
+
+beforeEach(() => { resetRoutePreviews(); plan.mockReset(); pois.mockReset(); process.env.EXPO_PUBLIC_API_URL = 'https://test.trycloudflare.com'; });
+const create = () => within(screen.getByTestId('create-route-screen'));
+async function calculatedRoute() {
+  await render(<App />);
+  await fireEvent.press(screen.getByRole('button', {name: 'Ustvari svojo pot'}));
+  for (const point of [A, B]) await fireEvent(create().getByTestId('native-map'), 'press', {nativeEvent: {coordinate: point}});
+  plan.mockResolvedValueOnce(planFor([A, B], 3000));
+  await fireEvent.press(create().getByRole('button', {name: 'Izračunaj pot'}));
+  expect(create().getByText('3,0 km')).toBeTruthy();
+}
+async function findPois(value: RoutePoisResponse | Error = response()) {
+  if (value instanceof Error) pois.mockRejectedValueOnce(value); else pois.mockResolvedValueOnce(value);
+  await fireEvent.press(create().getByRole('button', {name: stopStrings.find}));
+}
+
+test('F4 AC11: discovery is on demand and shows real candidates with source, kind, distance and caveats', async () => {
+  await calculatedRoute();
+  expect(pois).not.toHaveBeenCalled();
+  await findPois();
+  expect(pois).toHaveBeenCalledTimes(1);
+  expect(pois.mock.calls[0]![2]).toBe(false);
+  expect(create().getByText('Najdeni 2 točki ob poti')).toBeTruthy();
+  expect(create().getByText(/© OpenStreetMap contributors · pridobljeno ob/)).toBeTruthy();
+  expect(create().getByText('Koča pod Vrhom')).toBeTruthy();
+  expect(create().getByText(stopStrings.unnamed)).toBeTruthy();
+  expect(create().getByText('~55 m od trase · točka OSM')).toBeTruthy();
+  expect(create().getByText('~120 m od trase · približno središče območja')).toBeTruthy();
+  expect(create().getByText(stopStrings.hutNote)).toBeTruthy();
+  expect(create().getByText(stopStrings.waterNote)).toBeTruthy();
+  expect(create().getByText(stopStrings.disclaimer)).toBeTruthy();
+  expect(create().getAllByTestId('poi-marker')).toHaveLength(2);
+  expect(plan).toHaveBeenCalledTimes(1);
+});
+
+test('F4 AC11: empty, partial, unavailable, too long and offline states are distinct', async () => {
+  await calculatedRoute();
+  await findPois(response({items: []}));
+  expect(create().getByText(stopStrings.empty)).toBeTruthy();
+  const refresh = async (value: RoutePoisResponse | Error) => {
+    if (value instanceof Error) pois.mockRejectedValueOnce(value); else pois.mockResolvedValueOnce(value);
+    await fireEvent.press(create().getByRole('button', {name: stopStrings.refresh}));
+  };
+  await refresh(response({status: 'partial', reason: 'timeout', items: [hut], coverage: {coveredMeters: 1500, totalMeters: 3000, chunks: 2, coveredChunks: 1}}));
+  expect(create().getByText('Pregledanih 1,5 km od 3,0 km trase. Seznam je nepopoln.')).toBeTruthy();
+  expect(create().getByText('Najdena 1 točka ob poti')).toBeTruthy();
+  await refresh(response({status: 'unavailable', reason: 'provider_error', items: [], coverage: {coveredMeters: 0, totalMeters: 3000, chunks: 1, coveredChunks: 0}}));
+  expect(create().getByText(stopStrings.unavailable)).toBeTruthy();
+  expect(create().queryByText(stopStrings.empty)).toBeNull();
+  await refresh(response({status: 'unavailable', reason: 'too_long', items: []}));
+  expect(create().getByText(stopStrings.tooLong)).toBeTruthy();
+  await refresh(new PlanClientError(stopStrings.errors.network));
+  expect(create().getByText(stopStrings.errors.network)).toBeTruthy();
+  // The plan is never affected by discovery failures.
+  expect(create().getByText('3,0 km')).toBeTruthy();
+  expect(plan).toHaveBeenCalledTimes(1);
+});
+
+test('F4 AC8: add as stop → proposal with delta → discard keeps the plan; accept adds the stop; undo restores without a request', async () => {
+  await calculatedRoute();
+  await findPois();
+  let resolve!: (value: HikePlanResponse) => void;
+  plan.mockReturnValueOnce(new Promise(r => { resolve = r; }));
+  await fireEvent.press(create().getByRole('button', {name: 'Dodaj kot postanek: Koča pod Vrhom'}));
+  expect(plan.mock.calls[1]![1]).toMatchObject({start: A, via: [HUT], end: B});
+  expect(create().getByText(stopStrings.proposing)).toBeTruthy();
+  expect(create().getByText('3,0 km')).toBeTruthy();
+  await act(async () => resolve(planFor([A, HUT, B], 4200, 420)));
+  expect(create().getByText(stopStrings.proposalHeading)).toBeTruthy();
+  expect(create().getByText('+1,2 km')).toBeTruthy();
+  expect(create().getByText('+2 min')).toBeTruthy();
+  expect(create().getByText('↑ +120 m')).toBeTruthy();
+  expect(create().getByText(/Trasa se točki približa na ~0 m/)).toBeTruthy();
+  expect(create().getByTestId('proposal-line')).toBeTruthy();
+  // Nothing replaced yet.
+  expect(create().queryByText('Vmesna točka 1')).toBeNull();
+
+  await fireEvent.press(create().getByRole('button', {name: stopStrings.discard}));
+  expect(create().queryByText(stopStrings.proposalHeading)).toBeNull();
+  expect(create().queryByText('Vmesna točka 1')).toBeNull();
+  expect(create().getByText('3,0 km')).toBeTruthy();
+
+  plan.mockResolvedValueOnce(planFor([A, HUT, B], 4200, 420));
+  await fireEvent.press(create().getByRole('button', {name: 'Dodaj kot postanek: Koča pod Vrhom'}));
+  await fireEvent.press(create().getByRole('button', {name: stopStrings.accept}));
+  expect(create().getByText('4,2 km')).toBeTruthy();
+  expect(create().getByText('Vmesna točka 1')).toBeTruthy();
+  expect(create().getByText('Postanek: Koča pod Vrhom')).toBeTruthy();
+  expect(create().getByText('Skupaj načrtovanih odmorov: 15 min')).toBeTruthy();
+  // D5: discovery belonged to the previous line.
+  expect(create().queryByText('Najdeni 2 točki ob poti')).toBeNull();
+  expect(create().getByText(stopStrings.routeChanged)).toBeTruthy();
+  expect(create().queryAllByTestId('poi-marker')).toHaveLength(0);
+
+  await fireEvent.press(create().getByRole('button', {name: stopStrings.undo}));
+  expect(create().getByText('3,0 km')).toBeTruthy();
+  expect(create().queryByText('Vmesna točka 1')).toBeNull();
+  expect(plan).toHaveBeenCalledTimes(3);
+});
+
+test('F4 AC8: a failed or offline detour keeps the previous plan; a far snap is flagged; area centres need confirmation', async () => {
+  await calculatedRoute();
+  await findPois();
+  plan.mockRejectedValueOnce(new PlanClientError(strings.errors.network));
+  await fireEvent.press(create().getByRole('button', {name: 'Dodaj kot postanek: Koča pod Vrhom'}));
+  expect(create().getByText(strings.errors.network)).toBeTruthy();
+  expect(create().getByText('3,0 km')).toBeTruthy();
+  expect(create().queryByText('Vmesna točka 1')).toBeNull();
+  plan.mockRejectedValueOnce(new PlanClientError(strings.errors.noRoute));
+  await fireEvent.press(create().getByRole('button', {name: createRetry}));
+  expect(create().getByText(stopStrings.proposalFailed)).toBeTruthy();
+  await fireEvent.press(create().getByRole('button', {name: stopStrings.discard}));
+
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  await fireEvent.press(create().getByRole('button', {name: `Dodaj kot postanek: ${stopStrings.unnamed}`}));
+  expect(alert).toHaveBeenCalledWith(stopStrings.areaTitle, stopStrings.areaBody, expect.any(Array));
+  expect(plan).toHaveBeenCalledTimes(3);
+  // The router attached the point ~110 m away from the requested centre.
+  const snapped = {latitude: 46.3011, longitude: 14.03};
+  plan.mockResolvedValueOnce(planFor([A, snapped, B], 3600));
+  await act(async () => alert.mock.calls.at(-1)![2]![1]!.onPress?.());
+  expect(create().getByText(/Pozor: izračunana trasa se točki približa šele na ~1\d\d m/)).toBeTruthy();
+  await fireEvent.press(create().getByRole('button', {name: stopStrings.accept}));
+  expect(create().getByText(`Postanek: Vodni vir (oznaka OSM) (${stopStrings.stopFar})`)).toBeTruthy();
+  alert.mockRestore();
+});
+const createRetry = 'Poskusi znova';
+
+test('F4 AC9/AC10: break edits never route; stops are saved and reopened from Moje poti', async () => {
+  await calculatedRoute();
+  await findPois();
+  plan.mockResolvedValueOnce(planFor([A, HUT, B], 4200));
+  await fireEvent.press(create().getByRole('button', {name: 'Dodaj kot postanek: Koča pod Vrhom'}));
+  await fireEvent.press(create().getByRole('button', {name: stopStrings.accept}));
+  await fireEvent.press(create().getByRole('button', {name: 'Daljši odmor: Vmesna točka 1'}));
+  await fireEvent.press(create().getByRole('button', {name: 'Daljši odmor: Vmesna točka 1'}));
+  expect(create().getByText('25 min')).toBeTruthy();
+  expect(create().getByText('Skupaj načrtovanih odmorov: 25 min')).toBeTruthy();
+  expect(create().queryByText(/Prejšnji izračun/)).toBeNull();
+  expect(plan).toHaveBeenCalledTimes(2);
+
+  await fireEvent.changeText(create().getByLabelText('Ime načrta'), 'S kočo');
+  await fireEvent.press(create().getByRole('button', {name: 'Shrani'}));
+  await waitFor(() => expect(create().getByText('Shranjeno v Moje poti (različica 1).')).toBeTruthy());
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  await fireEvent.press(create().getByRole('button', {name: 'Nov osnutek'}));
+  await act(async () => alert.mock.calls.at(-1)![2]![1]!.onPress?.());
+  await fireEvent.press(screen.getByRole('tab', {name: 'Profil'}));
+  await fireEvent.press(screen.getByRole('button', {name: 'Moje poti'}));
+  const saved = within(screen.getByTestId('saved-plans-screen'));
+  await waitFor(() => expect(saved.getByText(/S kočo · .* · v1/)).toBeTruthy());
+  expect(saved.getByText(/Ustvari svojo pot · 3 točk · 1 postanek/)).toBeTruthy();
+  await fireEvent.press(saved.getByText('Odpri / uredi: S kočo'));
+  expect(create().getByText('Postanek: Koča pod Vrhom')).toBeTruthy();
+  expect(create().getByText('25 min')).toBeTruthy();
+  expect(plan).toHaveBeenCalledTimes(2);
+  expect(pois).toHaveBeenCalledTimes(1);
+
+  await fireEvent.press(create().getByRole('button', {name: 'Krajši odmor: Vmesna točka 1'}));
+  await fireEvent.press(create().getByRole('button', {name: 'Shrani spremembe'}));
+  await waitFor(() => expect(create().getByText('Shranjeno v Moje poti (različica 2).')).toBeTruthy());
+  alert.mockRestore();
+});

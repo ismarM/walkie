@@ -4,7 +4,7 @@ import { SavedPlanSchema, type SavedPlan } from '@walkie/shared';
 import { Button } from '../components/ui';
 import type { PlanningSession } from '../use-planning-session';
 import type { RouteDraftSession } from '../use-route-draft';
-import { createStrings } from '../strings';
+import { createStrings, stopStrings } from '../strings';
 import { usePlansStore } from './PlansStoreProvider';
 export function SavedPlansScreen({session, onOpen, createSession, onOpenCreate}: {session:PlanningSession; onOpen:()=>void;
   // F3: Create plans reopen in "Ustvari svojo pot"; absent props keep the F2 behaviour.
@@ -51,7 +51,7 @@ export function SavedPlansScreen({session, onOpen, createSession, onOpenCreate}:
       if (!parsed.success) return <Text key={record.id}>Nepodprta različica načrta.</Text>;
       const plan = parsed.data;
       return <ScrollView key={plan.id} contentContainerStyle={{gap:8,paddingVertical:12}}><Text>{plan.name} · {plan.request.date} · v{plan.revision}</Text>
-        <Text>{plan.editor === 'create' ? `Ustvari svojo pot · ${plan.orderedWaypoints.length} točk · ` : ''}Izračun ORS · shranjeni rezultati z dne {plan.lastModified.slice(0,10)}. Vreme se ne osveži samodejno.</Text>
+        <Text>{plan.editor === 'create' ? `Ustvari svojo pot · ${plan.orderedWaypoints.length} točk · ${plan.plannedStops.length ? `${stopStrings.stopsInPlan(plan.plannedStops.length)} · ` : ''}` : ''}Izračun ORS · shranjeni rezultati z dne {plan.lastModified.slice(0,10)}. Vreme se ne osveži samodejno.</Text>
         <Button title={`Odpri / uredi: ${plan.name}`} onPress={() => open(plan)} />
         <Button title={`Izbriši: ${plan.name}`} disabled={store.busy} onPress={() => Alert.alert('Izbrišem načrt?', plan.name, [{text:'Prekliči',style:'cancel'}, {text:'Izbriši',style:'destructive',onPress:() => {void store.write(plan.id, '', true).then(() => {if (editing?.id === plan.id) setEditing(null);}).catch(() => setError('Brisanje ni uspelo. Poskusi znova.'));}}])} />
       </ScrollView>;

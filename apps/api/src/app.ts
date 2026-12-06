@@ -1,14 +1,15 @@
 import { catalogueSpikeTransport } from './catalogue/transport';
 import express, { type ErrorRequestHandler } from 'express';
-import { HikePlanRequestSchema, type ApiError, type HealthResponse } from '@walkie/shared';
+import { HikePlanRequestSchema, RoutePoisRequestSchema, type ApiError, type HealthResponse } from '@walkie/shared';
 import { createRouter, RoutingError } from './routing/ors';
 
 import { createWeather, createPois } from './enrichment';
+import { createPoiDiscovery } from './poi-discovery';
 import { createPreparationService, PreparationError } from './preparation/service';
 import { createMistralProvider } from './preparation/provider';
 
 export function createApp(route = createRouter(), weather = createWeather(), pois = createPois(),
-  preparationOptions?: Parameters<typeof createPreparationService>[3]) {
+  preparationOptions?: Parameters<typeof createPreparationService>[3], discoverPois = createPoiDiscovery()) {
   const app = express();
   app.disable('x-powered-by');
   app.use(catalogueSpikeTransport());
@@ -21,6 +22,16 @@ export function createApp(route = createRouter(), weather = createWeather(), poi
   });
   app.post('/api/hikes/preparation', express.json({limit: '2kb'}), async (req, res) => {
     res.json(await prepare(req.body));
+  });
+  // F4: on-demand POI discovery along a calculated line. Own body limit for dense
+  // geometry (≤3993 vertices); provider failures are reported as coverage, never 5xx.
+  app.post('/api/hikes/pois', express.json({limit: '192kb'}), async (req, res) => {
+    const parsed = RoutePoisRequestSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({error: {code: 'INVALID_REQUEST', message: 'Provide a LineString in Slovenia with 2 to 3993 [longitude, latitude] vertices.'}} satisfies ApiError);
+      return;
+    }
+    res.json(await discoverPois(parsed.data));
   });
   app.use(express.json({limit: '16kb'}));
   app.get('/api/health', (_req, res) => { res.json({status: 'ok'} satisfies HealthResponse); });
