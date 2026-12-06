@@ -1,8 +1,7 @@
 # F5P — Personalized Onboarding & Hiker Profile: verification record
 
 Date: 2026-12-06 · Branch `feat/f5p-onboarding` (from `main` @ `b6fcb97`) · Specification
-[F5P_ONBOARDING.md](../product/F5P_ONBOARDING.md) (rev. 2) · Status: **implemented, draft PR, not merged —
-awaiting the user's iPhone review**. Environment: Linux, Node 24.22.2.
+[F5P_ONBOARDING.md](../product/F5P_ONBOARDING.md) (rev. 2) · Status: **implemented and merged (PR #18, `main` @ `c381dfd`, 2026-12-06)** after the user's iPhone review. Environment: Linux, Node 24.22.2.
 
 ## Automated checks (all executed for this record)
 
@@ -39,6 +38,17 @@ record and wire form are unchanged — the gRPC tests were not modified.
   rules were not exercised by automated tests (emulator only); the iPhone review covers them.
 - Physical iPhone: visual design, VoiceOver, Dynamic Type, real Firestore sync across devices, offline launch.
 - No new native module: the existing F5S development build should suffice (not yet confirmed on device).
+
+## Merge record (2026-12-06)
+
+- User iPhone review: F5P "looks and works great"; design approved; merge approved. The checklist below was reviewed
+  as a whole, not recorded case by case, so its rows stay `pending` as individual evidence.
+- Firestore rules diff vs `main`: +25 lines, 0 deletions (profile block only); the plans/favorites block is
+  unchanged and still denies the profile path. `npm run test:rules` 2/2 re-run before merge.
+- `firebase deploy --only firestore:rules --project walkie-9094e` re-run before merge (user-approved): compiled,
+  CLI reported the live rules already identical, release succeeded.
+- CI on head `05a3c83`: both `automated` checks passed; merged as `c381dfd` (regular merge commit). The repository has no
+  branch protection to configure required checks.
 
 ## iPhone checklist (to record results)
 

@@ -1,6 +1,6 @@
 # F5P — Personalized Onboarding & Hiker Profile
 
-Status: **APPROVED (D1–D8, user, 2026-12-06) and IMPLEMENTED on a draft PR; not merged — awaiting the user's iPhone review.**
+Status: **APPROVED (D1–D8), IMPLEMENTED and MERGED — PR #18, `main` @ `c381dfd` (2026-12-06), after the user's iPhone review ("looks and works great", design approved) and passing CI.**
 Rev. 2 records the approvals and clarifications below, and the refinements made during implementation (§13).
 
 Approval clarifications (user, 2026-12-06):
