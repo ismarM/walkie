@@ -445,3 +445,23 @@ The mobile deadline is 35 seconds, replacing Specification 003's 25 seconds,
 to cover routing plus the unchanged parallel eight-second enrichment budget and
 transport overhead. Requests remain bounded, without automatic retry or fake
 geometry. Error envelopes and network/timeout messages remain unchanged.
+
+
+### F5 smart preparation (exact-route snapshot, hourly forecast)
+
+Full contract: [F5_SMART_PREPARATION.md](product/F5_SMART_PREPARATION.md) §4. Summary:
+
+- `POST /api/hikes/plan` response gains the additive optional `waypointTimeZones` (IANA zone per ordered
+  point, resolved offline from coordinates; omitted when any point cannot be resolved).
+- `POST /api/hikes/forecast` (free, no AI, no router): `{schemaVersion: 2, requestId, route, schedule}` →
+  `{schemaVersion: 2, requestId, routeFingerprint, scheduleFingerprint, waypointTimeZones, schedule, weather, retrievedAt}`.
+  `route` is the selected-route snapshot (no geometry; ≤ 16 KB), `schedule` is
+  `{departureDateTime: ISO-with-offset | null, pace: 'relaxed'|'standard'|'brisk'|null}`.
+  `weather` is hourly per waypoint at the estimated arrival (`available | partial | unavailable`) with
+  sunrise/sunset, retrieval time and a 0…+6 day horizon per point in its own zone; never zero-filled.
+- `POST /api/hikes/preparation` is now `schemaVersion: 2`: the same request plus `preferences`, the same
+  forecast fields plus `source`, `suggestions` (summary, equipment, tips, weatherConsiderations, stopNotes,
+  warnings, limitations — no coordinates or route fields) and `noticeCodes`. Explicit tap only; mock or
+  configured Mistral; the v1 recalculating request is rejected (`INVALID_REQUEST`).
+- New error code `FORECAST_UNAVAILABLE` (forecast endpoint only). Missing weather inside a successful answer
+  is `weather.status`, not an error.

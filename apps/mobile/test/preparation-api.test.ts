@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PreparationDto } from '@walkie/shared';
-import { requestPreparation } from '../src/api';
+import { requestForecast, requestPreparation } from '../src/api';
 import { PreparationClientError } from '../src/preparation-api';
 import { preparationInput as input, preparationFixture } from './preparation-fixtures';
 const respond = (data: unknown, status = 200, headers?: HeadersInit): typeof fetch => async () => Response.json(data, {status, headers});
 
-test('007 T8/T9 exact preference-only request and response -> actual DTO, with no credential headers', async () => {
+test('F5 exact snapshot request and response -> actual DTO, with no credential headers and no geometry', async () => {
   for (const experience of [null, 'beginner', 'regular', 'experienced'] as const) {
     const body = {...input, preferences: {experience, availableMinutes: experience ? 180 : null}};
     let calls = 0;
@@ -14,16 +14,18 @@ test('007 T8/T9 exact preference-only request and response -> actual DTO, with n
       calls++; assert.equal(url, 'https://test.trycloudflare.com/api/hikes/preparation');
       assert.equal(options?.method, 'POST'); assert.deepEqual(options?.headers, {'Content-Type': 'application/json'});
       assert.deepEqual(JSON.parse(options?.body as string), body);
+      assert.equal((options?.body as string).includes('coordinates'), false); // no route geometry is sent
       return Response.json(preparationFixture(body));
     });
     assert.equal(calls, 1); assert.ok(result.dto instanceof PreparationDto);
     assert.deepEqual(result.dto.suggestions, preparationFixture(body).suggestions); assert.equal(result.source, 'mock');
+    assert.equal(result.route.fingerprint, input.route.fingerprint);
   }
 });
 
 test('007 T1 invalid preferences, provider activation and unsafe URLs make zero requests', async () => {
   let calls = 0; const fetcher: typeof fetch = async () => {calls++; throw Error('Unexpected fetch');};
-  for (const body of [{...input, mode: 'mock'}, {...input, source: 'mistral'}, {...input, route: {}},
+  for (const body of [{...input, mode: 'mock'}, {...input, source: 'mistral'}, {...input, route: {}}, {...input, schemaVersion: 1}, {...input, hike: {}},
     ...[0, 1441, 1.5, '60'].map(availableMinutes => ({...input, preferences: {experience: null, availableMinutes}}))]) {
     await assert.rejects(requestPreparation('https://host', body as typeof input, undefined, fetcher), PreparationClientError);
   }
@@ -37,13 +39,13 @@ for (const [name, mutate] of [
   ['missing provenance', (value) => { delete (value as Partial<typeof value>).source; }],
   ['unknown provenance', (value) => { Object.assign(value, {source: 'unknown'}); }],
   ['correlation', (value) => { value.requestId = 'other'; }],
-  ['date', (value) => { value.context.hike = {...value.context.hike, date: '2026-11-13'}; value.context.weather = {status: 'unavailable', samples: []}; value.suggestions.weatherConsiderations = []; value.noticeCodes = ['WEATHER_UNAVAILABLE']; }],
-  ['start', (value) => { value.context.hike = {...value.context.hike, start: {latitude: 48, longitude: 16}}; }],
-  ['end', (value) => { value.context.hike = {...value.context.hike, end: {latitude: 48, longitude: 16}}; }],
-  ['experience', (value) => { value.context.preferences = {experience: 'regular', availableMinutes: null}; }],
-  ['available time', (value) => { value.context.preferences = {experience: null, availableMinutes: 60}; }],
-  ['unknown POI', (value) => { value.suggestions.poiSuggestions[0]!.poiId = 'osm-node-999'; }],
-  ['notices', (value) => { value.noticeCodes = ['NO_POIS_FOUND']; }],
+  ['route fingerprint', (value) => { value.routeFingerprint = 'f'.repeat(28); }],
+  ['schedule fingerprint', (value) => { value.scheduleFingerprint = 'other'; }],
+  ['schedule differs from the local computation', (value) => { if (value.schedule.status === 'available') value.schedule = {...value.schedule, completion: '2027-07-10T23:00:00+02:00'}; }],
+  ['time zones differ from the request', (value) => { value.waypointTimeZones = ['Europe/Vienna', 'Europe/Vienna', 'Europe/Vienna']; }],
+  ['unknown stop note', (value) => { value.suggestions.stopNotes[0]!.pointIndex = 2; }],
+  ['notices', (value) => { value.noticeCodes = ['NO_STOPS']; }],
+  ['weather considerations without weather', (value) => { value.weather = {status: 'unavailable', reason: 'provider_error', points: [], daily: []}; value.noticeCodes = ['WEATHER_UNAVAILABLE']; }],
   ['invalid DTO', (value) => { value.suggestions.summary = ' '; }],
 ] satisfies [string, (value: ReturnType<typeof preparationFixture>) => void][]) {
   test(`007 T4/T5/T10 rejects invalid response ${name}`, async () => {
@@ -51,6 +53,25 @@ for (const [name, mutate] of [
     await assert.rejects(requestPreparation('https://host', input, undefined, respond(value)), /Prejetih priporočil/);
   });
 }
+
+test('F5 forecast client validates the response against the exact route and schedule', async () => {
+  const fixture = preparationFixture();
+  const request = {schemaVersion: 2 as const, requestId: 'forecast_1', route: input.route, schedule: input.schedule};
+  const body = {schemaVersion: 2, requestId: 'forecast_1', routeFingerprint: fixture.routeFingerprint, scheduleFingerprint: fixture.scheduleFingerprint,
+    waypointTimeZones: fixture.waypointTimeZones, schedule: fixture.schedule, weather: fixture.weather, retrievedAt: fixture.retrievedAt};
+  let url = '';
+  const ok = await requestForecast('https://host', request, undefined, async (target, options) => { url = String(target); assert.equal(JSON.parse(options!.body as string).route.fingerprint, input.route.fingerprint); return Response.json(body); });
+  assert.equal(url, 'https://host/api/hikes/forecast'); assert.equal(ok.weather.status, 'available');
+  for (const bad of [{...body, requestId: 'other'}, {...body, routeFingerprint: 'f'.repeat(28)}, {...body, scheduleFingerprint: 'x'},
+    {...body, schedule: {status: 'unavailable', reason: 'no_departure'}}, {...body, extra: 1}]) {
+    await assert.rejects(requestForecast('https://host', request, undefined, respond(bad)), /Prejetih priporočil/);
+  }
+  await assert.rejects(requestForecast('https://host', {...request, route: {...input.route, extra: 1}} as never, undefined, respond(body)), PreparationClientError);
+  // Older plans: zones resolved by the server; null request zones are accepted and the schedule is verified with the returned zones.
+  const nozones = {...input.route, waypoints: input.route.waypoints.map(point => ({...point, timeZone: null}))};
+  const resolved = await requestForecast('https://host', {...request, route: nozones}, undefined, respond(body));
+  assert.deepEqual(resolved.waypointTimeZones, fixture.waypointTimeZones);
+});
 
 test('007 T9 accepts Mistral provenance fixture without activating a provider', async () => {
   const value = preparationFixture(input, 'mistral');

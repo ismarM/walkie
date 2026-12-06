@@ -1,16 +1,20 @@
 import { catalogueSpikeTransport } from './catalogue/transport';
 import express, { type ErrorRequestHandler } from 'express';
 import { randomUUID } from 'node:crypto';
-import { HikePlanRequestSchema, RoutePoisRequestSchema, type ApiError, type HealthResponse } from '@walkie/shared';
+import { HikePlanRequestSchema, RoutePoisRequestSchema, orderedRequestPoints, type ApiError, type HealthResponse } from '@walkie/shared';
 import { createRouter, RoutingError } from './routing/ors';
 
 import { createWeather, createPois } from './enrichment';
 import { createPoiDiscovery } from './poi-discovery';
 import { createPreparationService, PreparationError } from './preparation/service';
 import { createMistralProvider } from './preparation/provider';
+import { createForecastService } from './forecast/service';
+import { createScheduleWeather, type ScheduleWeatherProvider } from './forecast/weather';
+import { createTimeZoneResolver, resolveWaypointZones, type TimeZoneResolver } from './timezone/resolver';
 
 export function createApp(route = createRouter(), weather = createWeather(), pois = createPois(),
-  preparationOptions?: Parameters<typeof createPreparationService>[3], discoverPois = createPoiDiscovery()) {
+  preparationOptions?: Parameters<typeof createPreparationService>[2], discoverPois = createPoiDiscovery(),
+  scheduleWeather: ScheduleWeatherProvider = createScheduleWeather(), resolveZone: TimeZoneResolver = createTimeZoneResolver()) {
   const app = express();
   app.disable('x-powered-by');
   // Correlate device requests with the backend without logging locations or bodies.
@@ -27,14 +31,19 @@ export function createApp(route = createRouter(), weather = createWeather(), poi
   });
   app.use(catalogueSpikeTransport());
   const env = preparationOptions?.env ?? process.env;
-  const prepare = createPreparationService(route, weather, pois, {
+  const prepare = createPreparationService(scheduleWeather, resolveZone, {
     ...preparationOptions, env,
     mistralGenerate: preparationOptions?.mistralGenerate ??
       (env.PREPARATION_MODE === 'mistral' && env.MISTRAL_API_KEY?.trim()
         ? createMistralProvider({apiKey: env.MISTRAL_API_KEY}) : undefined),
   });
-  app.post('/api/hikes/preparation', express.json({limit: '2kb'}), async (req, res) => {
+  // F5: both endpoints work on the exact route snapshot sent by the app. Neither calls the router.
+  const forecast = createForecastService(scheduleWeather, resolveZone, {clock: preparationOptions?.clock});
+  app.post('/api/hikes/preparation', express.json({limit: '16kb'}), async (req, res) => {
     res.json(await prepare(req.body));
+  });
+  app.post('/api/hikes/forecast', express.json({limit: '16kb'}), async (req, res) => {
+    res.json(await forecast(req.body));
   });
   // F4: on-demand POI discovery along a calculated line. Own body limit for dense
   // geometry (≤3993 vertices); provider failures are reported as coverage, never 5xx.
@@ -55,8 +64,9 @@ export function createApp(route = createRouter(), weather = createWeather(), poi
       return;
     }
     const plannedRoute = await route(parsed.data);
-    const [forecast, pointsOfInterest] = await Promise.all([weather(plannedRoute, parsed.data.date), pois(plannedRoute)]);
-    res.json({route: plannedRoute, weather: forecast, pointsOfInterest, warnings: []});
+    const [dailyWeather, pointsOfInterest] = await Promise.all([weather(plannedRoute, parsed.data.date), pois(plannedRoute)]);
+    const waypointTimeZones = resolveWaypointZones(resolveZone, orderedRequestPoints(parsed.data));
+    res.json({route: plannedRoute, weather: dailyWeather, pointsOfInterest, warnings: [], ...(waypointTimeZones ? {waypointTimeZones} : {})});
   });
   app.use((_req, res) => { res.status(404).json({error: {code: 'INVALID_REQUEST', message: 'Endpoint not found.'}} satisfies ApiError); });
   const errorHandler: ErrorRequestHandler = (error: unknown, _req, res, _next) => {

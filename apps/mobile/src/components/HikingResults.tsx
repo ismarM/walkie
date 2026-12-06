@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Linking, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { formatSlovenianNumber, type HikePlanResponse } from '@walkie/shared';
+import { formatSlovenianNumber, type HikePlanResponse, type PacePreset } from '@walkie/shared';
 import { routeWeatherSamples } from '../planning';
 import { poiLabels, strings } from '../strings';
 import { colors, elevation, radii, spacing, typography } from '../theme';
@@ -14,7 +14,7 @@ const poiIcons: Record<keyof typeof poiLabels, IconName> = {
 };
 
 // `children` are secondary planner actions placed above the attribution footer.
-export function HikingResults({plan,onPrepare,children}: {plan: HikePlanResponse; onPrepare?: () => void; children?: ReactNode}) {
+export function HikingResults({plan,onPrepare,children,pace = null}: {plan: HikePlanResponse; onPrepare?: () => void; children?: ReactNode; pace?: PacePreset | null}) {
   const [details, setDetails] = useState(false);
   const {width, fontScale} = useWindowDimensions();
   // Prefer wrapping into full-width cards over compressing accessible text.
@@ -24,7 +24,7 @@ export function HikingResults({plan,onPrepare,children}: {plan: HikePlanResponse
   return <View style={styles.root}>
     <Card style={styles.summary}>
       <Text accessibilityRole="header" style={typography.caption}>{strings.calculatedRoute}</Text>
-      <RouteSummary route={plan.route} providerEstimate />
+      <RouteSummary route={plan.route} providerEstimate pace={pace} />
       <Text style={typography.caption}>{strings.providerElevationCaveat}</Text>
     </Card>
     <InlineStatus message={strings.providerTimeCaveat} />

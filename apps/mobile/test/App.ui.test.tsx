@@ -45,6 +45,8 @@ jest.mock('../src/api', () => ({
   PlanClientError: jest.requireActual<typeof import('../src/api')>('../src/api').PlanClientError,
   requestRoutePreview: jest.fn(async () => {throw new Error('preview offline');}),
   requestPlan: jest.fn(), requestPreparation: jest.fn(),
+  // F5: the forecast endpoint answers like the server (zones resolved from coordinates, schedule/weather from the request).
+  requestForecast: jest.fn(async (_url: string, input: any) => jest.requireActual<typeof import('./preparation-fixtures')>('./preparation-fixtures').forecastFixture(input)),
 }));
 const prepare = jest.mocked(requestPreparation);
 const request = jest.mocked(requestPlan);
@@ -128,7 +130,7 @@ test('Phase 1C preset provenance, context-aware instructions and provider result
   await fireEvent.press(screen.getByRole('button', {name:'Načrtuj pot'}));
   expect(screen.getByRole('header', {name:'Izračun ORS med izbranima točkama'})).toBeTruthy();
   expect(screen.getByLabelText('Razdalja: 2,4 km')).toBeTruthy();
-  expect(screen.getByLabelText('Ocena časa ORS: 1 h 7 min')).toBeTruthy();
+  expect(screen.getByLabelText('Predviden čas hoje: 1 h 7 min')).toBeTruthy();
   expect(screen.getByLabelText('Vzpon: 1.016 m')).toBeTruthy();
   expect(screen.getByText(/Čas ORS je ocena usmerjevalnika in je lahko/)).toBeTruthy();
   expect(screen.getByText(/Vzpon je višinska ocena ORS za izračunano traso/)).toBeTruthy();
@@ -327,7 +329,7 @@ test('002 AC3/4/5: shows loading, suppresses duplicate taps, then displays accur
   expect(request).toHaveBeenCalledTimes(1);
   await act(async () => pending.resolve(plan));
   expect(screen.getByLabelText('Razdalja: 4,3 km')).toBeTruthy();
-  expect(screen.getByLabelText('Ocena časa ORS: 1 h 53 min')).toBeTruthy();
+  expect(screen.getByLabelText('Predviden čas hoje: 1 h 53 min')).toBeTruthy();
   expect(screen.getByLabelText('Vzpon: Ni na voljo')).toBeTruthy();
   expect(screen.getByText('Napoved na poti')).toBeTruthy();
   expect(screen.getByRole('link')).toBeTruthy();
@@ -482,9 +484,12 @@ test('007 T9 optional preferences gate AI only; no automatic generation, valid c
   await generate();
   const sent = prepare.mock.calls[0]!;
   expect(sent[0]).toBe('https://test.trycloudflare.com');
-  expect(sent[1]).toEqual({schemaVersion: 1, requestId: expect.stringMatching(/^preparation_\d+$/),
-    hike: {start: {latitude: 46, longitude: 14}, end: {latitude: 47, longitude: 15}, date: retainedPlanner().getByLabelText('Datum pohoda (LLLL-MM-DD)',{includeHiddenElements:true}).props.value},
-    preferences: {experience: 'beginner', availableMinutes: 180}});
+  // F5: the exact route snapshot is sent (never start/end/date to recalculate), without geometry.
+  expect(sent[1]).toEqual({schemaVersion: 2, requestId: expect.stringMatching(/^preparation_\d+$/),
+    route: expect.objectContaining({fingerprint: expect.stringMatching(/^[0-9a-f]{28}$/), geometryOrigin: 'ors', matchStatus: 'not_applicable',
+      stats: expect.objectContaining({distanceMeters: 4321, providerDurationSeconds: 6789, statsSource: 'ors'}), stops: []}),
+    schedule: {departureDateTime: null, pace: null}, preferences: {experience: 'beginner', availableMinutes: 180}});
+  expect(JSON.stringify(sent[1])).not.toContain('"coordinates"');
   expect(sent[2]).toBeInstanceOf(AbortSignal);
   expect(screen.getByLabelText('Priprava priporočil poteka')).toBeTruthy();
   expect(screen.getByRole('button', {name: 'Pripravljam predloge…'})).toBeDisabled();
@@ -494,137 +499,47 @@ test('007 T9 optional preferences gate AI only; no automatic generation, valid c
 });
 
 for (const source of ['mock', 'mistral'] as const) {
-  test(`007 T9 structured ${source} fixture has truthful provenance, fresh facts, source POIs and preserved plan`, async () => {
+  test(`007 T9 structured ${source} fixture has truthful provenance, exact-route facts and preserved plan`, async () => {
     prepare.mockImplementationOnce(async (_url, input) => preparationResult(input, source));
     await plannedScreen(); await generate();
     expect(screen.getByText(source === 'mock' ? 'Demonstracijska priprava' : 'Priprava, ustvarjena z UI')).toBeTruthy();
     expect(screen.getByText(source === 'mock' ? 'Demonstracijski podatki — odgovor ni bil ustvarjen z resničnim modelom UI.' : 'MISTRAL · predlogi UI')).toBeTruthy();
     expect(screen.queryByText(source === 'mistral' ? 'Demonstracijska priprava' : 'Priprava, ustvarjena z UI')).toBeNull();
     expect(prepare).toHaveBeenCalledTimes(1);
-    for (const title of ['Nasveti za pripravo', 'Vreme — predlogi UI', 'Postanki ob poti — predlogi UI']) {
-      expect(screen.getByRole('button', {name:title}).props.accessibilityState.expanded).toBe(false);
-      await fireEvent.press(screen.getByRole('button', {name:title}));
-    }
+    expect(screen.getByRole('button', {name:'Nasveti za pripravo'}).props.accessibilityState.expanded).toBe(false);
+    await fireEvent.press(screen.getByRole('button', {name:'Nasveti za pripravo'}));
     await fireEvent.press(screen.getByRole('button', {name:'Razlog za opremo 1: Pohodni čevlji'}));
     for (const text of ['Pripravite se na pohod in odmore.', 'Pohodni čevlji', 'Izberite obutev za načrtovano hojo.',
-      '• Pred odhodom preverite načrt.', '• Preverite uradno vremensko napoved.', 'Testna koča (planinska koča)',
-      'Pred obiskom preverite dostop.', 'Opozorila UI', '• Predlogi ne potrjujejo varnosti poti.', '5,2 km', '2 h 0 min', '140 m']) expect(screen.getByText(text)).toBeTruthy();
-    expect(screen.queryByText('Napoved 1 · 46,0000; 14,0000')).toBeNull();
+      '• Pred odhodom preverite načrt.', 'Opozorila UI', '• Predlogi ne potrjujejo varnosti poti.']) expect(screen.getByText(text)).toBeTruthy();
     expect(screen.getByRole('button', {name:'Viri in omejitve'}).props.accessibilityState.expanded).toBe(false);
     await fireEvent.press(screen.getByRole('button', {name:'Viri in omejitve'}));
     expect(screen.getByText('• Trenutno stanje poti ni preverjeno.')).toBeTruthy();
-    expect(screen.getByText('Podatki za pripravo z UI so bili pridobljeni znova in se lahko razlikujejo od prikazanega načrta.')).toBeTruthy();
-    expect(screen.getByText('Napoved 1 · 46,0000; 14,0000')).toBeTruthy();
-    expect(screen.getByText('Dnevne najvišje vrednosti: temperatura 8,0 °C; verjetnost padavin 30 %; veter 12 km/h')).toBeTruthy();
+    expect(screen.getByText(/Pot se pri tem ne izračuna znova/)).toBeTruthy();
     expect(screen.getByText(/Priprava, ustvarjena z UI, je lahko napačna ali nepopolna/)).toBeTruthy();
+    expect(screen.getByText('Ura odhoda ni bila določena; nasvet ne vsebuje časov in urne napovedi.')).toBeTruthy();
     await backToPlanner();
-    expect(screen.getByLabelText('Razdalja: 4,3 km')).toBeTruthy();expect(screen.getByText(/Vremenska napoved ni na voljo/)).toBeTruthy();
+    expect(screen.getByLabelText('Razdalja: 4,3 km')).toBeTruthy();
     expect(retainedPlanner().getAllByTestId('marker',{includeHiddenElements:true})).toHaveLength(2);
     expect(retainedRoute().props.coordinates).toHaveLength(3);
   });
 }
 
-test('Step 5 Mistral provenance clears on preference and route edits without automatic regeneration', async () => {
+test('Step 5 Mistral advice stays visible but is marked outdated on a preference edit; no automatic regeneration', async () => {
   prepare.mockImplementationOnce(async (_url, input) => preparationResult(input, 'mistral'));
   await plannedScreen();
   expect(prepare).not.toHaveBeenCalled();
   await generate();
   expect(screen.getByText('Priprava, ustvarjena z UI')).toBeTruthy();
-  expect(screen.queryByText('Demonstracijska priprava')).toBeNull();
+  expect(screen.queryByText(/Nasvet je zastarel/)).toBeNull();
   await openPreparationPreferences();
   await userEvent.press(screen.getByRole('radio', {name: 'Začetnik'}));
-  expect(screen.queryByText('Priprava, ustvarjena z UI')).toBeNull();
+  expect(screen.getByText('Priprava, ustvarjena z UI')).toBeTruthy();
+  expect(screen.getByText('Nasvet je zastarel: nastavitve so se spremenile.')).toBeTruthy();
   expect(retainedRoute()).toBeTruthy();
   await fireEvent.changeText(screen.getByLabelText('Razpoložljivi čas v minutah'), '180');
   await backToPlanner();await fireEvent.changeText(screen.getByLabelText('Datum pohoda (LLLL-MM-DD)'), '2026-11-13');
   expect(prepare).toHaveBeenCalledTimes(1);
   expect(screen.queryByText(/Vir predlogov: Mistral/)).toBeNull();
-});
-
-test('Phone grounding: mocked Mistral response keeps daily maxima spatially labelled with its time limitation', async () => {
-  prepare.mockImplementationOnce(async (_url, input) => {
-    const result = preparationResult(input, 'mistral');
-    result.context.weather = {status: 'available', samples: [
-      {...input.hike.start, date: input.hike.date, temperatureC: 8, precipitationProbability: 30, windSpeedKmh: 12},
-      {...input.hike.end, date: input.hike.date, temperatureC: 3, precipitationProbability: 70, windSpeedKmh: 5},
-    ]};
-    result.dto = PreparationDto.fromUnknown({...result.suggestions,
-      weatherConsiderations: ['Preverite uradno napoved za izbrani datum.'],
-      limitations: ['Vrednosti so dnevne najvišje napovedi; ne opisujejo vremena ob določeni uri pohoda.']});
-    return result;
-  });
-  await plannedScreen(); await generate();
-  expect(screen.queryByText('Vremenska napoved — dnevne najvišje vrednosti')).toBeNull();
-  await fireEvent.press(screen.getByRole('button', {name:'Viri in omejitve'}));
-  expect(screen.getByText('Vremenska napoved — dnevne najvišje vrednosti')).toBeTruthy();
-  expect(screen.getAllByText(/Vrednosti so dnevne najvišje napovedi; ne opisujejo vremena ob določeni uri pohoda\./)).toHaveLength(1);
-  expect(screen.getByText('Napoved 1 · 46,0000; 14,0000')).toBeTruthy();
-  expect(screen.getByText('Napoved 2 · 47,0000; 15,0000')).toBeTruthy();
-  expect(screen.getByText('Dnevne najvišje vrednosti: temperatura 3,0 °C; verjetnost padavin 70 %; veter 5 km/h')).toBeTruthy();
-  expect(retainedMetric('Razdalja: 4,3 km')).toBeTruthy();
-  expect(prepare).toHaveBeenCalledTimes(1);
-});
-
-for (const state of ['unavailable', 'empty', 'truncated'] as const) {
-  test(`Phone grounding: mocked Mistral ${state} POIs retain the distinct factual notice`, async () => {
-    prepare.mockImplementationOnce(async (_url, input) => {
-      const result = preparationResult(input, 'mistral');
-      result.context.pointsOfInterest = state === 'truncated'
-        ? {status: 'available', items: Array.from({length: 10}, (_, index) => ({id: `osm-node-${index + 1}`, name: `Točka ${index + 1}`, type: 'viewpoint'})), omittedCount: 2}
-        : {status: state === 'unavailable' ? 'unavailable' : 'available', items: [], omittedCount: 0};
-      result.noticeCodes = [state === 'unavailable' ? 'POIS_UNAVAILABLE' : state === 'empty' ? 'NO_POIS_FOUND' : 'POIS_TRUNCATED'];
-      result.dto = PreparationDto.fromUnknown({...result.suggestions, poiSuggestions: [],
-        limitations: [state === 'unavailable' ? 'Podatki o točkah ob poti niso na voljo.'
-          : state === 'empty' ? 'Poizvedba ni našla ustreznih točk.' : 'Kontekst vključuje le del pridobljenih točk.']});
-      return result;
-    });
-    await plannedScreen(); await generate();
-    await fireEvent.press(screen.getByRole('button',{name:'Viri in omejitve'}));
-    const notices = ['Podatki o točkah ob poti niso na voljo.', 'V bližini poti ni bilo najdenih točk za pripravo.',
-      'Priprava z UI upošteva 10 od 12 razpoložljivih točk.'];
-    for (const [index, notice] of notices.entries()) {
-      if (index === ['unavailable', 'empty', 'truncated'].indexOf(state)) expect(screen.getByText(notice)).toBeTruthy();
-      else expect(screen.queryByText(notice)).toBeNull();
-    }
-    expect(screen.queryByText('Postanki ob poti — predlogi UI')).toBeNull();
-    expect(retainedMetric('Razdalja: 4,3 km')).toBeTruthy();
-    expect(prepare).toHaveBeenCalledTimes(1);
-  });
-}
-
-for (const status of ['unavailable', 'available'] as const) {
-  test(`007 T5/T9 empty optional lists omitted and ${status} notices remain separate from AI prose`, async () => {
-    prepare.mockImplementationOnce(async (_url, input) => {
-      const result = preparationResult(input);
-      result.context.weather = {status: 'unavailable', samples: []};
-      result.context.pointsOfInterest = {status, items: [], omittedCount: 0};
-      result.context.route.elevationGainMeters = null;
-      result.noticeCodes = ['WEATHER_UNAVAILABLE', status === 'available' ? 'NO_POIS_FOUND' : 'POIS_UNAVAILABLE', 'ELEVATION_UNAVAILABLE'];
-      result.dto = PreparationDto.fromUnknown({...result.suggestions, weatherConsiderations: [], poiSuggestions: [], warnings: []});
-      return result;
-    });
-    await plannedScreen(); await generate();
-    expect(screen.queryByText('Vreme — predlogi UI')).toBeNull();
-    expect(screen.queryByText('Postanki ob poti — predlogi UI')).toBeNull(); expect(screen.queryByText('Opozorila UI')).toBeNull();
-    await fireEvent.press(screen.getByRole('button',{name:'Viri in omejitve'}));
-    expect(screen.getByText('Vremenska napoved ni na voljo; vremensko prilagojenih predlogov ni.')).toBeTruthy();
-    expect(screen.getByText(status === 'available' ? 'V bližini poti ni bilo najdenih točk za pripravo.' : 'Podatki o točkah ob poti niso na voljo.')).toBeTruthy();
-    expect(screen.getByText('Podatek o višinskem vzponu ni na voljo.')).toBeTruthy();
-  });
-}
-
-test('007 T9 truncated context lists all ten names and the actual omitted count', async () => {
-  prepare.mockImplementationOnce(async (_url, input) => {
-    const result = preparationResult(input);
-    result.context.pointsOfInterest = {status: 'available', items: Array.from({length: 10}, (_, index) => ({id: `osm-node-${index + 1}`, name: `Testna točka ${index + 1}`, type: 'viewpoint'})), omittedCount: 2};
-    result.noticeCodes = ['POIS_TRUNCATED'];
-    result.dto = PreparationDto.fromUnknown({...result.suggestions, poiSuggestions: []});
-    return result;
-  });
-  await plannedScreen(); await generate();
-  await userEvent.press(screen.getByRole('button', {name: 'Viri in omejitve'}));
-  expect(screen.getByText('Priprava z UI upošteva 10 od 12 razpoložljivih točk.')).toBeTruthy();
-  expect(screen.getByText('Testna točka 10 · razgledna točka')).toBeTruthy();
 });
 
 test('007 T9 failure and explicit retry preserve preferences, original forecast, POIs and map interactions', async () => {
@@ -704,7 +619,7 @@ test('007 T10 late A after B success and unmount cannot replace current suggesti
   await generate(); expect(screen.getByText('Novejši predlog.')).toBeTruthy();
   await act(async () => first.resolve(preparationResult(prepare.mock.calls[0]![1])));
   expect(screen.queryByText('Pripravite se na pohod in odmore.')).toBeNull();
-  await generate(); expect(screen.queryByText('Novejši predlog.')).toBeNull();
+  await generate(); expect(screen.getByText('Novejši predlog.')).toBeTruthy(); // earlier advice stays while a newer request runs
   const signal = prepare.mock.calls[2]![2];
   await screen.unmount(); expect(signal?.aborted).toBe(true);
   await act(async () => third.reject(new Error('Late unmount failure')));
@@ -725,7 +640,7 @@ test('007 T9 cooldown disables manual retry then enables it without automatic ge
 });
 
 for (const edit of ['experience', 'time', 'replan failure'] as const) {
-  test(`007 T10 completed preparation clears immediately on ${edit}`, async () => {
+  test(`007 T10 completed advice stays but is marked outdated on ${edit}`, async () => {
     prepare.mockImplementationOnce(async (_url, input) => preparationResult(input));
     await plannedScreen(); await generate();
     expect(screen.getByText('Demonstracijska priprava')).toBeTruthy();
@@ -737,8 +652,12 @@ for (const edit of ['experience', 'time', 'replan failure'] as const) {
       await backToPlanner();await userEvent.press(screen.getByRole('button', {name: 'Načrtuj pot'}));
       expect(screen.queryByRole('button',{name:'Pripravi se na pohod'})).toBeNull(); expect(screen.getByRole('alert')).toHaveTextContent('Načrtovanje trenutno ni na voljo. Poskusi znova pozneje.');
     }
-    expect(screen.queryByText('Demonstracijska priprava')).toBeNull(); expect(prepare).toHaveBeenCalledTimes(1);
-    if (edit !== 'replan failure') expect(retainedRoute()).toBeTruthy();
+    if (edit !== 'replan failure') {
+      expect(screen.getByText('Demonstracijska priprava')).toBeTruthy();
+      expect(screen.getByText('Nasvet je zastarel: nastavitve so se spremenile.')).toBeTruthy();
+      expect(retainedRoute()).toBeTruthy();
+    }
+    expect(prepare).toHaveBeenCalledTimes(1);
   });
 }
 
@@ -762,72 +681,6 @@ test('007 T10 late rejection after newer success cannot replace that result or o
   expect(screen.getByText('Demonstracijska priprava')).toBeTruthy(); expect(screen.queryByRole('alert')).toBeNull();
   expect(screen.queryByRole('button', {name: 'Poskusi znova'})).toBeNull();
 });
-
-test('007 device feedback: compact localized facts, result sections and reversible details preserve notices and source data', async () => {
-  let result!: PreparationResult;
-  prepare.mockImplementationOnce(async (_url, input) => {
-    result = preparationResult(input);
-    result.context.route = {distanceMeters: 9876.543210987, durationSeconds: 6789.123456789, elevationGainMeters: 1234.56789};
-    result.context.weather = {status: 'available', samples: [
-      {...input.hike.start, latitude: 46.123456789, longitude: 14.987654321, date: input.hike.date, temperatureC: -2.567891, precipitationProbability: 30.123456789, windSpeedKmh: 12.987654321},
-      {...input.hike.end, date: input.hike.date, temperatureC: 8.123456789, precipitationProbability: 48.987654321, windSpeedKmh: 20.123456789},
-    ]};
-    return result;
-  });
-  await plannedScreen(); await generate();
-  for (const title of ['Priporočena oprema','Opozorila UI']) expect(screen.getByRole('header',{name:title})).toBeTruthy();
-  for (const title of ['Nasveti za pripravo','Vreme — predlogi UI','Viri in omejitve']) expect(screen.getByRole('button',{name:title})).toBeTruthy();
-  for (const value of ['Razdalja: 9,9 km','Predvidena hoja: 1 h 53 min','Vzpon: 1.235 m']) expect(screen.getByLabelText(value)).toBeTruthy();
-  expect(screen.queryByText(/Napoved 1 ·/)).toBeNull();
-  await userEvent.press(screen.getByRole('button', {name:'Viri in omejitve'}));
-  expect(screen.getByRole('button', {name:'Viri in omejitve'}).props.accessibilityState.expanded).toBe(true);
-  expect(screen.getByText('Viri: openrouteservice · Open-Meteo · © OpenStreetMap contributors.')).toBeTruthy();
-  expect(screen.getByText(/Podatki o točkah ne potrjujejo dostopa/)).toBeTruthy();
-  expect(screen.getByText(/Priprava, ustvarjena z UI, je lahko napačna ali nepopolna/)).toBeTruthy();
-  expect(screen.getByText('Dnevne najvišje vrednosti: temperatura 8,1 °C; verjetnost padavin 49 %; veter 20 km/h')).toBeTruthy();
-  expect(screen.getByText('Napoved 1 · 46,1235; 14,9877')).toBeTruthy();
-  expect(screen.getByText('Dnevne najvišje vrednosti: temperatura −2,6 °C; verjetnost padavin 30 %; veter 13 km/h')).toBeTruthy();
-  expect(screen.getByText('Napoved 2 · 47,0000; 15,0000')).toBeTruthy();
-  expect(screen.queryByText(/123456789/)).toBeNull();
-  expect(result.context.route.durationSeconds).toBe(6789.123456789);
-  expect(result.context.weather.samples[0]!.temperatureC).toBe(-2.567891);
-  await userEvent.press(screen.getByRole('button', {name: 'Viri in omejitve'}));
-  expect(screen.queryByText(/Napoved 1 ·/)).toBeNull();
-  expect(screen.queryByText('Viri: openrouteservice · Open-Meteo · © OpenStreetMap contributors.')).toBeNull();
-  expect(screen.getByText(/AI ni strokovno varnostno navodilo/)).toBeTruthy();
-  expect(retainedMetric('Razdalja: 4,3 km')).toBeTruthy(); expect(prepare).toHaveBeenCalledTimes(1);
-});
-
-for (const source of ['mock', 'mistral'] as const) {
-  for (const [available, expected] of [
-    [70, 'Manjka 1 h 0 min. Izberite krajšo pot ali si zagotovite več časa.'],
-    [130, 'Za odmore in morebitne zamude ni časovne rezerve. Izberite krajšo pot ali si zagotovite več časa.'],
-    [160, 'Časovna rezerva: 30 min. Upoštevajte še odmore in morebitne zamude.'],
-    [null, 'Razpoložljivi čas ni določen. Dodajte čas za odmore.'],
-  ] as const) {
-    test(`007 final feedback: independent factual comparison for ${source} fixture and ${available ?? 'unspecified'} minutes`, async () => {
-      prepare.mockImplementationOnce(async (_url, input) => {
-        const result = preparationResult(input, source);
-        result.context.route.durationSeconds = 7800;
-        return result;
-      });
-      await plannedScreen();
-      if (available !== null) await fireEvent.changeText(screen.getByLabelText('Razpoložljivi čas v minutah'), String(available));
-      await generate();
-      if (available === null) {
-        expect(screen.queryByText('Čas za pohod — primerjava podatkov')).toBeNull();
-        expect(screen.getByText('Brez izbire · Čas ni določen')).toBeTruthy();
-      } else {
-        expect(screen.getByText('Čas za pohod — primerjava podatkov')).toBeTruthy();
-        expect(screen.getByText(expected)).toBeTruthy();
-      }
-      expect(retainedMetric('Razdalja: 4,3 km')).toBeTruthy();
-      expect(retainedMetric('Ocena časa ORS: 1 h 53 min')).toBeTruthy();
-      expect(retainedRoute()).toBeTruthy();
-      expect(prepare).toHaveBeenCalledTimes(1);
-    });
-  }
-}
 
 test('Phase 1 P1-B: endpoint buttons expose selection, wrap without truncation and have accessible touch targets', async () => {
   await renderPlanner();
@@ -991,14 +844,13 @@ test('Phase 2B checklist toggles accessible checked state, progress and exact ex
 
 test('Phase 2B topic disclosures preserve actual content and remain independent of checklist and generation',async()=>{
   await interactiveScreen();
-  for(const title of ['Hrana in hidracija','Prva pomoč','Nasveti za pripravo','Postanki ob poti — predlogi UI','Vreme — predlogi UI']) {
+  for(const title of ['Hrana in hidracija','Prva pomoč','Nasveti za pripravo']) {
     const button=()=>screen.getByRole('button',{name:title});
     expect(button().props.accessibilityState.expanded).toBe(false);
     expect(button()).toHaveStyle({minHeight:48,minWidth:48});
     await fireEvent.press(button());expect(button().props.accessibilityState.expanded).toBe(true);
   }
-  for(const text of ['• Vzemite prigrizek.','• Preverite komplet prve pomoči.','• Pred odhodom preverite načrt.',
-    'Testna koča (planinska koča)','Pred obiskom preverite dostop.','• Preverite uradno vremensko napoved.']) expect(screen.getByText(text)).toBeTruthy();
+  for(const text of ['• Vzemite prigrizek.','• Preverite komplet prve pomoči.','• Pred odhodom preverite načrt.']) expect(screen.getByText(text)).toBeTruthy();
   await fireEvent.press(screen.getByRole('button',{name:'Hrana in hidracija'}));
   expect(screen.queryByText('• Vzemite prigrizek.')).toBeNull();
   expect(screen.getByText('0/2 pripravljeno')).toBeTruthy();expect(prepare).toHaveBeenCalledTimes(1);
@@ -1016,7 +868,7 @@ test('Recovery sparse recommendations omit empty topics without inventing quanti
 });
 
 for (const edit of ['experience','time','date','start','end','replan','regenerate'] as const) {
-  test(`Phase 2B checklist and disclosures reset after ${edit} without stale success`, async()=>{
+  test(`Phase 2B advice stays visible but outdated after ${edit}; a new request resets the checklist`, async()=>{
     await interactiveScreen();
     await fireEvent.press(screen.getByRole('checkbox',{name:'Voda (1,5 l)'}));
     await fireEvent.press(screen.getByRole('button',{name:'Hrana in hidracija'}));
@@ -1029,25 +881,27 @@ for (const edit of ['experience','time','date','start','end','replan','regenerat
       await backToPlanner();await fireEvent.press(screen.getByRole('button',{name:edit === 'start' ? 'Izberi izhodišče' : 'Izbiranje cilja'}));
       await fireEvent(screen.getByTestId('native-map'),'press',{nativeEvent:{coordinate:{latitude:48,longitude:16}}});
     }
-    if(['date','start','end','replan'].includes(edit)) {
-      request.mockResolvedValueOnce(plan);await backToPlanner();await fireEvent.press(screen.getByRole('button',{name:'Načrtuj pot'}));
+    const routeChanged=['date','start','end','replan'].includes(edit);
+    if(routeChanged) {
+      // A different calculated line (new fingerprint) makes the stored advice outdated for the route.
+      request.mockResolvedValueOnce({...plan,route:{...plan.route,distanceMeters:9000}});await backToPlanner();await fireEvent.press(screen.getByRole('button',{name:'Načrtuj pot'}));
+      await enterPreparation();
     }
     if(edit !== 'regenerate') {
-      expect(screen.queryByRole('checkbox',{name:'Voda (1,5 l)'})).toBeNull();
+      expect(screen.getByRole('checkbox',{name:'Voda (1,5 l)'})).toBeTruthy();
+      expect(screen.getByText(routeChanged ? 'Nasvet je zastarel: pot se je spremenila.' : 'Nasvet je zastarel: nastavitve so se spremenile.')).toBeTruthy();
       expect(prepare).toHaveBeenCalledTimes(1);
     }
     const pending=pendingPreparation();prepare.mockReturnValueOnce(pending.promise);
     await generate();
-    expect(screen.queryByText('1/2 pripravljeno')).toBeNull();
-    expect(screen.queryByText('• Vzemite prigrizek.')).toBeNull();
-    await fireEvent.press(screen.getByRole('button',{name:'Pripravljam predloge…'}));
+    expect(screen.getByRole('button',{name:'Pripravljam predloge…'})).toBeTruthy();
     expect(prepare).toHaveBeenCalledTimes(2);
     await act(async()=>pending.resolve(interactiveResult(prepare.mock.calls[1]![1],'mistral')));
     expect(screen.getByText('0/2 pripravljeno')).toBeTruthy();
     expect(screen.getByRole('checkbox',{name:'Voda (1,5 l)'}).props.accessibilityState.checked).toBe(false);
     expect(screen.getByRole('button',{name:'Hrana in hidracija'}).props.accessibilityState.expanded).toBe(false);
     expect(screen.getByText('MISTRAL · predlogi UI')).toBeTruthy();
-    expect(screen.queryByText('DEMO · brez modela UI')).toBeNull();
+    expect(screen.queryByText(/Nasvet je zastarel/)).toBeNull();
     expect(retainedRoute()).toBeTruthy();
   });
 }
@@ -1058,7 +912,7 @@ test('Phase 2B initial, loading, safe unavailable/disabled error and explicit re
   try {
     await plannedScreen();expect(prepare).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByRole('button',{name:'Viri in omejitve'}));
-    expect(screen.getByText(/Pri pripravi uporabimo izhodišče/)).toBeTruthy();
+    expect(screen.getByText(/Pri pripravi uporabimo točno izbrano pot/)).toBeTruthy();
     expect(prepare).not.toHaveBeenCalled();
     await generate();
     expect(announce).toHaveBeenCalledWith('Priprava priporočil poteka.');
@@ -1075,31 +929,6 @@ test('Phase 2B initial, loading, safe unavailable/disabled error and explicit re
     expect(announce).toHaveBeenCalledWith('Predlogi priprave so prikazani.');
     expect(screen.getByText('0/2 pripravljeno')).toBeTruthy();expect(prepare).toHaveBeenCalledTimes(2);
   } finally {announce.mockRestore();}
-});
-
-test('Recovery time deficit and all warnings remain immediate; limitations and attribution are consolidated',async()=>{
-  prepare.mockImplementationOnce(async (_url,input)=>{
-    const result=interactiveResult(input);
-    result.context.route.durationSeconds=7800;
-    result.dto=PreparationDto.fromUnknown({...result.dto.suggestions,
-      warnings:['Opozorilo ena.','Opozorilo dve.','Opozorilo tri.'],limitations:['Omejitev ena.','Omejitev dve.']});
-    return result;
-  });
-  await plannedScreen();await fireEvent.changeText(screen.getByLabelText('Razpoložljivi čas v minutah'),'70');
-  await generate();
-  expect(screen.getByText('Manjka 1 h 0 min. Izberite krajšo pot ali si zagotovite več časa.')).toBeTruthy();
-  expect(screen.getByTestId('preparation-time')).toHaveStyle({backgroundColor:'#fff6df'});
-  for(const text of ['• Opozorilo ena.','• Opozorilo dve.','• Opozorilo tri.']) expect(screen.getByText(text)).toBeTruthy();
-  for(const title of ['Hrana in hidracija','Prva pomoč','Vreme — predlogi UI','Viri in omejitve']) {
-    expect(screen.getByRole('button',{name:title}).props.accessibilityState.expanded).toBe(false);
-  }
-  expect(screen.getByText('AI ni strokovno varnostno navodilo. Označena oprema ne potrjuje varnosti pohoda. Preverite uradno napoved in stanje poti.')).toBeTruthy();
-  expect(screen.queryByText('• Omejitev ena.')).toBeNull();
-  await fireEvent.press(screen.getByRole('button',{name:'Viri in omejitve'}));
-  for(const text of ['• Omejitev ena.','• Omejitev dve.',
-    'Vrednosti so dnevne najvišje napovedi; ne opisujejo vremena ob določeni uri pohoda.',
-    'Viri: openrouteservice · Open-Meteo · © OpenStreetMap contributors.']) expect(screen.getByText(text)).toBeTruthy();
-  expect(screen.getByText(/Priprava, ustvarjena z UI, je lahko napačna ali nepopolna/)).toBeTruthy();
 });
 
 for(const completion of ['resolve','reject'] as const) {
@@ -1159,8 +988,8 @@ test('Phase 2B successful overview collapses preferences with a truthful summary
   expect(screen.getByLabelText('Razpoložljivi čas v minutah')).toHaveDisplayValue('180');
   expect(screen.getByText('1/2 pripravljeno')).toBeTruthy();expect(prepare).toHaveBeenCalledTimes(1);
   await fireEvent.changeText(screen.getByLabelText('Razpoložljivi čas v minutah'),'90');
-  expect(screen.getByText('Nastavitve so spremenjene. Za aktualne predloge znova zahtevajte pripravo.')).toBeTruthy();
-  expect(screen.queryByRole('checkbox')).toBeNull();expect(retainedRoute()).toBeTruthy();
+  expect(screen.getByText('Nasvet je zastarel: nastavitve so se spremenile.')).toBeTruthy();
+  expect(screen.getByRole('checkbox',{name:'Voda (1,5 l)'})).toBeTruthy();expect(retainedRoute()).toBeTruthy();
 });
 
 test('Recovery navigation starts on planner, opens focused preparation without a provider call and returns to the same map',async()=>{
@@ -1243,22 +1072,6 @@ test('Recovery Android Back returns to planner without resetting preparation',as
   } finally {subscription.mockRestore();}
 });
 
-test('Recovery factual values appear once on B, with original values preserved on A and technical context disclosed',async()=>{
-  prepare.mockImplementationOnce(async(_url,input)=>representativePreparationResult(input));
-  await plannedScreen();await fireEvent.changeText(screen.getByLabelText('Razpoložljivi čas v minutah'),'70');await generate();
-  expect(screen.getByText('Osveženo za pripravo')).toBeTruthy();
-  for(const label of ['Razdalja: 5,2 km','Predvidena hoja: 2 h 0 min','Vzpon: 140 m']) expect(screen.getAllByLabelText(label)).toHaveLength(1);
-  expect(screen.queryByLabelText('Razdalja: 4,3 km')).toBeNull();
-  expect(screen.getAllByText('Manjka 50 min. Izberite krajšo pot ali si zagotovite več časa.')).toHaveLength(1);
-  expect(screen.queryByText('Temperatura 8,0 °C · verjetnost padavin 30 % · veter 12 km/h')).toBeNull();
-  expect(screen.queryByText(/Napoved 1 ·/)).toBeNull();
-  await fireEvent.press(screen.getByRole('button',{name:'Viri in omejitve'}));
-  expect(screen.getByText('Podatki za pripravo z UI so bili pridobljeni znova in se lahko razlikujejo od prikazanega načrta.')).toBeTruthy();
-  expect(screen.getByText('Dnevne najvišje vrednosti: temperatura 8,0 °C; verjetnost padavin 30 %; veter 12 km/h')).toBeTruthy();
-  for(const label of ['Razdalja: 5,2 km','Predvidena hoja: 2 h 0 min','Vzpon: 140 m']) expect(screen.getAllByLabelText(label)).toHaveLength(1);
-  await backToPlanner();expect(screen.getByLabelText('Razdalja: 4,3 km')).toBeTruthy();
-});
-
 test('Recovery exact repeated advice is shown once; mixed-category advice stays general and equipment is never copied',async()=>{
   prepare.mockImplementationOnce(async(_url,input)=>{
     const result=interactiveResult(input);
@@ -1299,11 +1112,11 @@ test('Recovery editing the route after back removes preparation and aborts pendi
 test('Recovery sparse generation omits empty warnings/topics/weather/POI cards and retains general tips',async()=>{
   prepare.mockImplementationOnce(async(_url,input)=>{
     const result=preparationResult(input);
-    result.dto=PreparationDto.fromUnknown({...result.suggestions,warnings:[],weatherConsiderations:[],poiSuggestions:[]});return result;
+    result.dto=PreparationDto.fromUnknown({...result.suggestions,warnings:[],weatherConsiderations:[],stopNotes:[]});return result;
   });
   await plannedScreen();await generate();
   expect(screen.getByText('0/1 pripravljeno')).toBeTruthy();
-  for(const title of ['Hrana in hidracija','Prva pomoč','Vreme — predlogi UI','Postanki ob poti — predlogi UI']) expect(screen.queryByRole('button',{name:title})).toBeNull();
+  for(const title of ['Hrana in hidracija','Prva pomoč','Vreme — predlogi UI','Postanki — predlogi UI']) expect(screen.queryByRole('button',{name:title})).toBeNull();
   expect(screen.queryByRole('header',{name:'Opozorila UI'})).toBeNull();
   await fireEvent.press(screen.getByRole('button',{name:'Nasveti za pripravo'}));
   expect(screen.getByText('• Pred odhodom preverite načrt.')).toBeTruthy();
@@ -1602,7 +1415,7 @@ test('M2C C1: different short/long provider results remain tied to explicit sele
     await userEvent.press(screen.getByRole('button',{name:'Načrtuj pot'}));
     expect(request.mock.calls[1]![1]).toEqual(expect.objectContaining({start:{latitude:46.564,longitude:15.6481},end:{latitude:46.5680831,longitude:15.6523331}}));
     expect(screen.getByLabelText('Razdalja: 58,6 km')).toBeTruthy();
-    expect(screen.getByLabelText('Ocena časa ORS: 11 h 43 min')).toBeTruthy();
+    expect(screen.getByLabelText('Predviden čas hoje: 11 h 43 min')).toBeTruthy();
     expect(screen.getByLabelText('Vzpon: 3.384 m')).toBeTruthy();
     expect(fit).toHaveBeenLastCalledWith([{latitude:46.564,longitude:15.6481},{latitude:46.8,longitude:15.2},{latitude:46.5680831,longitude:15.6523331}],expect.anything());
     expect(prepare).not.toHaveBeenCalled();

@@ -42,6 +42,7 @@ test('002 AC3/5/8: real client -> HTTP -> routing adapter -> mocked provider pre
     assert.deepEqual(plan,{
       route:{distanceMeters:4321,durationSeconds:6789,elevationGainMeters:80,geometry:{type:'LineString',coordinates:[[15.6,46.53],[15.595,46.525],[15.59,46.52]]}},
       weather:{status:'unavailable',samples:[]},pointsOfInterest:{status:'unavailable',items:[]},warnings:[],
+      waypointTimeZones:['Europe/Ljubljana','Europe/Ljubljana'], // F5 additive: destination zone per ordered point
     });
     assert.equal(calls,1);
     assert.ok(!JSON.stringify(plan).includes('test-private-key'));

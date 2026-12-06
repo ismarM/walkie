@@ -1,25 +1,24 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { formatSlovenianNumber, type PreparationNoticeCode } from '@walkie/shared';
-import type { PreparationResult } from '../preparation-api';
-import { preparationTimeMessage, preparationTopics, uniqueText } from '../preparation-presentation';
+import { type PreparationNoticeCode } from '@walkie/shared';
+import type { ScheduleResult, SelectedRouteSnapshot, StoredPreparation, ScheduleWeather } from '@walkie/shared';
+import { preparationTopics, uniqueText } from '../preparation-presentation';
 import { colors, radii, spacing, typography } from '../theme';
 import { Disclosure } from './ui';
 
-const difference = 'Podatki za pripravo z UI so bili pridobljeni znova in se lahko razlikujejo od prikazanega načrta.';
-const dailyLimitation = 'Vrednosti so dnevne najvišje napovedi; ne opisujejo vremena ob določeni uri pohoda.';
 const safety = 'Priprava, ustvarjena z UI, je lahko napačna ali nepopolna in ni strokovno priporočilo za varnost v gorah. Pred odhodom preverite uradno vremensko napoved, stanje poti in lokalna navodila.';
-const noticeText: Record<Exclude<PreparationNoticeCode, 'POIS_TRUNCATED'>, string> = {
+const noticeText: Record<PreparationNoticeCode, string> = {
+  SCHEDULE_NOT_SET: 'Ura odhoda ni bila določena; nasvet ne vsebuje časov in urne napovedi.',
+  NO_TIMING_MODEL: 'Za pot ni ocene časa; nasvet ne vsebuje časov.',
   WEATHER_UNAVAILABLE: 'Vremenska napoved ni na voljo; vremensko prilagojenih predlogov ni.',
-  POIS_UNAVAILABLE: 'Podatki o točkah ob poti niso na voljo.',
-  NO_POIS_FOUND: 'V bližini poti ni bilo najdenih točk za pripravo.',
+  WEATHER_PARTIAL: 'Napoved je na voljo samo za del točk na poti.',
   ELEVATION_UNAVAILABLE: 'Podatek o višinskem vzponu ni na voljo.',
+  NO_STOPS: 'Pot nima izbranih postankov.',
 };
-const poiTypes = {mountain_hut: 'planinska koča', drinking_water: 'pitna voda', shelter: 'zavetje', viewpoint: 'razgledna točka'};
 function Items({items}: {items: string[]}) {
   return <>{items.map((item,index) => <Text key={index} style={typography.body}>• {item}</Text>)}</>;
 }
-function EquipmentChecklist({equipment}: {equipment: PreparationResult['suggestions']['equipment']}) {
+function EquipmentChecklist({equipment}: {equipment: StoredPreparation['suggestions']['equipment']}) {
   const [checked, setChecked] = useState<Set<number>>(() => new Set());
   const [expanded, setExpanded] = useState<Set<number>>(() => new Set());
   const toggle = (current: Set<number>, index: number) => {
@@ -52,13 +51,11 @@ function EquipmentChecklist({equipment}: {equipment: PreparationResult['suggesti
     </View>)}
   </View>;
 }
-export function PreparationContent({result}: {result: PreparationResult}) {
-  const {context,source} = result;
-  const suggestions = result.dto.suggestions;
+export function PreparationContent({advice, route, schedule}: {advice: StoredPreparation; route: SelectedRouteSnapshot; schedule: ScheduleResult}) {
+  const {source, suggestions} = advice;
   const topics = preparationTopics(suggestions);
   const warnings = uniqueText(suggestions.warnings);
   const weather = uniqueText(suggestions.weatherConsiderations).filter(text => !warnings.includes(text) && text !== suggestions.summary);
-  const deficit = context.preferences.availableMinutes !== null && context.route.durationSeconds >= context.preferences.availableMinutes * 60;
   return <View style={styles.sections}>
     <View style={styles.provenance}>
       <Text accessibilityRole="header" style={typography.heading}>{source === 'mock' ? 'Demonstracijska priprava' : 'Priprava, ustvarjena z UI'}</Text>
@@ -66,10 +63,6 @@ export function PreparationContent({result}: {result: PreparationResult}) {
         ? 'Demonstracijski podatki — odgovor ni bil ustvarjen z resničnim modelom UI.' : 'MISTRAL · predlogi UI'}</Text>
       {!warnings.includes(suggestions.summary) && <Text style={typography.body}>{suggestions.summary}</Text>}
     </View>
-    {context.preferences.availableMinutes !== null && <View style={[styles.time,deficit && styles.warning]} testID="preparation-time">
-      <Text accessibilityRole="header" style={styles.noticeTitle}>Čas za pohod — primerjava podatkov</Text>
-      <Text accessibilityLiveRegion="polite" style={typography.body}>{preparationTimeMessage(context.route.durationSeconds,context.preferences.availableMinutes)}</Text>
-    </View>}
     {warnings.length > 0 && <View style={[styles.time,styles.warning]}>
       <Text accessibilityRole="header" style={styles.noticeTitle}>Opozorila UI</Text>
       <Items items={warnings} />
@@ -81,47 +74,31 @@ export function PreparationContent({result}: {result: PreparationResult}) {
     {weather.length > 0 && <Disclosure title="Vreme — predlogi UI">
       <Items items={weather} />
     </Disclosure>}
-    {suggestions.poiSuggestions.length > 0 && <Disclosure title="Postanki ob poti — predlogi UI">{suggestions.poiSuggestions.map(entry => {
-      const poi = context.pointsOfInterest.items.find(item => item.id === entry.poiId)!;
-      return <View key={entry.poiId} style={styles.item}>
-        <Text style={styles.noticeTitle}>{poi.name} ({poiTypes[poi.type]})</Text><Text style={typography.body}>{entry.suggestion}</Text>
+    {suggestions.stopNotes.length > 0 && <Disclosure title="Postanki — predlogi UI">{suggestions.stopNotes.map(entry => {
+      const stop = route.stops.find(item => item.waypointIndex === entry.pointIndex);
+      return <View key={entry.pointIndex} style={styles.item}>
+        <Text style={styles.noticeTitle}>{stop?.label ?? `Točka ${entry.pointIndex}`}</Text><Text style={typography.body}>{entry.note}</Text>
       </View>;
     })}</Disclosure>}
   </View>;
 }
 
-export function PreparationDetails({result}: {result?: PreparationResult}) {
-  const number = formatSlovenianNumber;
-  const context = result?.context;
-  const suggestions = result?.dto.suggestions;
+export function PreparationDetails({advice, route, weather}: {advice: StoredPreparation | null; route: SelectedRouteSnapshot; weather: ScheduleWeather | null}) {
+  const suggestions = advice?.suggestions;
   const shown = new Set(suggestions ? [suggestions.summary,...suggestions.warnings,...suggestions.tips,...suggestions.weatherConsiderations,
     ...suggestions.equipment.map(entry => entry.reason)] : []);
-  const notices = (result?.noticeCodes ?? []).map(code => code === 'POIS_TRUNCATED'
-    ? `Priprava z UI upošteva 10 od ${number(context!.pointsOfInterest.items.length + context!.pointsOfInterest.omittedCount)} razpoložljivih točk.` : noticeText[code]);
-  const fixed = new Set([safety,...notices,...(context?.weather.samples.length ? [dailyLimitation] : [])]);
+  const notices = (advice?.noticeCodes ?? []).map(code => noticeText[code]);
+  const fixed = new Set([safety,...notices]);
   const limitations = uniqueText(suggestions?.limitations ?? []).filter(text => !shown.has(text) && !fixed.has(text));
   return <Disclosure title="Viri in omejitve">
     {!shown.has(safety) && <Text style={typography.caption}>{safety}</Text>}
-    <Text style={typography.caption}>Pri pripravi uporabimo izhodišče, cilj, datum, podatke o poti, do tri vremenske napovedi, do deset točk ob poti in vaše izbire. Če predloge ustvari Mistral, prejme tudi te podatke.</Text>
-    {context && <>
-      <Text style={typography.caption}>{difference}</Text>
-      <Text style={typography.caption}>Datum pohoda: {context.hike.date}</Text>
+    <Text style={typography.caption}>Pri pripravi uporabimo točno izbrano pot (točke, odseke, postanke in odmore), čas odhoda, urne napovedi ob prihodih in vaše izbire. Pot se pri tem ne izračuna znova. Če predloge ustvari Mistral, prejme tudi te podatke.</Text>
+    {advice && <>
+      <Text style={typography.caption}>Ocena trajanja: {route.stats.statsSource === 'ors' ? 'ocena poti openrouteservice' : 'izračun iz GPX'}, prilagojena izbranemu tempu (približno, ni preverjena).</Text>
       {limitations.length > 0 && <><Text style={styles.noticeTitle}>Omejitve predlogov UI</Text><Items items={limitations} /></>}
       {notices.filter(text => !shown.has(text)).map(text => <Text key={text} style={typography.caption}>{text}</Text>)}
-      <Text style={styles.noticeTitle}>Izhodišče in cilj</Text>
-      <Text style={typography.caption}>Izhodišče: {number(context.hike.start.latitude,4)}; {number(context.hike.start.longitude,4)}</Text>
-      <Text style={typography.caption}>Cilj: {number(context.hike.end.latitude,4)}; {number(context.hike.end.longitude,4)}</Text>
-      {context.weather.samples.length > 0 && <>
-        <Text style={styles.noticeTitle}>Vremenska napoved — dnevne najvišje vrednosti</Text>
-        {!shown.has(dailyLimitation) && <Text style={typography.caption}>{dailyLimitation}</Text>}
-        {context.weather.samples.map((sample,index) => <View key={index} style={styles.item}>
-          <Text style={typography.caption}>Napoved {number(index+1)} · {number(sample.latitude,4)}; {number(sample.longitude,4)}</Text>
-          <Text style={typography.body}>Dnevne najvišje vrednosti: temperatura {number(sample.temperatureC,1)} °C; verjetnost padavin {number(sample.precipitationProbability)} %; veter {number(sample.windSpeedKmh)} km/h</Text>
-        </View>)}
-      </>}
-      {context.pointsOfInterest.items.filter(poi => !suggestions?.poiSuggestions.some(entry => entry.poiId === poi.id)).map(poi =>
-        <Text style={typography.caption} key={poi.id}>{poi.name} · {poiTypes[poi.type]}</Text>)}
     </>}
+    {weather && weather.status !== 'unavailable' && <Text style={typography.caption}>Napoved: Open-Meteo, urne vrednosti ob prihodih na točke; pridobljeno {weather.retrievedAt.slice(0, 16).replace('T', ' ')} UTC.</Text>}
     <Text style={typography.caption}>Viri: openrouteservice · Open-Meteo · © OpenStreetMap contributors.</Text>
     <Text style={typography.caption}>Podatki o točkah ne potrjujejo dostopa, odpiralnega časa, varnosti vode ali razpoložljivosti zavetja.</Text>
   </Disclosure>;

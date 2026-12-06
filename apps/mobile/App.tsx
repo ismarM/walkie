@@ -135,7 +135,7 @@ function Walkie() {
           <ScrollView contentContainerStyle={{flexGrow: 1, backgroundColor: colors.canvas, paddingBottom: insets.bottom + spacing.xxl}}
             keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="never" automaticallyAdjustKeyboardInsets>
             <View style={styles.overscroll} />
-            <PreparationPanel key={session.planRevision} hike={session.plannedHike} route={session.plan.route}
+            <PreparationPanel key={session.planRevision} route={session.selectedPlanRoute} schedule={session.schedule}
               active={screen === 'preparation'} onBack={back} />
           </ScrollView>
         </ScreenHost>}
@@ -166,11 +166,11 @@ function Walkie() {
 // route's cached automatic ORS preview; no fallback to unrelated session plans.
 function preview3DContent(routeId: string | undefined, session: PlanningReference) {
   if (!routeId) {
-    return {plan: session.plan, routeName: session.selectedRoute?.name ?? null, subtitle: undefined};
+    return {plan: session.plan, routeName: session.selectedRoute?.name ?? null, subtitle: undefined, pace: session.schedule?.state.pace ?? null};
   }
   const name = resolveRouteDetails(routeId)?.route.name ?? null;
   const associated = associatedRoutePlan(routeId, session);
-  if (associated) return {plan: associated.plan, routeName: name, subtitle: 'Tvoj izračun (ORS)'};
+  if (associated) return {plan: associated.plan, routeName: name, subtitle: 'Tvoj izračun (ORS)', pace: associated.pace};
   const cached = cachedRoutePreview(routeId);
   return {plan: cached?.plan ?? null, routeName: name,
     subtitle: cached ? 'Samodejni izračunani predogled (ORS)' : undefined};
@@ -181,7 +181,7 @@ function preview3DContent(routeId: string | undefined, session: PlanningReferenc
 function createPreview3DContent(draft: RouteDraftSession) {
   const result = draft.result;
   return {plan: result?.plan ?? null, routeName: draft.draft.origin?.name ?? createStrings.title,
-    subtitle: result ? createStrings.preview3D : undefined, viaPoints: result?.request.via ?? []};
+    subtitle: result ? createStrings.preview3D : undefined, viaPoints: result?.request.via ?? [], pace: draft.schedule.state.pace};
 }
 
 // Development-only entry point to the 3D navigation preview; stripped from release builds.

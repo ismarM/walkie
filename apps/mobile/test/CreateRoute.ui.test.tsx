@@ -37,7 +37,8 @@ jest.mock('../src/api', () => {
   const actual = jest.requireActual<typeof import('../src/api')>('../src/api');
   return {PlanClientError: actual.PlanClientError, PlanCancelledError: actual.PlanCancelledError,
     requestRoutePreview: jest.fn(async () => { throw new Error('preview offline'); }),
-    requestPlan: jest.fn(), requestPreparation: jest.fn()};
+    requestPlan: jest.fn(), requestPreparation: jest.fn(),
+    requestForecast: jest.fn(async (_url: string, input: any) => jest.requireActual<typeof import('./preparation-fixtures')>('./preparation-fixtures').forecastFixture(input))};
 });
 const request = jest.mocked(requestPlan);
 
@@ -191,4 +192,55 @@ test('F3 AC5: double tap starts one request, a cancelled request is ignored, and
   expect(hook.result.current.result).toBeNull();
   expect(hook.result.current.stale).toBe(true);
   await hook.unmount();
+});
+
+// F5 (docs/product/F5_SMART_PREPARATION.md): schedule, forecast and advice are bound to the exact calculated route.
+test('F5 AC-S2/AC-W4/AC-A3: departure → timeline; a longer break shifts later arrivals without routing; save → reopen restores the schedule with no routing call', async () => {
+  const {requestForecast} = jest.requireMock('../src/api') as {requestForecast: jest.Mock};
+  await openCreateWithThreePoints();
+  // Consistent ORS-like totals: the snapshot is only built when leg sums match the route totals (never guessed).
+  const base = planFor(4000);
+  request.mockResolvedValueOnce({...base, route: {...base.route, durationSeconds: 1200, legs: base.route.legs!.map(leg => ({...leg, distanceMeters: 2000}))},
+    waypointTimeZones: ['Europe/Ljubljana', 'Europe/Ljubljana', 'Europe/Ljubljana']});
+  await fireEvent.press(create().getByRole('button', {name: 'Izračunaj pot'}));
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(create().getByTestId('create-preparation')).toBeTruthy();         // the "next phase" stub is gone
+  expect(create().queryByText(/bo na voljo v naslednji fazi/)).toBeNull();
+  expect(create().getByText('Ura odhoda ni določena')).toBeTruthy();
+  await fireEvent.press(create().getByRole('button', {name: 'Nastavi uro odhoda'}));
+  await fireEvent.changeText(create().getByLabelText('Datum odhoda'), '2027-07-10');
+  await fireEvent.changeText(create().getByLabelText('Ura odhoda'), '08:00');
+  await fireEvent.press(create().getByRole('button', {name: 'Uporabi čas odhoda'}));
+  expect(create().getByTestId('schedule-headline')).toHaveTextContent('Odhod 08:00 · prihod ≈ 08:20');   // two 10-minute legs
+  await fireEvent.press(create().getByRole('button', {name: 'Daljši odmor: Vmesna točka 1'}));
+  await fireEvent.press(create().getByRole('button', {name: 'Daljši odmor: Vmesna točka 1'}));
+  expect(create().getByTestId('schedule-headline')).toHaveTextContent('Odhod 08:00 · prihod ≈ 08:30');   // +10 min break, no new route
+  expect(request).toHaveBeenCalledTimes(1);
+  await fireEvent.press(create().getByRole('radio', {name: 'Počasen — približno +25 % časa'}));
+  expect(create().getByTestId('schedule-headline')).toHaveTextContent('Odhod 08:00 · prihod ≈ 08:35');   // 20 min × 1.25 + 10 min
+  expect(request).toHaveBeenCalledTimes(1);
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 900)); });
+  expect(requestForecast).toHaveBeenCalled();
+  const sent = requestForecast.mock.calls.at(-1)![1] as {schedule: unknown; route: {stops: unknown}};
+  expect(sent.schedule).toEqual({departureDateTime: '2027-07-10T08:00:00+02:00', pace: 'relaxed'});
+  expect(sent.route.stops).toEqual([expect.objectContaining({waypointIndex: 1, breakMinutes: 10})]);
+
+  await fireEvent.changeText(create().getByLabelText('Ime načrta'), 'Urnik');
+  await fireEvent.press(create().getByRole('button', {name: 'Shrani'}));
+  await waitFor(() => expect(create().getByText('Shranjeno v Moje poti (različica 1).')).toBeTruthy());
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  await fireEvent.press(screen.getByRole('button', {name: 'Nov osnutek'}));
+  await act(async () => alert.mock.calls.at(-1)![2]![1]!.onPress?.());
+  expect(create().queryByTestId('schedule-headline')).toBeNull();
+  await fireEvent.press(screen.getByRole('tab', {name: 'Profil'}));
+  await fireEvent.press(screen.getByRole('button', {name: 'Moje poti'}));
+  const saved = within(screen.getByTestId('saved-plans-screen'));
+  await waitFor(() => expect(saved.getByText(/Urnik · .* · v1/)).toBeTruthy());
+  const calls = requestForecast.mock.calls.length;
+  await fireEvent.press(saved.getByText('Odpri / uredi: Urnik'));
+  expect(request).toHaveBeenCalledTimes(1);                                 // reopening never routes
+  expect(create().getByTestId('schedule-headline')).toHaveTextContent('Odhod 08:00 · prihod ≈ 08:35');
+  expect(create().getByRole('radio', {name: 'Počasen — približno +25 % časa'})).toBeSelected();
+  expect(requestForecast.mock.calls.length).toBe(calls);                    // and never silently refreshes the forecast
+  alert.mockRestore();
 });

@@ -2,7 +2,7 @@ import { demoWeather } from '../route-details-demo';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
-import { formatHikingDistance, formatHikingDuration, formatSlovenianNumber, type HikePlanResponse } from '@walkie/shared';
+import { formatHikingDistance, formatHikingDuration, formatSlovenianNumber, routeFigures, type HikePlanResponse, type PacePreset } from '@walkie/shared';
 import { mapCoordinates, routeRegion } from '../planning';
 import type { RoutePreview } from '../use-route-preview';
 import type { DemoEquipment, DemoMilestone, DemoReview, RouteDetailsDemo } from '../route-details-demo';
@@ -42,8 +42,8 @@ export function CharacteristicChips({items}: {items: RouteDetailsDemo['character
 
 // Compact non-interactive map card. Geometry is always a real ORS calculation
 // (the user's own, or the automatic preview) — never published-trail imagery.
-export function RoutePreviewCard({plan, source, preview, onOpen3D, active = true}: {
-  active?: boolean; plan: HikePlanResponse | null; source: 'own' | 'auto' | null;
+export function RoutePreviewCard({plan, source, preview, onOpen3D, active = true, pace = null}: {
+  active?: boolean; pace?: PacePreset | null; plan: HikePlanResponse | null; source: 'own' | 'auto' | null;
   preview: RoutePreview & {retry: () => void}; onOpen3D: () => void;
 }) {
   const coordinates = useMemo(() => (plan ? mapCoordinates(plan.route.geometry) : []), [plan]);
@@ -59,7 +59,7 @@ export function RoutePreviewCard({plan, source, preview, onOpen3D, active = true
   const region = routeRegion(coordinates);
   // The calculated connection carries its own statistics, deliberately separate
   // from the published description: both are real, they describe different things.
-  const stats = [formatHikingDistance(plan.route.distanceMeters), `≈ ${formatHikingDuration(plan.route.durationSeconds)}`,
+  const stats = [formatHikingDistance(plan.route.distanceMeters), `≈ ${formatHikingDuration(routeFigures(plan.route, pace).walkingSeconds!)}`,
     ...(plan.route.elevationGainMeters == null ? [] : [`↑ ${formatSlovenianNumber(plan.route.elevationGainMeters)} m`])];
   return <View style={[styles.mapCard, elevation.card]} testID="details-map-preview">
     <View style={styles.mapClip} pointerEvents="none">

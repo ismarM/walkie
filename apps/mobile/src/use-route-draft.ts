@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { defaultBreakMinutes, type GeoPoint, type RoutePoi, type RoutePoisResponse, type SavedPlan } from '@walkie/shared';
+import { buildSelectedRoute, defaultBreakMinutes, type GeoPoint, type RoutePoi, type RoutePoisResponse, type SavedPlan } from '@walkie/shared';
 import { PlanCancelledError, PlanClientError, requestPlan } from './api';
 import { requestRoutePois } from './poi-api';
 import { localCalendarDate } from './planning';
-import { addPoint, clearPoints, currentResult, draftFingerprint, draftFromSaved, draftRequest, emptyDraft, isStale,
+import { scheduleFromSaved, usePlanSchedule } from './plan-schedule';
+import { addPoint, clearPoints, currentResult, draftFingerprint, draftFromSaved, draftRequest, emptyDraft, isStale, plannedStops,
   movePoint, removePoint, revertToCalculated, toSavedPlan, type CalculatedRoute, type DraftPoint, type DraftStop, type RouteDraft } from './route-draft';
 import { candidatesForRoute, routeDelta, setBreak, snapOffsetMeters, stopFromPoi, withInsertedPoint, type RouteDelta } from './route-stops';
 import type { PlansStore } from './saved/PlansStoreProvider';
@@ -40,6 +41,7 @@ export function useRouteDraft() {
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const [undo, setUndo] = useState<Undo | null>(null);
   const [includeOptional, setIncludeOptional] = useState(false);
+  const schedule = usePlanSchedule();
   const side = useRef<{discovery: AbortController | null; proposal: {id: number; controller: AbortController} | null}>({discovery: null, proposal: null});
   useEffect(() => () => {
     request.current?.controller.abort(); request.current = null;
@@ -155,7 +157,7 @@ export function useRouteDraft() {
     setUndo(null); dropProposal(); setSaveState({kind: 'idle'});
   }
   async function save(store: PlansStore, name: string, mode: 'save' | 'copy') {
-    const plan = toSavedPlan(current.current, name.trim(), mode, new Date(), planId);
+    const plan = toSavedPlan(current.current, name.trim(), mode, new Date(), planId, schedule.state);
     if (!plan) { setSaveState({kind: 'error', message: createStrings.saveInvalid}); return null; }
     setSaveState({kind: 'saving'});
     try {
@@ -170,6 +172,10 @@ export function useRouteDraft() {
     }
   }
   const result = currentResult(draft);
+  // F5: the exact route every surface (schedule, forecast, AI, 3D figures) reads. Null while the calculation is stale.
+  const selectedRoute = useMemo(() => result ? buildSelectedRoute({request: result.request, plan: result.plan, stops: plannedStops(draft),
+    publishedRouteId: draft.origin?.routeId ?? null, waypointTimeZones: result.plan.waypointTimeZones ?? schedule.state.zones}) : null,
+    [result, draft.stops, draft.origin?.routeId, schedule.state.zones]);
   // Only an accepted stop carries the candidate list to its new line. Manual edits
   // still invalidate it. Coverage/provenance remain bound to the original search.
   const discoveryCurrent = discovery.kind !== 'idle' &&
@@ -180,7 +186,7 @@ export function useRouteDraft() {
     : [], [discovery, result, discoveryRetained]);
   const proposalCurrent = proposal && proposal.baseFingerprint === result?.fingerprint ? proposal : null;
   return {
-    draft, status, saveState, result, stale: isStale(draft), request: draftRequest(draft),
+    draft, status, saveState, result, selectedRoute, schedule, stale: isStale(draft), request: draftRequest(draft),
     loading: status.kind === 'loading',
     discovery: discoveryCurrent, discoveryRetained, candidates, discoveryOutdated: discovery.kind !== 'idle' && !discoveryCurrent,
     proposal: proposalCurrent, undo, includeOptional, setIncludeOptional,
@@ -196,11 +202,11 @@ export function useRouteDraft() {
     /** Opens a saved Create plan as a new draft. The stored result is current — no routing call. */
     restore: (saved: SavedPlan) => {
       abortPending();
-      setDraft(draftFromSaved(saved, pointId));
+      setDraft(draftFromSaved(saved, pointId)); schedule.restore(scheduleFromSaved(saved));
       setStatus({kind: 'idle'}); setSaveState({kind: 'idle'}); dropProposal(); dropDiscovery(); setUndo(null);
     },
     /** Starts an empty draft, detached from any saved plan. */
-    reset: () => { abortPending(); setDraft(emptyDraft(localCalendarDate())); setStatus({kind: 'idle'}); setSaveState({kind: 'idle'});
+    reset: () => { abortPending(); schedule.reset(); setDraft(emptyDraft(localCalendarDate())); setStatus({kind: 'idle'}); setSaveState({kind: 'idle'});
       dropProposal(); dropDiscovery(); setUndo(null); },
   };
 }
