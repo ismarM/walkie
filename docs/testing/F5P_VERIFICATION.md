@@ -33,8 +33,10 @@ record and wire form are unchanged — the gRPC tests were not modified.
 
 ## Not verified here
 
-- **Production Firestore rules are not deployed.** Until `firebase deploy --only firestore:rules` is run for
-  the real project, profile reads are denied: the app then opens normally without onboarding (by design, E3).
+- Production Firestore rules: **deployed 2026-12-06 at the user's approval** —
+  `npx firebase deploy --only firestore:rules --project walkie-9094e --non-interactive` compiled and released
+  `firestore.rules` from `feat/f5p-onboarding` (plans/favorites rules unchanged, profile block added). The live
+  rules were not exercised by automated tests (emulator only); the iPhone review covers them.
 - Physical iPhone: visual design, VoiceOver, Dynamic Type, real Firestore sync across devices, offline launch.
 - No new native module: the existing F5S development build should suffice (not yet confirmed on device).
 
