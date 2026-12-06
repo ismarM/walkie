@@ -1,7 +1,7 @@
 # F6 — Verified GPX Hiking Routes
 
-Status: **rev. 3 (2026-12-06) — read-only verified-trail display IMPLEMENTED on `feat/f6-verified-trails` (draft PR), awaiting
-the user's iPhone review; not merged.** D11, D13, D14, D15, D16 approved as recommended; **D12 (walking-time rule) is NOT
+Status: **rev. 3 (2026-12-06) — read-only verified-trail display IMPLEMENTED and MERGED (PR #20, user-approved merge).
+iPhone verification not confirmed.** D11, D13, D14, D15, D16 approved as recommended; **D12 (walking-time rule) is NOT
 approved** — DIN 33466 must first be validated against more published times (§16.3), so no trail ETA/time is calculated.
 Evidence: [F6a source investigation](../testing/F6A_SOURCE_INVESTIGATION.md).
 

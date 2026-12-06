@@ -1,6 +1,6 @@
 # Walkie: current status and next steps
 
-Snapshot checked 2026-12-06. F4 (PR #13), F5 (PR #15) and F5S (PR #17, `b6fcb97`) and F5P (PR #18, `main` @ `c381dfd`) are merged.
+Snapshot checked 2026-12-06 (updated after F6 PR #20). F4 (PR #13), F5 (PR #15) and F5S (PR #17, `b6fcb97`) and F5P (PR #18, `main` @ `c381dfd`) are merged.
 Architecture: [current code map](../ARCHITECTURE.md).
 Startup/troubleshooting: [device runbook](../testing/DEVICE_RUN.md).
 Current evidence: [stabilization record](../testing/STABILIZATION_2026-12-06.md).
@@ -19,8 +19,9 @@ Current evidence: [stabilization record](../testing/STABILIZATION_2026-12-06.md)
 | F5 schedule, ETA, hourly weather, exact-route preparation | **Merged, PR #15; user iPhone review: works as expected.** See [F5 spec](F5_SMART_PREPARATION.md) and [verification](../testing/F5_VERIFICATION.md). | Automated tests mock Open-Meteo, Mistral and the native map; iPhone/Hermes `Intl` time-zone behaviour, live Open-Meteo and live Mistral are unverified. |
 | F5S location search (peaks, huts, places, addresses; optional "my location"; waypoint names) | **Merged, PR #17 (`b6fcb97`); user iPhone review: works as expected.** See [F5S spec](LOCATION_SEARCH.md) and [verification](../testing/LOCATION_SEARCH_VERIFICATION.md). | Provider spikes S1–S3 run live and recorded; automated tests mock ORS and `expo-location`. Requires the EAS development build that includes native `expo-location`. Individual device cases were approved as a whole, not recorded one by one. |
 | F5P profile + onboarding (home region, areas, experience, pace, hike length; personalized Home; profile pace for new plans) | **Merged, PR #18 (`c381dfd`); user iPhone review: "looks and works great", design approved.** See [F5P spec](F5P_ONBOARDING.md) and [verification](../testing/F5P_VERIFICATION.md). | `npm run verify`, emulator rules tests and CI passed; Firestore mocked in app tests. Production Firestore rules with the profile block deployed 2026-12-06 (user-approved, redeployed before merge). Individual device cases were approved as a whole, not recorded one by one. The F5P onboarding/Profile design direction is to be preserved by the planned Walkie-wide UI/UX work. |
-| F6 verified trails (read-only display: Lovrenška full, Storžič geometry-only) | **Implemented, draft PR, not merged** — awaiting the user's iPhone review. See [F6 spec](F6_VERIFIED_GPX.md) §15–16 and [verification](../testing/F6_VERIFICATION.md). | `npm run verify` passes; device review pending. Trail ETAs (spec F6b) blocked on D12 validation; Storžič elevation on GURS lidar (D13); Ojstrica/Piramida on D15/D16. |
+| F6 verified trails (read-only display: Lovrenška full, Storžič geometry-only) | **Merged, PR #20 (user-approved, regular merge commit), CI passed.** iPhone verification not confirmed. See [F6 spec](F6_VERIFIED_GPX.md) §15–16 and [verification](../testing/F6_VERIFICATION.md). | `npm run verify` passes; device review pending. Trail ETAs (spec F6b) blocked on D12 validation; Storžič elevation on GURS lidar (D13); Ojstrica/Piramida on D15/D16. |
 | F7 | Not started | GPS work is not authorized. |
+| Next direction | **Recorded, not started:** discovery + community (larger catalogue, public routes, friends' activities), remove generative AI while keeping planning/weather/scheduling. See [product direction](PRODUCT_DIRECTION_2026-12.md). | Planning discussion pending; no milestone authorized. |
 
 “Implemented” means code exists. “Merged” means included in main. “Tested” must
 name its actual automated/live/device evidence. None alone implies full acceptance.

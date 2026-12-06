@@ -2,7 +2,7 @@
 
 Date: 2026-12-06 · Branch `feat/f6-verified-trails` (from `main` @ `9aa4254`) · Specification
 [F6_VERIFIED_GPX.md](../product/F6_VERIFIED_GPX.md) rev. 3 (§16) · Evidence [F6A_SOURCE_INVESTIGATION.md](F6A_SOURCE_INVESTIGATION.md)
-· Status: **implemented, draft PR, awaiting the user's iPhone review; not merged.** Environment: Linux, Node 24.22.2.
+· Status: **Merged into `main` via PR #20 (regular merge commit, 2026-12-06) after both CI runs passed.** Physical iPhone verification was **not** explicitly confirmed by the user and is not recorded as passed. Environment: Linux, Node 24.22.2.
 
 ## Automated checks (executed for this record)
 
@@ -12,6 +12,8 @@ Date: 2026-12-06 · Branch `feat/f6-verified-trails` (from `main` @ `9aa4254`) �
 | `npx expo install --check` (apps/mobile) | Dependencies are up to date (no dependency added) |
 | `npm run mobile:check` (this worktree, no tunnel) | Node + dependencies OK; FAIL on missing private `apps/mobile/.env` names and `EXPO_PUBLIC_API_URL` — expected in a fresh worktree; `npm run device` copies the `.env` files from the main checkout and supplies the tunnel URL. Not a code failure. |
 | `npm run test:rules` | Not run — no Firestore rules or persisted data shape changed |
+| GitHub CI (PR #20, `automated`, 2 runs) | **pass** (3 m 26 s, 4 m 13 s) at `8227370`; re-run on the final docs head before merge |
+| `npm run verify` re-run before merge | **exit 0**, same counts |
 
 Trail build output (`npm run trails:build`), every check passed:
 - `lovrenska-jezera`: V2 32 ways → one line; V3 start 15 m from the Hribi.net trailhead (trimmed 504 m), end 5 m from the
@@ -90,5 +92,6 @@ Scan the **new** QR with the iPhone camera and open it in the Walkie development
 
 ## Not verified here
 
+The device checklist above has **not** been confirmed by the user; the merge was approved without a recorded iPhone result.
 Physical-device rendering of the map, profile, 3D flyover line and VoiceOver; Android; the trail's current condition and
 on-the-ground waymarking (desk review only); D12 walking-time validation (not started); GURS lidar for Storžič (D13).
