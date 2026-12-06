@@ -1,7 +1,7 @@
 # F5 — Smart Hiking Preparation (schedule, ETA, weather, equipment, AI)
 
-Status: **APPROVED (rev. 3, 2026-12-06) and IMPLEMENTED on `feat/f5-smart-preparation`; draft PR, not merged.**
-Awaiting the user's iPhone review (see [verification record](../testing/F5_VERIFICATION.md)).
+Status: **APPROVED (rev. 3, 2026-12-06), IMPLEMENTED and MERGED (PR #15, 2026-12-06) after the user's iPhone review ("works as expected").**
+See the [verification record](../testing/F5_VERIFICATION.md) for what remains unrecorded.
 Baseline: `origin/main` @ `5e9376d` (PR #13, F4, merged). Rev. 3 records the approvals below, changes
 cross-time-zone routes from "unsupported" to **supported** (§4.2), and lists spec corrections found
 during implementation (§13). Remaining unresolved items: none blocking.
