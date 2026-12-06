@@ -1,6 +1,16 @@
 # Walkie – Development Plan
 
-## Current checkpoint — 2026-12-06 (updated after F5P)
+## Current checkpoint — 2026-12-06 (F6 verified trails, read-only)
+
+F6 verified-trail display (Lovrenška full, Storžič geometry-only) is **merged via PR #20** after passing CI, at the user's
+approval; iPhone verification was not confirmed. D12 (walking-time rule) must be validated before trail ETAs/planning
+(spec F6b), which are not authorized. **No next milestone is started.** The user's new direction — discovery and
+community, a much larger catalogue, public routes, friends' activities, and removing generative AI while keeping planning,
+weather and scheduling — is recorded in [product direction](product/PRODUCT_DIRECTION_2026-12.md) for the next planning
+discussion. It conflicts with Phase F (mandatory LLM, Naloga 4) below; resolve before any AI removal. See [F6 spec](product/F6_VERIFIED_GPX.md)
+and [verification](testing/F6_VERIFICATION.md).
+
+## Previous checkpoint — 2026-12-06 (updated after F5P)
 
 F4 (#13), F5 (#15), F5S location search (#17, `b6fcb97`) and F5P hiker profile + onboarding
 (#18, `main` @ `c381dfd`) are merged after the user's iPhone reviews

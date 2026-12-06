@@ -1,0 +1,25 @@
+{
+  "routeId": "lovrenska-jezera",
+  "version": 1,
+  "relationId": 1675080,
+  "relationVersion": 13,
+  "itinerary": {"name": "Hribi.net · Lovrenc na Pohorju – Lovrenška jezera (pohodnik38)", "url": "https://www.hribi.net/izlet/lovrenc_na_pohorju_lovrenska_jezera/4/514/4912"},
+  "trailhead": {"label": "izhodišče po Hribi.net", "latitude": 46.5348, "longitude": 15.3792, "maxMeters": 150, "trim": true},
+  "destination": {"kind": "area", "label": "Lovrenška jezera (obris mokrišča)", "osm": {"type": "relation", "id": 2346714}, "maxMeters": 75},
+  "keyPoints": [
+    {"label": "Vrelenk", "osm": {"type": "node", "id": 8911389327}, "maxMeters": 75},
+    {"label": "Planinka", "osm": {"type": "node", "id": 9233741051}, "maxMeters": 75}
+  ],
+  "avoid": [],
+  "spotHeights": [
+    {"label": "Lovrenc na Pohorju (izhodišče)", "latitude": 46.5348, "longitude": 15.3792, "elevationMeters": 493, "source": "Hribi.net itinerary header"},
+    {"label": "Vrelenk", "latitude": 46.51544, "longitude": 15.32794, "elevationMeters": 1165, "source": "Hribi.net itinerary text; OSM node 8911389327 position"},
+    {"label": "Planinka", "latitude": 46.4992, "longitude": 15.31328, "elevationMeters": 1391, "source": "OSM node 9233741051 ele"}
+  ],
+  "elevation": {"status": "verified", "dataset": "EU-DEM v1.1", "provider": "OpenTopoData (eudem25m)", "resolutionMeters": 25,
+    "licence": {"name": "Copernicus Land Monitoring Service – free, full and open", "url": "https://land.copernicus.eu/en/data-policy"},
+    "attribution": "Produced using Copernicus data and information funded by the European Union – EU-DEM layers."},
+  "verifiedAt": "2026-12-06",
+  "review": "F6a desk review (AI-assisted) against the published itinerary and OSM; pending the user's device review. Not a field walk.",
+  "thresholds": {"lengthPercent": 15, "ascentPercent": 20, "spotHeightMeters": 15, "maxStepMeters": 50}
+}

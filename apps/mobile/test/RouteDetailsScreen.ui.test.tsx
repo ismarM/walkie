@@ -52,7 +52,8 @@ test('M2B B2: published hero, sourced statistics/difficulty and itinerary never 
   expect(screen.getByText('Dom pod Storžičem → Storžič, čez Škarjev rob · enosmerno')).toBeTruthy();
   expect(screen.getByText(/Hribi.net · čez Škarjev rob/)).toBeTruthy();
   expect(screen.getByText(/JakobZ · CC BY-SA 3.0/)).toBeTruthy();
-  expect(screen.getByTestId('published-geometry-unavailable')).toBeTruthy();
+  // F6 (spec §15.1, D14): Storžič now has a bundled verified trail; waypoints/times stay unavailable.
+  expect(screen.getByTestId('published-geometry-verified')).toBeTruthy();
   expect(screen.getByTestId('published-waypoints-unavailable')).toBeTruthy();
   for (const unsupported of [/7,8 km/,/820 m/,/Vreme danes/,/18 °C/,/4 točke/]) {
     expect(screen.queryByText(unsupported)).toBeNull();
@@ -119,14 +120,14 @@ test('M2B B5: calculated forecasts are separate, preserve zero values and never 
   await fireEvent.press(screen.getByRole('button',{name:'Podrobnosti napovedi'}));
   expect(calculated.getByText('Vir napovedi: Open-Meteo.')).toBeTruthy();
   expect(screen.getByLabelText('Dolžina po viru: 3,6 km')).toBeTruthy();
-  // Calculated statistics are shown only inside the map card, labelled as the
-  // user's own calculation — never inside the published facts strip.
-  expect(within(screen.getByTestId('details-map-preview')).getByText('2,4 km')).toBeTruthy();
-  expect(within(screen.getByTestId('details-map-preview')).getByText('Tvoj izračun')).toBeTruthy();
-  expect(within(screen.getByTestId('details-metric-strip')).queryByText('2,4 km')).toBeNull();
+  // F6: with a verified trail the map shows that trail; the user's own calculation never
+  // appears in the trail map or in the measured/published figures.
+  expect(screen.queryByTestId('details-map-preview')).toBeNull();
+  expect(within(screen.getByTestId('details-trail-map')).queryByText(/2,4 km/)).toBeNull();
+  expect(within(screen.getByTestId('trail-figures')).queryByText('2,4 km')).toBeNull();
   expect(screen.queryByText('Synthetic POI')).toBeNull();
   await fireEvent.press(screen.getByRole('button',{name:'Zemljevid in točke'}));
-  expect(screen.getByTestId('published-geometry-unavailable')).toBeTruthy();
+  expect(screen.getByTestId('published-geometry-verified')).toBeTruthy();
   expect(actions.onPrepare).not.toHaveBeenCalled();
   await fireEvent.press(screen.getByRole('button',{name:'Odpri AI pripravo'})); expect(actions.onPrepare).toHaveBeenCalledTimes(1);
 });
@@ -149,8 +150,11 @@ test('M2B B5: missing calculated weather stays unavailable while preparation sti
 
 test('M2C C2: secondary information is collapsed, legal photo credit stays visible and normal strip does not wrap', async () => {
   Dimensions.set({window:{...window,width:390,fontScale:1}});
-  await mount();
+  await mount('piramida'); // the published strip remains for routes without a verified trail (F6)
   expect(screen.getByTestId('details-metric-strip')).toHaveStyle({flexWrap:'nowrap'});
+  await mount();
+  expect(screen.queryByTestId('details-metric-strip')).toBeNull();
+  expect(screen.getByTestId('trail-figures')).toBeTruthy();
   for (const name of ['O poti in zahtevnosti','Zemljevid in točke','Viri in podatki']) {
     expect(screen.getByRole('button',{name}).props.accessibilityState.expanded).toBe(false);
   }
@@ -176,7 +180,7 @@ test('Premium: real itinerary replaces demo stops and preparation is revealed ex
 
 test('Polish: map expand affordance opens the 3D preview for an associated calculation', async () => {
   const onView3D = jest.fn();
-  await mount('storzic', associated, onView3D);
+  await mount('piramida', {...associated, routeId: 'piramida'}, onView3D); // a route without a verified trail
   expect(screen.getByTestId('details-map-preview')).toBeTruthy();
   expect(screen.queryByRole('button', {name: 'Zemljevid poti'})).toBeNull();
   await fireEvent.press(screen.getByRole('button', {name: 'Odpri pot v 3D pogledu'}));

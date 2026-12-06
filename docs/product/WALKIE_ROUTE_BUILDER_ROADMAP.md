@@ -255,6 +255,8 @@ Acceptance: 30-minute added break shifts all downstream arrivals by 30 minutes w
 
 ### F6 — Verified GPX route support
 
+Status 2026-12-06: read-only verified-trail display merged (PR #20); see [F6 spec](F6_VERIFIED_GPX.md). Trail ETAs, trail plans and saved trail plans are not implemented (D12 open). iPhone verification not confirmed.
+
 Depends on geometry ownership, saved versions and POI abstractions. Add licensed small trace catalogue/import validation, unchanged source geometry in 2D/3D, POIs and explicit calculated variants. Review larger payload storage if F2 bounds are insufficient.
 
 Acceptance: verified trace matches sourced itinerary; gaps are not joined, metadata/license retained, no ORS call just to view/discover; an off-trace edit changes provenance; historical timestamps do not masquerade as a future ETA. Tests cover malformed/oversized XML and private saved-GPX ownership. Risks: source quality/licensing and absent timing/elevation.

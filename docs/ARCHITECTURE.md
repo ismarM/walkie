@@ -102,7 +102,12 @@ results are thin, for address-like queries or on explicit request), with an in-m
 (debounce, cancellation) feeds `PlaceSearch.tsx`; choosing a result only edits points (`route-draft.ts` `placePoint`/`replacePoint`, labels are not
 part of any fingerprint) and never calculates. Planner point edits keep the displayed route as stale. Optional one-shot "my location" uses
 `expo-location` in the foreground only. See [F5S spec](product/LOCATION_SEARCH.md).
-Foreground GPS navigation, GPX and PDF export are not current working features.
+F6 verified trails (read-only): `packages/shared/src/trail/` holds the schema, a pure build/verification pipeline and the
+generated, bundled trails (`VERIFIED_TRAILS`, currently Lovrenška jezera and Storžič), built by `scripts/build-trails.ts`
+from committed OSM/elevation sources in `data/trails/` (`npm run trails:check` in `verify`). Route Details and 3D show a
+route's verified trail instead of requesting the ORS auto-preview; measured figures sit beside published ones; no trail
+ETA is calculated (D12 open). ORS planning, saved plans and preparation are unchanged. See [F6 spec](product/F6_VERIFIED_GPX.md).
+Foreground GPS navigation, GPX import/export and PDF export are not current working features.
 
 Automated tests mock external services/native boundaries. They prove contracts
 and state behavior, not iPhone map rendering or live-provider availability.

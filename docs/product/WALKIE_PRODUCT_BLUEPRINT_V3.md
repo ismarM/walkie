@@ -185,6 +185,8 @@ Oznake **F0–F9** so nove produktne faze in niso isto kot že zaključeni Miles
 | **F8 — Offline in sproščanje** | Uporabnost v gorah | offline načrti/GPX, premišljena strategija map, stanje brez signala, poraba baterije, varnostna opozorila, UX/accessibility | osnovno spremljanje izbrane poti je uporabno tudi brez povezave; napake so jasno prikazane |
 | **F9 — Produktni dodatki** | Kasneje | večdnevne etape, preverjeni podatki koč, fotografije, ocene, družabne funkcije, priporočila, napredne animacije | ločena odločitev glede na uporabo in stroške |
 
+> **Stanje 2026-12-06:** F6 (prikaz preverjenih tras: Lovrenška jezera, Storžič brez višin) je združen v `main` prek PR #20; preverjanje na iPhonu ni potrjeno. Časi/ETA za trase (F6b) čakajo na odločitev D12. Nova usmeritev (odkrivanje, skupnost, brez generativne AI) je zapisana v [PRODUCT_DIRECTION_2026-12.md](PRODUCT_DIRECTION_2026-12.md) in še ni potrjena.
+
 ### Posamezni mejnik: kaj NAREDI in kaj NE
 
 **F1 (prvi razvoj po auditu):** Ne gradimo še kompleksnih profilov, statistik, socialnega omrežja ali avatar-upload storitve. Najprej naj uporabnik dobi identiteto, preprost Profil in zanesljivo avtentikacijo. Predlagani štirje zavihki `Domov / Poti / Navigacija / Profil` se uvedejo šele, ko so ustrezni zasloni funkcionalni; pred tem lahko profil obstaja kot dostopen zaslon brez lažne navigacije.

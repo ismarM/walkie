@@ -1191,7 +1191,8 @@ test('M2B B3/B5: browsing Details and saving a shared favorite preserve Home sea
   expect(screen.getByRole('tab',{name:'Domov'})).toBeSelected();
   expect(screen.queryByRole('checkbox')).toBeNull();
   expect(screen.queryByRole('button',{name:'Odpri AI pripravo'})).toBeNull();
-  expect(screen.queryByTestId('native-map')).toBeNull();
+  // F6: Storžič Details shows its bundled verified trail; the suspended Planner map is not rendered alongside it.
+  expect(screen.getAllByTestId('native-map').map(map => map.props.accessibilityLabel)).toEqual(['Zemljevid preverjene trase']);
   await fireEvent.press(screen.getByRole('button',{name:'Dodaj med priljubljene: Storžič'}));
   expect(screen.getByRole('button',{name:'Odstrani iz priljubljenih: Storžič'})).toBeSelected();
   await fireEvent.press(screen.getByRole('button',{name:'Nazaj na prejšnji zaslon'}));

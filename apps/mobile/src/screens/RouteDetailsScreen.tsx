@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Linking, Share, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { formatHikingDistance, formatHikingDuration, formatSlovenianNumber } from '@walkie/shared';
+import { formatHikingDistance, formatHikingDuration, formatSlovenianNumber, verifiedTrail } from '@walkie/shared';
 import { useRoutePreview } from '../use-route-preview';
 import { RoutePreviewCard, SectionTitle } from '../components/RouteDetailsSections';
 import { useSharedFavorites } from '../FavoritesProvider';
@@ -11,6 +11,7 @@ import { routePhoto } from '../route-photos';
 import { DifficultyBadge } from '../components/DifficultyBadge';
 import { PublishedRouteAvailability } from '../components/PublishedRouteAvailability';
 import { CalculatedRouteContext } from '../components/CalculatedRouteContext';
+import { ElevationProfile, TRAIL_COPY, TrailFigures, TrailMapCard, VerifiedTrailBadge } from '../components/VerifiedTrail';
 import { Button, Disclosure, Icon, InlineStatus, type IconName } from '../components/ui';
 import { colors, elevation, radii, spacing, typography } from '../theme';
 
@@ -22,7 +23,9 @@ export function RouteDetailsScreen({routeId, associated, onBack, onOpenPlanner, 
 }) {
   const details = suppliedDetails ?? resolveRouteDetails(routeId);
   const own = associated?.routeId === details?.route.id ? associated : null;
-  const preview = useRoutePreview(details?.route ?? null, !own);
+  // F6: a verified trail is bundled; its route never requests an automatic ORS preview.
+  const trail = details ? verifiedTrail(details.route.id) : null;
+  const preview = useRoutePreview(details?.route ?? null, !own && !trail);
   const previewPlan = own?.plan ?? (preview.status === 'available' && preview.routeId === routeId ? preview.plan : null);
   const favorites = useSharedFavorites();
   const [photoFailed, setPhotoFailed] = useState(false);
@@ -58,9 +61,12 @@ export function RouteDetailsScreen({routeId, associated, onBack, onOpenPlanner, 
     {label: 'Izvirna fotografija', url: route.photo.url},
     {label: `Licenca fotografije · ${route.photo.license}`, url: route.photo.licenseUrl},
     ...(route.preset?.sources.map((url, index) => ({label: `Vir izbrane točke ${index + 1}`, url})) ?? []),
+    ...(trail ? [{label: `Trasa: OpenStreetMap relacija ${trail.provenance.relation.id}`, url: trail.provenance.relation.url},
+      {label: `Licenca trase · ${trail.provenance.licence.name}`, url: trail.provenance.licence.url},
+      ...(trail.elevation.status === 'verified' ? [{label: `Licenca višin · ${trail.elevation.dataset}`, url: trail.elevation.licence.url}] : [])] : []),
   ];
   const creditLabels = ['Izvirna fotografija', `Licenca fotografije · ${route.photo.license}`];
-  const mapCard = <RoutePreviewCard active={active} pace={own?.pace ?? null} plan={previewPlan} source={own ? 'own' : previewPlan ? 'auto' : null}
+  const mapCard = trail ? <TrailMapCard trail={trail} active={active} onOpen3D={() => onView3D?.()} /> : <RoutePreviewCard active={active} pace={own?.pace ?? null} plan={previewPlan} source={own ? 'own' : previewPlan ? 'auto' : null}
     preview={preview} onOpen3D={() => onView3D?.()} />;
   return <ScrollView testID="route-details-scroll" contentInsetAdjustmentBehavior="never"
     style={{backgroundColor: colors.forestDeep}} contentContainerStyle={{backgroundColor: colors.canvas}}>
@@ -98,7 +104,7 @@ export function RouteDetailsScreen({routeId, associated, onBack, onOpenPlanner, 
     </View>
     <View style={[styles.body, {paddingLeft: Math.max(spacing.lg, insets.left), paddingRight: Math.max(spacing.lg, insets.right)}]}>
       {/* Published facts: the glanceable identity of the route, straight from the source. */}
-      <View style={[styles.stats]}>
+      {trail ? <View style={styles.trailStats}><TrailFigures trail={trail} route={route} /></View> : <View style={[styles.stats]}>
         <View testID="details-metric-strip" style={[styles.metricRow, wrapMetrics && styles.metricWrap]}>
           {metrics.map(metric => <View key={metric.label} accessible accessibilityLabel={`${metric.label}: ${metric.value}`}
             style={styles.metric}>
@@ -111,9 +117,10 @@ export function RouteDetailsScreen({routeId, associated, onBack, onOpenPlanner, 
         </View>
         {missingRouteFacts(route) && <Text style={styles.fineNote}>{missingRouteFacts(route)}</Text>}
         <Text style={styles.statsSource}>Po objavljenem opisu · {route.source.name.split(' · ')[0]}</Text>
-      </View>
+      </View>}
       <View style={styles.introduction}>
         <View style={styles.heroChips}><DifficultyBadge difficulty={route.difficulty} />
+          {trail && <VerifiedTrailBadge trail={trail} />}
           <Text style={styles.trailTag}>{route.tag}</Text></View>
         <Text style={styles.editorial} numberOfLines={descriptionExpanded ? undefined : 3}>{route.description}</Text>
         {route.description.length > 140 && <Button variant="ghost" expanded={descriptionExpanded}
@@ -126,15 +133,18 @@ export function RouteDetailsScreen({routeId, associated, onBack, onOpenPlanner, 
       <View testID="details-information-layout" style={styles.stacked}>
         <View style={styles.explore}>
           <SectionTitle kicker="POGLEJ, KAM GREŠ" title="Raziskuj teren" />
-          <Text style={styles.exploreNote}>Zemljevid in 3D prikazujeta izračun med izhodiščem in ciljem. Potek, čas in vzpon se lahko razlikujejo od objavljenega opisa zgoraj.</Text>
+          <Text style={styles.exploreNote}>{trail ? TRAIL_COPY.explore
+            : 'Zemljevid in 3D prikazujeta izračun med izhodiščem in ciljem. Potek, čas in vzpon se lahko razlikujejo od objavljenega opisa zgoraj.'}</Text>
           {mapCard}
-          <Button title="Ogled v 3D" icon="rotate-3d-variant" disabled={!previewPlan || !onView3D} onPress={() => onView3D?.()} />
+          {trail && <ElevationProfile trail={trail} />}
+          <Button title="Ogled v 3D" icon="rotate-3d-variant" disabled={!(trail || previewPlan) || !onView3D} onPress={() => onView3D?.()} />
         </View>
         <View style={styles.planning}>
           <View style={styles.planningHeading}><Text style={styles.step}>NASLEDNJI KORAK</Text>
             <Text accessibilityRole="header" style={styles.planningTitle}>Naj postane tvoj pohod.</Text></View>
           <Text style={typography.body}>Izberi datum, prilagodi pot in se pripravi na odhod.</Text>
           <Button title="Uredi pot" variant="secondary" icon="map-marker-path" onPress={onOpenPlanner} />
+          {trail && <Text testID="trail-planner-note" style={styles.exploreNote}>{TRAIL_COPY.planner}</Text>}
           <Disclosure key={route.id} title="Vreme in priprava" summary={own ? `Tvoj načrt · ${own.hike.date}` : 'Napoved in oprema za tvoj načrt'}>
             <CalculatedRouteContext associated={own} onPrepare={onPrepare} onPlan={onOpenPlanner} />
           </Disclosure>
@@ -157,7 +167,7 @@ export function RouteDetailsScreen({routeId, associated, onBack, onOpenPlanner, 
         {route.summitMeters !== undefined && <Text style={typography.caption}>Vrh {formatSlovenianNumber(route.summitMeters)} m · nadmorska višina, ne vzpon poti.</Text>}
         <Text style={typography.caption}>Zahtevnost velja za opisani pristop po viru, ne za nov izračun ali trenutno stanje poti.</Text>
       </Disclosure>
-      <PublishedRouteAvailability details={details} />
+      <PublishedRouteAvailability details={details} trail={trail} />
       <Disclosure title="Viri in podatki">
         <Text style={typography.caption}>{route.source.name} · preverjeno {route.source.checked}</Text>
         {links.filter(link => !creditLabels.includes(link.label)).map(link => <Pressable key={link.label} accessibilityRole="link" accessibilityLabel={link.label}
@@ -165,6 +175,8 @@ export function RouteDetailsScreen({routeId, associated, onBack, onOpenPlanner, 
           <Text style={styles.linkText}>{link.label}</Text><Icon name="open-in-new" size={16} />
         </Pressable>)}
       </Disclosure>
+      {trail && <Text testID="trail-attribution" style={styles.sourcesNote}>Trasa: {trail.provenance.attribution}, {trail.provenance.licence.name}
+        {trail.elevation.status === 'verified' ? ` · Višine: ${trail.elevation.attribution}` : ''}</Text>}
       <Text style={styles.sourcesNote}>Foto: {route.photo.title} · {route.photo.author} · {route.photo.license}. Prikaz je obrezan.</Text>
       <View style={styles.creditLinks}>{links.filter(link => creditLabels.includes(link.label)).map(link =>
         <Pressable key={link.label} accessibilityRole="link" accessibilityLabel={link.label} onPress={() => {void openSource(link.url);}} style={styles.link}>
@@ -199,6 +211,7 @@ const styles = StyleSheet.create({
   regionText: {color: colors.onForestMuted, fontSize: 15, lineHeight: 20, fontWeight: '600', flexShrink: 1},
   heroChips: {flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm, marginTop: 4},
   body: {gap: 28},
+  trailStats: {paddingTop: 22},
   stats: {paddingVertical: 22, borderBottomWidth: 1, borderBottomColor: colors.divider, gap: 12},
   metricRow: {flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs},
   metricWrap: {flexWrap: 'wrap', gap: spacing.sm},
