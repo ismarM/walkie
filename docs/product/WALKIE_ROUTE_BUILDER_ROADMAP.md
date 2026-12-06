@@ -245,7 +245,7 @@ Acceptance: all category fixtures, dense >500-vertex geometry, complete-empty/pa
 
 ### F5 — Departure schedule, waypoint ETA, weather, equipment and AI
 
-**Status 2026-12-06: implemented on `feat/f5-smart-preparation` (draft PR, awaiting iPhone review); the authoritative specification is [F5_SMART_PREPARATION.md](F5_SMART_PREPARATION.md), which supersedes this section where they differ (hourly weather at ETAs, per-waypoint IANA zones with cross-zone support, pace presets, stateless exact-route snapshot, F5P profile milestone).**
+**Status 2026-12-06: merged in PR #15 after iPhone review; the authoritative specification is [F5_SMART_PREPARATION.md](F5_SMART_PREPARATION.md), which supersedes this section where they differ (hourly weather at ETAs, per-waypoint IANA zones with cross-zone support, pace presets, stateless exact-route snapshot, F5P profile milestone).**
 
 Depends on F3 legs and F4 stop model. Implement the schedule algorithm/zone handling in section 5, break/pace/reserve controls and completion. Extend preparation with validated current schedule/stop context and revision-bound checklist state. Retain daily-maximum weather labels/horizon unless separately approving hourly contracts. Existing preparation was preserved throughout F1–F4, not deferred or removed.
 

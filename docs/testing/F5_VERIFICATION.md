@@ -1,6 +1,6 @@
 # F5 — Smart Hiking Preparation: verification record
 
-Date: 2026-12-06 · Branch `feat/f5-smart-preparation` (from `origin/main` @ `5e9376d`) · Draft PR, **not merged**.
+Date: 2026-12-06 · Branch `feat/f5-smart-preparation` (from `origin/main` @ `5e9376d`) · PR #15 **merged** after the user's iPhone review ("works as expected"). Per-case device results (incl. AC-T6 Hermes `Intl` zones, cross-zone display) were not recorded individually.
 Specification: [F5_SMART_PREPARATION.md](../product/F5_SMART_PREPARATION.md) (rev. 3).
 Environment: Linux, Node 24.22.2. No live provider, device, or paid Mistral call was made.
 
