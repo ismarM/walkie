@@ -5,7 +5,7 @@ import { PlanCancelledError, PlanClientError } from '../src/api';
 import { requestRoutePois } from '../src/poi-api';
 import { activeStops, addPoint, draftFingerprint, draftFromSaved, draftRequest, emptyDraft, movePoint, removePoint, toSavedPlan,
   totalBreakMinutes, type DraftPoint, type RouteDraft } from '../src/route-draft';
-import { clampBreak, insertionOptions, routeDelta, setBreak, snapOffsetMeters, stopFromPoi, withInsertedPoint } from '../src/route-stops';
+import { candidatesForRoute, clampBreak, insertionOptions, routeDelta, setBreak, snapOffsetMeters, stopFromPoi, withInsertedPoint } from '../src/route-stops';
 
 // F4 AC7/AC9/AC10 (docs/product/F4_POI_STOPS.md): pure insertion, delta and stop logic.
 type P = {latitude: number; longitude: number};
@@ -23,6 +23,21 @@ function draftOf(points: P[], plan = planThrough(points)): RouteDraft {
 const poi = (point: P, extra: Partial<RoutePoi> = {}): RoutePoi => ({id: 'osm-node-7', osmType: 'node', osmId: 7, category: 'mountain_hut',
   name: 'Koča', locationKind: 'node', distanceFromRouteMeters: 50, alongRouteMeters: 0, ...point, ...extra});
 const north = (p: P, m: number) => ({latitude: p.latitude + m / 111195, longitude: p.longitude});
+
+test('revised F4 D5: retained candidates get current distances/order without losing distant items or mutating provenance', () => {
+  const first = poi(north(B, 80));
+  const second = poi(north(C, 160), {id: 'osm-node-8', osmId: 8});
+  const original = JSON.stringify([second, first]);
+  const current = candidatesForRoute([second, first], planThrough([A, D]).route);
+  assert.deepEqual(current.map(p => p.id), [first.id, second.id]);
+  assert.ok(Math.abs(current[0]!.distanceFromRouteMeters - 80) < 1);
+  assert.ok(Math.abs(current[1]!.distanceFromRouteMeters - 160) < 1);
+  assert.equal(JSON.stringify([second, first]), original);
+  const far = candidatesForRoute([first, second], planThrough([north(A, 1000), north(D, 1000)]).route);
+  assert.equal(far.length, 2);
+  assert.ok(far.every(p => p.distanceFromRouteMeters > 300));
+  assert.equal(far[0]!.osmId, first.osmId);
+});
 
 test('F4 AC7: a candidate near the second leg of A→B→C→D is inserted between B and C', () => {
   const draft = draftOf([A, B, C, D]);

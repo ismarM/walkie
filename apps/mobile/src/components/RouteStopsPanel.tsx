@@ -77,10 +77,11 @@ export function RouteStopsPanel({session}: {session: RouteDraftSession}) {
       </>}
       {discovery?.kind === 'done' && (() => {
         const {response} = discovery;
-        const items = response.items;
+        const items = session.candidates;
         return <>
           {response.status === 'unavailable' ? <InlineStatus kind="error" message={unavailableMessage(response.reason)} />
-            : <Text accessibilityLiveRegion="polite" style={styles.summary}>{items.length ? t.found(items.length) : t.empty}</Text>}
+            : <Text accessibilityLiveRegion="polite" style={styles.summary}>{session.discoveryRetained ? t.previouslyFound(items.length) : items.length ? t.found(items.length) : t.empty}</Text>}
+          {session.discoveryRetained && <InlineStatus message={t.retainedCandidates} />}
           {response.status === 'partial' && <InlineStatus kind="error" message={response.reason === 'too_many_results' ? t.tooMany
             : `${t.partial(meters(response.coverage.coveredMeters), meters(response.coverage.totalMeters))} ${t.partialReason[response.reason ?? ''] ?? ''}`.trim()} />}
           {response.status !== 'unavailable' && <Text style={typography.caption}>{t.retrieved(time(response.retrievedAt))}</Text>}

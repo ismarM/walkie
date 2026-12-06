@@ -1,24 +1,24 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { defaultBreakMinutes, type GeoPoint, type RoutePoi, type RoutePoisResponse, type SavedPlan } from '@walkie/shared';
 import { PlanCancelledError, PlanClientError, requestPlan } from './api';
 import { requestRoutePois } from './poi-api';
 import { localCalendarDate } from './planning';
 import { addPoint, clearPoints, currentResult, draftFingerprint, draftFromSaved, draftRequest, emptyDraft, isStale,
   movePoint, removePoint, revertToCalculated, toSavedPlan, type CalculatedRoute, type DraftPoint, type DraftStop, type RouteDraft } from './route-draft';
-import { routeDelta, setBreak, snapOffsetMeters, stopFromPoi, withInsertedPoint, type RouteDelta } from './route-stops';
+import { candidatesForRoute, routeDelta, setBreak, snapOffsetMeters, stopFromPoi, withInsertedPoint, type RouteDelta } from './route-stops';
 import type { PlansStore } from './saved/PlansStoreProvider';
 import { createStrings, stopStrings, strings } from './strings';
 
 /** F4 discovery, bound to the fingerprint of the calculation it was made for (D5). */
 export type Discovery = {kind: 'idle'}
   | {kind: 'loading'; fingerprint: string; includeOptional: boolean}
-  | {kind: 'done'; fingerprint: string; includeOptional: boolean; response: RoutePoisResponse}
+  | {kind: 'done'; fingerprint: string; retainedForFingerprint?: string; includeOptional: boolean; response: RoutePoisResponse}
   | {kind: 'error'; fingerprint: string; includeOptional: boolean; message: string};
 /** F4 "Dodaj kot postanek": a recalculation that replaces the plan only after "Sprejmi". */
 export type Proposal = {poi: RoutePoi; retrievedAt: string; baseFingerprint: string; points: DraftPoint[]; insertAt: number} & (
   {kind: 'loading'} | {kind: 'error'; message: string}
   | {kind: 'ready'; calculated: CalculatedRoute; delta: RouteDelta; snapOffsetMeters: number | null});
-type Undo = {points: DraftPoint[]; calculated: CalculatedRoute | null; stops: DraftStop[]; label: string};
+type Undo = {points: DraftPoint[]; calculated: CalculatedRoute | null; stops: DraftStop[]; label: string; discovery: Discovery};
 
 export type CalculationStatus = {kind: 'idle'} | {kind: 'loading'} | {kind: 'cancelled'} | {kind: 'error'; message: string};
 let nextId = 0;
@@ -138,13 +138,19 @@ export function useRouteDraft() {
     const entry = value.points[value.insertAt]!;
     const stop = stopFromPoi(entry.id, value.poi, value.retrievedAt, value.snapOffsetMeters, defaultBreakMinutes(value.poi.category));
     setUndo({points: snapshot.points, calculated: snapshot.calculated, stops: snapshot.stops,
-      label: value.poi.name ?? stopStrings.unnamed});
+      label: value.poi.name ?? stopStrings.unnamed, discovery: discovery.kind === 'done' ? discovery : {kind: 'idle'}});
+    side.current.discovery?.abort(); side.current.discovery = null;
+    setDiscovery(found => found.kind === 'done' &&
+      (found.retainedForFingerprint ?? found.fingerprint) === value.baseFingerprint
+      ? {...found, retainedForFingerprint: value.calculated.fingerprint} : {kind: 'idle'});
     setDraft(draftValue => ({...draftValue, points: value.points, calculated: value.calculated, stops: [...draftValue.stops, stop]}));
     setProposal(null); setSaveState({kind: 'idle'}); setStatus({kind: 'idle'});
   }
   function undoAccept() {
     if (!undo) return;
     const previous = undo;
+    side.current.discovery?.abort(); side.current.discovery = null;
+    setDiscovery(previous.discovery);
     setDraft(value => ({...value, points: previous.points, calculated: previous.calculated, stops: previous.stops}));
     setUndo(null); dropProposal(); setSaveState({kind: 'idle'});
   }
@@ -164,13 +170,19 @@ export function useRouteDraft() {
     }
   }
   const result = currentResult(draft);
-  // Discovery belongs to one calculation; after any line change it is no longer shown (D5).
-  const discoveryCurrent = discovery.kind !== 'idle' && discovery.fingerprint === result?.fingerprint ? discovery : null;
+  // Only an accepted stop carries the candidate list to its new line. Manual edits
+  // still invalidate it. Coverage/provenance remain bound to the original search.
+  const discoveryCurrent = discovery.kind !== 'idle' &&
+    (discovery.kind === 'done' ? discovery.retainedForFingerprint ?? discovery.fingerprint : discovery.fingerprint) === result?.fingerprint ? discovery : null;
+  const discoveryRetained = discoveryCurrent?.kind === 'done' && discoveryCurrent.fingerprint !== result?.fingerprint;
+  const candidates = useMemo(() => discoveryCurrent?.kind === 'done' && result
+    ? discoveryRetained ? candidatesForRoute(discoveryCurrent.response.items, result.plan.route) : discoveryCurrent.response.items
+    : [], [discovery, result, discoveryRetained]);
   const proposalCurrent = proposal && proposal.baseFingerprint === result?.fingerprint ? proposal : null;
   return {
     draft, status, saveState, result, stale: isStale(draft), request: draftRequest(draft),
     loading: status.kind === 'loading',
-    discovery: discoveryCurrent, discoveryOutdated: discovery.kind !== 'idle' && !discoveryCurrent,
+    discovery: discoveryCurrent, discoveryRetained, candidates, discoveryOutdated: discovery.kind !== 'idle' && !discoveryCurrent,
     proposal: proposalCurrent, undo, includeOptional, setIncludeOptional,
     discover, cancelDiscovery: dropDiscovery, propose, acceptProposal, discardProposal: dropProposal, undoAccept,
     setBreak: (pointId: string, minutes: number) => { setDraft(value => setBreak(value, pointId, minutes)); setSaveState({kind: 'idle'}); setUndo(null); },

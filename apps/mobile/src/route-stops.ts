@@ -8,6 +8,15 @@ import { MAX_ROUTE_POINTS, currentResult, type DraftPoint, type DraftStop, type 
 /** Above this routing offset the stop is labelled as not reached (routing tolerance, not access). */
 export const SNAP_WARNING_METERS = 30;
 
+/** Reposition known candidates without claiming any new discovery or dropping
+ * candidates that the revised route no longer passes within the search corridor. */
+export function candidatesForRoute(items: readonly RoutePoi[], route: PlannedRoute): RoutePoi[] {
+  return items.map(poi => {
+    const nearest = nearestOnLine(poi, route.geometry.coordinates);
+    return {...poi, distanceFromRouteMeters: nearest.distanceMeters, alongRouteMeters: nearest.alongMeters};
+  }).sort((a, b) => a.alongRouteMeters - b.alongRouteMeters || a.id.localeCompare(b.id));
+}
+
 export type InsertionOption = {insertAt: number; afterIndex: number; alongMeters: number};
 
 /**

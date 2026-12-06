@@ -1,5 +1,6 @@
 import { catalogueSpikeTransport } from './catalogue/transport';
 import express, { type ErrorRequestHandler } from 'express';
+import { randomUUID } from 'node:crypto';
 import { HikePlanRequestSchema, RoutePoisRequestSchema, type ApiError, type HealthResponse } from '@walkie/shared';
 import { createRouter, RoutingError } from './routing/ors';
 
@@ -12,6 +13,18 @@ export function createApp(route = createRouter(), weather = createWeather(), poi
   preparationOptions?: Parameters<typeof createPreparationService>[3], discoverPois = createPoiDiscovery()) {
   const app = express();
   app.disable('x-powered-by');
+  // Correlate device requests with the backend without logging locations or bodies.
+  app.use('/api/hikes/plan', (_req, res, next) => {
+    const requestId = randomUUID();
+    const started = Date.now();
+    res.set('X-Walkie-Request-Id', requestId);
+    if (process.env.NODE_ENV !== 'production') {
+      res.once('finish', () => console.info('Walkie planning response', {
+        requestId, status: res.statusCode, elapsedMs: Date.now() - started,
+      }));
+    }
+    next();
+  });
   app.use(catalogueSpikeTransport());
   const env = preparationOptions?.env ?? process.env;
   const prepare = createPreparationService(route, weather, pois, {

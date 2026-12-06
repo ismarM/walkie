@@ -59,11 +59,20 @@ export function corridorDistance(p: GeoPoint, route: PlannedRoute) {
 const categories = [['tourism','alpine_hut','mountain_hut'],['amenity','drinking_water','drinking_water'],['amenity','shelter','shelter'],['tourism','viewpoint','viewpoint']] as const;
 export function createPois(fetcher: typeof fetch = fetch, timeout = 8000) {
   return async (route: PlannedRoute): Promise<PointsOfInterestResult> => {
-    if(route.distanceMeters>100000 || route.geometry.coordinates.length>500) return {status:'unavailable',items:[]};
+    const started = Date.now();
+    let upstreamStatus: number | undefined;
+    const report = (reason: string) => console.warn('Walkie automatic POI unavailable', {
+      reason, upstreamStatus, vertices: route.geometry.coordinates.length, elapsedMs: Date.now() - started,
+    });
+    if(route.distanceMeters>100000 || route.geometry.coordinates.length>500) {
+      report(route.distanceMeters>100000 ? 'route_too_long' : 'too_many_vertices');
+      return {status:'unavailable',items:[]};
+    }
     try { return await bounded(async signal => {
       const line=points(route).map(p=>`${p.latitude},${p.longitude}`).join(',');
       const query=`[out:json][timeout:7];(${categories.map(([key,value])=>`nwr["${key}"="${value}"](around:500,${line});`).join('')});out center;`;
       const response=await fetcher(overpassUrl(),{method:'POST',signal,headers:OVERPASS_HEADERS,body:new URLSearchParams({data:query}).toString()});
+      upstreamStatus = response.status;
       if(!response.ok) throw new Error('POI HTTP failure');
       const data=z.object({remark:z.never().optional(),error:z.never().optional(),elements:z.array(z.unknown()).max(1000)}).parse(await response.json());
       const items: PointOfInterest[]=[]; const seen=new Set<string>();
@@ -77,6 +86,11 @@ export function createPois(fetcher: typeof fetch = fetch, timeout = 8000) {
         if(!seen.has(id) && corridorDistance(point,route)<=500) { seen.add(id);items.push({...point,id,type:category[2],name:tags.name?.trim() || category[2].replaceAll('_',' ')}); }
       }
       return {status:'available',items};
-    },timeout); } catch {return {status:'unavailable',items:[]};}
+    },timeout); } catch (error) {
+      report(upstreamStatus !== undefined && upstreamStatus >= 400 ? 'upstream_http'
+        : error instanceof Error && error.message === 'Timeout' ? 'timeout'
+        : error instanceof TypeError ? 'network' : 'invalid_response');
+      return {status:'unavailable',items:[]};
+    }
   };
 }

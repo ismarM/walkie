@@ -41,7 +41,7 @@ export function CreateRouteScreen({session, store, active, suspendMap = false, o
   const proposal = session.proposal;
   const proposed = proposal?.kind === 'ready' ? proposal.calculated : null;
   const proposedCoordinates = useMemo(() => proposed ? mapCoordinates(proposed.plan.route.geometry) : [], [proposed]);
-  const candidates = session.discovery?.kind === 'done' ? session.discovery.response.items : [];
+  const candidates = session.candidates;
   const fitted = useRef<object | null>(null);
   useEffect(() => {
     const target = proposed ?? shown;

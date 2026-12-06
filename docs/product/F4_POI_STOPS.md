@@ -1,6 +1,6 @@
 # F4 — Koče, POI in postanki (huts, POI and stops)
 
-Status: **approved by the user on 2026-12-06** (D1–D9 as recommended). Implemented on this branch; iPhone review pending.
+Status: **implemented; user approved the iPhone result and authorized PR #13 merge on 2026-12-06**, subject to passing CI. Original D1–D9 approval: 2026-12-06; D5 was revised after device feedback. Detailed unrecorded device cases are not claimed as passed.
 Branch: `feat/f4-poi-stops` (from `origin/main` @ `c695b32`, PR #11 merged).
 
 Sources: blueprint V3 §3 C/C1, §4A (`RouteStop`, `RoutePOI`, rules 1–4), §7 (F4 row);
@@ -172,9 +172,10 @@ nista preverjeni."
    "trasa se ne približa točki". The offset is a routing tolerance, never an access
    or safety statement.
 6. **Sprejmi** atomically replaces points + calculation and adds the stop with the
-   default break (D4). Discovery results are cleared (they belong to the old line,
-   D5). **Razveljavi dodajanje** (one level) restores the previous points,
-   calculation and stops without a request.
+   default break (D4). Already found candidates remain available (D5), with distances
+   and ordering recalculated locally against the accepted line. No Overpass call is
+   made automatically. **Razveljavi dodajanje** (one level) restores the previous
+   points, calculation, stops and candidate search state without a request.
 7. **Zavrzi**, routing failure, timeout, offline, or cancel → the proposal is dropped
    and the previous plan is unchanged (Slovenian message, "Poskusi znova").
 8. Any manual point edit while a proposal is loading cancels the proposal.
@@ -225,7 +226,10 @@ discovery calls.
 - Unavailable: reason-specific — too long ("Trasa je predolga za iskanje točk (največ 100 km)."),
   provider/timeout ("Storitev OpenStreetMap trenutno ni dosegljiva. Načrt poti ostaja nespremenjen.").
 - Offline/network, timeout, invalid response: reuse the F3 wording style.
-- Stale: discovery results cleared when the line changes; "Trasa se je spremenila — poišči znova."
+- After accepting a stop: retain candidates, mark them as previously found, and
+  display distances to the current route. Source/time/coverage refer to the original
+  search; no claim of complete discovery for the changed route. Explicit refresh
+  searches the current line. Manual point edits still hide invalidated candidates.
 - Disclaimer always under the list: "Bližina trase ne pomeni preverjenega dostopa. Oznake OSM ne potrjujejo odprtosti koče ali pitnosti vode."
 
 ## 8. Decisions requiring approval
@@ -240,8 +244,14 @@ discovery calls.
   `drinking_water`, `natural=spring` on by default; benches + picnic sites opt-in.
 - **D4 Default break:** 15 min for huts/wilderness huts, 10 min for shelters/
   viewpoints/benches/picnic sites, 5 min for water; editable 0–240 min.
-- **D5 After accepting a detour, discovery results are cleared** (recommended: no
-  stale POIs, explicit re-search). Alternative: keep them marked "za prejšnjo traso".
+- **D5 Revised by user feedback, 2026-12-06:** accepting a stop retains already
+  found candidates and locally recomputes distance/along-route order for the new
+  geometry. Keep candidates even when they are now outside 300 m. Added candidates
+  show "V načrtu" and cannot be added twice. Label the list as previously found,
+  preserve original source/time/coverage, and offer optional explicit refresh for
+  new candidates. Undo restores the previous discovery state. Manual point edits,
+  reset and opening another plan do not carry the list to an unrelated route.
+  This supersedes the original clear-after-accept rule; no API/schema change.
 - **D6 Small in-memory result cache** (1 h, 50 entries, complete results only) to
   reduce public Overpass load. It is a response cache, not a snapshot registry.
 - **D7 Breaks on user via points too** (recommended), not only on POI stops.
@@ -285,7 +295,10 @@ Automated (Overpass and ORS mocked, no network):
   stops with zero routing and zero discovery calls; save after break edit bumps revision.
 - AC11 UI: each discovery state renders its Slovenian text; source/attribution and
   disclaimers visible; buttons have accessibility labels; discovery button hidden
-  while stale/no result; candidate list cleared after accept.
+  while stale/no result; candidate list retained after accept with updated distances,
+  previous-search notice, unchanged provenance/coverage and zero new discovery calls.
+  A second candidate can be proposed/accepted; undo restores the prior search state;
+  failed proposals preserve candidates; manual point edits invalidate their display.
 - `npm run verify`, `npm run test:rules`, `cd apps/mobile && npx expo install --check` pass.
 
 Manual on the iPhone (EAS dev build via `npm run device`):
@@ -293,7 +306,9 @@ Manual on the iPhone (EAS dev build via `npm run device`):
 - M1 Create a route near a known hut (e.g. Kamniška Bistrica → Kamniško sedlo) →
   Poišči točke ob poti → real OSM huts listed with distance and source.
 - M2 Dodaj kot postanek → proposal with delta → Sprejmi → route passes through the
-  hut; Razveljavi dodajanje restores the previous route without loading.
+  hut; other candidates remain visible and selectable without searching again.
+  Add a second candidate and verify updated distances and the previous-search
+  notice. Razveljavi dodajanje restores the previous route and candidates without loading.
 - M3 Set break to 30 min → Shrani → kill app → reopen → plan shows the stop and break.
 - M4 Airplane mode → Poišči → offline message; Dodaj kot postanek → offline, plan unchanged.
 - M5 One bounded live check recorded (route, vertex count, chunk count, status,
@@ -355,6 +370,12 @@ be sufficient.
 
 ## 12. Verification record (2026-12-06, Linux)
 
+Current update: the Expo dependency failure below is historical. PR #14's SDK 58
+patch alignment and PR #12's F2 fix are now merged and included in this branch;
+`expo install --check` passes. F4/PR #13 remains draft and unmerged. The current
+iPhone planning failure is under [stabilization](../testing/STABILIZATION_2026-12-06.md);
+previous automated/live checks do not establish device acceptance.
+
 | Command | Result |
 |---|---|
 | `npm run verify` | pass — see PR description for counts |
@@ -387,3 +408,30 @@ Live check (bounded, real ORS, real Overpass, no Mistral):
     public Overpass load; the instance list is your operational decision.
 - The existing Planner enrichment (v1 `pointsOfInterest`, 8 s, `around`) was not redesigned
   and will often stay unavailable under load.
+
+User feedback correction (2026-12-06): D5 and AC11 above now require candidate
+retention after accepting stops. This is an approved behavior change, not a test
+harness relaxation. The discovery endpoint and its corridor/coverage contracts
+remain unchanged.
+
+
+## Finalization — 2026-12-06
+
+The user reported “It works great” after the candidate-retention correction and
+then explicitly authorized finalizing/merging F4, provided the step is implemented.
+All scoped functionality is implemented with automated coverage. PR #13 contains
+F4, the device stabilization and the current architecture/runbook documentation.
+No F5, new native dependency, private environment edit or paid Mistral call.
+
+Final local gates: `npm run verify` passed (dev 43, API 227, mobile unit 89,
+mobile UI 184, shared 57; strict types, protobuf and backend build pass),
+`npm run test:rules` passed (1/1), and `npx expo install --check` passed.
+Physical evidence includes a correlated successful iPhone planning response and
+the user's successful review of candidate retention. Individual save/kill/reopen,
+airplane-mode and platform cases without explicit results remain unrecorded;
+they are not converted into passed checks by the merge approval.
+
+Known operational limit: public Overpass can fail/timeout. The API reports
+partial/unavailable data and retains calculated routes. Retained candidates are
+previously discovered data with current local distances, not a fresh search of
+the revised route. No additional product decision is needed for this merge.

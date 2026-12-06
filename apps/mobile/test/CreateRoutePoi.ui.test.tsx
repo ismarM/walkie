@@ -157,15 +157,63 @@ test('F4 AC8: add as stop → proposal with delta → discard keeps the plan; ac
   expect(create().getByText('Vmesna točka 1')).toBeTruthy();
   expect(create().getByText('Postanek: Koča pod Vrhom')).toBeTruthy();
   expect(create().getByText('Skupaj načrtovanih odmorov: 15 min')).toBeTruthy();
-  // D5: discovery belonged to the previous line.
-  expect(create().queryByText('Najdeni 2 točki ob poti')).toBeNull();
-  expect(create().getByText(stopStrings.routeChanged)).toBeTruthy();
-  expect(create().queryAllByTestId('poi-marker')).toHaveLength(0);
+  // Revised D5: keep the original candidates, with current local distances.
+  expect(create().getByText(stopStrings.previouslyFound(2))).toBeTruthy();
+  expect(create().getByText(stopStrings.retainedCandidates)).toBeTruthy();
+  expect(create().getByText(stopStrings.inPlan)).toBeTruthy();
+  expect(create().getByRole('button', {name: `Dodaj kot postanek: ${stopStrings.unnamed}`})).toBeEnabled();
+  expect(create().queryAllByTestId('poi-marker')).toHaveLength(2);
+  expect(create().queryByText('~120 m od trase · približno središče območja')).toBeNull();
+  expect(pois).toHaveBeenCalledTimes(1);
 
   await fireEvent.press(create().getByRole('button', {name: stopStrings.undo}));
   expect(create().getByText('3,0 km')).toBeTruthy();
   expect(create().queryByText('Vmesna točka 1')).toBeNull();
   expect(plan).toHaveBeenCalledTimes(3);
+  expect(pois).toHaveBeenCalledTimes(1);
+  expect(create().getByText('Najdeni 2 točki ob poti')).toBeTruthy();
+  expect(create().getByText('~120 m od trase · približno središče območja')).toBeTruthy();
+  expect(create().queryByText(stopStrings.retainedCandidates)).toBeNull();
+});
+
+test('revised F4 D5: add successive candidates without re-search; failure, undo and manual edits preserve the right boundaries', async () => {
+  await calculatedRoute();
+  const spring = {...water, name: 'Izvir', locationKind: 'node' as const};
+  await findPois(response({status: 'partial', reason: 'timeout', items: [hut, spring],
+    coverage: {coveredMeters: 1500, totalMeters: 3000, chunks: 2, coveredChunks: 1}}));
+  plan.mockResolvedValueOnce(planFor([A, HUT, B], 4200));
+  await fireEvent.press(create().getByRole('button', {name: stopStrings.addLabel(hut.name!)}));
+  await fireEvent.press(create().getByRole('button', {name: stopStrings.accept}));
+  expect(create().getByText(stopStrings.retainedCandidates)).toBeTruthy();
+  expect(create().getByText(/Pregledanih 1,5 km od 3,0 km/)).toBeTruthy();
+  expect(create().getByText(/© OpenStreetMap contributors · pridobljeno ob/)).toBeTruthy();
+
+  plan.mockRejectedValueOnce(new PlanClientError(strings.errors.network));
+  await fireEvent.press(create().getByRole('button', {name: stopStrings.addLabel('Izvir')}));
+  expect(create().getByText('4,2 km')).toBeTruthy();
+  expect(create().getByText(stopStrings.previouslyFound(2))).toBeTruthy();
+  expect(create().getAllByTestId('poi-marker')).toHaveLength(2);
+  await fireEvent.press(create().getByRole('button', {name: stopStrings.discard}));
+
+  plan.mockImplementationOnce(async (_url, input) => planFor([input.start, ...input.via!, input.end], 4800));
+  await fireEvent.press(create().getByRole('button', {name: stopStrings.addLabel('Izvir')}));
+  expect(plan.mock.calls.at(-1)![1]).toMatchObject({start: A, via: [HUT, {latitude: spring.latitude, longitude: spring.longitude}], end: B});
+  await fireEvent.press(create().getByRole('button', {name: stopStrings.accept}));
+  expect(create().getByText('4,8 km')).toBeTruthy();
+  expect(create().getAllByText(stopStrings.inPlan)).toHaveLength(2);
+  expect(pois).toHaveBeenCalledTimes(1);
+
+  await fireEvent.press(create().getByRole('button', {name: stopStrings.undo}));
+  expect(create().getByText('4,2 km')).toBeTruthy();
+  expect(create().getByRole('button', {name: stopStrings.addLabel('Izvir')})).toBeEnabled();
+  expect(create().getByText(stopStrings.retainedCandidates)).toBeTruthy();
+  expect(plan).toHaveBeenCalledTimes(4);
+  expect(pois).toHaveBeenCalledTimes(1);
+
+  await fireEvent(create().getByTestId('native-map'), 'press', {nativeEvent: {coordinate: {latitude: 46.31, longitude: 14.035}}});
+  expect(create().queryAllByTestId('poi-marker')).toHaveLength(0);
+  expect(create().queryByRole('button', {name: stopStrings.addLabel('Izvir')})).toBeNull();
+  expect(pois).toHaveBeenCalledTimes(1);
 });
 
 test('F4 AC8: a failed or offline detour keeps the previous plan; a far snap is flagged; area centres need confirmation', async () => {

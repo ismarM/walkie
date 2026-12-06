@@ -82,6 +82,8 @@ export const stopStrings = {
   includeOptional: 'Vključi tudi klopi in prostore za piknik',
   needsCurrent: 'Točke ob poti lahko poiščeš za trenutni izračun. Najprej izračunaj pot.',
   routeChanged: 'Trasa se je spremenila — prejšnji seznam točk je odstranjen. Poišči znova.',
+  previouslyFound: (n: number) => `Prej najdene točke: ${n}`,
+  retainedCandidates: 'Prej najdene točke so ohranjene. Razdalje veljajo za trenutno traso; pokritost iskanja velja za prejšnjo traso. Za nove točke uporabi »Poišči znova«.',
   found: (n: number) => n === 1 ? 'Najdena 1 točka ob poti' : n === 2 ? 'Najdeni 2 točki ob poti' : n < 5 ? `Najdene ${n} točke ob poti` : `Najdenih ${n} točk ob poti`,
   retrieved: (time: string) => `© OpenStreetMap contributors · pridobljeno ob ${time}`,
   empty: 'Iskanje je uspelo: ob tej trasi v OpenStreetMap ni najdenih točk. To ne pomeni, da jih na terenu ni.',
