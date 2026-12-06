@@ -6,9 +6,10 @@ import { formatHikingDistance, formatHikingDuration, formatSlovenianNumber } fro
 import { Button, ForestHeader, Icon, InlineStatus } from '../components/ui';
 import { EndPin, StartPin, ViaPin } from '../components/MapPins';
 import { colors, elevation, radii, spacing, typography } from '../theme';
-import { createStrings as t, strings } from '../strings';
+import { createStrings as t, poiCategoryLabels, stopStrings, strings } from '../strings';
 import { mapCoordinates } from '../planning';
-import { MAX_ROUTE_POINTS, pointRole } from '../route-draft';
+import { MAX_ROUTE_POINTS, pointRole, stopLabel, totalBreakMinutes } from '../route-draft';
+import { BreakStepper, RouteStopsPanel, poiIcons } from '../components/RouteStopsPanel';
 import type { RouteDraftSession } from '../use-route-draft';
 import type { PlansStore } from '../saved/PlansStoreProvider';
 
@@ -36,12 +37,18 @@ export function CreateRouteScreen({session, store, active, suspendMap = false, o
   // The line shown is the last calculation; when stale it is drawn muted and dashed.
   const shown = draft.calculated;
   const coordinates = useMemo(() => shown ? mapCoordinates(shown.plan.route.geometry) : [], [shown]);
+  // F4: a ready stop proposal is drawn as a dashed alternative next to the accepted line.
+  const proposal = session.proposal;
+  const proposed = proposal?.kind === 'ready' ? proposal.calculated : null;
+  const proposedCoordinates = useMemo(() => proposed ? mapCoordinates(proposed.plan.route.geometry) : [], [proposed]);
+  const candidates = session.candidates;
   const fitted = useRef<object | null>(null);
   useEffect(() => {
-    if (!showMap || !ready || !map.current || !shown || fitted.current === shown) return;
-    fitted.current = shown;
-    map.current.fitToCoordinates(coordinates, {edgePadding: {top: 70, right: 50, bottom: 50, left: 50}, animated: true});
-  }, [showMap, ready, shown, coordinates]);
+    const target = proposed ?? shown;
+    if (!showMap || !ready || !map.current || !target || fitted.current === target) return;
+    fitted.current = target;
+    map.current.fitToCoordinates(target === proposed ? proposedCoordinates : coordinates, {edgePadding: {top: 70, right: 50, bottom: 50, left: 50}, animated: true});
+  }, [showMap, ready, shown, proposed, coordinates, proposedCoordinates]);
 
   const count = draft.points.length;
   const hint = count >= MAX_ROUTE_POINTS ? t.full : count === 0 ? t.tapStart : count === 1 ? t.tapEnd : t.tapVia;
@@ -81,6 +88,14 @@ export function CreateRouteScreen({session, store, active, suspendMap = false, o
             })}
             {coordinates.length > 0 && <Polyline coordinates={coordinates} strokeWidth={5} lineCap="round" lineJoin="round"
               strokeColor={stale ? colors.muted : colors.route} lineDashPattern={stale ? [8, 8] : undefined} />}
+            {proposedCoordinates.length > 0 && <Polyline testID="proposal-line" coordinates={proposedCoordinates} strokeWidth={4}
+              lineCap="round" lineJoin="round" strokeColor={colors.amber} lineDashPattern={[10, 6]} />}
+            {candidates.map(poi => <Marker key={poi.id} testID="poi-marker" coordinate={poi} anchor={{x: 0.5, y: 0.5}} tracksViewChanges={false}
+              title={poi.name ?? stopStrings.unnamed} description={`${poiCategoryLabels[poi.category]} · © OpenStreetMap`}>
+              <View style={[styles.poiPin, proposal?.poi.id === poi.id && styles.poiPinActive]}>
+                <Icon name={poiIcons[poi.category]} size={14} color={proposal?.poi.id === poi.id ? colors.onForest : colors.primary} />
+              </View>
+            </Marker>)}
           </MapView> : <View style={{height: Math.round(Math.min(420, Math.max(260, height * 0.4)))}} />}
           <View pointerEvents="none" style={styles.mapTop}>
             <View style={[styles.mapChip, elevation.floating]}>
@@ -99,13 +114,20 @@ export function CreateRouteScreen({session, store, active, suspendMap = false, o
         <Text accessibilityRole="header" style={typography.heading}>{t.points}</Text>
         {draft.points.map((entry, index) => {
           const label = pointLabel(index, count);
+          const via = pointRole(index, count) === 'via';
+          const stop = draft.stops.find(value => value.pointId === entry.id);
           return <View key={entry.id} style={styles.pointRow}>
             {pointRole(index, count) === 'start' ? <StartPin /> : pointRole(index, count) === 'end' ? <EndPin /> : <ViaPin number={index} />}
             <View style={styles.pointText}>
               <Text style={styles.pointLabel}>{label}</Text>
+              {stop?.poi && via && <Text style={styles.stopName}>
+                {stopStrings.stop}: {stopLabel(stop, index)}
+                {stop.poi.snapOffsetMeters != null && stop.poi.snapOffsetMeters > 30 ? ` (${stopStrings.stopFar})` : ''}
+              </Text>}
               <Text style={styles.coordinates}>
                 {formatSlovenianNumber(entry.point.latitude, 5)}; {formatSlovenianNumber(entry.point.longitude, 5)}
               </Text>
+              {via && <BreakStepper label={label} minutes={stop?.breakMinutes ?? 0} onChange={value => session.setBreak(entry.id, value)} />}
             </View>
             <RowButton icon="arrow-up" label={t.moveUp(label)} disabled={index === 0 || loading} onPress={() => session.movePoint(index, -1)} />
             <RowButton icon="arrow-down" label={t.moveDown(label)} disabled={index === count - 1 || loading} onPress={() => session.movePoint(index, 1)} />
@@ -140,12 +162,15 @@ export function CreateRouteScreen({session, store, active, suspendMap = false, o
             {t.leg(pointLabel(index, route.legs!.length + 1), pointLabel(index + 1, route.legs!.length + 1))}: {formatHikingDistance(leg.distanceMeters)} · ~ {formatHikingDuration(leg.durationSeconds)}
           </Text>)}
         </View>}
+        {totalBreakMinutes(draft) > 0 && <Text style={styles.breaks}>{stopStrings.totalBreaks(totalBreakMinutes(draft))}</Text>}
         <Text style={typography.caption}>{strings.providerTimeCaveat}</Text>
         <Text style={typography.caption}>{strings.providerElevationCaveat}</Text>
         <Text style={typography.caption}>{strings.routing}</Text>
         <Button title={t.view3D} icon="terrain" onPress={onView3D} />
         <InlineStatus message={t.preparation} />
       </View>}
+
+      <RouteStopsPanel session={session} />
 
       {(draft.calculated || draft.origin) && <View style={[styles.card, elevation.card]}>
         <Text accessibilityRole="header" style={typography.heading}>{t.saveHeading}</Text>
@@ -205,4 +230,9 @@ const styles = StyleSheet.create({
   legs: {gap: 2},
   input: {padding: 12, borderWidth: 1, borderColor: colors.divider, borderRadius: radii.control, fontSize: 16, color: colors.text},
   pressed: {opacity: 0.75},
+  stopName: {...typography.caption, fontWeight: '700', color: colors.route},
+  breaks: {...typography.caption, fontWeight: '700', color: colors.forest},
+  poiPin: {width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.leaf},
+  poiPinActive: {backgroundColor: colors.amber, borderColor: colors.surface},
 });

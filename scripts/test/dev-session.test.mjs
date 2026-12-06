@@ -71,7 +71,7 @@ function harness({publicFailure=false,cloudflareFailure=false}={}) {
    return process;
   },
   health:async url=>{healthCalls.push(url);if(publicFailure && url.startsWith('https:'))throw Error('unavailable');},
-  sleep:async()=>{},save:state=>states.push(state),clear:()=>states.push('cleared'),kill:process=>killed.push(process),
+  checkMetro:async()=>{},sleep:async()=>{},save:state=>states.push(state),clear:()=>states.push('cleared'),kill:process=>killed.push(process),
  };
  const config={port:3000,expoPort:8082,apiEnv:{ORS_API_KEY:'synthetic-backend-key'},mode:'tunnel',onFailure:error=>errors.push(error)};
  return {launches,killed,states,healthCalls,errors,options,config};
@@ -83,7 +83,7 @@ test('tunnel session starts API then Cloudflare then Expo with the fresh URL; sh
  assert.equal(h.launches[1].command,'cloudflared');assert.ok(h.launches[1].args.includes('http://127.0.0.1:3000'));
  const expo=h.launches[2];assert.equal(expo.env.EXPO_PUBLIC_API_URL,'https://fresh-api.trycloudflare.com');
  assert.equal(expo.env.EXPO_NO_DOTENV,'1');assert.equal(expo.env.ORS_API_KEY,undefined);
- assert.deepEqual(expo.args.slice(-2),['--tunnel','ngrok']);assert.ok(expo.args.includes('--clear'));
+ assert.deepEqual(expo.args.slice(-2),['--tunnel','expo']);assert.ok(expo.args.includes('--clear'));
  assert.deepEqual(h.healthCalls,['http://127.0.0.1:3000','https://fresh-api.trycloudflare.com']);
  assert.equal(h.states[0].url,session.url);await session.stop();assert.equal(h.killed.length,3);assert.equal(h.states.at(-1),'cleared');
 });
@@ -192,7 +192,7 @@ test('Mistral tunnel launch passes explicit mode/key only to API and performs he
   }
   assert.deepEqual(h.healthCalls,['http://127.0.0.1:3000','https://fresh-api.trycloudflare.com']);
   assert.equal(h.launches.length,3);
-  assert.deepEqual(h.launches[2].args.slice(-2),['--tunnel','ngrok']);
+  assert.deepEqual(h.launches[2].args.slice(-2),['--tunnel','expo']);
  }finally{await session.stop();}
 });
 
@@ -226,7 +226,7 @@ test('development build waits for Metro and prints a QR for its bundle tunnel',a
   assert.equal(expo.env.EXPO_NO_QR_CODE,'1');
   assert.ok(expo.args.includes('--dev-client'));assert.ok(!expo.args.includes('--go'));
   assert.equal(expo.args[expo.args.indexOf('--scheme')+1],'walkie');
-  assert.deepEqual(expo.args.slice(-2),['--tunnel','ngrok']);
+  assert.deepEqual(expo.args.slice(-2),['--tunnel','expo']);
   assert.equal(expo.env.EXPO_PUBLIC_API_URL,'https://fresh-api.trycloudflare.com');
  }finally{await session.stop();}
 });
@@ -268,4 +268,28 @@ test('tunnel-mode development build waits until Metro reports the HTTPS tunnel i
   assert.equal(calls,3);
   assert.deepEqual(qr,['walkie://expo-development-client/?url=https%3A%2F%2Fmetro.ngrok.app%2F']);
  }finally{await session.stop();}
+});
+
+
+test('public Metro manifest rejects dead tunnels and invalid asset origins before issuing QR', async () => {
+ const {checkMetroManifest}=await import('../dev-session.mjs');
+ const link='walkie://expo-development-client/?url=https%3A%2F%2Fmetro.example.com';
+ await checkMetroManifest(link,async(url,options)=>{
+  assert.equal(url,'https://metro.example.com');
+  assert.equal(options.headers['expo-platform'],'ios');
+  return Response.json({launchAsset:{url:'https://metro.example.com/index.bundle?platform=ios'}});
+ });
+ for(const fetcher of [
+  async()=>new Response('dead tunnel',{status:404}),
+  async()=>new Response('<html>proxy failure</html>'),
+  async()=>Response.json({launchAsset:{url:'https://other.example.com/index.bundle'}}),
+  async()=>{throw new TypeError('network failure');},
+ ]) await assert.rejects(checkMetroManifest(link,fetcher),/Public Metro manifest is unavailable/);
+ const h=harness();let printed=false;
+ await assert.rejects(startSession({...h.config,devClient:true},{...h.options,
+  fetchMetro:async()=>Response.json({url:'walkie://?url=https%3A%2F%2Fmetro.example.com'}),
+  checkMetro:async()=>{throw Error('Public Metro manifest is unavailable');},
+  printQr:async()=>{printed=true;},
+ }),/Public Metro manifest is unavailable/);
+ assert.equal(printed,false);assert.equal(h.killed.length,3);assert.equal(h.states.at(-1),'cleared');
 });

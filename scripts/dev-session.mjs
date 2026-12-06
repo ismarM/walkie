@@ -74,6 +74,21 @@ export function developmentClientUrl(info) {
   }
   return `walkie://expo-development-client/?url=${encodeURIComponent(metro.href)}`;
 }
+export async function checkMetroManifest(link, fetcher = fetch, signal) {
+  const origin = new URL(new URL(link).searchParams.get('url')).origin;
+  try {
+    const response = await fetcher(origin, {
+      headers: {'expo-platform': 'ios', accept: 'application/expo+json'},
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(10000)]) : AbortSignal.timeout(10000),
+      redirect: 'error',
+    });
+    if (!response.ok) throw Error();
+    const manifest = await response.json();
+    if (new URL(manifest.launchAsset.url).origin !== origin) throw Error();
+  } catch {
+    throw Error('Public Metro manifest is unavailable. No QR was issued. Check the Expo tunnel and restart npm run device.');
+  }
+}
 async function printDevelopmentQr(url) {
   // Reuse the installed Expo CLI QR renderer; no additional dependency.
   const require = createRequire(import.meta.url);
@@ -143,7 +158,7 @@ export async function startSession({port,expoPort,apiEnv,mode,url,devClient = fa
   save = state => {mkdirSync(`${root}/.expo`,{recursive:true});writeFileSync(sessionFile,JSON.stringify(state),{mode:0o600});},
   clear = () => {try {if (JSON.parse(readFileSync(sessionFile,'utf8')).pid === process.pid) unlinkSync(sessionFile);} catch {}},
   kill = signalChildGroup, isAlive = childGroupAlive,
-  fetchMetro = fetch, printQr = printDevelopmentQr, onDevClientLink = () => {},
+  fetchMetro = fetch, checkMetro = checkMetroManifest, printQr = printDevelopmentQr, onDevClientLink = () => {},
   shutdownGraceMs = 1500, shutdownKillMs = 1000,
 } = {}) {
   const children = [];
@@ -227,7 +242,7 @@ export async function startSession({port,expoPort,apiEnv,mode,url,devClient = fa
     else delete mobileEnv.REACT_NATIVE_PACKAGER_HOSTNAME;
     save({pid:process.pid,port,url});
     console.log('API ready. Starting Expo. Scan the new QR code; no API URL editing is needed.');
-    launch(process.execPath,[`${root}/node_modules/expo/bin/cli`,'start',...(devClient ? ['--dev-client','--scheme','walkie'] : ['--go']),'--clear','--port',String(expoPort),...(mode === 'tunnel' ? ['--tunnel','ngrok'] : ['--lan'])],`${root}/apps/mobile`,mobileEnv);
+    launch(process.execPath,[`${root}/node_modules/expo/bin/cli`,'start',...(devClient ? ['--dev-client','--scheme','walkie'] : ['--go']),'--clear','--port',String(expoPort),...(mode === 'tunnel' ? ['--tunnel','expo'] : ['--lan'])],`${root}/apps/mobile`,mobileEnv);
     if (devClient) {
       let link;
       for (let attempt = 0; attempt < 90 && !stopping; attempt++) {
@@ -248,6 +263,8 @@ export async function startSession({port,expoPort,apiEnv,mode,url,devClient = fa
         }
       }
       if (!link || stopping) throw Error('Metro did not provide a development-client URL within the startup window.');
+      await checkMetro(link, fetchMetro, controller.signal);
+      console.log('OK   iOS Metro manifest through the development-client URL');
       await printQr(link);
       await onDevClientLink(link, url);
     }

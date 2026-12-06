@@ -2,6 +2,9 @@ import { ApiErrorSchema, HikePlanRequestSchema, HikePlanResponseSchema, type Hik
 
 import { strings } from './strings';
 
+// Also imported by Node contract tests, where React Native's global is absent.
+declare const __DEV__: boolean;
+
 // Only this controlled client error is suitable for direct presentation.
 export class PlanClientError extends Error {}
 // A caller-initiated cancellation; not an error to present as a failure.
@@ -19,12 +22,17 @@ export async function requestPlan(baseUrl: string, input: HikePlanRequest, fetch
   const body = parsed.data;
   if (cancel?.aborted) throw new PlanCancelledError();
   const controller = new AbortController();
+  const started = Date.now();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const onCancel = () => controller.abort();
   cancel?.addEventListener('abort', onCancel, {once: true});
   try {
     const response = await fetcher(`${baseUrl.replace(/\/$/, '')}/api/hikes/plan`, {
       method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body), signal: controller.signal,
+    });
+    if (typeof __DEV__ !== 'undefined' && __DEV__) console.info('Walkie planning response', {
+      apiOrigin: url.origin, requestId: response.headers.get('X-Walkie-Request-Id'),
+      status: response.status, elapsedMs: Date.now() - started,
     });
     let data: unknown;
     try { data = await response.json(); } catch {
@@ -41,6 +49,11 @@ export async function requestPlan(baseUrl: string, input: HikePlanRequest, fetch
     if (!result.success) throw new PlanClientError(strings.errors.invalidResponse);
     return result.data;
   } catch (error) {
+    if (typeof __DEV__ !== 'undefined' && __DEV__) console.info('Walkie planning failed', {
+      apiOrigin: url.origin, elapsedMs: Date.now() - started,
+      reason: cancel?.aborted ? 'cancelled' : controller.signal.aborted ? 'timeout'
+        : error instanceof PlanClientError ? 'rejected_response' : error instanceof TypeError ? 'network' : 'unexpected_transport',
+    });
     if (cancel?.aborted) throw new PlanCancelledError();
     if (controller.signal.aborted) throw new PlanClientError(strings.errors.timeout);
     if (error instanceof TypeError) throw new PlanClientError(strings.errors.network);

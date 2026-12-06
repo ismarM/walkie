@@ -1,5 +1,16 @@
 # Walkie – Development Plan
 
+## Current checkpoint — 2026-12-06
+
+Stabilization is active. F1–F3, the F2 editing fix (#12) and Expo patches (#14)
+are merged. F4 is implemented; the user approved its iPhone result and authorized
+PR #13 finalization/merge after successful CI. The stale API origin is fixed and
+a correlated device request returns 200. Unrecorded per-case device checks remain
+separate from that approval. No F5 work is in progress. Use
+[current status](product/NEXT_STEPS.md), [actual architecture](ARCHITECTURE.md)
+and [stabilization evidence](testing/STABILIZATION_2026-12-06.md). The older
+milestone/UI sections below are historical records, not current work authorization.
+
 ## Current UI status — Milestone 2 finalization
 
 The user reviewed M2C on a physical iPhone and approved the current Route Details

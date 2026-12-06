@@ -6,3 +6,5 @@ export * from './hiking-time';
 export * from './catalogue';
 
 export * from './saved-plan';
+export * from './geo';
+export * from './poi';

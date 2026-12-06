@@ -1,52 +1,107 @@
-# Running Walkie on a physical iPhone (development build)
+# Walkie development runbook
 
-Walkie requires sign-in (Firebase Auth + native Google Sign-In), so it cannot run
-in Expo Go. Use the installed EAS development build ("Walkie" dev client).
+Run commands from the intended worktree. Each worktree has its own dependencies,
+ignored environment files and Metro session. Use the installed **Walkie EAS
+development build**, not Expo Go (native Google Sign-In is required).
 
-## Common failures and their cause
-
-| Symptom | Cause | Fix |
-|---|---|---|
-| `PluginError: Failed to resolve plugin for module "expo-dev-client"` | `node_modules` older than `package-lock.json` (new worktree / pulled branch) | `npm install --include=dev` in repository root |
-| App opens, but sign-in always fails | `apps/mobile/.env` lacks `EXPO_PUBLIC_FIREBASE_*` / `EXPO_PUBLIC_GOOGLE_*` | Copy the private values into `apps/mobile/.env` (names in `docs/auth/F1_SETUP.md`), restart Metro with `--clear` |
-| Routes/weather fail on the phone | Tunnel URL stale or API not running | Restart `cloudflared`, pass the new URL, re-run `mobile:check` |
-| Google Sign-In crashes / redirect fails after a native change | Dev build lacks the new native code or URL scheme | New `eas build --profile development --platform ios` (requires `GOOGLE_IOS_URL_SCHEME`) |
-
-Each git worktree has separate `node_modules` and `.env` files; a worktree that
-worked yesterday does not mean a new one is configured.
-
-## One command (recommended)
-
-From the repository root of any worktree:
+## Start and stop
 
 ```sh
+nvm use
+npm install --include=dev
 npm run device
 ```
 
-It (1) copies a missing `apps/api/.env` / `apps/mobile/.env` from the main checkout
-(never overwrites, never prints values), (2) runs `npm install --include=dev` if
-`node_modules` is stale, (3) runs the mobile preflight (Node, dependencies, sign-in
-variable names, `ORS_API_KEY`), (4) starts the API, the Cloudflare API tunnel
-(verifies public health) and Metro with `--dev-client --tunnel`, and (5) prints a QR
-code and writes it to `.expo/walkie-dev-client-qr.png`. Scan it with the iPhone
-camera; it opens the Walkie development build. Ctrl+C stops everything it started.
-Requires `cloudflared` and `@expo/ngrok` on the machine and a free port 3000.
+Keep this terminal running. Scan its **new** QR with the iPhone camera; the same
+image is `.expo/walkie-dev-client-qr.png`. Open that Metro session in Walkie,
+not a previous entry in the development client's history. Ctrl+C stops the API,
+Cloudflare, Metro and its tunnel. An old QR does not keep a session alive.
+For a shareable local diagnostic log: `npm run device 2>&1 | tee /tmp/walkie-device.log`.
+Do not publish full logs without checking them for sensitive information.
 
-Launcher fixes included with this command (they also apply to
-`npm run dev -- --dev-client`): public `EXPO_PUBLIC_*` values from `apps/mobile/.env`
-are forwarded to Expo (it runs with `EXPO_NO_DOTENV`, so sign-in values were
-previously missing), and in tunnel mode the QR waits for Metro's HTTPS tunnel
-instead of an unreachable LAN URL.
+`device` checks Node/dependency freshness and configuration names, starts the API,
+verifies public API health, then starts Metro with `--dev-client --tunnel --clear`.
+It checks the iOS manifest through the public Metro URL before printing the QR.
+It injects the fresh API origin into Metro; no URL editing in `.env` is needed.
+Requires `cloudflared` and the installed Expo CLI tunnel support. Stop an old API
+occupying port 3000 before starting; do not blindly kill unrelated processes.
 
-## Steps (manual alternative)
+## Three separate pieces
 
-1. Repository root: `nvm use` and `npm install --include=dev`.
-2. Terminal 1: `cd apps/api && npm run dev`
-3. Terminal 2: `cloudflared tunnel --url http://localhost:3000` — copy the URL.
-4. Repository root: `EXPO_PUBLIC_API_URL=<tunnel-url> npm run mobile:check` — all items must be `OK`.
-5. Terminal 3: `cd apps/mobile && EXPO_PUBLIC_API_URL=<tunnel-url> npx expo start --dev-client --tunnel --clear`
-   (a `⚠️ Walkie: sign-in will fail` banner here means step 4 was skipped or failed).
-6. On the iPhone open the Walkie dev build (not Expo Go) and pick the server / scan the QR code.
+| Piece | Purpose | When to restart/rebuild |
+|---|---|---|
+| EAS development build installed on iPhone | Native app, modules, URL scheme and dev-client launcher | Rebuild for native dependency/plugin/scheme changes; build from `apps/mobile`: `npx eas-cli build --profile development --platform ios`. EAS does not host your API. |
+| Metro on your computer, exposed through Expo | Serves the current worktree's JavaScript and bundled `EXPO_PUBLIC_*` configuration | Restart after environment changes; scan fresh QR after tunnel restart. JavaScript fixes usually need no EAS rebuild. |
+| Express API on your computer, exposed through Cloudflare | Calls ORS/weather/Overpass and serves catalogue | Must remain running; ORS key is read by this process. Restart after backend environment changes. |
 
-A new EAS development build is needed only when native dependencies or native
-config (plugins, URL schemes) change; tell the user when that happens.
+The phone needs **both** public connections: Expo tunnel for Metro, Cloudflare for API.
+Firebase is a third, direct mobile connection. A successful Metro bundle or sign-in
+says nothing about ORS. `/api/health` proves API reachability only, not routing.
+
+## Private environment files
+
+`device` can copy missing files from the main checkout without overwriting existing
+ones. It cannot know whether an existing file has obsolete values. Never commit
+`.env`, paste keys into chat/logs, or put private provider keys in `EXPO_PUBLIC_*`.
+
+- `apps/api/.env`: required `ORS_API_KEY`; optional `PORT` (default 3000),
+  `OVERPASS_URL`. Existing Preparation may use `PREPARATION_MODE`, `NODE_ENV` and
+  `MISTRAL_API_KEY`; do not enable paid mode to diagnose planning.
+- `apps/mobile/.env`: `EXPO_PUBLIC_FIREBASE_API_KEY`,
+  `EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN`, `EXPO_PUBLIC_FIREBASE_PROJECT_ID`,
+  `EXPO_PUBLIC_FIREBASE_APP_ID`, `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`,
+  `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`. `GOOGLE_IOS_URL_SCHEME` is required for the
+  native Google plugin when building with EAS. Copy actual values privately from
+  the working main checkout / Firebase-OAuth project; see [F1 setup](../auth/F1_SETUP.md).
+- Mobile overrides load in this order: `.env`, `.env.development`, `.env.local`,
+  `.env.development.local`, then inherited shell variables. Backend shell variables
+  override `apps/api/.env`. Check for stale shell overrides without printing values.
+- The API URL is an intentional exception to SDK 58 development dotenv HMR:
+  `babel.config.js` inlines the launcher-selected origin before Expo transforms
+  public variables. Restart the session when this origin changes. Existing stale
+  API URL entries in `.env` are not edited and cannot override the session.
+- EAS cloud build configuration is separate from local ignored files. Configure its
+  public sign-in variables and native scheme as described in F1. Root-level
+  `app.json`/`eas.json` are not the mobile project's canonical configuration.
+
+After switching worktrees/branches or pulling lockfile changes, install again.
+`npm run device` installs automatically if its dependency check finds stale modules.
+
+## Diagnose in order
+
+1. Check the startup terminal: did the API listen, public health pass, Metro's
+   tunnel become ready and a fresh QR print? If a child exits, the launcher stops
+   the whole session. Fix the reported stage before testing the app.
+2. Run `EXPO_PUBLIC_API_URL=<current-api-origin> npm run mobile:check` from root.
+   The current origin is printed at startup and stored in `.expo/walkie-dev.json`.
+   This checks from the computer; open `<origin>/api/health` in **iPhone Safari**
+   too. Expected HTTP 200: `{"status":"ok"}`.
+3. If DNS fails, compare system resolution with a public resolver; a newly issued
+   hostname may not yet resolve locally. If the Expo tunnel fails, no valid QR/session
+   exists: restart once and inspect the new startup result. Never reuse dead URLs.
+4. Reproduce the exact route on the iPhone. Record screen, points/route name, time,
+   iOS/build and visible result. In development, the planning client logs API origin,
+   HTTP status and `X-Walkie-Request-Id`; match it to `Walkie planning response`
+   in the API log. Use React Native DevTools console/network if Metro does not
+   forward device console output. No backend response means inspect mobile network
+   and bundled origin first. A tunnel HTML/530 response is not an ORS response.
+5. `Walkie routing failed` reports safe `reason` and `upstreamStatus`:
+   `missing_key` → backend configuration; 401/403 → ORS credentials/access;
+   429 → quota; 5xx → provider response; `timeout` → 20 s ORS deadline;
+   `network` → API-to-ORS connection; `invalid_response` → response validation.
+   Preserve actual evidence; the generic Slovenian message alone cannot distinguish
+   these. Do not log Authorization headers or raw provider bodies.
+6. An HTTP 200 plan with unavailable weather/POIs is successful routing with
+   degraded enrichment. Diagnose F4 discovery separately via `/api/hikes/pois`;
+   Overpass failure must preserve the route.
+
+Device acceptance: sign in → select start/end → calculate → confirm line and
+statistics → edit/add via → recalculate → confirm new line → save → reopen.
+Record actual results; a computer request through the tunnel does not prove this
+physical-device flow. Use `npm run verify`, `npm run test:rules`, and
+`cd apps/mobile && npx expo install --check` for the separate automated gates.
+
+The launcher uses `--tunnel expo` (the installed SDK 58 CLI provider), replacing
+the previously forced legacy ngrok service after a recorded timeout/disconnect.
+A startup manifest check is a point-in-time check, not a guarantee of continued
+connectivity. If the tunnel later disconnects, restart and scan the new QR.

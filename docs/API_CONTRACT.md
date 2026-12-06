@@ -179,6 +179,42 @@ Warning codes and thresholds must be specified and tested before activation.
 
 Do not create warnings from unavailable information.
 
+## 2a. Points of interest along a route (F4)
+
+### POST /api/hikes/pois
+
+On-demand discovery of OpenStreetMap candidates along a calculated line
+(spec: [F4_POI_STOPS.md](product/F4_POI_STOPS.md)). Unauthenticated like `/api/hikes/plan`.
+
+Request (own 192 kB body limit): `{"geometry": {"type": "LineString", "coordinates": [[lon, lat], …]}, "includeOptional": false}`
+— 2..3993 vertices, every vertex inside lat 45.2–47.1 / lon 13.2–16.8 (Slovenia + buffer),
+no other fields. Invalid input → `400 INVALID_REQUEST`.
+
+Response 200: `status` `complete | partial | unavailable`, `reason`
+(`null` only when complete; `too_long | provider_error | timeout | invalid_response | too_many_results`),
+`coverage {coveredMeters, totalMeters, chunks, coveredChunks}`, `corridorMeters` (300),
+`retrievedAt`, `source: "openstreetmap"`, `attribution: "© OpenStreetMap contributors"`,
+`queryVersion`, `items[]` sorted by `alongRouteMeters`. Item: `id` (`osm-<type>-<id>`),
+`osmType`, `osmId`, `category` (`mountain_hut | wilderness_hut | shelter | viewpoint |
+drinking_water | spring | bench | picnic_site`; the last two only with `includeOptional`),
+`name` (OSM name or `null`, never invented), `latitude`, `longitude`,
+`locationKind` (`node` or `area_centre` — a way/relation centre, not an entrance),
+`distanceFromRouteMeters`, `alongRouteMeters`, optional `shelterType`, `elevationMeters`.
+
+`complete` with no items means the query succeeded and found nothing. Provider failures
+never produce 4xx/5xx. The line is split into chunks of ≤500 vertices that share their
+boundary vertex, at most 8 (so >500 vertices no longer disables discovery). Requests run
+one after another, with a 30 s limit per chunk and a 40 s overall deadline; routes >100 km
+are `unavailable/too_long`. Complete results are cached for 1 h (at most 50 entries).
+Overpass requests send a Walkie `User-Agent`, because the public instance rejects
+anonymous clients with HTTP 406. Server setting `OVERPASS_URL` (HTTPS only, optional)
+selects the Overpass instance; the default is `overpass-api.de`.
+Proximity does not mean verified access, open/staffed huts or drinking-water quality.
+
+Saved plans (`SavedPlan.plannedStops`) may contain stops on intermediate points of
+Create plans: `{id, waypointIndex, breakMinutes (0–240, step 5), label, source: user | openstreetmap, poi?}`.
+Records from before F4 (`plannedStops: []`) remain valid unchanged.
+
 ## 3. Error Response
 
 All API errors use:

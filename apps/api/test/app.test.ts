@@ -46,3 +46,24 @@ test('invalid input never calls provider', async () => {
   await request(createApp(async () => {throw new Error('must not call');})).post('/api/hikes/plan').send({}).expect(400);
 });
 test('unknown endpoints use JSON errors', async () => { const result = await request(createApp()).get('/missing').expect(404); assert.equal(result.body.error.code,'INVALID_REQUEST'); });
+
+test('planning diagnostics correlate success and failure without logging request or provider bodies', async context => {
+  const logs: unknown[][] = [];
+  context.mock.method(console, 'info', (...values: unknown[]) => { logs.push(values); });
+  const previous = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'development';
+  try {
+    for (const [router, status] of [[route, 200], [async () => {throw new Error('private-provider-body');}, 500]] as const) {
+      const response = await request(createApp(router)).post('/api/hikes/plan').send(input).expect(status);
+      const requestId = response.headers['x-walkie-request-id'];
+      assert.match(requestId, /^[\da-f-]{36}$/);
+      const fields = logs.at(-1)?.[1] as Record<string, unknown>;
+      assert.deepEqual(Object.keys(fields).sort(), ['elapsedMs', 'requestId', 'status']);
+      assert.equal(fields.requestId, requestId);
+      assert.equal(fields.status, status);
+      assert.ok(Number(fields.elapsedMs) >= 0);
+    }
+    assert.ok(!JSON.stringify(logs).includes('private-provider-body'));
+    assert.ok(!JSON.stringify(logs).includes(String(input.start.latitude)));
+  } finally {if (previous === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = previous;}
+});
