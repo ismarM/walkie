@@ -1,7 +1,10 @@
 # Product direction — discovery, community, no generative AI (recorded 2026-12-06)
 
-Status: **direction recorded for the next planning discussion. Not a specification, not approved scope, nothing
-implemented.** Source: the user, 2026-12-06, when approving the F6 merge (PR #20). No milestone has been started.
+Status: **superseded by Product Direction 2.0 (same day).** The agreed vision is in the
+[project brief](../PROJECT_BRIEF.md), the roadmap is in [ROADMAP.md](ROADMAP.md), and the AI removal plan is in
+[AI_REMOVAL_PLAN.md](AI_REMOVAL_PLAN.md). Direction 2.0 changes the priority order: catalogue, GPS navigation and
+offline come before community features. This note is kept as the record of the first discussion. Source: the user,
+2026-12-06, when approving the F6 merge (PR #20).
 
 ## Direction (user's words, summarised)
 

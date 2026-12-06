@@ -1,5 +1,9 @@
 # Walkie – Product Requirements Document
 
+> **Historical MVP PRD.** Product scope is now set by the [project brief](PROJECT_BRIEF.md) (Direction 2.0) and the
+> [roadmap](product/ROADMAP.md). Each new milestone has its own specification under `docs/product/`. FR-07
+> recommendations are to be deterministic rules (F5R), not generative AI.
+
 ## 1. Scope
 
 Walkie consists of a React Native mobile client and a Node.js integration backend.
