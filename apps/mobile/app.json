@@ -13,7 +13,13 @@
       }
     },
     "plugins": [
-      "expo-maps"
+      "expo-maps",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Walkie uporablja tvojo lokacijo le, ko izbereš »Uporabi mojo lokacijo«, da nastaviš točko poti. Sledenja ni."
+        }
+      ]
     ],
     "extra": {
       "eas": {

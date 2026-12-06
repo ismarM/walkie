@@ -1,12 +1,13 @@
 import { HikePlanRequestSchema, MAX_VIA_POINTS, SavedPlanSchema, orderedRequestPoints,
-  type GeoPoint, type HikePlanRequest, type HikePlanResponse, type PlannedStop, type SavedPlan } from '@walkie/shared';
+  type GeoPoint, type HikePlanRequest, type PointLabel, type HikePlanResponse, type PlannedStop, type SavedPlan } from '@walkie/shared';
 import { poiCategoryLabels, createStrings } from './strings';
 import { savedScheduleFields, type PlanScheduleState } from './plan-schedule';
 
 // F3 "Ustvari svojo pot" domain. Pure and UI-free: the ordered `points` array is the
 // single source of truth; roles (start / via / finish) are derived from position.
 export const MAX_ROUTE_POINTS = MAX_VIA_POINTS + 2;
-export type DraftPoint = {id: string; point: GeoPoint};
+/** F5S: `label` is the display-only name of a searched place. It is NOT part of any fingerprint (draftFingerprint ignores it). */
+export type DraftPoint = {id: string; point: GeoPoint; label?: PointLabel};
 export type PointRole = 'start' | 'via' | 'end';
 export type CalculatedRoute = {fingerprint: string; points: DraftPoint[]; request: HikePlanRequest; plan: HikePlanResponse};
 /** The saved plan this draft was opened from or last saved as. */
@@ -23,12 +24,34 @@ export function pointRole(index: number, count: number): PointRole {
 }
 
 /** 1st tap = start, 2nd = finish, later taps insert a via point before the finish. */
-export function addPoint(draft: RouteDraft, point: GeoPoint, id: string): RouteDraft {
+export function addPoint(draft: RouteDraft, point: GeoPoint, id: string, label?: PointLabel): RouteDraft {
   if (draft.points.length >= MAX_ROUTE_POINTS) return draft;
-  const entry = {id, point};
+  const entry: DraftPoint = {id, point, ...(label ? {label} : {})};
   const points = draft.points.length < 2 ? [...draft.points, entry]
     : [...draft.points.slice(0, -1), entry, draft.points[draft.points.length - 1]!];
   return {...draft, points};
+}
+/** F5S: where a searched place goes. 'auto' follows the map-tap rule (1st start, 2nd finish, then via before the finish). */
+export type PlaceRole = 'auto' | 'start' | 'end' | 'via';
+/** Puts a place into the draft. Start/finish replace the existing start/finish; nothing is calculated, saved or reset
+ * except the stop that belonged to a replaced point. Returns the same draft when nothing can change (point limit). */
+export function placePoint(draft: RouteDraft, role: PlaceRole, point: GeoPoint, id: string, label?: PointLabel): RouteDraft {
+  const count = draft.points.length;
+  if (role === 'start' && count > 0) return replacePoint(draft, 0, point, id, label);
+  if (role === 'end' && count > 1) return replacePoint(draft, count - 1, point, id, label);
+  if (role === 'end') {
+    if (count >= MAX_ROUTE_POINTS) return draft;
+    return {...draft, points: [...draft.points, {id, point, ...(label ? {label} : {})}]};
+  }
+  if (role === 'start') return addPoint(draft, point, id, label); // empty draft: first point is the start
+  return addPoint(draft, point, id, label);
+}
+/** Replaces the location (and label) of one point. The stop attached to the old point is removed with it. */
+export function replacePoint(draft: RouteDraft, index: number, point: GeoPoint, id: string, label?: PointLabel): RouteDraft {
+  if (index < 0 || index >= draft.points.length) return draft;
+  const old = draft.points[index]!.id;
+  const points = draft.points.map((entry, position) => position === index ? {id, point, ...(label ? {label} : {})} : entry);
+  return {...draft, points, stops: draft.stops.filter(stop => stop.pointId !== old)};
 }
 export function movePoint(draft: RouteDraft, index: number, delta: -1 | 1): RouteDraft {
   const target = index + delta;
@@ -78,6 +101,7 @@ export function toSavedPlan(draft: RouteDraft, name: string, mode: 'save' | 'cop
     routeId: draft.origin?.routeId ?? null, geometrySource: 'openrouteservice',
     orderedWaypoints: orderedRequestPoints(result.request),
     departureDateTime: draft.origin?.departureDateTime ?? null, plannedStops: plannedStops(draft),
+    ...(draft.points.some(entry => entry.label) ? {waypointLabels: draft.points.map(entry => entry.label ?? null)} : {}),
     revision: update ? draft.origin!.revision + 1 : 1, lastModified: now.toISOString(),
     request: result.request, results: result.plan,
     ...(schedule ? savedScheduleFields(schedule, {results: result.plan}) : {}),
@@ -104,7 +128,10 @@ export function plannedStops(draft: RouteDraft): PlannedStop[] {
 
 /** Reopens a saved plan with its stored result as current — no routing call. */
 export function draftFromSaved(saved: SavedPlan, ids: (index: number) => string): RouteDraft {
-  const points = orderedRequestPoints(saved.request).map((point, index) => ({id: ids(index), point}));
+  const points = orderedRequestPoints(saved.request).map((point, index) => {
+    const label = saved.waypointLabels?.[index];
+    return {id: ids(index), point, ...(label ? {label} : {})};
+  });
   const stops = saved.plannedStops.map(stop => ({pointId: points[stop.waypointIndex]!.id, breakMinutes: stop.breakMinutes,
     source: stop.source, ...(stop.poi ? {poi: stop.poi} : {})}));
   return {points, date: saved.request.date, stops,

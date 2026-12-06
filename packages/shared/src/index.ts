@@ -14,3 +14,4 @@ export * from './fingerprint';
 export * from './selected-route';
 export * from './schedule';
 export * from './forecast';
+export * from './places';

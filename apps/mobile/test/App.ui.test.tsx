@@ -385,14 +385,22 @@ for (const result of ['resolve','reject'] as const) {
   });
 }
 
-test('002 AC7: editing endpoints or date clears an already displayed plan', async () => {
+// F5S D4 (approved specification correction, docs/product/LOCATION_SEARCH.md): editing an endpoint no longer clears the
+// displayed route. It stays visible as an outdated (stale) line until the user recalculates. Changing the date still clears it.
+test('002 AC7 (F5S D4): editing an endpoint keeps the displayed plan as stale; recalculating replaces it; a date edit clears it', async () => {
   request.mockResolvedValue(plan);
   await mountReady();
   await userEvent.press(screen.getByRole('button',{name:'Načrtuj pot'}));
-  await fireEvent(screen.getByTestId('native-map'),'press',{nativeEvent:{coordinate:{latitude:48,longitude:16}}});
-  expect(screen.queryByTestId('route-line')).toBeNull();
-  await userEvent.press(screen.getByRole('button',{name:'Načrtuj pot'}));
   expect(screen.getByTestId('route-line')).toBeTruthy();
+  await fireEvent(screen.getByTestId('native-map'),'press',{nativeEvent:{coordinate:{latitude:48,longitude:16}}});
+  expect(screen.getByTestId('route-line')).toBeTruthy();
+  expect(screen.queryByRole('button',{name:'Pripravi se na pohod'})).toBeNull();
+  expect(screen.getByText(/Prejšnji izračun — ne ustreza več/)).toBeTruthy();
+  expect(request).toHaveBeenCalledTimes(1);
+  await userEvent.press(screen.getByRole('button',{name:'Načrtuj pot'}));
+  expect(request).toHaveBeenCalledTimes(2);
+  expect(screen.getByTestId('route-line')).toBeTruthy();
+  expect(screen.queryByText(/Prejšnji izračun — ne ustreza več/)).toBeNull();
   await fireEvent.changeText(screen.getByLabelText('Datum pohoda (LLLL-MM-DD)'),'2028-02-29');
   expect(screen.queryByTestId('route-line')).toBeNull();
 });

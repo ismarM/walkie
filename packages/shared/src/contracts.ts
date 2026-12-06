@@ -58,7 +58,7 @@ export const HikingWarningSchema = z.object({code: z.string(), severity: z.enum(
 // F5 (additive): IANA zone of every ordered point (start, via…, end), resolved from coordinates on the server.
 export const HikePlanResponseSchema = z.object({route: PlannedRouteSchema, weather: WeatherResultSchema, pointsOfInterest: PointsOfInterestResultSchema, warnings: z.array(HikingWarningSchema),
   waypointTimeZones: z.array(TimeZoneIdSchema).min(2).max(MAX_VIA_POINTS + 2).optional()});
-export const ApiErrorSchema = z.object({error: z.object({code: z.enum(['INVALID_REQUEST', 'ROUTE_NOT_FOUND', 'ROUTING_UNAVAILABLE', 'INTERNAL_ERROR', 'PREPARATION_RATE_LIMITED', 'PREPARATION_INVALID_RESPONSE', 'PREPARATION_UNAVAILABLE', 'PREPARATION_TIMEOUT', 'FORECAST_UNAVAILABLE']), message: z.string()})});
+export const ApiErrorSchema = z.object({error: z.object({code: z.enum(['INVALID_REQUEST', 'ROUTE_NOT_FOUND', 'ROUTING_UNAVAILABLE', 'INTERNAL_ERROR', 'PREPARATION_RATE_LIMITED', 'PREPARATION_INVALID_RESPONSE', 'PREPARATION_UNAVAILABLE', 'PREPARATION_TIMEOUT', 'FORECAST_UNAVAILABLE', 'PLACES_RATE_LIMITED', 'PLACES_UNAVAILABLE']), message: z.string()})});
 export const HealthResponseSchema = z.object({status: z.literal('ok')});
 export type GeoPoint = z.infer<typeof GeoPointSchema>;
 export type HikePlanRequest = z.infer<typeof HikePlanRequestSchema>;

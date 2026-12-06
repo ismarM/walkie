@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { buildSelectedRoute, defaultBreakMinutes, type GeoPoint, type RoutePoi, type RoutePoisResponse, type SavedPlan } from '@walkie/shared';
+import { buildSelectedRoute, defaultBreakMinutes, type GeoPoint, type PointLabel, type RoutePoi, type RoutePoisResponse, type SavedPlan } from '@walkie/shared';
 import { PlanCancelledError, PlanClientError, requestPlan } from './api';
 import { requestRoutePois } from './poi-api';
 import { localCalendarDate } from './planning';
 import { scheduleFromSaved, usePlanSchedule } from './plan-schedule';
-import { addPoint, clearPoints, currentResult, draftFingerprint, draftFromSaved, draftRequest, emptyDraft, isStale, plannedStops,
+import { addPoint, clearPoints, placePoint, replacePoint, type PlaceRole, currentResult, draftFingerprint, draftFromSaved, draftRequest, emptyDraft, isStale, plannedStops,
   movePoint, removePoint, revertToCalculated, toSavedPlan, type CalculatedRoute, type DraftPoint, type DraftStop, type RouteDraft } from './route-draft';
 import { candidatesForRoute, routeDelta, setBreak, snapOffsetMeters, stopFromPoi, withInsertedPoint, type RouteDelta } from './route-stops';
 import type { PlansStore } from './saved/PlansStoreProvider';
@@ -193,6 +193,16 @@ export function useRouteDraft() {
     discover, cancelDiscovery: dropDiscovery, propose, acceptProposal, discardProposal: dropProposal, undoAccept,
     setBreak: (pointId: string, minutes: number) => { setDraft(value => setBreak(value, pointId, minutes)); setSaveState({kind: 'idle'}); setUndo(null); },
     addPoint: (point: GeoPoint) => edit(value => addPoint(value, point, pointId())),
+    /** F5S: puts a searched/located place into the draft. Never calculates, saves or discards the calculation.
+     * Returns false when nothing changed (the 10-point limit). */
+    addPlace: (point: GeoPoint, label: PointLabel, role: PlaceRole = 'auto') => {
+      if (placePoint(current.current, role, point, 'probe', label) === current.current) return false;
+      edit(value => placePoint(value, role, point, pointId(), label)); return true;
+    },
+    replacePlace: (index: number, point: GeoPoint, label: PointLabel) => {
+      if (replacePoint(current.current, index, point, 'probe', label) === current.current) return false;
+      edit(value => replacePoint(value, index, point, pointId(), label)); return true;
+    },
     movePoint: (index: number, delta: -1 | 1) => edit(value => movePoint(value, index, delta)),
     removePoint: (index: number) => edit(value => removePoint(value, index)),
     clear: () => { abortPending(); edit(clearPoints); setStatus({kind: 'idle'}); dropDiscovery(); },
