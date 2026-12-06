@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { HikePlanRequestSchema, buildSelectedRoute, type GeoPoint, type HikePlanRequest, type HikePlanResponse, type SavedPlan } from '@walkie/shared';
+import { HikePlanRequestSchema, buildSelectedRoute, type PointLabel, type GeoPoint, type HikePlanRequest, type HikePlanResponse, type SavedPlan } from '@walkie/shared';
 import { PlanClientError, requestPlan } from './api';
 import { homeRoutes, type HomeRoute } from './home-routes';
 import { createRequestVersion, localCalendarDate } from './planning';
@@ -14,6 +14,11 @@ export function usePlanningSession() {
   const [start, setStart] = useState<GeoPoint | null>(null);
   const [end, setEnd] = useState<GeoPoint | null>(null);
   const [target, setTarget] = useState<'start' | 'end'>('start');
+  // F5S: display-only names of the chosen points (searched places). Not part of the request.
+  const [startLabel, setStartLabel] = useState<PointLabel | null>(null);
+  const [endLabel, setEndLabel] = useState<PointLabel | null>(null);
+  // The catalogue entry the displayed plan was calculated for; it survives point edits until the next calculation.
+  const [plannedRouteId, setPlannedRouteId] = useState<string | null>(null);
   const [date, setDate] = useState(localCalendarDate);
   const [loading, setLoading] = useState(false);
   const [plan, setPlan] = useState<HikePlanResponse | null>(null);
@@ -44,39 +49,56 @@ export function usePlanningSession() {
     if (!preset) { setManualPlanningRoute(route); return; }
     setManualPlanningRoute(null);
     invalidate();
-    setStart(preset?.start ?? null); setEnd(preset?.end ?? null); setTarget('start');
+    setStart(preset?.start ?? null); setEnd(preset?.end ?? null); setTarget('start'); setStartLabel(null); setEndLabel(null);
     setSelectedRoute(route);
   }
   async function loadPlan() {
     if (!parsed.success || pending.current) return;
     pending.current = true;
     const current = version.next();
+    // An explicit recalculation still replaces the displayed plan (007 T10). Only point edits keep it (F5S D4).
     setPlanRevision(value => value + 1); setPlannedHike(null);
     setLoading(true); setError(null); setPlan(null);
     try {
       const url = process.env.EXPO_PUBLIC_API_URL;
       if (!url) throw new PlanClientError(strings.errors.configuration);
       const result = await requestPlan(url, parsed.data);
-      if (version.isCurrent(current)) { setPlannedHike(parsed.data); setPlan(result); }
+      if (version.isCurrent(current)) { setPlannedHike(parsed.data); setPlan(result); setPlannedRouteId(selectedRoute?.id ?? null); }
     } catch (cause) {
       if (version.isCurrent(current)) setError(cause instanceof PlanClientError ? cause.message : strings.errors.unavailable);
     } finally { if (version.isCurrent(current)) { pending.current = false; setLoading(false); } }
   }
   // F5: the exact route snapshot the schedule, forecast, AI and 3D figures read (null until a plan matches the inputs).
-  const selectedPlanRoute = useMemo(() => plan && plannedHike ? buildSelectedRoute({request: plannedHike, plan, publishedRouteId: selectedRoute?.id ?? null,
-    waypointTimeZones: plan.waypointTimeZones ?? schedule.state.zones}) : null, [plan, plannedHike, selectedRoute?.id, schedule.state.zones]);
+  const selectedPlanRoute = useMemo(() => plan && plannedHike ? buildSelectedRoute({request: plannedHike, plan, publishedRouteId: plannedRouteId,
+    waypointTimeZones: plan.waypointTimeZones ?? schedule.state.zones}) : null, [plan, plannedHike, plannedRouteId, schedule.state.zones]);
+  const samePoint = (a: GeoPoint | null | undefined, b: GeoPoint | null | undefined) => !!a && !!b && a.latitude === b.latitude && a.longitude === b.longitude;
+  // F5S/D4: the displayed calculation is stale when the chosen points no longer match the ones it was calculated for.
+  const stale = !!plan && !!plannedHike && !(samePoint(start, plannedHike.start) && samePoint(end, plannedHike.end));
+  /** Map tap or searched place. Keeps the displayed plan (now stale) instead of clearing it; cancels a pending calculation
+   * so an obsolete answer can never arrive for the new points. Nothing is calculated here. */
+  function setPoint(role: 'start' | 'end', point: GeoPoint, label: PointLabel | null = null) {
+    version.next(); pending.current = false; setLoading(false); setError(null); setSelectedRoute(null); setPlanRevision(value => value + 1);
+    if (role === 'start') { setStart(point); setStartLabel(label); setTarget('end'); } else { setEnd(point); setEndLabel(label); }
+  }
+  /** Restores the points of the displayed calculation. */
+  function revert() {
+    if (!plannedHike) return;
+    version.next(); pending.current = false; setLoading(false); setError(null); setPlanRevision(value => value + 1);
+    setStart(plannedHike.start); setEnd(plannedHike.end); setStartLabel(null); setEndLabel(null);
+  }
   function openManualPlanning(route: HomeRoute | null) {
     // A different (manual) itinerary is a new selection; null only resumes the current one.
     if (route) newSelection();
     setManualPlanningRoute(route);
   }
-  return {schedule, selectedPlanRoute, manualPlanningRoute, openManualPlanning, selectedRoute, selectionId, start, end, target, date, loading, plan, error, plannedHike, planRevision,
+  return {startLabel, endLabel, stale, setPoint, revert, schedule, selectedPlanRoute, manualPlanningRoute, openManualPlanning, selectedRoute, selectionId, start, end, target, date, loading, plan, error, plannedHike, planRevision,
     /** Restores a saved plan without routing; returns the new selection identity. */
     restore(saved: SavedPlan) {
       const id = newSelection(); schedule.restore(scheduleFromSaved(saved));
       invalidate(); setManualPlanningRoute(null); setStart(saved.request.start); setEnd(saved.request.end);
       setDate(saved.request.date); setSelectedRoute(homeRoutes.find(r => r.id === saved.routeId) ?? null);
-      setPlannedHike(saved.request); setPlan(saved.results);
+      setPlannedHike(saved.request); setPlan(saved.results); setPlannedRouteId(saved.routeId);
+      setStartLabel(saved.waypointLabels?.[0] ?? null); setEndLabel(saved.waypointLabels?.[saved.waypointLabels.length - 1] ?? null);
       return id;
     },
     parsed, dateInvalid, setStart, setEnd, setTarget, setDate, invalidate, selectRoute, loadPlan};

@@ -10,11 +10,13 @@ import { createPreparationService, PreparationError } from './preparation/servic
 import { createMistralProvider } from './preparation/provider';
 import { createForecastService } from './forecast/service';
 import { createScheduleWeather, type ScheduleWeatherProvider } from './forecast/weather';
+import { createPlaceSearch, PlacesRequestError, type PlaceSearch } from './places/service';
 import { createTimeZoneResolver, resolveWaypointZones, type TimeZoneResolver } from './timezone/resolver';
 
 export function createApp(route = createRouter(), weather = createWeather(), pois = createPois(),
   preparationOptions?: Parameters<typeof createPreparationService>[2], discoverPois = createPoiDiscovery(),
-  scheduleWeather: ScheduleWeatherProvider = createScheduleWeather(), resolveZone: TimeZoneResolver = createTimeZoneResolver()) {
+  scheduleWeather: ScheduleWeatherProvider = createScheduleWeather(), resolveZone: TimeZoneResolver = createTimeZoneResolver(), searchPlaces: PlaceSearch = createPlaceSearch(),
+  placesPerMinute = 60) {
   const app = express();
   app.disable('x-powered-by');
   // Correlate device requests with the backend without logging locations or bodies.
@@ -54,6 +56,24 @@ export function createApp(route = createRouter(), weather = createWeather(), poi
       return;
     }
     res.json(await discoverPois(parsed.data));
+  });
+  // F5S: place search (local gazetteer + ORS geocoder). Own per-client limit; queries and coordinates are never logged.
+  const placeHits = new Map<string, number[]>();
+  app.post('/api/places/search', express.json({limit: '1kb'}), async (req, res) => {
+    const now = Date.now();
+    const hits = (placeHits.get(req.ip ?? '-') ?? []).filter(time => time > now - 60000);
+    if (hits.length >= placesPerMinute) {
+      res.set('Retry-After', String(Math.max(1, Math.ceil((hits[0]! + 60000 - now) / 1000))));
+      res.status(429).json({error: {code: 'PLACES_RATE_LIMITED', message: 'Too many searches. Try again shortly.'}} satisfies ApiError);
+      return;
+    }
+    hits.push(now); placeHits.set(req.ip ?? '-', hits);
+    if (placeHits.size > 1000) for (const [client, times] of placeHits) if (!times.some(time => time > now - 60000)) placeHits.delete(client);
+    try { res.json(await searchPlaces(req.body)); }
+    catch (error) {
+      if (error instanceof PlacesRequestError) { res.status(400).json({error: {code: 'INVALID_REQUEST', message: error.message}} satisfies ApiError); return; }
+      res.status(503).json({error: {code: 'PLACES_UNAVAILABLE', message: 'Place search is unavailable.'}} satisfies ApiError);
+    }
   });
   app.use(express.json({limit: '16kb'}));
   app.get('/api/health', (_req, res) => { res.json({status: 'ok'} satisfies HealthResponse); });

@@ -465,3 +465,19 @@ Full contract: [F5_SMART_PREPARATION.md](product/F5_SMART_PREPARATION.md) §4. S
   configured Mistral; the v1 recalculating request is rejected (`INVALID_REQUEST`).
 - New error code `FORECAST_UNAVAILABLE` (forecast endpoint only). Missing weather inside a successful answer
   is `weather.status`, not an error.
+
+### F5S place search (`POST /api/places/search`)
+
+Additive; no existing endpoint changed. Schemas: `PlaceSearchRequestSchema`, `PlaceSearchResponseSchema`, `PlaceCandidateSchema` in
+`packages/shared/src/places.ts`. Full rules: [F5S spec](product/LOCATION_SEARCH.md).
+
+- Request (≤ 1 KB JSON): `query` (3–80 chars after trimming, no control characters), optional `focus` `{latitude, longitude}` (bias only; invalid
+  values are ignored), `limit` 1–10 (default 8), optional `kinds` (`peak|hut|trailhead|pass|lake|place|address`), `includeRemote` (default true),
+  `forceRemote` (default false). Unknown fields are rejected.
+- Response: `results[]` (`id`, `name`, `kind`, `latitude`, `longitude`, `context|null`, `elevationMeters|null`, `source: gazetteer|ors`,
+  `attribution: osm|ors`; all inside Slovenia plus buffer), `coverage` (`complete | partial | local_only`), `unavailable[]`
+  (`{provider:'ors', reason: timeout|rate_limited|upstream|disabled}`), `attributions[]`. A provider failure is **200 + `partial`**; an empty list
+  with `partial` means "could not check everything".
+- Errors: `400 INVALID_REQUEST`, `413` (body too large), `429 PLACES_RATE_LIMITED` (+ `Retry-After`; 60/min per client), `503 PLACES_UNAVAILABLE`.
+- Remote provider: ORS Pelias `api.heigit.org/pelias/v1/autocomplete`, 4 s deadline, results cached in memory for 1 h, guard 40/min and 1 500/day.
+  Queries and coordinates are never logged. `SavedPlan` gained optional `waypointLabels` (`PointLabel | null` per waypoint, display only).

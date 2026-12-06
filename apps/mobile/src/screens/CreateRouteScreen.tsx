@@ -2,14 +2,16 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import MapView, { Marker, Polyline, type Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ROUTE_FIGURE_LABELS, formatHikingDistance, formatHikingDuration, formatSlovenianNumber, routeFigures } from '@walkie/shared';
+import { ROUTE_FIGURE_LABELS, formatHikingDistance, formatHikingDuration, formatSlovenianNumber, labelFromPlace, routeFigures, type PlaceCandidate, type PointLabel } from '@walkie/shared';
+import { PlaceSearch } from '../components/PlaceSearch';
+import { usePlaceSearch } from '../use-place-search';
 import { PreparationPanel } from '../PreparationPanel';
 import { Button, ForestHeader, Icon, InlineStatus } from '../components/ui';
 import { EndPin, StartPin, ViaPin } from '../components/MapPins';
 import { colors, elevation, radii, spacing, typography } from '../theme';
-import { createStrings as t, poiCategoryLabels, stopStrings, strings } from '../strings';
+import { createStrings as t, placeStrings, poiCategoryLabels, stopStrings, strings } from '../strings';
 import { mapCoordinates } from '../planning';
-import { MAX_ROUTE_POINTS, pointRole, stopLabel, totalBreakMinutes } from '../route-draft';
+import { MAX_ROUTE_POINTS, pointRole, type PlaceRole, stopLabel, totalBreakMinutes } from '../route-draft';
 import { BreakStepper, RouteStopsPanel, poiIcons } from '../components/RouteStopsPanel';
 import type { RouteDraftSession } from '../use-route-draft';
 import type { PlansStore } from '../saved/PlansStoreProvider';
@@ -18,6 +20,7 @@ export function pointLabel(index: number, count: number) {
   const role = pointRole(index, count);
   return role === 'start' ? t.start : role === 'end' ? t.end : t.via(index);
 }
+const roleOptions = (Object.keys(placeStrings.roles) as PlaceRole[]).map(key => ({key, label: placeStrings.roles[key]}));
 
 // F3 standalone "Ustvari svojo pot". All routing and persistence logic lives in
 // useRouteDraft / route-draft; this component only renders and dispatches commands.
@@ -32,6 +35,22 @@ export function CreateRouteScreen({session, store, active, suspendMap = false, o
   const [ready, setReady] = useState(false);
   const [name, setName] = useState(draft.origin?.name ?? t.defaultName);
   useEffect(() => { setName(draft.origin?.name ?? t.defaultName); }, [draft.origin?.id]);
+  // F5S: search only offers places; choosing one is an explicit edit of the points and never calculates or saves.
+  const search = usePlaceSearch({focus: () => ({latitude: viewport.current.latitude, longitude: viewport.current.longitude})});
+  const [role, setRole] = useState<PlaceRole>('auto');
+  const [replaceIndex, setReplaceIndex] = useState<number | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  function choose(point: {latitude: number; longitude: number}, label: PointLabel) {
+    const done = replaceIndex !== null ? session.replacePlace(replaceIndex, point, label) : session.addPlace(point, label, role);
+    setNotice(done ? placeStrings.added(label.name) : placeStrings.limit);
+    if (!done) return;
+    setReplaceIndex(null); search.reset();
+    // Looking at the new point never changes the draft.
+    map.current?.animateToRegion({latitude: point.latitude, longitude: point.longitude, latitudeDelta: 0.06, longitudeDelta: 0.06}, 400);
+  }
+  const chooseResult = (place: PlaceCandidate) => choose({latitude: place.latitude, longitude: place.longitude}, labelFromPlace(place));
+  const chooseLocation = (point: {latitude: number; longitude: number}) => choose(point, {name: placeStrings.myLocationLabel, kind: 'my_location', source: 'device'});
+  useEffect(() => { if (replaceIndex !== null && replaceIndex >= draft.points.length) setReplaceIndex(null); }, [replaceIndex, draft.points.length]);
   const showMap = active && !suspendMap;
   useEffect(() => { if (!showMap) setReady(false); }, [showMap]);
 
@@ -74,16 +93,22 @@ export function CreateRouteScreen({session, store, active, suspendMap = false, o
     </ForestHeader>
     <View style={styles.body}>
       {draft.origin && <InlineStatus icon="pencil-outline" message={t.editing(draft.origin.name, draft.origin.revision)} />}
+      <View style={[styles.card, elevation.card]}>
+        <PlaceSearch search={search} roles={roleOptions} role={role} onRole={setRole} onChoose={chooseResult} onLocate={chooseLocation}
+          notice={notice} full={count >= MAX_ROUTE_POINTS && replaceIndex === null}
+          banner={replaceIndex !== null && draft.points[replaceIndex] ? placeStrings.replacing(draft.points[replaceIndex]!.label?.name ?? pointLabel(replaceIndex, count)) : null}
+          onCancelBanner={() => setReplaceIndex(null)} />
+      </View>
       <View style={[styles.mapFrame, elevation.card]}>
         <View style={styles.mapClip}>
           {showMap ? <MapView ref={map} style={{height: Math.round(Math.min(420, Math.max(260, height * 0.4)))}}
             accessibilityLabel={t.map} initialRegion={viewport.current}
             onRegionChangeComplete={region => { viewport.current = region; }}
             onMapReady={() => setReady(true)}
-            onPress={event => session.addPoint(event.nativeEvent.coordinate)}>
+            onPress={event => { setNotice(null); session.addPoint(event.nativeEvent.coordinate); }}>
             {draft.points.map((entry, index) => {
               const role = pointRole(index, count);
-              return <Marker key={entry.id} coordinate={entry.point} title={pointLabel(index, count)} anchor={{x: 0.5, y: 0.5}}>
+              return <Marker key={entry.id} coordinate={entry.point} title={entry.label?.name ?? pointLabel(index, count)} anchor={{x: 0.5, y: 0.5}}>
                 {role === 'start' ? <StartPin /> : role === 'end' ? <EndPin /> : <ViaPin number={index} />}
               </Marker>;
             })}
@@ -121,6 +146,7 @@ export function CreateRouteScreen({session, store, active, suspendMap = false, o
             {pointRole(index, count) === 'start' ? <StartPin /> : pointRole(index, count) === 'end' ? <EndPin /> : <ViaPin number={index} />}
             <View style={styles.pointText}>
               <Text style={styles.pointLabel}>{label}</Text>
+              {entry.label && <Text style={styles.stopName} testID="point-label">{entry.label.name}</Text>}
               {stop?.poi && via && <Text style={styles.stopName}>
                 {stopStrings.stop}: {stopLabel(stop, index)}
                 {stop.poi.snapOffsetMeters != null && stop.poi.snapOffsetMeters > 30 ? ` (${stopStrings.stopFar})` : ''}
@@ -130,6 +156,7 @@ export function CreateRouteScreen({session, store, active, suspendMap = false, o
               </Text>
               {via && <BreakStepper label={label} minutes={stop?.breakMinutes ?? 0} onChange={value => session.setBreak(entry.id, value)} />}
             </View>
+            <RowButton icon="swap-horizontal" label={placeStrings.change(entry.label?.name ?? label)} disabled={loading} onPress={() => { setReplaceIndex(index); setNotice(null); }} />
             <RowButton icon="arrow-up" label={t.moveUp(label)} disabled={index === 0 || loading} onPress={() => session.movePoint(index, -1)} />
             <RowButton icon="arrow-down" label={t.moveDown(label)} disabled={index === count - 1 || loading} onPress={() => session.movePoint(index, 1)} />
             <RowButton icon="close" label={t.remove(label)} disabled={loading} onPress={() => session.removePoint(index)} />
@@ -193,7 +220,7 @@ export function CreateRouteScreen({session, store, active, suspendMap = false, o
   </ScrollView>;
 }
 
-function RowButton({icon, label, disabled, onPress}: {icon: 'arrow-up' | 'arrow-down' | 'close'; label: string; disabled: boolean; onPress: () => void}) {
+function RowButton({icon, label, disabled, onPress}: {icon: 'arrow-up' | 'arrow-down' | 'close' | 'swap-horizontal'; label: string; disabled: boolean; onPress: () => void}) {
   return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{disabled}} disabled={disabled}
     onPress={onPress} style={({pressed}) => [styles.rowButton, disabled && styles.rowButtonDisabled, pressed && styles.pressed]}>
     <Icon name={icon} size={20} color={disabled ? colors.disabledText : colors.primary} />

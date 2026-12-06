@@ -186,3 +186,44 @@ export const prepStrings = {
   adviceOutdated: 'Nasvet je zastarel', adviceAge: (age: string) => `Nasvet ustvarjen ${age}`,
   adviceWithoutSchedule: 'AI nasvet brez ure odhoda ne vsebuje časov in urne napovedi.',
 };
+
+// F5S "Iskanje lokacij" on the Create route and Planner screens.
+export const placeStrings = {
+  heading: 'Poišči lokacijo', label: 'Išči vrhove, koče, izhodišča, kraje in naslove',
+  placeholder: 'Npr. Triglav, Aljažev dom, Bled', hint: 'Vpiši vsaj 3 znake. Točka se doda šele, ko izbereš zadetek; pot se ne izračuna sama.',
+  clear: 'Počisti iskanje', loading: 'Iščem …',
+  addAs: 'Dodaj kot', roles: {auto: 'Samodejno', start: 'Kot izhodišče', end: 'Kot cilj', via: 'Kot vmesno točko'},
+  replacing: (label: string) => `Zamenjava lokacije: ${label}`, cancelReplace: 'Prekliči zamenjavo', change: (label: string) => `Zamenjaj lokacijo: ${label}`,
+  kinds: {peak: 'Vrh', hut: 'Koča', trailhead: 'Izhodišče', pass: 'Sedlo', lake: 'Jezero', place: 'Kraj', address: 'Naslov'},
+  result: (name: string, kind: string, context: string | null, elevation: number | null) =>
+    [name, kind, context, elevation === null ? null : `${elevation} m`].filter(Boolean).join(', '),
+  elevation: (meters: number) => `${meters} m`,
+  empty: 'Ni zadetkov. Preveri črkovanje ali izberi lokacijo na zemljevidu.',
+  emptyPartial: 'Iskanje ni bilo popolno, zato nismo našli zadetkov. To ne pomeni, da kraj ne obstaja. Poskusi znova ali izberi na zemljevidu.',
+  partial: 'Prikazani so samo zadetki iz lokalnega seznama; iskanje naslovov in krajev trenutno ni na voljo.',
+  moreRemote: 'Išči tudi naslove in kraje', retry: 'Poskusi znova', pickOnMap: 'Ali izberi točko na zemljevidu.',
+  scope: 'Iskanje zajema Slovenijo.',
+  errors: {
+    offline: 'Brez povezave. Iskanje ni mogoče; zemljevid in osnutek ostajata uporabna.',
+    timeout: 'Iskanje je trajalo predolgo. Poskusi znova.',
+    unavailable: 'Iskanje trenutno ni na voljo. Osnutek poti je nespremenjen; lokacijo lahko izbereš na zemljevidu.',
+    rateLimited: 'Preveč iskanj v kratkem času. Počakaj trenutek in poskusi znova.',
+    invalid: 'Iskanega niza ni mogoče uporabiti. Spremeni besedilo.',
+  },
+  added: (name: string) => `Dodano: ${name}. Pot ni bila ponovno izračunana.`,
+  limit: 'Doseženo je največje število točk (10). Odstrani točko, da dodaš novo.',
+  attribution: {osm: '© OpenStreetMap contributors', ors: 'Geokodiranje: openrouteservice (HeiGIT)'},
+  myLocation: 'Uporabi mojo lokacijo', locating: 'Iščem lokacijo …', myLocationLabel: 'Moja lokacija',
+  location: {
+    denied: 'Dovoljenje za lokacijo ni bilo odobreno. Lokacijo lahko poiščeš z iskanjem ali na zemljevidu.',
+    blocked: 'Dostop do lokacije je izklopljen za Walkie. Vklopi ga v nastavitvah ali uporabi iskanje.',
+    services_off: 'Lokacijske storitve na napravi so izklopljene. Vklopi jih ali uporabi iskanje.',
+    timeout: 'Lokacije ni bilo mogoče določiti pravočasno. Poskusi znova na odprtem ali uporabi iskanje.',
+    outside: 'Tvoja lokacija je zunaj območja, ki ga podpira iskanje (Slovenija). Točka ni dodana.',
+    unavailable: 'Lokacije trenutno ni mogoče pridobiti. Uporabi iskanje ali zemljevid.',
+  },
+  openSettings: 'Odpri nastavitve',
+  staleHint: 'Točke so spremenjene. Prejšnji izračun ostaja prikazan, dokler ne izračunaš znova.',
+  plannerStale: 'Prejšnji izračun — ne ustreza več izbranima točkama. Izračunaj znova ali razveljavi spremembe.',
+  plannerRevert: 'Razveljavi spremembe', plannerRecalculate: 'Izračunaj znova',
+};

@@ -2,11 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import MapView, { Marker, Polyline, type Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { formatSlovenianNumber, type GeoPoint } from '@walkie/shared';
+import { formatSlovenianNumber, labelFromPlace, type GeoPoint, type PlaceCandidate, type PointLabel } from '@walkie/shared';
+import { PlaceSearch } from '../components/PlaceSearch';
+import { usePlaceSearch } from '../use-place-search';
 import { Button, Disclosure, ForestHeader, Icon, InlineStatus } from '../components/ui';
 import { EndPin, StartPin } from '../components/MapPins';
 import { colors, elevation, radii, spacing, typography } from '../theme';
-import { createStrings, homeStrings, poiLabels, strings } from '../strings';
+import { createStrings, homeStrings, placeStrings, poiLabels, strings } from '../strings';
 import { publishedRouteSummary } from '../home-routes';
 import { HikingResults } from '../components/HikingResults';
 import { mapCoordinates, mapSelectionHint } from '../planning';
@@ -18,13 +20,22 @@ export function PlannerScreen({session, active, onPrepare, onView3D, suspendMap 
   draftPoints?: number; onResumeDraft?: () => void;
 }) {
   const {manualPlanningRoute, selectedRoute, start, end, target, date, loading, plan, error, planRevision,
-    parsed, dateInvalid, setStart, setEnd, setTarget, setDate, invalidate, loadPlan} = session;
+    parsed, dateInvalid, setTarget, setDate, invalidate, loadPlan, stale, setPoint, revert, startLabel, endLabel} = session;
   const [ready, setReady] = useState(false);
   const [layoutReady, setLayoutReady] = useState(false);
   useEffect(() => { if (!active) setLayoutReady(false); }, [active]);
   const map = useRef<MapView>(null);
+  const viewport0 = useRef<Region>({latitude: 46.15, longitude: 14.8, latitudeDelta: 1.6, longitudeDelta: 2.5});
+  // F5S: search fills the selected point (start, then finish) exactly like a map tap. It never calculates and never clears the plan.
+  const search = usePlaceSearch({focus: () => ({latitude: viewport0.current.latitude, longitude: viewport0.current.longitude})});
+  const [notice, setNotice] = useState<string | null>(null);
+  const roleOptions = [{key: 'start' as const, label: placeStrings.roles.start}, {key: 'end' as const, label: placeStrings.roles.end}];
+  function choose(point: GeoPoint, label: PointLabel) {
+    setPoint(target, point, label); setNotice(placeStrings.added(label.name)); search.reset();
+    map.current?.animateToRegion({...point, latitudeDelta: 0.06, longitudeDelta: 0.06}, 400);
+  }
   const needsFit = useRef(false);
-  const viewport = useRef<Region>({latitude: 46.15, longitude: 14.8, latitudeDelta: 1.6, longitudeDelta: 2.5});
+  const viewport = viewport0;
   useEffect(() => { if (suspendMap) setReady(false); }, [suspendMap]);
   const insets = useSafeAreaInsets();
   const {height} = useWindowDimensions();
@@ -51,7 +62,11 @@ export function PlannerScreen({session, active, onPrepare, onView3D, suspendMap 
     {key: 'end' as const, point: end, label: strings.end, idle: strings.selectEnd, active: strings.selectingEnd},
   ];
   const planButton = <Button title={loading ? strings.planning : strings.plan} disabled={!parsed.success} busy={loading}
-    variant={plan ? 'secondary' : 'primary'} icon={plan ? 'refresh' : 'map-marker-path'} onPress={loadPlan} />;
+    variant={plan && !stale ? 'secondary' : 'primary'} icon={plan && !stale ? 'refresh' : 'map-marker-path'} onPress={loadPlan} />;
+  const staleNotice = stale && !loading ? <>
+    <InlineStatus message={placeStrings.plannerStale} />
+    <Button title={placeStrings.plannerRevert} variant="secondary" icon="undo" onPress={revert} />
+  </> : null;
   const coordinateDetails = <Disclosure title="Koordinate izbire">
     <Text style={styles.coordinates}>{strings.start}: {pointLabel(start)}</Text>
     <Text style={styles.coordinates}>{strings.end}: {pointLabel(end)}</Text>
@@ -93,12 +108,16 @@ export function PlannerScreen({session, active, onPrepare, onView3D, suspendMap 
             <View style={styles.endpointText}>
               <Text style={typography.overline}>{endpoint.label}</Text>
               <Text style={[styles.endpointValue, !endpoint.point && styles.endpointPending]}>
-                {endpoint.point ? strings.selected : strings.notSelected}
+                {endpoint.point ? (endpoint.key === 'start' ? startLabel : endLabel)?.name ?? strings.selected : strings.notSelected}
               </Text>
             </View>
             {endpoint.point && <Icon name="check-circle" size={18} color={colors.leaf} />}
           </Pressable>;
         })}
+      </View>
+      <View style={[styles.presetNotice]}>
+        <PlaceSearch search={search} roles={roleOptions} role={target} onRole={setTarget} onChoose={(place: PlaceCandidate) => choose({latitude: place.latitude, longitude: place.longitude}, labelFromPlace(place))}
+          onLocate={point => choose(point, {name: placeStrings.myLocationLabel, kind: 'my_location', source: 'device'})} notice={notice} />
       </View>
       {draftPoints > 0 && onResumeDraft && <Button title={createStrings.resumeDraft(draftPoints)} variant="secondary" icon="map-marker-path" onPress={onResumeDraft} />}
       {manualPlanningRoute && <View style={styles.presetNotice}>
@@ -120,15 +139,11 @@ export function PlannerScreen({session, active, onPrepare, onView3D, suspendMap 
             onRegionChangeComplete={region => { viewport.current = region; }}
             onMapReady={() => setReady(true)}
             onLayout={event => setLayoutReady(active && event.nativeEvent.layout.width > 0 && event.nativeEvent.layout.height > 0)}
-            onPress={event => {
-              invalidate();
-              if (target === 'start') { setStart(event.nativeEvent.coordinate); setTarget('end'); }
-              else setEnd(event.nativeEvent.coordinate);
-            }}>
+            onPress={event => { setNotice(null); setPoint(target, event.nativeEvent.coordinate); }}>
             {start && <Marker coordinate={start} title={strings.start} pinColor="green" anchor={{x: 0.5, y: 0.5}}><StartPin /></Marker>}
             {end && <Marker coordinate={end} title={strings.end} pinColor="red" anchor={{x: 0.5, y: 0.5}}><EndPin /></Marker>}
             {plan?.pointsOfInterest.items.map(poi => <Marker key={poi.id} coordinate={poi} title={poi.name} description={poiLabels[poi.type]} pinColor="purple" />)}
-            {coordinates.length > 0 && <Polyline coordinates={coordinates} strokeColor={colors.route} strokeWidth={5} lineCap="round" lineJoin="round" />}
+            {coordinates.length > 0 && <Polyline coordinates={coordinates} strokeColor={stale ? colors.muted : colors.route} lineDashPattern={stale ? [8, 8] : undefined} strokeWidth={5} lineCap="round" lineJoin="round" />}
           </MapView>}
           <View pointerEvents="none" style={styles.mapTop}>
             {loading ? <View style={[styles.mapChip, elevation.floating]}>
@@ -147,7 +162,8 @@ export function PlannerScreen({session, active, onPrepare, onView3D, suspendMap 
       </View>
       {!parsed.success && ((start !== null && end !== null) || dateInvalid) && <InlineStatus message={strings.validation} />}
       {error && <InlineStatus kind="error" message={error} />}
-      {plan ? <HikingResults key={`results-${planRevision}`} plan={plan} pace={session.schedule.state.pace} onPrepare={() => onPrepare()}>
+      {staleNotice}
+      {plan && !stale ? <HikingResults key={`results-${planRevision}`} plan={plan} pace={session.schedule.state.pace} onPrepare={() => onPrepare()}>
         <Button title="Ogled v 3D" icon="terrain" variant="primary" onPress={onView3D} />
         {planButton}{coordinateDetails}
       </HikingResults> : <>

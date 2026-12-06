@@ -95,6 +95,12 @@ so AI can never recalculate geometry. `packages/shared` owns the pure schedule
 modules used by mobile and API; zones come from the offline `@photostructure/tz-lookup`
 resolver (`apps/api/src/timezone`). No Mistral call is needed for startup, planning or
 forecast. See [F5 spec](product/F5_SMART_PREPARATION.md).
+F5S location search: `POST /api/places/search` (`apps/api/src/places`) merges a bundled OSM gazetteer
+(`apps/api/data/places-si.json`, 13.7k Slovenian peaks/huts/passes/lakes/localities) with the ORS Pelias geocoder (called only when local
+results are thin, for address-like queries or on explicit request), with an in-memory 1 h cache and quota guard. Mobile `use-place-search.ts`
+(debounce, cancellation) feeds `PlaceSearch.tsx`; choosing a result only edits points (`route-draft.ts` `placePoint`/`replacePoint`, labels are not
+part of any fingerprint) and never calculates. Planner point edits keep the displayed route as stale. Optional one-shot "my location" uses
+`expo-location` in the foreground only. See [F5S spec](product/LOCATION_SEARCH.md).
 Foreground GPS navigation, GPX and PDF export are not current working features.
 
 Automated tests mock external services/native boundaries. They prove contracts

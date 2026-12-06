@@ -6,6 +6,7 @@ import { PacePresetSchema } from './pace';
 import { PreparationNoticeCodeSchema, PreparationSuggestionsSchema } from './preparation';
 import { planTimeZones } from './selected-route';
 import { TimeZoneIdSchema, offsetMatchesZone } from './time-zone';
+import { PointLabelSchema } from './places';
 import { BREAK_STEP_MINUTES, MAX_BREAK_MINUTES, PoiCategorySchema, PoiLocationKindSchema } from './poi';
 // F4: a planned stop on an intermediate point. Candidates (RoutePoi) are never stored
 // as stops implicitly; a stop records only what the user explicitly chose.
@@ -47,8 +48,11 @@ export const SavedPlanSchema = z.object({
   request: HikePlanRequestSchema, results: HikePlanResponseSchema,
   // F5 (all optional so F2–F4 records still parse): destination zones, per-hike pace override, last hourly forecast and advice.
   waypointTimeZones: z.array(TimeZoneIdSchema).min(2).max(MAX_VIA_POINTS + 2).optional(),
+  // F5S: display-only waypoint names, one entry (or null) per ordered waypoint. Never part of route identity.
+  waypointLabels: z.array(PointLabelSchema.nullable()).min(2).max(MAX_VIA_POINTS + 2).optional(),
   pace: PacePresetSchema.optional(), scheduleForecast: StoredForecastSchema.optional(), preparation: StoredPreparationSchema.optional(),
 }).refine(p => JSON.stringify(p.orderedWaypoints) === JSON.stringify(orderedRequestPoints(p.request)), 'Waypoints must match inputs')
+  .refine(p => p.waypointLabels === undefined || p.waypointLabels.length === p.orderedWaypoints.length, 'One label entry per waypoint')
   .refine(p => p.editor === 'create' || !p.request.via?.length, 'Only Create plans have intermediate points')
   .refine(p => p.editor === 'create' || p.plannedStops.length === 0, 'Only Create plans have stops')
   .refine(p => p.plannedStops.every(stop => stop.waypointIndex < p.orderedWaypoints.length - 1), 'Stops must be on intermediate points')
