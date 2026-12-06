@@ -98,16 +98,25 @@ test('F4 AC11: empty, partial, unavailable, too long and offline states are dist
   await calculatedRoute();
   await findPois(response({items: []}));
   expect(create().getByText(stopStrings.empty)).toBeTruthy();
+  expect(stopStrings.empty.startsWith('Iskanje je uspelo')).toBe(true);
+  for (const failure of [stopStrings.overloaded, stopStrings.unavailable, stopStrings.invalidProvider]) expect(failure).toMatch(/^Iskanje ni uspelo.*To ni prazen rezultat/);
   const refresh = async (value: RoutePoisResponse | Error) => {
     if (value instanceof Error) pois.mockRejectedValueOnce(value); else pois.mockResolvedValueOnce(value);
     await fireEvent.press(create().getByRole('button', {name: stopStrings.refresh}));
   };
   await refresh(response({status: 'partial', reason: 'timeout', items: [hut], coverage: {coveredMeters: 1500, totalMeters: 3000, chunks: 2, coveredChunks: 1}}));
-  expect(create().getByText('Pregledanih 1,5 km od 3,0 km trase. Seznam je nepopoln.')).toBeTruthy();
+  expect(create().getByText('Pregledanih 1,5 km od 3,0 km trase. Seznam je nepopoln. Del trase ni bil pregledan, ker storitev Overpass ni odgovorila pravočasno.')).toBeTruthy();
   expect(create().getByText('Najdena 1 točka ob poti')).toBeTruthy();
   await refresh(response({status: 'unavailable', reason: 'provider_error', items: [], coverage: {coveredMeters: 0, totalMeters: 3000, chunks: 1, coveredChunks: 0}}));
   expect(create().getByText(stopStrings.unavailable)).toBeTruthy();
   expect(create().queryByText(stopStrings.empty)).toBeNull();
+  // iPhone regression: a slow/overloaded Overpass must never read as "no results".
+  await refresh(response({status: 'unavailable', reason: 'timeout', items: [], coverage: {coveredMeters: 0, totalMeters: 3000, chunks: 1, coveredChunks: 0}}));
+  expect(create().getByText(stopStrings.overloaded)).toBeTruthy();
+  expect(create().queryByText(stopStrings.empty)).toBeNull();
+  expect(create().queryByText(/Najden/)).toBeNull();
+  await refresh(response({status: 'unavailable', reason: 'invalid_response', items: []}));
+  expect(create().getByText(stopStrings.invalidProvider)).toBeTruthy();
   await refresh(response({status: 'unavailable', reason: 'too_long', items: []}));
   expect(create().getByText(stopStrings.tooLong)).toBeTruthy();
   await refresh(new PlanClientError(stopStrings.errors.network));
@@ -221,4 +230,42 @@ test('F4 AC9/AC10: break edits never route; stops are saved and reopened from Mo
   await fireEvent.press(create().getByRole('button', {name: 'Shrani spremembe'}));
   await waitFor(() => expect(create().getByText('Shranjeno v Moje poti (različica 2).')).toBeTruthy());
   alert.mockRestore();
+});
+
+// iPhone regression (2026-12-06): an unfinished Create draft looked lost because the
+// "Načrtuj pot" tab always opened the two-point Planner.
+test('F4 regression: "Načrtuj pot" returns to the unfinished Create draft; Planner offers a way back to it', async () => {
+  await render(<App />);
+  // Fresh session: the tab still opens the Planner, which has no draft entry yet.
+  await fireEvent.press(screen.getByRole('tab', {name: 'Načrtuj pot'}));
+  expect(screen.getByTestId('planner-screen')).toBeTruthy();
+  expect(screen.queryByRole('button', {name: /Nadaljuj osnutek/})).toBeNull();
+
+  await fireEvent.press(screen.getByRole('tab', {name: 'Domov'}));
+  await fireEvent.press(screen.getByRole('button', {name: 'Ustvari svojo pot'}));
+  for (const point of [A, B]) await fireEvent(create().getByTestId('native-map'), 'press', {nativeEvent: {coordinate: point}});
+  expect(screen.getByRole('tab', {name: 'Načrtuj pot'})).toBeSelected();
+  await fireEvent.press(screen.getByRole('tab', {name: 'Domov'}));
+  expect(screen.queryByTestId('create-route-screen')).toBeNull();
+  await fireEvent.press(screen.getByRole('tab', {name: 'Načrtuj pot'}));
+  expect(create().getByText('Izhodišče')).toBeTruthy();
+  expect(create().getByText('Cilj')).toBeTruthy();
+  expect(plan).not.toHaveBeenCalled();
+});
+
+test('F4 regression: the Planner shows "Nadaljuj osnutek" only for a non-empty draft', async () => {
+  const { renderHook } = require('@testing-library/react-native');
+  const { usePlanningSession } = require('../src/use-planning-session');
+  const { PlannerScreen } = require('../src/screens/PlannerScreen');
+  const { SafeAreaProvider } = require('react-native-safe-area-context');
+  const metrics = {frame: {x: 0, y: 0, width: 390, height: 844}, insets: {top: 0, left: 0, right: 0, bottom: 0}};
+  const planner = (points: number) => <SafeAreaProvider initialMetrics={metrics}>
+    <PlannerScreen session={hook.result.current} active={false} onPrepare={() => {}} onView3D={() => {}} draftPoints={points} onResumeDraft={resume} /></SafeAreaProvider>;
+  const hook = await renderHook(() => usePlanningSession());
+  const resume = jest.fn();
+  const view = await render(planner(3));
+  await fireEvent.press(screen.getByRole('button', {name: 'Nadaljuj osnutek »Ustvari svojo pot« (3 točke)'}));
+  expect(resume).toHaveBeenCalledTimes(1);
+  await view.rerender(planner(0));
+  expect(screen.queryByRole('button', {name: /Nadaljuj osnutek/})).toBeNull();
 });

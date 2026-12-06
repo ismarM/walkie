@@ -71,6 +71,7 @@ export const createStrings = {
   newPlan: 'Nov osnutek', newPlanTitle: 'Začnem nov osnutek?', newPlanBody: 'Trenutne točke in izračun bodo odstranjeni iz osnutka. Shranjeni načrti ostanejo.',
   preparation: 'Priprava za poti z vmesnimi točkami bo na voljo v naslednji fazi.',
   openTitle: 'Odpri shranjeni načrt?', openBody: 'Trenutni osnutek v »Ustvari svojo pot« bo zamenjan.',
+  resumeDraft: (n: number) => `Nadaljuj osnutek »Ustvari svojo pot« (${n} ${n === 1 ? 'točka' : n === 2 ? 'točki' : n < 5 ? 'točke' : 'točk'})`,
   preview3D: 'Tvoja pot (ORS)', via3D: (n: number) => `Vmesna točka ${n}`,
 };
 
@@ -83,10 +84,14 @@ export const stopStrings = {
   routeChanged: 'Trasa se je spremenila — prejšnji seznam točk je odstranjen. Poišči znova.',
   found: (n: number) => n === 1 ? 'Najdena 1 točka ob poti' : n === 2 ? 'Najdeni 2 točki ob poti' : n < 5 ? `Najdene ${n} točke ob poti` : `Najdenih ${n} točk ob poti`,
   retrieved: (time: string) => `© OpenStreetMap contributors · pridobljeno ob ${time}`,
-  empty: 'Ob tej trasi v OpenStreetMap ni najdenih točk. To ne pomeni, da jih na terenu ni.',
+  empty: 'Iskanje je uspelo: ob tej trasi v OpenStreetMap ni najdenih točk. To ne pomeni, da jih na terenu ni.',
   partial: (covered: string, total: string) => `Pregledanih ${covered} od ${total} trase. Seznam je nepopoln.`,
   tooLong: 'Trasa je predolga za iskanje točk (največ 100 km). Načrt poti ostaja nespremenjen.',
-  unavailable: 'Storitev OpenStreetMap (Overpass) trenutno ni dosegljiva. Načrt poti ostaja nespremenjen.',
+  // Failures: never "no results". Načrt poti always stays unchanged.
+  overloaded: 'Iskanje ni uspelo: storitev OpenStreetMap (Overpass) je preobremenjena in ni odgovorila pravočasno. To ni prazen rezultat — poskusi znova čez nekaj minut.',
+  unavailable: 'Iskanje ni uspelo: storitev OpenStreetMap (Overpass) trenutno ni dosegljiva. To ni prazen rezultat — poskusi znova pozneje.',
+  invalidProvider: 'Iskanje ni uspelo: storitev OpenStreetMap (Overpass) je vrnila neveljaven odgovor. To ni prazen rezultat — poskusi znova.',
+  partialReason: {timeout: 'Del trase ni bil pregledan, ker storitev Overpass ni odgovorila pravočasno.', provider_error: 'Del trase ni bil pregledan, ker storitev Overpass ni bila dosegljiva.', invalid_response: 'Del trase ni bil pregledan zaradi neveljavnega odgovora storitve Overpass.'} as Record<string, string>,
   tooMany: 'Ob trasi je preveč točk za prikaz. Prikazane so najbližje; seznam je nepopoln.',
   errors: {
     network: 'Brez povezave. Točk ob poti ni mogoče poiskati; načrt poti ostaja nespremenjen.',

@@ -16,6 +16,11 @@ export const poiIcons: Record<PoiCategory, IconName> = {
 const meters = (value: number) => value >= 1000 ? formatHikingDistance(value) : `${formatSlovenianNumber(Math.round(value))} m`;
 const time = (iso: string) => new Intl.DateTimeFormat('sl-SI', {hour: '2-digit', minute: '2-digit'}).format(new Date(iso));
 const signed = (value: number, format: (abs: number) => string) => `${value < 0 ? '−' : '+'}${format(Math.abs(value))}`;
+/** Each failure reason has its own wording; none of them can read as "no results". */
+export function unavailableMessage(reason: string | null) {
+  return reason === 'too_long' ? t.tooLong : reason === 'timeout' ? t.overloaded : reason === 'invalid_response' ? t.invalidProvider
+    : reason === 'too_many_results' ? t.tooMany : t.unavailable;
+}
 export function pointName(index: number, count: number) {
   const role = pointRole(index, count);
   return role === 'start' ? createStrings.start : role === 'end' ? createStrings.end : createStrings.via(index);
@@ -74,10 +79,10 @@ export function RouteStopsPanel({session}: {session: RouteDraftSession}) {
         const {response} = discovery;
         const items = response.items;
         return <>
-          {response.status === 'unavailable' ? <InlineStatus kind="error" message={response.reason === 'too_long' ? t.tooLong : t.unavailable} />
+          {response.status === 'unavailable' ? <InlineStatus kind="error" message={unavailableMessage(response.reason)} />
             : <Text accessibilityLiveRegion="polite" style={styles.summary}>{items.length ? t.found(items.length) : t.empty}</Text>}
           {response.status === 'partial' && <InlineStatus kind="error" message={response.reason === 'too_many_results' ? t.tooMany
-            : t.partial(meters(response.coverage.coveredMeters), meters(response.coverage.totalMeters))} />}
+            : `${t.partial(meters(response.coverage.coveredMeters), meters(response.coverage.totalMeters))} ${t.partialReason[response.reason ?? ''] ?? ''}`.trim()} />}
           {response.status !== 'unavailable' && <Text style={typography.caption}>{t.retrieved(time(response.retrievedAt))}</Text>}
           {full && items.length > 0 && <InlineStatus message={t.full} />}
           {items.map(poi => <PoiRow key={poi.id} poi={poi} inPlan={inPlan.has(poi.id)} disabled={full || busy || inPlan.has(poi.id)}

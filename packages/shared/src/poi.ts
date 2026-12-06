@@ -9,8 +9,10 @@ export const POI_MAX_CHUNKS = 8;
 /** Adjacent chunks share their boundary vertex, so 8 chunks cover 8·499+1 vertices. */
 export const POI_MAX_VERTICES = (POI_CHUNK_VERTICES - 1) * POI_MAX_CHUNKS + 1;
 export const POI_MAX_LENGTH_METERS = 100_000;
+/** Chunks are cut by length so each bounding-box query stays small; 100 km → ≤8 chunks. */
+export const POI_CHUNK_METERS = POI_MAX_LENGTH_METERS / POI_MAX_CHUNKS;
 export const POI_MAX_ITEMS = 300;
-export const POI_QUERY_VERSION = 'f4-1';
+export const POI_QUERY_VERSION = 'f4-2';
 /** Slovenia with a border buffer (D9). */
 export const POI_BOUNDS = {minLatitude: 45.2, maxLatitude: 47.1, minLongitude: 13.2, maxLongitude: 16.8} as const;
 

@@ -52,6 +52,9 @@ function Walkie() {
   const [createVisited, setCreateVisited] = useState(false);
   const [catalogueVisited, setCatalogueVisited] = useState(false);
   const [plannerVisited, setPlannerVisited] = useState(false);
+  // The "Načrtuj pot" tab returns to the planning workspace used last, so an unfinished
+  // Create draft is never hidden behind the two-point Planner.
+  const [lastPlanning, setLastPlanning] = useState<'planner' | 'createRoute'>('planner');
   const insets = useSafeAreaInsets();
   const currentSession = useRef(session);
   currentSession.current = session;
@@ -64,10 +67,13 @@ function Walkie() {
       const detailsParams = lastDetails.current;
       const Details = detailsParams?.source === 'server' ? RemoteRouteDetails : RouteDetailsScreen;
       currentDetailsId.current = route.name === 'routeDetails' ? route.params.routeId : null;
-      function openCreate() { setCreateVisited(true); open({name: 'createRoute', params: undefined}); }
+      function openCreate() { setCreateVisited(true); setLastPlanning('createRoute'); open({name: 'createRoute', params: undefined}); }
       function navigate(next: 'home' | 'planner' | 'profile') {
-        if (next === 'planner') setPlannerVisited(true);
+        if (next === 'planner') { setPlannerVisited(true); setLastPlanning('planner'); }
         open({name: next, params: undefined});
+      }
+      function navigateTab(next: 'home' | 'planner' | 'profile') {
+        if (next === 'planner' && lastPlanning === 'createRoute') openCreate(); else navigate(next);
       }
       function openPlannerFromDetails(routeId: string) {
         const details = resolveRouteDetails(routeId);
@@ -115,7 +121,8 @@ function Walkie() {
             }} />
         </ScreenHost>}
         {plannerVisited && <ScreenHost testID="planner-screen" active={screen === 'planner'}>
-          <PlannerScreen session={session} active={screen === 'planner'} suspendMap={screen === 'routeDetails' || screen === 'navigationPreview' || screen === 'createRoute'} onPrepare={() => {
+          <PlannerScreen session={session} active={screen === 'planner'}
+            draftPoints={draft.draft.points.length} onResumeDraft={openCreate} suspendMap={screen === 'routeDetails' || screen === 'navigationPreview' || screen === 'createRoute'} onPrepare={() => {
             if (session.plan && session.plannedHike) open({name: 'preparation', params: {planRevision: session.planRevision}});
           }} onView3D={() => open({name: 'navigationPreview', params: undefined})} />
         </ScreenHost>}
@@ -148,7 +155,7 @@ function Walkie() {
         <ScreenHost testID="saved-plans-screen" active={screen === 'savedPlans'}>
           <SavedPlansScreen session={session} onOpen={() => navigate('planner')} createSession={draft} onOpenCreate={openCreate} />
         </ScreenHost>
-        <HomeNavigation screen={screen} onNavigate={navigate} />
+        <HomeNavigation screen={screen} onNavigate={navigateTab} />
       </View>;
     }}</WalkieNavigator>
   </NavigationContainer>;

@@ -6,14 +6,16 @@ import { formatSlovenianNumber, type GeoPoint } from '@walkie/shared';
 import { Button, Disclosure, ForestHeader, Icon, InlineStatus } from '../components/ui';
 import { EndPin, StartPin } from '../components/MapPins';
 import { colors, elevation, radii, spacing, typography } from '../theme';
-import { homeStrings, poiLabels, strings } from '../strings';
+import { createStrings, homeStrings, poiLabels, strings } from '../strings';
 import { publishedRouteSummary } from '../home-routes';
 import { HikingResults } from '../components/HikingResults';
 import { mapCoordinates, mapSelectionHint } from '../planning';
 import type { PlanningSession } from '../use-planning-session';
 
-export function PlannerScreen({session, active, onPrepare, onView3D, suspendMap = false}: {
+export function PlannerScreen({session, active, onPrepare, onView3D, suspendMap = false, draftPoints = 0, onResumeDraft}: {
   session: PlanningSession; active: boolean; suspendMap?: boolean; onPrepare: () => void; onView3D: () => void;
+  /** Points of the unfinished "Ustvari svojo pot" draft; > 0 shows a way back to it. */
+  draftPoints?: number; onResumeDraft?: () => void;
 }) {
   const {manualPlanningRoute, selectedRoute, start, end, target, date, loading, plan, error, planRevision,
     parsed, dateInvalid, setStart, setEnd, setTarget, setDate, invalidate, loadPlan} = session;
@@ -98,6 +100,7 @@ export function PlannerScreen({session, active, onPrepare, onView3D, suspendMap 
           </Pressable>;
         })}
       </View>
+      {draftPoints > 0 && onResumeDraft && <Button title={createStrings.resumeDraft(draftPoints)} variant="secondary" icon="map-marker-path" onPress={onResumeDraft} />}
       {manualPlanningRoute && <View style={styles.presetNotice}>
         <Text style={typography.heading}>Ročno načrtovanje: {manualPlanningRoute.name}</Text>
         <InlineStatus message="Za ta predlog ni preverjenih koordinat. Izberi točki na zemljevidu. Prikazan je obstoječi načrt med prej izbranima točkama, ne pot na ta cilj. Spremeni točki za nov izračun." />

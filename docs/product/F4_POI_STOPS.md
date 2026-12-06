@@ -333,6 +333,26 @@ be sufficient.
    default is still `overpass-api.de`. Which public instance to use, or whether to run
    our own, is your operational decision.
 
+5. **iPhone feedback round 1 — chunking and query (old → new):** ≤500-vertex chunks with an
+   `around:300,<all vertices>` query → chunks of ≤12.5 km (shared boundary vertex; ≤8 chunks
+   for ≤100 km) queried by the chunk's bounding box padded by 300 m, with exact tags and
+   `out center qt`. Every element is still filtered against the full line at exactly 300 m,
+   so results are unchanged. Reason: the iPhone session logged `timeout` for both chunks on
+   `overpass-api.de`. Measured on the same 395-vertex route: bbox 12.7 s vs `around` 20.7 s;
+   the request body is 254 B instead of 47 kB. `queryVersion` is now `f4-2`.
+6. **Bounded retry/failover:** with one instance, a fast transient failure
+   (429/502/503/504/network) is retried once after 2 s (Retry-After, capped at 5 s), only if
+   ≥8 s of budget remain. `OVERPASS_URL` may list up to 3 HTTPS instances; a failed chunk moves
+   to the next one and the remaining budget is shared between attempts. Default: only
+   `overpass-api.de`.
+7. **Failure wording:** each reason has its own Slovenian message that starts with "Iskanje ni
+   uspelo …" and says "To ni prazen rezultat". An empty result starts with "Iskanje je uspelo".
+8. **Navigation (iPhone round 1):** the "Načrtuj pot" tab returns to the planning screen used
+   last (Planner or Create) and is highlighted on Create. This replaces F3 §7's "bottom bar
+   highlights Domov on Create". The Planner shows "Nadaljuj osnutek »Ustvari svojo pot«" while
+   the Create draft has points. The draft itself was never lost; it lives in app memory (it
+   does not survive the app being killed).
+
 ## 12. Verification record (2026-12-06, Linux)
 
 | Command | Result |
@@ -354,7 +374,16 @@ Live check (bounded, real ORS, real Overpass, no Mistral):
 - Direct Overpass probes with the F4 query shape on the `maps.mail.ru` mirror returned
   real OSM objects along the Storžič line: `way/483402029` alpine_hut "Dom pod Storžičem",
   `way/483491369` wilderness_hut "Bivak v Storžiču", `node/5912418417` drinking_water.
-- **The end-to-end `/api/hikes/pois` call through the API did not return a complete live
-  result** in this window (provider timeout/504; correctly reported as
-  `unavailable/timeout`). M5 (one complete live run) is still **pending**: repeat it when
-  Overpass is less loaded, with no retry loops.
+- First round: the end-to-end call did not complete (provider timeout/504; correctly
+  reported as `unavailable/timeout`).
+- **After corrections 5–6 (M5 done, end-to-end through `/api/hikes/pois`, mirror configured
+  as second instance for this run only):**
+  - Lovrenška jezera: `overpass-api.de` 502 → failover → `complete` in 7.8 s, 10 springs
+    (e.g. `node/561309133` at 0 m).
+  - Storžič: `overpass-api.de` timeout → failover → `complete` in 27.4 s: Dom pod Storžičem
+    (`way/483402029`, area centre, 106 m) and drinking water (`node/5912418417`, 30 m).
+    Detour via the hut through real ORS: 2.43 → 2.65 km, ↑ +10.5 m, snap offset ~12 m.
+  - With only the default instance, Storžič timed out in that window. Reliability depends on
+    public Overpass load; the instance list is your operational decision.
+- The existing Planner enrichment (v1 `pointsOfInterest`, 8 s, `around`) was not redesigned
+  and will often stay unavailable under load.
