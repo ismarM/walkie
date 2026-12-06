@@ -3,7 +3,7 @@ import { ForecastRequestSchema, computeSchedule, scheduleFingerprint, weatherFin
 import { resolveWaypointZones, type TimeZoneResolver } from '../timezone/resolver';
 import type { ScheduleWeatherProvider } from './weather';
 
-// Shared by /api/hikes/forecast and /api/hikes/preparation. Never calls a router: the route is
+// Used by /api/hikes/forecast. Never calls a router: the route is
 // exactly the snapshot the client sent, bound to its fingerprint.
 export class ForecastRequestError extends Error {}
 export type ForecastCore = Omit<ForecastResponse, 'schemaVersion' | 'requestId'>;

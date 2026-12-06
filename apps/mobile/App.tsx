@@ -92,7 +92,7 @@ function Walkie() {
           const selection = planningSelectionKey(current);
           let consumed = false;
           Alert.alert('Zamenjam izbiro poti?',
-            'Izbrani točki bosta zamenjali obstoječo izbiro. Izračun in AI priprava se odstranita. Datum ostane enak.', [
+            'Izbrani točki bosta zamenjali obstoječo izbiro. Izračun in priprava se odstranita. Datum ostane enak.', [
               {text: 'Prekliči', style: 'cancel'},
               {text: 'Zamenjaj izbiro', onPress: () => {
                 if (consumed || currentDetailsId.current !== routeId) return;

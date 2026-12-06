@@ -6,15 +6,14 @@ import { createRouter, RoutingError } from './routing/ors';
 
 import { createWeather, createPois } from './enrichment';
 import { createPoiDiscovery } from './poi-discovery';
-import { createPreparationService, PreparationError } from './preparation/service';
-import { createMistralProvider } from './preparation/provider';
+import { ForecastError } from './forecast/errors';
 import { createForecastService } from './forecast/service';
 import { createScheduleWeather, type ScheduleWeatherProvider } from './forecast/weather';
 import { createPlaceSearch, PlacesRequestError, type PlaceSearch } from './places/service';
 import { createTimeZoneResolver, resolveWaypointZones, type TimeZoneResolver } from './timezone/resolver';
 
 export function createApp(route = createRouter(), weather = createWeather(), pois = createPois(),
-  preparationOptions?: Parameters<typeof createPreparationService>[2], discoverPois = createPoiDiscovery(),
+  forecastOptions: {clock?: () => Date} = {}, discoverPois = createPoiDiscovery(),
   scheduleWeather: ScheduleWeatherProvider = createScheduleWeather(), resolveZone: TimeZoneResolver = createTimeZoneResolver(), searchPlaces: PlaceSearch = createPlaceSearch(),
   placesPerMinute = 60) {
   const app = express();
@@ -32,18 +31,9 @@ export function createApp(route = createRouter(), weather = createWeather(), poi
     next();
   });
   app.use(catalogueSpikeTransport());
-  const env = preparationOptions?.env ?? process.env;
-  const prepare = createPreparationService(scheduleWeather, resolveZone, {
-    ...preparationOptions, env,
-    mistralGenerate: preparationOptions?.mistralGenerate ??
-      (env.PREPARATION_MODE === 'mistral' && env.MISTRAL_API_KEY?.trim()
-        ? createMistralProvider({apiKey: env.MISTRAL_API_KEY}) : undefined),
-  });
-  // F5: both endpoints work on the exact route snapshot sent by the app. Neither calls the router.
-  const forecast = createForecastService(scheduleWeather, resolveZone, {clock: preparationOptions?.clock});
-  app.post('/api/hikes/preparation', express.json({limit: '16kb'}), async (req, res) => {
-    res.json(await prepare(req.body));
-  });
+  // F5: the forecast works on the exact route snapshot sent by the app and never calls the router.
+  // F5R: there is no AI preparation endpoint; clothing and packing are deterministic rules in the app.
+  const forecast = createForecastService(scheduleWeather, resolveZone, {clock: forecastOptions.clock});
   app.post('/api/hikes/forecast', express.json({limit: '16kb'}), async (req, res) => {
     res.json(await forecast(req.body));
   });
@@ -90,7 +80,7 @@ export function createApp(route = createRouter(), weather = createWeather(), poi
   });
   app.use((_req, res) => { res.status(404).json({error: {code: 'INVALID_REQUEST', message: 'Endpoint not found.'}} satisfies ApiError); });
   const errorHandler: ErrorRequestHandler = (error: unknown, _req, res, _next) => {
-    if (error instanceof PreparationError) {
+    if (error instanceof ForecastError) {
       if (error.retryAfter !== undefined) res.set('Retry-After', String(error.retryAfter));
       res.status(error.status).json({error: {code: error.code, message: error.message}} satisfies ApiError);
       return;

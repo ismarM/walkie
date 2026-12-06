@@ -17,8 +17,9 @@ original brief's no-auth/no-database scope.
   these contracts; external responses are validated before use.
 - **Firebase**: mobile connects directly to Firebase Auth and Firestore over
   HTTPS. These requests do not pass through Walkie's API or development tunnels.
-- **Providers**: only the API calls ORS, Open-Meteo and Overpass. Private ORS and
-  optional Mistral credentials stay on the API. No fabricated routing fallback.
+- **Providers**: only the API calls ORS, Open-Meteo and Overpass. The private ORS
+  credential stays on the API. No fabricated routing fallback. F5R removed the Mistral
+  (generative AI) integration; it is preserved at tag `walkie-ai-final`.
 
 ## State ownership
 
@@ -89,13 +90,14 @@ search, details and streaming. It is not native HTTP/2 gRPC.
 F5 schedule and preparation work on the exact selected route. The app sends a stateless
 route snapshot (waypoints with IANA zones, legs, totals, F4 stops, fingerprint — no
 geometry) and the departure to `POST /api/hikes/forecast` (free: schedule + hourly
-Open-Meteo at each ETA + sunrise/sunset) or `POST /api/hikes/preparation` (same, plus
-explicit AI advice in mock or configured Mistral mode). Neither endpoint receives a router,
-so AI can never recalculate geometry. `packages/shared` owns the pure schedule
+Open-Meteo at each ETA + sunrise/sunset). The endpoint receives no router, so preparation
+can never recalculate geometry. F5R: the clothing and packing checklist is computed on the
+device by the pure `buildPreparationChecklist` (`packages/shared/src/preparation.ts`) from the
+snapshot, schedule and current forecast; there is no AI endpoint ([F5R spec](product/F5R_DETERMINISTIC_PREPARATION.md)).
+`packages/shared` owns the pure schedule
 (`computeSchedule`), time-zone, pace, fingerprint and `SelectedRoute`/`routeFigures`
 modules used by mobile and API; zones come from the offline `@photostructure/tz-lookup`
-resolver (`apps/api/src/timezone`). No Mistral call is needed for startup, planning or
-forecast. See [F5 spec](product/F5_SMART_PREPARATION.md).
+resolver (`apps/api/src/timezone`). See [F5 spec](product/F5_SMART_PREPARATION.md).
 F5S location search: `POST /api/places/search` (`apps/api/src/places`) merges a bundled OSM gazetteer
 (`apps/api/data/places-si.json`, 13.7k Slovenian peaks/huts/passes/lakes/localities) with the ORS Pelias geocoder (called only when local
 results are thin, for address-like queries or on explicit request), with an in-memory 1 h cache and quota guard. Mobile `use-place-search.ts`

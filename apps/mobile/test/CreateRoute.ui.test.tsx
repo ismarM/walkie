@@ -37,7 +37,7 @@ jest.mock('../src/api', () => {
   const actual = jest.requireActual<typeof import('../src/api')>('../src/api');
   return {PlanClientError: actual.PlanClientError, PlanCancelledError: actual.PlanCancelledError,
     requestRoutePreview: jest.fn(async () => { throw new Error('preview offline'); }),
-    requestPlan: jest.fn(), requestPreparation: jest.fn(),
+    requestPlan: jest.fn(),
     requestForecast: jest.fn(async (_url: string, input: any) => jest.requireActual<typeof import('./preparation-fixtures')>('./preparation-fixtures').forecastFixture(input))};
 });
 const request = jest.mocked(requestPlan);

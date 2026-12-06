@@ -1,5 +1,10 @@
 # F5 — Smart Hiking Preparation (schedule, ETA, weather, equipment, AI)
 
+> **F5R (2026-12-07): the AI parts of this specification are retired.** `POST /api/hikes/preparation`, Mistral,
+> `PREPARATION_MODE`, stored advice and AI notices were removed; the schedule, ETAs, pace, hourly forecast, warnings
+> and saved forecasts below remain in force. Clothing and packing now follow fixed rules:
+> [F5R spec](F5R_DETERMINISTIC_PREPARATION.md). The AI implementation is preserved at tag `walkie-ai-final`.
+
 Status: **APPROVED (rev. 3, 2026-12-06), IMPLEMENTED and MERGED (PR #15, 2026-12-06) after the user's iPhone review ("works as expected").**
 See the [verification record](../testing/F5_VERIFICATION.md) for what remains unrecorded.
 Baseline: `origin/main` @ `5e9376d` (PR #13, F4, merged). Rev. 3 records the approvals below, changes

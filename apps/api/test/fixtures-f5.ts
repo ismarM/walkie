@@ -1,6 +1,4 @@
-import { SelectedRouteSnapshotSchema, ScheduleWeatherSchema, type PreparationRequest, type ScheduleWeather, type SelectedRouteSnapshot } from '@walkie/shared';
-import { createPreparationContext } from '../src/preparation/context';
-import { computeSchedule } from '@walkie/shared';
+import { SelectedRouteSnapshotSchema, ScheduleWeatherSchema, type SelectedRouteSnapshot } from '@walkie/shared';
 import type { ScheduleWeatherProvider } from '../src/forecast/weather';
 
 // Synthetic data only. No fixtures are used by application runtime modules.
@@ -15,10 +13,6 @@ export function snapshot(over: Partial<SelectedRouteSnapshot> = {}): SelectedRou
     stats: {distanceMeters: 2400, elevationGainMeters: 1016, providerDurationSeconds: 4200, statsSource: 'ors'},
     stops: [{waypointIndex: 1, label: 'Dom pod Storžičem', breakMinutes: 20, source: 'openstreetmap', category: 'mountain_hut'}], ...over});
 }
-export function preparationRequest(over: Record<string, unknown> = {}): PreparationRequest & Record<string, unknown> {
-  return {schemaVersion: 2, requestId: 'preparation_1', route: snapshot(), schedule: {departureDateTime: '2027-07-10T08:00:00+02:00', pace: null},
-    preferences: {experience: null, availableMinutes: null}, ...over} as PreparationRequest;
-}
 /** Deterministic hourly forecast for every schedule point; counts calls. */
 export function weatherStub(status: 'available' | 'partial' | 'unavailable' = 'available') {
   const calls: number[] = [];
@@ -31,11 +25,6 @@ export function weatherStub(status: 'available' | 'partial' | 'unavailable' = 'a
       daily: [{pointIndex: 0, date: schedule.departure.slice(0, 10), sunrise: `${schedule.departure.slice(0, 10)}T05:10:00+02:00`, sunset: `${schedule.departure.slice(0, 10)}T20:50:00+02:00`}]});
   };
   return {provider, calls};
-}
-export function context(weather: ScheduleWeather = {status: 'unavailable', reason: 'no_schedule', points: [], daily: []}) {
-  const route = snapshot();
-  return createPreparationContext({route, schedule: computeSchedule(route, {departureDateTime: '2027-07-10T08:00:00+02:00', pace: null}), weather,
-    preferences: {experience: null, availableMinutes: null}});
 }
 export function deepFreeze(value: unknown): void {
   if (value !== null && typeof value === 'object') {

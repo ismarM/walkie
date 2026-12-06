@@ -37,7 +37,7 @@ jest.mock('react-native-maps', () => {
 jest.mock('../src/api', () => ({
   PlanClientError: jest.requireActual<typeof import('../src/api')>('../src/api').PlanClientError,
   requestRoutePreview: jest.fn(async () => {throw new Error('preview offline');}),
-  requestPlan: jest.fn(), requestPreparation: jest.fn(),
+  requestPlan: jest.fn(),
 }));
 const request = jest.mocked(requestPlan);
 const animate = (jest.requireMock('react-native-maps') as {animate: ReturnType<typeof jest.fn>}).animate;

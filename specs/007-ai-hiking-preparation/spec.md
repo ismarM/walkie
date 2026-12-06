@@ -1,5 +1,10 @@
 # Specification 007 — AI Hiking Preparation Assistant
 
+> **Retired from the active product (F5R, 2026-12-07).** This specification is kept as TEH Naloga 4 evidence. The
+> implementation is preserved at Git tags `teh-naloga4-llm` (`1c7b066`, the assignment state) and `walkie-ai-final`
+> (`2c59588`, the last product state with AI). Both were re-verified with `npm run verify` from clean exports on
+> 2026-12-06. See [AI removal plan](../../docs/product/AI_REMOVAL_PLAN.md).
+
 Status: **Approved — functional specification approved by the user on 2026-11-09.**
 Mistral live access/compatibility remain pending. R2 permits offline development
 in a subsequent implementation task; this task authorizes documentation only.

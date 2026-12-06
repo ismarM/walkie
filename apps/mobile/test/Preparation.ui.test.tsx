@@ -2,17 +2,16 @@ import React from 'react';
 import { afterEach, beforeEach, expect, jest, test } from '@jest/globals';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { PreparationClientError } from '../src/preparation-api';
-import { requestForecast, requestPreparation } from '../src/api';
+import { requestForecast } from '../src/api';
 import { PreparationPanel } from '../src/PreparationPanel';
 import { usePlanSchedule } from '../src/plan-schedule';
-import { forecastFixture, LJ, preparationResult, routeSnapshot } from './preparation-fixtures';
+import { forecastFixture, LJ, routeSnapshot } from './preparation-fixtures';
 import type { SelectedRouteSnapshot } from '@walkie/shared';
 
 jest.mock('../src/api', () => ({
-  requestForecast: jest.fn(), requestPreparation: jest.fn(),
+  requestForecast: jest.fn(),
 }));
 const forecast = jest.mocked(requestForecast);
-const prepare = jest.mocked(requestPreparation);
 const NOW = new Date('2027-07-09T10:20:00.000Z');
 
 let route: SelectedRouteSnapshot;
@@ -41,18 +40,20 @@ beforeEach(() => {
   jest.useFakeTimers({now: NOW});
   process.env.EXPO_PUBLIC_API_URL = 'https://test.trycloudflare.com';
   forecast.mockImplementation(async (_url, input) => forecastFixture(input));
-  prepare.mockImplementation(async (_url, input) => preparationResult(input));
 });
 afterEach(() => { jest.useRealTimers(); jest.clearAllMocks(); });
 
-test('AC-UX1 without a departure: one estimated time, one next action, no ETAs, no forecast request, AI still available', async () => {
+test('AC-UX1 without a departure: one estimated time, one next action, no ETAs, no forecast request, base checklist with a reason why weather is missing', async () => {
   await mount();
   expect(screen.getByText(/≈ 1 h 30 min \(hoja 1 h 10 min \+ odmori 20 min\)/)).toBeTruthy(); // 70 min walking + 20 min break → total
   expect(screen.getByRole('button', {name: 'Nastavi uro odhoda'})).toBeTruthy();
   expect(screen.queryByTestId('schedule-timeline')).toBeNull(); expect(screen.queryByTestId('schedule-headline')).toBeNull();
   expect(screen.queryByRole('button', {name: 'Osveži napoved'})).toBeNull();
-  expect(forecast).not.toHaveBeenCalled(); expect(prepare).not.toHaveBeenCalled();
-  expect(screen.getByRole('button', {name: 'Pripravi AI priporočila'})).toBeEnabled();
+  expect(forecast).not.toHaveBeenCalled();
+  expect(screen.getByTestId('checklist-note-NO_DEPARTURE')).toHaveTextContent(/Ura odhoda ni določena, zato oblačila po vremenu niso vključena/);
+  expect(screen.getByRole('checkbox', {name: 'Vetrovka ali lahka jakna'})).toBeTruthy();
+  expect(screen.queryByTestId('checklist-item-warm-layer')).toBeNull();      // no forecast → no weather item, nothing guessed
+  expect(screen.queryByText(/\bAI\b|Mistral|ustvarjen z UI/)).toBeNull();
   expect(screen.getByText('Ura odhoda ni določena')).toBeTruthy();
   expect(screen.queryByText(/[0-9a-f]{28}/)).toBeNull(); // fingerprints are never shown
 });
@@ -75,7 +76,10 @@ test('AC-S1/AC-W1/AC-W2 departure → exact local timeline, hourly forecast foll
   expect(screen.getAllByText(/8 °C · padavine 30 % · veter 12 km\/h/).length).toBe(3);   // start, stop, finish
   expect(screen.getByTestId('forecast-age')).toHaveTextContent(/^Napoved pred 20 min/);
   expect(screen.getByText(/Sončni vzhod 05:10 · zahod 20:50/)).toBeTruthy();
-  expect(prepare).not.toHaveBeenCalled();                                 // AI is only ever an explicit tap
+  // F5R: the checklist follows the loaded forecast at once (8 °C, 30 % at every ETA).
+  expect(screen.getByRole('checkbox', {name: 'Dodatna topla plast (flis ali pulover)'})).toBeTruthy();
+  expect(screen.getByRole('checkbox', {name: 'Nepremočljiva jakna'})).toBeTruthy();
+  expect(screen.queryByTestId('checklist-note-NO_FORECAST')).toBeNull();
 });
 
 test('AC-W2 a forecast older than 180 minutes is flagged and can be refreshed explicitly; no silent refresh on open', async () => {
@@ -137,40 +141,46 @@ test('AC-W5 deterministic warnings: after sunset first, at most three visible, e
   expect(screen.getByRole('button', {name: 'Približna ocena'}).props.accessibilityState.expanded).toBe(false);
   await fireEvent.press(screen.getByRole('button', {name: 'Približna ocena'}));
   expect(screen.getByText(/Pri strmih ali zahtevnih poteh je lahko dejanski čas daljši/)).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', {name: 'Uredi nastavitve'}));
+  await fireEvent.press(screen.getByRole('button', {name: 'Razpoložljivi čas'}));
   await fireEvent.changeText(screen.getByLabelText('Razpoložljivi čas v minutah'), '60');
   expect(screen.getByText('• Predviden čas z odmori presega razpoložljivi čas.')).toBeTruthy(); // 90 min incl. break > 60
 });
 
-test('AC-W3 outdated rules: a changed break outdates forecast and advice with a reason; the stored data stays visible', async () => {
+test('AC-W3 a changed break outdates the forecast: weather items leave the checklist with a note until the new forecast arrives', async () => {
   const view = await mount(); await setDeparture(); await settle();
-  await fireEvent.press(screen.getByRole('button', {name: 'Pripravi AI priporočila'}));
-  expect(prepare).toHaveBeenCalledTimes(1);
-  expect(prepare.mock.calls[0]![1].schedule.departureDateTime).toBe('2027-07-10T08:00:00+02:00');
-  expect(prepare.mock.calls[0]![1].route.stops[0]!.breakMinutes).toBe(20);
-  expect(screen.queryByText(/Nasvet je zastarel/)).toBeNull();
+  expect(screen.getByTestId('checklist-item-warm-layer')).toBeTruthy();
   const longer = routeSnapshot({stops: [{waypointIndex: 1, label: 'Testna koča', breakMinutes: 40, source: 'openstreetmap', category: 'mountain_hut'}]});
   await view.rerender(<Harness snapshot={longer} />);
-  expect(screen.getByText('Nasvet je zastarel: časovnica se je spremenila.')).toBeTruthy();
-  expect(screen.getByText('Demonstracijska priprava')).toBeTruthy();
   expect(screen.getByRole('button', {name: 'Prejšnja napoved (zastarela)'})).toBeTruthy();
   expect(screen.getByTestId('schedule-headline')).toHaveTextContent('Odhod 08:00 · prihod ≈ 09:50');
-  // A different line (new route fingerprint) is a separate reason.
-  await view.rerender(<Harness snapshot={routeSnapshot({fingerprint: 'e5'.repeat(14)})} />);
-  expect(screen.getByText(/Nasvet je zastarel: .*pot se je spremenila/)).toBeTruthy();
+  expect(screen.queryByTestId('checklist-item-warm-layer')).toBeNull();
+  expect(screen.getByTestId('checklist-note-NO_FORECAST')).toBeTruthy();
+  await settle();
+  expect(forecast).toHaveBeenCalledTimes(2);
+  expect(screen.getByTestId('checklist-item-warm-layer')).toBeTruthy();
+  expect(screen.queryByTestId('checklist-note-NO_FORECAST')).toBeNull();
 });
 
-test('AC-A3/AC-W7 advice shows selected stops by name, source and disclaimer; no route or detour text', async () => {
+test('F5R checklist: grouped, every item explains itself, ticking counts progress; sources say no AI is used; no route text', async () => {
   await mount(); await setDeparture(); await settle();
-  await fireEvent.press(screen.getByRole('button', {name: 'Pripravi AI priporočila'}));
-  await fireEvent.press(screen.getByRole('button', {name: 'Postanki — predlogi UI'}));
-  expect(screen.getAllByText('Testna koča').length).toBe(2); expect(screen.getByText('Pred obiskom preverite dostop.')).toBeTruthy(); // timeline row + note title
-  expect(screen.getByText(/Demonstracijski podatki/)).toBeTruthy();
-  expect(screen.getByText(/AI ni strokovno varnostno navodilo/)).toBeTruthy();
-  expect(screen.getByText(/Nasvet ustvarjen/)).toBeTruthy();
+  const list = within(screen.getByTestId('preparation-checklist'));
+  expect(list.getByText('Oblačila')).toBeTruthy(); expect(list.getByText('Oprema in hrana')).toBeTruthy();
+  expect(list.getByText('0/7 pripravljeno')).toBeTruthy(); // 6 base items + extra warm layer (8 °C)
+  await fireEvent.press(list.getByRole('button', {name: 'Zakaj: Dodatna topla plast (flis ali pulover)'}));
+  expect(list.getByText('Najnižja napoved na poti: 8 °C (začetek, 08:00).')).toBeTruthy();
+  await fireEvent.press(list.getByRole('button', {name: 'Zakaj: Nepremočljiva jakna'}));
+  expect(list.getByText('Verjetnost padavin do 30 % (začetek, 08:00).')).toBeTruthy();
+  await fireEvent.press(list.getByRole('button', {name: 'Zakaj: Voda: vsaj 1 L'}));
+  expect(list.getByText(/≈ 1 h 10 min hoje × 0,5 L na uro/)).toBeTruthy();
+  await fireEvent.press(list.getByRole('checkbox', {name: 'Napolnjen telefon'}));
+  expect(list.getByRole('checkbox', {name: 'Napolnjen telefon'})).toBeChecked();
+  expect(list.getByText('1/7 pripravljeno')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', {name: 'Viri in omejitve'}));
-  expect(screen.getByText(/Pot se pri tem ne izračuna znova/)).toBeTruthy();
-  expect(JSON.stringify(prepare.mock.calls[0]![1])).not.toContain('"coordinates"');
+  expect(screen.getByText(/Umetna inteligenca se ne uporablja/)).toBeTruthy();
+  expect(screen.getByText(/Seznam je sestavljen po stalnih pravilih/)).toBeTruthy();
+  expect(screen.queryByText(/Mistral|ustvarjen z UI|AI priporočila/)).toBeNull();
+  expect(screen.queryByText(/ovinek|druga pot|alternativ/i)).toBeNull();
+  expect(screen.queryByRole('radio', {name: 'Začetnik'})).toBeNull(); // experience no longer changes anything here
 });
 
 test('forecast failure keeps the timeline and inputs, shows a safe message and allows an explicit retry', async () => {
@@ -216,4 +226,7 @@ test('GPX-like route without a timing model: stops listed, no times, explicit re
   await fireEvent.press(screen.getByRole('button', {name: 'Uporabi čas odhoda'}));
   expect(screen.getByText(/Za to pot ni ocene časa; časovnica ni na voljo/)).toBeTruthy();
   expect(screen.queryByTestId('schedule-timeline')).toBeNull();
+  expect(screen.getByTestId('checklist-note-NO_TIMING')).toBeTruthy();
+  expect(screen.getByTestId('checklist-note-NO_ELEVATION')).toBeTruthy();
+  expect(screen.getByRole('checkbox', {name: 'Voda: vsaj 1 L'})).toBeTruthy();
 });

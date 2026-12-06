@@ -5,7 +5,7 @@ import { localCalendarDate } from './planning';
 import { supportedPreset } from './route-details';
 import { strings } from './strings';
 
-// Preview state is independent of Planner and is never used by AI preparation.
+// Preview state is independent of Planner and is never used by preparation.
 export type RoutePreview =
   | {status: 'unsupported'}
   | {status: 'loading'}

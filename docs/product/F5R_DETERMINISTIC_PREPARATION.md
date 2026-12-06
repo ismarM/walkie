@@ -1,0 +1,92 @@
+# F5R — Preparation without AI (deterministic clothing and packing)
+
+Status: **Implemented on `feat/f5r-deterministic-preparation` as a draft PR. Not merged until the user tests it on
+an iPhone** (user decision, 2026-12-06). Plan: [AI removal plan](AI_REMOVAL_PLAN.md). Roadmap: [ROADMAP.md](ROADMAP.md).
+Verification: [F5R_VERIFICATION.md](../testing/F5R_VERIFICATION.md).
+
+## 1. Goal
+
+Remove generative AI (Mistral) from Walkie and replace AI equipment advice with a checklist built from fixed,
+tested rules. Every item says why it is on the list. The same route, schedule and forecast always give the same list.
+
+The Naloga 4 implementation is preserved at tags `teh-naloga4-llm` (`1c7b066`) and `walkie-ai-final` (`2c59588`).
+Both were verified with `npm run verify` from clean exports before removal. The user confirmed that the tag is
+sufficient evidence for the assignment.
+
+## 2. Scope
+
+Removed:
+- `POST /api/hikes/preparation` (it now answers 404 like any unknown endpoint).
+- `apps/api/src/preparation/*`: Mistral adapter, prompt, context, mock generator, usage guard.
+- Shared AI contracts: request, context, suggestions, JSON schema, response, `PreparationDto`, notice codes.
+- Stored advice on saved plans (`StoredPreparationSchema`).
+- The mobile AI request, AI advice rendering, cooldown and outdated-advice state.
+- All AI wording in the UI.
+
+Kept unchanged: routing, F4 stops and breaks, F5 schedule, ETAs and pace, `POST /api/hikes/forecast` (hourly weather
+at each ETA, sunrise and sunset), deterministic warnings, the available-time budget, saved forecasts, saved plans, the
+Preparation screen and its navigation, F5S, F5P, F6, gRPC. The F5P design direction is preserved: the checklist
+reuses the existing checklist card design (progress bar, checkboxes, "Zakaj?" reasons).
+
+Not in scope: persisting ticks across app restarts or devices, and per-hiker customisation of the rules.
+
+## 3. Rules (`packages/shared/src/preparation.ts`, `PREPARATION_RULES`)
+
+Inputs: the selected route snapshot (ascent, stops, walking estimate), the computed schedule, and the forecast that is
+current for exactly this route and schedule. Weather is used only from a real forecast. It is never guessed from the
+season or date.
+
+| Item | Group | Rule | Reason shown |
+|---|---|---|---|
+| Hiking boots | Clothing | always | basic equipment |
+| Shell | Clothing | always. Label becomes "Nepremočljiva jakna" at ≥ 30 % precipitation. Wind ≥ 30 km/h adds a reason. | quick mountain weather changes, plus % or km/h with the place and time |
+| Warm layer | Clothing | lowest forecast < 12 °C ("Dodatna topla plast"); < 5 °C ("Topla plast") | lowest °C with the place and time |
+| Hat and gloves | Clothing | lowest forecast < 5 °C | same |
+| Sun protection | Clothing | highest forecast ≥ 25 °C | highest °C with the place and time |
+| Rain cover and dry spare clothes | Clothing | precipitation ≥ 60 % | % with the place and time |
+| Spare shirt | Clothing | ascent ≥ 600 m | ascent in m |
+| Water | Gear | walking hours × 0.5 L/h (0.75 L/h when ≥ 25 °C), rounded up to 0.5 L, at least 1 L. 1 L when the time is unknown. | hours × rate |
+| Food | Gear | "Obrok in prigrizki" when elapsed time incl. breaks ≥ 4 h, otherwise "Prigrizek" | elapsed time |
+| First aid | Gear | always | basic equipment |
+| Phone | Gear | always; adds a power bank when elapsed time is ≥ 6 h | 112, elapsed time |
+| Headlamp | Gear | departure before sunrise, or finish later than 60 min before sunset (own date, end point or start point) | departure or arrival time vs sunrise or sunset |
+| Hiking poles (recommended) | Gear | ascent ≥ 800 m | ascent in m |
+
+Notes are shown instead of guessing:
+- `NO_DEPARTURE`: no departure is set.
+- `NO_FORECAST`: the forecast for this timeline is not loaded yet.
+- `WEATHER_UNAVAILABLE`: the forecast is unavailable.
+- `WEATHER_PARTIAL`: only some points are known; known values are used.
+- `NO_TIMING`: there is no timing model.
+- `NO_ELEVATION`: the ascent is unknown.
+
+The "Viri in omejitve" disclosure states that the list follows fixed rules, is not a safety instruction, and that no AI
+is used.
+
+The profile's experience level is not used by any rule. There is no evidence-based rule for it, so the experience
+selector was removed from the Preparation panel; the profile still stores it. The available-time field stays because
+it drives the deterministic `TIME_BUDGET_EXCEEDED` warning.
+
+## 4. Compatibility
+
+- **Saved plans (D3).** `SavedPlanSchema` is non-strict, so plans saved with AI advice (`preparation`, source `mock`
+  or `mistral`) still parse and open. The field is stripped on read and is not written back on the next save.
+  Firestore rules are unchanged.
+- **Error code (D5).** The forecast rate limit (30 per minute) now answers `FORECAST_RATE_LIMITED` with `Retry-After`.
+  The mobile client also accepts `PREPARATION_RATE_LIMITED` from a not-yet-updated API.
+- **Environment.** `PREPARATION_MODE` and `MISTRAL_API_KEY` are no longer read. The dev launcher still filters these
+  names out of the public Expo and tunnel environment, as a guard against stale local `.env` values. No `.env` file
+  was changed.
+
+## 5. Acceptance mapping
+
+| # | Criterion | Evidence |
+|---|---|---|
+| A1 | No AI endpoint, provider, contract, UI copy or dependency remains | `f5-forecast.test.ts` "F5R: the AI preparation endpoint is gone (404)…", `preparation-api.test.ts` "F5R: the mobile API exposes no AI preparation request", `App.ui` / `Preparation.ui` no-AI-text assertions, grep in the verification record. No npm dependency existed. |
+| A2 | Planning, forecast, saving and reopening work without AI configuration | Existing F3/F4/F5 suites unchanged and passing; forecast test with AI variables set |
+| A3 | Each rule has boundary tests and states its trigger | `packages/shared/test/f5r-checklist.test.ts` F5R-1 … F5R-10 |
+| A4 | Missing data gives a note, never a guessed item | F5R-9, F5R-10, `Preparation.ui` AC-UX1, AC-W3 and GPX cases |
+| A5 | Legacy saved plans stay compatible | shared AC-W4 (legacy `mock`, `mistral` and unknown source), mobile `plan-schedule.test.ts` legacy reopen and re-save |
+| A6 | Error code renamed with compatibility | API "F5R D5" test, mobile "F5R D5" mapping test |
+| A7 | Preparation screen, timeline, weather, warnings and navigation are kept | `Preparation.ui`, `App.ui` and `RouteDetailsScreen.ui` suites |
+| A8 | iPhone review | **Pending:** the user's device test before merge |

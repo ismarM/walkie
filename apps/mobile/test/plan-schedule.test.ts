@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { SavedPlanSchema, scheduleFingerprint, weatherFingerprint } from '@walkie/shared';
-import { adviceOutdatedReasons, emptyScheduleState, forecastCurrent, inputsOf, localClock, localDateLabel, preferencesFingerprint, savedScheduleFields,
+import { SavedPlanSchema, scheduleFingerprint } from '@walkie/shared';
+import { emptyScheduleState, forecastCurrent, inputsOf, localClock, localDateLabel, savedScheduleFields,
   scheduleFromSaved, usableDeparture, ageLabel } from '../src/plan-schedule';
 import { toSavedPlan, emptyDraft, draftFingerprint, plannedStops } from '../src/route-draft';
-import { LJ, routeSnapshot, weatherFor, preparationInput } from './preparation-fixtures';
+import { LJ, routeSnapshot, weatherFor } from './preparation-fixtures';
 
 const route = routeSnapshot();
 const stateWith = (over = {}) => ({...emptyScheduleState(), departureDateTime: '2027-07-10T08:00:00+02:00', ...over});
@@ -17,26 +17,18 @@ test('usableDeparture drops a departure whose offset does not fit the start zone
   assert.deepEqual(inputsOf(stateWith({pace: 'relaxed'}), route), {departureDateTime: '2027-07-10T08:00:00+02:00', pace: 'relaxed'});
 });
 
-test('AC-W3 outdated reasons: route, schedule, weather and preferences are independent and local', () => {
+test('AC-W3 the forecast is current only for exactly this route and schedule', () => {
   const inputs = inputsOf(stateWith(), route);
-  const weather = weatherFor({...preparationInput, route, schedule: inputs});
-  const advice = {routeFingerprint: route.fingerprint, scheduleFingerprint: scheduleFingerprint(route, inputs), weatherFingerprint: weatherFingerprint(weather),
-    preferencesFingerprint: preferencesFingerprint({experience: null, availableMinutes: null}), generatedAt: '2027-07-09T10:00:00.000Z', source: 'mock' as const,
-    suggestions: {summary: 's', equipment: [{item: 'a', reason: 'b'}], tips: ['t'], weatherConsiderations: [], stopNotes: [], warnings: [], limitations: ['l']}, noticeCodes: []};
-  const state = stateWith({forecast: {routeFingerprint: route.fingerprint, scheduleFingerprint: advice.scheduleFingerprint, weather}, preparation: advice});
-  assert.deepEqual(adviceOutdatedReasons(state, route, inputs), []);
+  const weather = weatherFor({route, schedule: inputs});
+  const state = stateWith({forecast: {routeFingerprint: route.fingerprint, scheduleFingerprint: scheduleFingerprint(route, inputs), weather}});
   assert.ok(forecastCurrent(state, route, inputs));
-  assert.deepEqual(adviceOutdatedReasons({...state, preferences: {experience: 'beginner', availableMinutes: null}}, route, inputs), ['preferences']);
-  assert.deepEqual(adviceOutdatedReasons(state, {...route, fingerprint: 'f'.repeat(28)}, inputs), ['route']); // same legs and breaks: only the line changed
+  assert.equal(forecastCurrent(state, {...route, fingerprint: 'f'.repeat(28)}, inputs), null);
   const longer = {...route, stops: [{...route.stops[0]!, breakMinutes: 30}]};
-  assert.deepEqual(adviceOutdatedReasons(state, longer, inputs), ['schedule']);
   assert.equal(forecastCurrent(state, longer, inputs), null);
-  const changedWeather = weatherFor({...preparationInput, route, schedule: inputs});
-  if (changedWeather.status !== 'unavailable') changedWeather.points[0]!.temperatureC += 5;
-  assert.deepEqual(adviceOutdatedReasons({...state, forecast: {...state.forecast!, weather: changedWeather}}, route, inputs), ['weather']);
+  assert.equal(forecastCurrent(state, route, {...inputs, pace: 'brisk'}), null);
 });
 
-test('saved plan carries departure, zones, pace, forecast and advice; old plans parse and restore to an empty schedule', () => {
+test('saved plan carries departure, zones, pace and forecast; old plans (also with pre-F5R AI advice) parse and restore', () => {
   const draft = emptyDraft('2027-07-10');
   const points = [{id: 'a', point: {latitude: 46.3586, longitude: 14.3906}}, {id: 'b', point: {latitude: 46.3544, longitude: 14.3977}}, {id: 'c', point: {latitude: 46.3503, longitude: 14.4047}}];
   const request = {start: points[0]!.point, via: [points[1]!.point], end: points[2]!.point, date: '2027-07-10'};
@@ -56,8 +48,16 @@ test('saved plan carries departure, zones, pace, forecast and advice; old plans 
   assert.equal(dropped!.departureDateTime, null);
   // No schedule at all keeps the F4 record shape.
   const plain = toSavedPlan(full, 'Pot', 'save', new Date(), () => 'plan-3');
-  assert.equal(plain!.departureDateTime, null); assert.equal(plain!.pace, undefined); assert.equal(plain!.preparation, undefined);
+  assert.equal(plain!.departureDateTime, null); assert.equal(plain!.pace, undefined); assert.equal('preparation' in plain!, false);
   assert.deepEqual(savedScheduleFields(emptyScheduleState(), {results: {}}), {departureDateTime: null});
+  // F5R D3: a plan saved with AI advice still opens; the advice is not restored and is not written back.
+  const legacy = {...JSON.parse(JSON.stringify(saved)), preparation: {routeFingerprint: route.fingerprint, scheduleFingerprint: 'x', weatherFingerprint: null,
+    preferencesFingerprint: 'p', generatedAt: '2027-07-09T10:00:00.000Z', source: 'mistral', suggestions: {summary: 's'}, noticeCodes: []}};
+  const reopened = SavedPlanSchema.parse(legacy);
+  const state = scheduleFromSaved(reopened);
+  assert.equal(state.departureDateTime, '2027-07-10T08:00:00+02:00'); assert.equal(state.pace, 'brisk');
+  assert.equal('preparation' in state, false);
+  assert.equal('preparation' in savedScheduleFields(state, reopened), false);
 });
 
 test('display helpers: local clock/date come from the ISO digits (the waypoint zone), never the device zone', () => {

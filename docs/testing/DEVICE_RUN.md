@@ -45,8 +45,8 @@ ones. It cannot know whether an existing file has obsolete values. Never commit
 `.env`, paste keys into chat/logs, or put private provider keys in `EXPO_PUBLIC_*`.
 
 - `apps/api/.env`: required `ORS_API_KEY`; optional `PORT` (default 3000),
-  `OVERPASS_URL`. Existing Preparation may use `PREPARATION_MODE`, `NODE_ENV` and
-  `MISTRAL_API_KEY`; do not enable paid mode to diagnose planning.
+  `OVERPASS_URL`. `PREPARATION_MODE` and `MISTRAL_API_KEY` are no longer used
+  (F5R removed AI); leftover values are ignored and never forwarded to Expo.
 - `apps/mobile/.env`: `EXPO_PUBLIC_FIREBASE_API_KEY`,
   `EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN`, `EXPO_PUBLIC_FIREBASE_PROJECT_ID`,
   `EXPO_PUBLIC_FIREBASE_APP_ID`, `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`,

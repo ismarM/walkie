@@ -183,8 +183,7 @@ export const prepStrings = {
     outside_horizon: 'Za izbrani datum urna napoved še ni na voljo (največ 7 dni vnaprej).',
     provider_error: 'Napoved trenutno ni na voljo. To ni napoved lepega vremena — poskusite znova.',
   },
-  adviceOutdated: 'Nasvet je zastarel', adviceAge: (age: string) => `Nasvet ustvarjen ${age}`,
-  adviceWithoutSchedule: 'AI nasvet brez ure odhoda ne vsebuje časov in urne napovedi.',
+  budgetTitle: 'Razpoložljivi čas',
 };
 
 // F5S "Iskanje lokacij" on the Create route and Planner screens.

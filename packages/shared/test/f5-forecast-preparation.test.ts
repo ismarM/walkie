@@ -1,9 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {computeSchedule, deriveWarnings, weatherFingerprint, forecastAgeMinutes, isForecastStale, FORECAST_STALE_AFTER_MINUTES,
-  PreparationSuggestionsSchema, PreparationSuggestionsJsonSchema, PreparationRequestSchema, PreparationContextSchema,
-  expectedNoticeCodes, checkSuggestionsAgainstContext, SavedPlanSchema, ScheduleWeatherSchema, SelectedRouteSnapshotSchema,
-  type ScheduleWeather, type PreparationContext} from '../src';
+  SavedPlanSchema, ScheduleWeatherSchema, SelectedRouteSnapshotSchema, type ScheduleWeather} from '../src';
 
 const LJ = 'Europe/Ljubljana';
 const snapshot = SelectedRouteSnapshotSchema.parse({
@@ -50,49 +48,26 @@ test('weather schema: one forecast per point; unavailable carries no values', ()
   assert.equal(ScheduleWeatherSchema.safeParse({status: 'unavailable', reason: 'provider_error', points: weather().points, daily: []}).success, false);
 });
 
-const request = {schemaVersion: 2, requestId: 'req_1', route: snapshot, schedule: {departureDateTime: '2027-07-10T17:00:00+02:00', pace: null},
-  preferences: {experience: null, availableMinutes: null}};
-test('AC-A1 preparation request v2 is strict; v1 shape (hike, via) is rejected; no route recalculation fields exist', () => {
-  assert.equal(PreparationRequestSchema.safeParse(request).success, true);
-  assert.equal(PreparationRequestSchema.safeParse({...request, schemaVersion: 1}).success, false);
-  assert.equal(PreparationRequestSchema.safeParse({...request, hike: {}}).success, false);
-  assert.equal(PreparationRequestSchema.safeParse({...request, route: {...snapshot, geometry: {}}}).success, false);
-  assert.equal(PreparationRequestSchema.safeParse({...request, schedule: {departureDateTime: '2027-07-10 17:00', pace: null}}).success, false);
-});
+// A pre-F5R saved plan carried the last AI advice in `preparation` (source mock or mistral).
 const suggestions = {summary: 's', equipment: [{item: 'Voda', reason: 'r'}], tips: ['t'], weatherConsiderations: [], stopNotes: [], warnings: [], limitations: ['l']};
-test('AC-A2 suggestions schema has no coordinate/route/detour fields and rejects them', () => {
-  assert.equal(PreparationSuggestionsSchema.safeParse(suggestions).success, true);
-  for (const extra of ['route', 'detour', 'coordinates', 'alternativeRoute', 'poiSuggestions']) {
-    assert.equal(PreparationSuggestionsSchema.safeParse({...suggestions, [extra]: []}).success, false, extra);
-  }
-  const keys = Object.keys((PreparationSuggestionsJsonSchema as {properties: object}).properties);
-  assert.deepEqual(keys, ['summary', 'equipment', 'tips', 'weatherConsiderations', 'stopNotes', 'warnings', 'limitations']);
-});
-test('stop notes must reference unique selected stops; unavailable weather forbids considerations; notices derive from facts', () => {
-  const context = PreparationContextSchema.parse({route: {distanceMeters: 5000, elevationGainMeters: null, providerWalkingSeconds: 7200, statsSource: 'ors', waypointCount: 3},
-    schedule: {status: 'unavailable', reason: 'no_departure'}, weather: {status: 'unavailable', reason: 'no_schedule', points: [], daily: []},
-    stops: [{pointIndex: 1, label: 'Koča', category: 'mountain_hut', source: 'openstreetmap', breakMinutes: 15}], preferences: {experience: null, availableMinutes: null}}) as PreparationContext;
-  assert.equal(checkSuggestionsAgainstContext(context, {...suggestions, stopNotes: [{pointIndex: 1, note: 'n'}]}), null);
-  assert.ok(checkSuggestionsAgainstContext(context, {...suggestions, stopNotes: [{pointIndex: 2, note: 'n'}]}));
-  assert.ok(checkSuggestionsAgainstContext(context, {...suggestions, stopNotes: [{pointIndex: 1, note: 'a'}, {pointIndex: 1, note: 'b'}]}));
-  assert.ok(checkSuggestionsAgainstContext(context, {...suggestions, weatherConsiderations: ['x']}));
-  assert.deepEqual(expectedNoticeCodes({schedule: context.schedule, weather: context.weather, elevationGainMeters: null, stopCount: 0}),
-    ['SCHEDULE_NOT_SET', 'WEATHER_UNAVAILABLE', 'ELEVATION_UNAVAILABLE', 'NO_STOPS']);
-  assert.deepEqual(expectedNoticeCodes({schedule: {status: 'unavailable', reason: 'no_timing_model'}, weather: weather(), elevationGainMeters: 1, stopCount: 1}), ['NO_TIMING_MODEL']);
-});
 
 const start = {latitude: 46, longitude: 14}, end = {latitude: 47, longitude: 15};
 const saved = {id: 'plan-one', name: 'Pohod', routeId: null, geometrySource: 'openrouteservice', orderedWaypoints: [start, end], departureDateTime: null,
   plannedStops: [], revision: 1, lastModified: '2027-07-01T10:00:00.000Z', request: {start, end, date: '2027-07-10'},
   results: {route: {distanceMeters: 1000, durationSeconds: 600, geometry: {type: 'LineString', coordinates: [[14, 46], [15, 47]]}},
     weather: {status: 'unavailable', samples: []}, pointsOfInterest: {status: 'unavailable', items: []}, warnings: []}};
-test('AC-W4 F2 plans parse unchanged; departure needs a matching zone offset; new optional fields round-trip', () => {
+test('AC-W4 F2 plans parse unchanged; departure needs a matching zone offset; new optional fields round-trip; F5R legacy AI advice parses and is dropped', () => {
   assert.equal(SavedPlanSchema.safeParse(saved).success, true);
   const withZones = {...saved, waypointTimeZones: [LJ, LJ], departureDateTime: '2027-07-10T08:00:00+02:00', pace: 'relaxed', scheduleForecast: {routeFingerprint: 'd'.repeat(28), scheduleFingerprint: 'x', weather: weather()},
     preparation: {routeFingerprint: 'c'.repeat(28), scheduleFingerprint: 'x', weatherFingerprint: null, preferencesFingerprint: 'p', generatedAt: '2027-07-10T10:00:00.000Z',
       source: 'mock', suggestions, noticeCodes: []}};
   const parsed = SavedPlanSchema.parse(JSON.parse(JSON.stringify(withZones)));
-  assert.equal(parsed.pace, 'relaxed'); assert.equal(parsed.preparation?.source, 'mock'); assert.equal(parsed.departureDateTime, '2027-07-10T08:00:00+02:00');
+  assert.equal(parsed.pace, 'relaxed'); assert.equal(parsed.departureDateTime, '2027-07-10T08:00:00+02:00');
+  assert.equal('preparation' in parsed, false); // F5R D3: still compatible, advice no longer kept
+  assert.equal(parsed.scheduleForecast?.weather.status, 'available');
+  for (const source of ['mock', 'mistral', 'anything']) {
+    assert.equal(SavedPlanSchema.safeParse({...withZones, preparation: {...withZones.preparation, source}}).success, true, source);
+  }
   assert.equal(SavedPlanSchema.safeParse({...withZones, departureDateTime: '2027-07-10T08:00:00+01:00'}).success, false); // wrong offset for summer time
   assert.equal(SavedPlanSchema.safeParse({...saved, departureDateTime: '2027-07-10T08:00:00+02:00'}).success, false);   // no zones known
   assert.equal(SavedPlanSchema.safeParse({...saved, results: {...saved.results, waypointTimeZones: [LJ, LJ]}, departureDateTime: '2027-07-10T08:00:00+02:00'}).success, true);
