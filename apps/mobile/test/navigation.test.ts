@@ -111,3 +111,9 @@ test('F3: createRoute and the Create 3D source are valid destinations; other sou
   assert.throws(() => readDestination({name: 'navigationPreview', params: {source: 'planner'}}));
   assert.throws(() => readDestination({name: 'navigationPreview', params: {source: 'createRoute', geometry: []}}));
 });
+
+test('F6C C3 navigation: catalogue details are a validated source and invalid sources are still refused', () => {
+  assert.deepEqual(readDestination({name: 'routeDetails', params: {routeId: 'osm-r123', source: 'catalogue'}}), {name: 'routeDetails', params: {routeId: 'osm-r123', source: 'catalogue'}});
+  assert.deepEqual(readDestination({name: 'routeDetails', params: {routeId: 'x', source: 'server'}}), {name: 'routeDetails', params: {routeId: 'x', source: 'server'}});
+  assert.throws(() => readDestination({name: 'routeDetails', params: {routeId: 'osm-r1', source: 'elsewhere'}}));
+});

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { emptyAnswers, type HikingArea } from '../src/hiker-profile';
-import { filterCatalogue, nearby, queryCatalogue, rankCatalogue, searchScore, sortCatalogue } from '../src/route-catalogue/query';
+import { isRecommendable, filterCatalogue, nearby, queryCatalogue, rankCatalogue, searchScore, sortCatalogue } from '../src/route-catalogue/query';
 import type { RouteSummary } from '../src/route-catalogue/schema';
 
 let counter = 0;
@@ -12,7 +12,7 @@ function summary(over: Partial<RouteSummary> = {}): RouteSummary {
     start: {latitude: 46.3, longitude: 14.0}, end: {latitude: 46.32, longitude: 14.0}, loop: false, area: 'julijske-alpe', homeRegion: 'gorenjska',
     distanceMeters: 5000, ascentMeters: 500, descentMeters: 0, minElevationMeters: 800, maxElevationMeters: 1300,
     difficulty: {level: 'demanding', basis: 'sac-scale', sacScale: 'T2'}, estimate: {seconds: 7200, model: 'din33466-x0.75', provisional: true},
-    destination: {kind: 'peak', name: null}, startAccess: 'parking', overview: '_p~iF~ps|U_ulLnnqC', keyPointNames: [], checkedAt: '2026-12-06', batch: 'julijske-alpe', contentHash: 'a'.repeat(28),
+    destination: {kind: 'peak', name: null}, startAccess: 'parking', overview: '_p~iF~ps|U_ulLnnqC', keyPointNames: [], holds: [], checkedAt: '2026-12-06', batch: 'julijske-alpe', contentHash: 'a'.repeat(28),
     ...over,
   };
 }
@@ -103,6 +103,13 @@ describe('F6C catalogue ranking (spec §11, F5P rules)', () => {
     assert.deepEqual(ids(ranked.map(r => r.route)), [easy.id, unknown.id, hard.id]);
     assert.deepEqual(ranked[0]!.reasons.map(r => r.kind), ['easy']);
     assert.equal(ranked.find(r => r.route.id === unknown.id)!.reasons.length, 0);
+  });
+  it('leaves held routes (road-heavy, very difficult, reviewer flag) out of recommendations but keeps them searchable', () => {
+    const ok = summary(), road = summary({holds: ['road-heavy']}), hard = summary({holds: ['very-difficult']}), flagged = summary({holds: ['review-flag']});
+    assert.deepEqual(ids(rankCatalogue([road, ok, hard, flagged], answers()).map(r => r.route)), [ok.id]);
+    assert.equal(rankCatalogue([road, ok, hard, flagged], answers(), {includeHeld: true}).length, 4);
+    assert.equal(isRecommendable(ok), true); assert.equal(isRecommendable(road), false);
+    assert.equal(queryCatalogue([road, ok, hard, flagged], {}).total, 4, 'search and browsing still show every route');
   });
   it('does not rank on the provisional duration', () => {
     const quick = summary({estimate: {seconds: 3600, model: 'din33466-x0.75', provisional: true}}), slow = summary({estimate: {seconds: 9 * 3600, model: 'din33466-x0.75', provisional: true}});

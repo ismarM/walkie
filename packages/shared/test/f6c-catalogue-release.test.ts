@@ -20,7 +20,7 @@ const parse = (files: Record<string, string>, path: string) => JSON.parse(files[
 describe('F6C release build (offline, deterministic)', () => {
   it('writes the manifest, index, per-route details, report and review sheet', () => {
     const files = buildRelease(inputs());
-    assert.deepEqual(Object.keys(files).sort(), ['catalogue/v1/2026-12-06.1/index.json', 'catalogue/v1/2026-12-06.1/report.json', 'catalogue/v1/2026-12-06.1/review-julijske-alpe.md',
+    assert.deepEqual(Object.keys(files).sort(), ['catalogue/v1/2026-12-06.1/catalogue.geojson', 'catalogue/v1/2026-12-06.1/index.json', 'catalogue/v1/2026-12-06.1/report.json', 'catalogue/v1/2026-12-06.1/review-julijske-alpe.md',
       'catalogue/v1/2026-12-06.1/routes/osm-r100.json', 'catalogue/v1/2026-12-06.1/routes/osm-r101.json', 'catalogue/v1/manifest.json']);
     const manifest = ManifestSchema.parse(parse(files, 'catalogue/v1/manifest.json'));
     assert.equal(manifest.catalogueVersion, '2026-12-06.1'); assert.equal(manifest.routeCount, 2);
@@ -151,6 +151,25 @@ describe('F6C committed catalogue release', () => {
     assert.match(manifest.files.routes.pattern, /^\d{4}-\d{2}-\d{2}\.\d+\/routes\/\{id\}\.json$/);
     assert.equal(manifest.files.index.path, `${manifest.catalogueVersion}/index.json`);
   });
+  it('publishes the ODbL derived-database export, pinned by the manifest, with licence notice and every route', () => {
+    const exported = manifest.files.export!;
+    assert.ok(exported, 'the manifest lists the export');
+    const bytes = readFileSync(join(ROOT, 'catalogue/v1', exported.path));
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), exported.sha256);
+    assert.equal(bytes.length, exported.bytes);
+    const geo = JSON.parse(bytes.toString('utf8'));
+    assert.equal(geo.type, 'FeatureCollection');
+    assert.equal(geo.licence.name, 'ODbL 1.0');
+    assert.match(geo.notice, /Derived Database of OpenStreetMap/);
+    assert.ok(geo.attribution.includes('© OpenStreetMap contributors') && geo.attribution.some((a: string) => a.includes('CC BY 4.0')));
+    assert.deepEqual(geo.features.map((f: {id: string}) => f.id).sort(), index.routes.map(r => r.id).sort());
+    for (const feature of geo.features) {
+      assert.equal(feature.geometry.type, 'LineString');
+      assert.deepEqual(feature.geometry, details.get(feature.id)!.geometry, 'the export carries the published line');
+      assert.equal(feature.properties.osm.url, `https://www.openstreetmap.org/relation/${feature.properties.osm.relationId}`);
+      assert.equal(feature.properties.status, 'unreviewed');
+    }
+  });
   it('stays inside the size budgets (spec §12): summary, index, detail and release', () => {
     const indexBytes = readFileSync(join(base, 'index.json')).length;
     const perRoute = indexBytes / index.routes.length;
@@ -161,7 +180,7 @@ describe('F6C committed catalogue release', () => {
     assert.ok(gzipSync(readFileSync(join(base, 'index.json'))).length * (1000 / index.routes.length) <= 400 * 1024, 'the gzipped index projects to ≤ 400 KB at 1 000 routes');
     for (const route of index.routes) assert.ok(index.details[route.id]!.bytes <= 120 * 1024, `${route.id} detail ≤ 120 KB`);
     for (const route of index.routes) assert.ok(JSON.stringify(route).length <= 1400, `${route.id} summary ≤ 1.4 KB`);
-    const total = [join(base, 'index.json'), join(base, 'report.json'), ...routeFiles.map(name => join(base, 'routes', name))].reduce((sum, file) => sum + readFileSync(file).length, 0);
+    const total = [join(base, 'index.json'), join(base, 'report.json'), join(base, 'catalogue.geojson'), ...routeFiles.map(name => join(base, 'routes', name))].reduce((sum, file) => sum + readFileSync(file).length, 0);
     assert.ok(total <= 25 * 1024 * 1024, 'release ≤ 25 MB');
     const manifestBytes = readFileSync(join(ROOT, 'catalogue/v1/manifest.json')).length;
     assert.ok(manifestBytes <= 8 * 1024, `the manifest is fetched on every start: ${manifestBytes} B`);

@@ -415,6 +415,7 @@ The gRPC catalogue above is unchanged and independent of these files.
 {base}/<version>/index.json                all route summaries + a SHA-256 for every detail file
 {base}/<version>/routes/<id>.json          one route: line, elevation profile, key points, provenance, checks
 {base}/<version>/report.json               build report (funnel, rejection reasons); not used by the app
+{base}/<version>/catalogue.geojson         the ODbL derived-database export (application/geo+json); not used by the app
 ```
 
 `{base}` is `/catalogue/v1` on the development API, or any static origin in production. `<version>` is
@@ -445,6 +446,11 @@ other versions and path traversal. It answers 404 as well when no catalogue is i
    shown, labelled outdated, if the newer version cannot be fetched.
 7. A file that fails validation or its hash is ignored and never stored. Route ids from users (favourites) are
    checked against `[a-z0-9-]{1,64}` before they reach a URL.
+
+**Summary fields the app relies on beyond the figures:** `status` (`unreviewed` for every route today; the app shows "Nepregledano" and never
+"verified" for it), `difficulty` (OSM `sac_scale` or `unknown`), `homeRegion`, and `holds`: a list of cautions (`road-heavy`, `very-difficult`,
+`review-flag`) that keep a route out of ordinary recommendations until a person reviews it. A held route stays searchable and openable and says why.
+`estimate` (provisional walking time) is present in the files but **the app does not show it** until it is validated on independent routes.
 
 **Compatibility.** `format: 1` is the file format. Adding optional fields keeps it; any breaking change moves to
 `/catalogue/v2/` while v1 stays online for installed apps. Routes keep their `osm-r<relation id>` id across releases;

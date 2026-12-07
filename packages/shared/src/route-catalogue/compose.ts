@@ -19,7 +19,9 @@ export type BatchesConfig = {
   editorialRelations: Record<string, string>;
   review: {sampleFraction: number; minSample: number; seed: string};
   release: {revision: number};
-  thresholds: {spotHeightMeters: number; maxStepMeters: number; maxRelationAgeYears: number};
+  thresholds: {spotHeightMeters: number; maxStepMeters: number; maxRelationAgeYears: number; pavedRoadHoldShare?: number};
+  /** Routes a reviewer flagged (relation id -> why). They stay in the catalogue but are not recommended until a person decides. */
+  editorialHolds?: Record<string, string>;
 };
 export type ReviewRecord = {batch: string; result: 'passed' | 'failed'; reviewer: string; reviewedAt: string; sampleIds: string[]; notes?: string};
 export type ReviewState = {state: 'pending' | 'passed' | 'failed'; sampleIds: string[]; reviewer: string | null; reviewedAt: string | null};
@@ -27,6 +29,21 @@ export type ReviewState = {state: 'pending' | 'passed' | 'failed'; sampleIds: st
 /** Source of the municipality -> statistical region table (data/catalogue/municipality-regions.json; a test keeps the two in step). */
 export const REGION_TABLE_SOURCE = {dataset: 'Eurostat LAU–NUTS correspondence table (2023), Slovenia', licence: {name: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/'},
   attribution: '© European Union – Eurostat, LAU–NUTS correspondence table'} as const;
+
+const PAVED = new Set(['trunk', 'primary', 'secondary', 'tertiary', 'residential', 'living_street']);
+export const DEFAULT_PAVED_HOLD = 0.4;
+/**
+ * Why a route is not recommended by default (it can still be searched and opened). Rule-based and explainable:
+ * `road-heavy` = at least 40 % of the length on paved public roads; `very-difficult` = any T5 or T6 section; `review-flag` = a reviewer's note.
+ * These are cautions pending human review, not findings about the ground.
+ */
+export function routeHolds(input: {pavedShare: number; sacScale: string | null; editorial: boolean; threshold?: number}): RouteSummary['holds'] {
+  const holds: RouteSummary['holds'] = [];
+  if (input.pavedShare >= (input.threshold ?? DEFAULT_PAVED_HOLD)) holds.push('road-heavy');
+  if (input.sacScale === 'T5' || input.sacScale === 'T6') holds.push('very-difficult');
+  if (input.editorial) holds.push('review-flag');
+  return holds;
+}
 
 export class CatalogueBuildError extends Error { constructor(message: string) { super(message); this.name = 'CatalogueBuildError'; } }
 
@@ -119,6 +136,8 @@ export function composeRoute(source: RouteSource, file: Pick<SourceFile, 'batch'
   const sections = source.ways.map(way => ({sacScale: way.tags.sac_scale, meters: lineMeters(way.coords)}));
   const difficulty = classifyDifficulty(sections);
   const taggedShare = sections.reduce((sum, s) => sum + (s.sacScale ? s.meters : 0), 0) / (sections.reduce((sum, s) => sum + s.meters, 0) || 1);
+  const paved = sections.reduce((sum, way, i) => sum + (PAVED.has(source.ways[i]!.tags.highway ?? '') ? way.meters : 0), 0) / (sections.reduce((sum, s) => sum + s.meters, 0) || 1);
+  const holds = routeHolds({pavedShare: paved, sacScale: difficulty.sacScale, editorial: Boolean(config.editorialHolds?.[String(relation.id)]), threshold: config.thresholds.pavedRoadHoldShare ?? DEFAULT_PAVED_HOLD});
   const shown = displayName(tags);
   const {ref} = shown;
   const name = options.disambiguate ? `${shown.name} (${options.disambiguate === 'ends' && evidence.startName && evidence.endName ? `${evidence.startName} – ${evidence.endName}` : `OSM ${relation.id}`})` : shown.name;
@@ -153,7 +172,7 @@ export function composeRoute(source: RouteSource, file: Pick<SourceFile, 'batch'
     destination: {kind: destinationKind, name: evidence.endName},
     startAccess: evidence.start.kind as RouteSummary['startAccess'],
     overview: encodePolyline(overviewPoints(line as LngLat[], 48)),
-    keyPointNames, checkedAt, batch: file.batch,
+    keyPointNames, holds, checkedAt, batch: file.batch,
   };
   const contentHash = fingerprintOf({s: summaryCore, g: simplified.points, p: profile});
   const summary: RouteSummary = {...summaryCore, contentHash};

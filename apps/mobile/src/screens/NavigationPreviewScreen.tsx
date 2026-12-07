@@ -36,12 +36,16 @@ function sampleRouteDots<T>(points: T[]): T[] {
   return dots;
 }
 
+export type CataloguePreviewLine = {coordinates: {latitude: number; longitude: number}[]; metrics: [IconName, string, string][]; caption: string; sheetTitle: string; note: string};
+
 // Geometry source is resolved by the caller (session plan, associated plan or
 // cached route preview); this screen never picks a different route on its own.
-export function NavigationPreviewScreen({plan, trail = null, publishedRoute = null, routeName, subtitle, viaPoints = [], pace = null, active, onBack}: {
+export function NavigationPreviewScreen({plan, trail = null, line = null, publishedRoute = null, routeName, subtitle, viaPoints = [], pace = null, active, onBack}: {
   pace?: PacePreset | null;
   // F6: a verified trail is shown as-is (never mixed with a calculation); published figures stay labelled.
   trail?: VerifiedTrail | null; publishedRoute?: HomeRoute | null;
+  // F6C: a catalogue route's own line with its own measured figures and honest caption (never labelled "verified").
+  line?: CataloguePreviewLine | null;
   plan: HikePlanResponse | null; routeName: string | null; subtitle?: string;
   // F3: the user's ordered intermediate points for this exact plan (never inferred from geometry).
   viaPoints?: GeoPoint[];
@@ -53,7 +57,7 @@ export function NavigationPreviewScreen({plan, trail = null, publishedRoute = nu
   const [ready, setReady] = useState(false);
   const [experiment, setExperiment] = useState(false);
 
-  const coordinates = useMemo(() => (trail ? trailMapCoordinates(trail) : plan ? mapCoordinates(plan.route.geometry) : []), [plan, trail]);
+  const coordinates = useMemo(() => (line ? line.coordinates : trail ? trailMapCoordinates(trail) : plan ? mapCoordinates(plan.route.geometry) : []), [plan, trail, line]);
   const routeDots = useMemo(() => sampleRouteDots(coordinates), [coordinates]);
   const camera = useMemo<Camera>(() => {
     if (coordinates.length === 0) {
@@ -77,7 +81,7 @@ export function NavigationPreviewScreen({plan, trail = null, publishedRoute = nu
   useEffect(() => { if (active && ready) flyTo(camera); }, [camera, active, ready]);
 
   const title = routeName ?? (trail ? 'Preverjena trasa' : plan ? 'Izračunana pot' : 'Predogled navigacije');
-  const metrics: [IconName, string, string][] | null = trail ? [
+  const metrics: [IconName, string, string][] | null = line ? line.metrics : trail ? [
     ['arrow-left-right', 'Razdalja', formatHikingDistance(trail.stats.distanceMeters)],
     ['terrain', 'Vzpon', trail.stats.ascentMeters === null ? 'Ni preverjen' : `↑ ${formatSlovenianNumber(trail.stats.ascentMeters)} m`],
     ...(publishedRoute ? [['clock-outline', 'Čas po viru', publishedDurationText(publishedRoute)] as [IconName, string, string]] : []),
@@ -120,7 +124,7 @@ export function NavigationPreviewScreen({plan, trail = null, publishedRoute = nu
       <View style={styles.headerText}>
         <Text numberOfLines={1} style={styles.headerTitle}>{title}</Text>
         <Text numberOfLines={1} style={styles.headerSubtitle}>
-          {subtitle ?? (trail ? 'Preverjena trasa markirane poti' : plan ? 'Predogled izračunane povezave' : 'Predogled 3D terena')}
+          {subtitle ?? (line ? line.caption : trail ? 'Preverjena trasa markirane poti' : plan ? 'Predogled izračunane povezave' : 'Predogled 3D terena')}
         </Text>
       </View>
       <View style={styles.statusPill}>
@@ -143,7 +147,7 @@ export function NavigationPreviewScreen({plan, trail = null, publishedRoute = nu
       <View style={[styles.sheet, elevation.floating]}>
         <View style={styles.grabber} />
         {metrics ? <>
-          <Text accessibilityRole="header" style={styles.sheetTitle}>{trail ? 'Preverjena trasa' : 'Izračunana povezava'}</Text>
+          <Text accessibilityRole="header" style={styles.sheetTitle}>{line ? line.sheetTitle : trail ? 'Preverjena trasa' : 'Izračunana povezava'}</Text>
           <View style={styles.metricRow}>
             {metrics.map(([icon, label, value]) => <View key={label} style={styles.metric}>
               <Icon name={icon} size={20} color={colors.leaf} />
@@ -151,7 +155,7 @@ export function NavigationPreviewScreen({plan, trail = null, publishedRoute = nu
               <Text style={styles.metricValue}>{value}</Text>
             </View>)}
           </View>
-          <Text style={styles.sheetNote}>{trail ? `Markirana pot po OpenStreetMap, preverjena glede na objavljeni opis. ${trail.stats.ascentMeters === null
+          <Text style={styles.sheetNote}>{line ? line.note : trail ? `Markirana pot po OpenStreetMap, preverjena glede na objavljeni opis. ${trail.stats.ascentMeters === null
             ? 'Višina trase še ni preverjena. ' : ''}Čas je naveden po viru; Walkie ga za to traso ne računa.` : viaPoints.length
             ? 'Izračun openrouteservice skozi izbrane točke — čas in vzpon sta oceni usmerjevalnika, ne preverjena planinska pot.'
             : 'Izračun openrouteservice med izbranima točkama — čas in razdalja se lahko razlikujeta od objavljenega opisa poti.'}</Text>

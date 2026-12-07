@@ -83,6 +83,22 @@ export function buildRelease(input: {config: BatchesConfig; sources: readonly So
   files[`${base}/index.json`] = indexText;
   for (const [id, text] of detailTexts) files[`${base}/routes/${id}.json`] = text;
 
+  // ODbL derived-database export (DC12): the whole catalogue as one GeoJSON file with its licence notice, built from the same records.
+  const exportText = json({
+    type: 'FeatureCollection', name: 'Walkie hiking route catalogue', catalogueVersion: version, osmBase,
+    licence: {name: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/'},
+    notice: 'This file is a Derived Database of OpenStreetMap data and is made available under the Open Database Licence 1.0. ' +
+      'Route lines and names come from OpenStreetMap; elevations come from GURS DMV 5 m (CC BY 4.0); statistical regions from the Eurostat LAU–NUTS table (CC BY 4.0). ' +
+      'Every route is "unreviewed" unless its status says otherwise: a program assembled it; this is not a statement that a path is safe, open or passable.',
+    attribution: ['© OpenStreetMap contributors', sources[0]?.elevation.attribution ?? '', REGION_TABLE_SOURCE.attribution].filter(Boolean),
+    features: composed.map(({summary, detail}) => ({
+      type: 'Feature', id: summary.id, geometry: detail.geometry,
+      properties: {name: summary.name, from: summary.from, to: summary.to, operator: summary.operator, ref: summary.ref, network: summary.network, status: summary.status,
+        area: summary.area, homeRegion: summary.homeRegion, distanceMeters: summary.distanceMeters, ascentMeters: summary.ascentMeters, descentMeters: summary.descentMeters,
+        difficulty: summary.difficulty, loop: summary.loop, holds: summary.holds, osm: detail.provenance.osm, osmTags: detail.provenance.osmTags}})),
+  });
+  files[`${base}/catalogue.geojson`] = exportText;
+
   const manifest = ManifestSchema.parse({
     format: 1, catalogueVersion: version, osmBase,
     licence: {name: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/'}, attribution: '© OpenStreetMap contributors',
@@ -93,7 +109,8 @@ export function buildRelease(input: {config: BatchesConfig; sources: readonly So
     counts: {byStatus: count(summaries, r => r.status), byArea: count(summaries, r => r.area ?? 'none'), byDifficulty: count(summaries, r => r.difficulty.level)},
     batches,
     files: {index: {path: `${version}/index.json`, sha256: createHash('sha256').update(indexText).digest('hex'), bytes: Buffer.byteLength(indexText)},
-      routes: {pattern: `${version}/routes/{id}.json`, count: summaries.length}},
+      routes: {pattern: `${version}/routes/{id}.json`, count: summaries.length},
+      export: {path: `${version}/catalogue.geojson`, sha256: createHash('sha256').update(exportText).digest('hex'), bytes: Buffer.byteLength(exportText)}},
   });
   files['catalogue/v1/manifest.json'] = json(manifest, true);
 

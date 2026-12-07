@@ -43,6 +43,8 @@ export const RouteSummarySchema = z.strictObject({
   startAccess: z.enum(START_KINDS),
   overview: z.string().min(2).max(400),
   keyPointNames: z.array(Text(100)).max(6),
+  /** Cautions that keep a route out of ordinary recommendations until a person reviews it. It stays searchable and openable. */
+  holds: z.array(z.enum(['road-heavy', 'very-difficult', 'review-flag'])).max(3),
   checkedAt: DateOnly, batch: Text(60), contentHash: Hash,
 });
 export type RouteSummary = z.infer<typeof RouteSummarySchema>;
@@ -85,7 +87,9 @@ export const ManifestSchema = z.strictObject({
   batches: z.array(z.strictObject({id: Text(60), area: HikingAreaSchema, routes: z.number().int().nonnegative(), review: z.strictObject({
     state: ReviewStateSchema, sampleIds: z.array(RouteIdSchema), reviewer: Text(80).nullable(), reviewedAt: DateOnly.nullable()})})),
   files: z.strictObject({index: z.strictObject({path: z.string().regex(/^\d{4}-\d{2}-\d{2}\.\d+\/index\.json$/), sha256: z.string().regex(/^[0-9a-f]{64}$/), bytes: z.number().int().positive()}),
-    routes: z.strictObject({pattern: z.string().regex(/^\d{4}-\d{2}-\d{2}\.\d+\/routes\/\{id\}\.json$/), count: z.number().int().nonnegative()})}),
+    routes: z.strictObject({pattern: z.string().regex(/^\d{4}-\d{2}-\d{2}\.\d+\/routes\/\{id\}\.json$/), count: z.number().int().nonnegative()}),
+    /** The ODbL derived-database export (one GeoJSON file). Not read by the app; published for reuse and to honour share-alike (DC12). */
+    export: z.strictObject({path: z.string().regex(/^\d{4}-\d{2}-\d{2}\.\d+\/catalogue\.geojson$/), sha256: z.string().regex(/^[0-9a-f]{64}$/), bytes: z.number().int().positive()}).optional()}),
 });
 export type CatalogueManifest = z.infer<typeof ManifestSchema>;
 /** Integrity of every detail file, so the index (itself pinned by the manifest hash) vouches for each download. */

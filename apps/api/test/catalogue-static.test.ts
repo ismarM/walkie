@@ -44,6 +44,13 @@ describe('F6C static catalogue serving (spec §7, §8.1)', () => {
     assert.equal(sha256(detail.text), parsed.details[first.id]!.sha256);
     assert.equal(RouteDetailSchema.parse(JSON.parse(detail.text)).id, first.id);
   });
+  it('serves the ODbL export as GeoJSON, immutable, with the bytes the manifest pins', async () => {
+    const exported = manifest.files.export!;
+    const result = await request(createApp()).get(`/catalogue/v1/${exported.path}`).buffer(true).expect(200);
+    assert.match(result.headers['content-type']!, /^application\/geo\+json/);
+    assert.equal(result.headers['cache-control'], 'public, max-age=31536000, immutable');
+    assert.equal(sha256(result.text), exported.sha256);
+  });
   it('answers a conditional request with 304 and supports HEAD', async () => {
     const app = createApp();
     const first = await request(app).get('/catalogue/v1/manifest.json').expect(200);

@@ -130,6 +130,9 @@ export type RankReason = {kind: 'area' | 'home' | 'easy'; label: string};
 export type RankedSummary = {route: RouteSummary; reasons: RankReason[]; demoted: boolean};
 export const MAX_SAME_AREA_IN_TOP = 3, DIVERSITY_WINDOW = 10;
 
+/** Ordinary recommendations only offer routes without a hold (road-heavy, very difficult, or flagged by a reviewer). */
+export const isRecommendable = (route: RouteSummary) => route.holds.length === 0;
+
 export function rankReasons(route: RouteSummary, answers: HikerAnswers): RankedSummary {
   const reasons: RankReason[] = [];
   if (route.area && answers.preferredAreas.includes(route.area)) reasons.push({kind: 'area', label: `Rad hodiš tod: ${HIKING_AREA_LABELS[route.area].name}`});
@@ -142,11 +145,13 @@ export function rankReasons(route: RouteSummary, answers: HikerAnswers): RankedS
 }
 
 /**
+ * Routes with a hold are left out unless `includeHeld` is set (they remain available through search and browsing).
  * Non-demoted first, then more reasons, then the input order. Unless the list is already limited to one area, at most
  * MAX_SAME_AREA_IN_TOP routes of one area appear among the first DIVERSITY_WINDOW; the overflow keeps its relative order below.
  */
-export function rankCatalogue(routes: readonly RouteSummary[], answers: HikerAnswers, options: {diversify?: boolean} = {}): RankedSummary[] {
-  const ranked = routes.map((route, index) => ({...rankReasons(route, answers), index}))
+export function rankCatalogue(routes: readonly RouteSummary[], answers: HikerAnswers, options: {diversify?: boolean; includeHeld?: boolean} = {}): RankedSummary[] {
+  const pool = options.includeHeld ? routes : routes.filter(isRecommendable);
+  const ranked = pool.map((route, index) => ({...rankReasons(route, answers), index}))
     .sort((a, b) => Number(a.demoted) - Number(b.demoted) || b.reasons.length - a.reasons.length || a.index - b.index)
     .map(({index: _index, ...item}) => item);
   if (options.diversify === false) return ranked;

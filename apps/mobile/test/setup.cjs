@@ -24,3 +24,6 @@ beforeEach(() => {
   profile.fetchProfile.mockImplementation(async () => existingProfile());
   profile.saveProfile.mockResolvedValue(undefined);
 });
+// No UI test may reach the network by accident (the catalogue provider fetches on mount when an API URL is set).
+// Tests that need a response install their own fetch.
+global.fetch = jest.fn(async () => { throw new Error('Network is disabled in UI tests.'); });

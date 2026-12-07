@@ -3,7 +3,7 @@ import { Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRecords } from './use-records';
 import { favoriteStorage, accountFavoriteStorage } from '../favorite-storage';
-import { decodeFavorites } from '../favorites';
+import { decodeFavorites, isCatalogueRouteId } from '../favorites';
 import { homeRoutes } from '../home-routes';
 const known = homeRoutes.map(r => r.id);
 export function useCloudFavorites(uid: string) {
@@ -17,7 +17,7 @@ export function useCloudFavorites(uid: string) {
   const [error, setError] = useState<string|null>(null);
   const [importIds, setImportIds] = useState<string[]|null>(null);
   const [importing, setImporting] = useState(false);
-  const ids = store.records.filter(r => known.includes(r.id) && r.payload === 'true').map(r => r.id);
+  const ids = store.records.filter(r => (known.includes(r.id) || isCatalogueRouteId(r.id)) && r.payload === 'true').map(r => r.id);
   const consentKey = `walkie-f2-import:${encodeURIComponent(uid)}`;
   useEffect(() => {
     let active = true;
@@ -49,7 +49,7 @@ export function useCloudFavorites(uid: string) {
     })();
   }, [importIds, store.busy, store.ready, importing]);
   return {ids, ready:store.ready, busy:store.busy || importing, error:error ?? (store.status.startsWith('Brez povezave') || store.status.startsWith('Konflikt') || store.status.startsWith('Lokalnih') ? store.status : null),
-    toggle(id:string) {if (!known.includes(id)) return; void write(id, ids.includes(id));},
+    toggle(id:string) {if (!(known.includes(id) || isCatalogueRouteId(id))) return; void write(id, ids.includes(id));},
     retry() {setError(null); if (failed.current) void write(failed.current.id, failed.current.deleted); else void store.sync();},
   };
 }

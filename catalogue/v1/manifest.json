@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "catalogueVersion": "2026-12-06.1",
+  "catalogueVersion": "2026-12-06.2",
   "osmBase": "2026-12-06T21:21:20Z",
   "licence": {
     "name": "ODbL 1.0",
@@ -80,13 +80,18 @@
   ],
   "files": {
     "index": {
-      "path": "2026-12-06.1/index.json",
-      "sha256": "afce7a21fd47645091c10ba756a610f56ae2252932d226c5a3c07b750e047d4d",
-      "bytes": 136472
+      "path": "2026-12-06.2/index.json",
+      "sha256": "855e7776405e4f3ca3c667e999ba061296e1cebf24333a3e56a72cd2f5b873f5",
+      "bytes": 137980
     },
     "routes": {
-      "pattern": "2026-12-06.1/routes/{id}.json",
+      "pattern": "2026-12-06.2/routes/{id}.json",
       "count": 118
+    },
+    "export": {
+      "path": "2026-12-06.2/catalogue.geojson",
+      "sha256": "4208eb340b21fb440f5b7a1f07077ec663621536646746c282d0f8c1c7ab9f7e",
+      "bytes": 707314
     }
   }
 }

@@ -8,6 +8,12 @@ import { PackingProgressProvider } from './src/packing-progress';
 import { AuthScreen, AuthLoading, ProfileScreen } from './src/auth/AuthScreens';
 import { CatalogueScreen } from './src/catalogue/CatalogueScreen';
 import { RemoteRouteDetails } from './src/catalogue/RemoteRouteDetails';
+import { CatalogueProvider } from './src/catalogue/CatalogueProvider';
+import { CatalogueRouteDetails } from './src/catalogue/CatalogueRouteDetails';
+import { cataloguePreviewLine } from './src/catalogue/preview-line';
+import { isCatalogueRouteId } from './src/favorites';
+import { useSharedFavorites } from './src/FavoritesProvider';
+import type { RouteDetail } from '@walkie/shared';
 import { HikerProfileProvider } from './src/profile/HikerProfileProvider';
 import { ProfileGate } from './src/profile/ProfileGate';
 import { useEffect, useRef, useState } from 'react';
@@ -48,10 +54,16 @@ export function AuthGate() {
   return <HikerProfileProvider key={auth.user.uid} uid={auth.user.uid}>
     <ProfileGate displayName={auth.user.displayName}>
       <FavoritesProvider accountId={auth.user.uid}>
-        <PlansStoreProvider uid={auth.user.uid}><PackingProgressProvider uid={auth.user.uid}><Walkie /></PackingProgressProvider></PlansStoreProvider>
+        <CatalogueWithFavorites><PlansStoreProvider uid={auth.user.uid}><PackingProgressProvider uid={auth.user.uid}><Walkie /></PackingProgressProvider></PlansStoreProvider></CatalogueWithFavorites>
       </FavoritesProvider>
     </ProfileGate>
   </HikerProfileProvider>;
+}
+
+// F6C C3: the catalogue keeps favourites on the device, so it needs to know which routes are saved.
+function CatalogueWithFavorites({children}: {children: React.ReactNode}) {
+  const favorites = useSharedFavorites();
+  return <CatalogueProvider pinned={favorites.ids.filter(isCatalogueRouteId)}>{children}</CatalogueProvider>;
 }
 
 function Walkie() {
@@ -69,6 +81,8 @@ function Walkie() {
   currentSession.current = session;
   const lastDetails = useRef<ScreenContracts['routeDetails'] | null>(null);
   const currentDetailsId = useRef<string | null>(null);
+  // The catalogue route most recently opened: 3D shows exactly this line (never a different route).
+  const [catalogueDetail, setCatalogueDetail] = useState<RouteDetail | null>(null);
   return <NavigationContainer>
     <WalkieNavigator>{({route, open, back}) => {
       const screen = route.name;
@@ -111,14 +125,17 @@ function Walkie() {
       return <View style={styles.root}>
         <View style={{height: insets.top, backgroundColor: colors.forest}} />
         <ScreenHost testID="home-screen" active={screen === 'home'}>
-          <HomeScreen onCreateRoute={openCreate} onBrowseRemote={() => {setCatalogueVisited(true); open({name: 'catalogue', params: undefined});}} onSelect={route => open({name: 'routeDetails', params: {routeId: route.id}})} />
+          <HomeScreen onCreateRoute={openCreate} onBrowseRemote={() => {setCatalogueVisited(true); open({name: 'catalogue', params: undefined});}} onSelect={route => open({name: 'routeDetails', params: {routeId: route.id}})}
+            onSelectCatalogue={routeId => open({name: 'routeDetails', params: {routeId, source: 'catalogue'}})} />
         </ScreenHost>
         {catalogueVisited && <ScreenHost testID="catalogue-screen" active={screen === 'catalogue'}>
           <CatalogueScreen active={screen === 'catalogue'} onBack={() => open({name:'home', params:undefined})}
             onSelect={routeId => open({name:'routeDetails', params:{routeId, source:'server'}})} />
         </ScreenHost>}
         {detailsParams && <ScreenHost testID="route-details-screen" active={screen === 'routeDetails'}>
-          <Details key={`${detailsParams.source ?? 'bundled'}:${detailsParams.routeId}`} routeId={detailsParams.routeId} active={screen === 'routeDetails'}
+          {detailsParams.source === 'catalogue' ? <CatalogueRouteDetails key={`catalogue:${detailsParams.routeId}`} routeId={detailsParams.routeId} active={screen === 'routeDetails'}
+            onBack={back} onLoaded={result => setCatalogueDetail(result.detail)} onView3D={() => open({name: 'navigationPreview', params: {routeId: detailsParams.routeId}})} />
+          : <Details key={`${detailsParams.source ?? 'bundled'}:${detailsParams.routeId}`} routeId={detailsParams.routeId} active={screen === 'routeDetails'}
             associated={associatedRoutePlan(detailsParams.routeId, session)} onBack={back}
             onView3D={() => open({name: 'navigationPreview', params: {routeId: detailsParams.routeId}})}
             onOpenPlanner={() => openPlannerFromDetails(detailsParams.routeId)} onPrepare={() => {
@@ -127,7 +144,7 @@ function Walkie() {
               // Keep the contextual Back destination even when entering from Details.
               navigate('planner');
               open({name: 'preparation', params: {planRevision: associated.revision}});
-            }} />
+            }} />}
         </ScreenHost>}
         {plannerVisited && <ScreenHost testID="planner-screen" active={screen === 'planner'}>
           <PlannerScreen session={session} active={screen === 'planner'}
@@ -152,6 +169,7 @@ function Walkie() {
             native maps while 3D is active, so only one MKMapView renders at a time. */}
         {route.name === 'navigationPreview' && <ScreenHost testID="navigation-preview-screen" active>
           <NavigationPreviewScreen {...(route.params && 'source' in route.params ? createPreview3DContent(draft)
+            : route.params?.routeId && isCatalogueRouteId(route.params.routeId) ? catalogue3DContent(route.params.routeId, catalogueDetail)
             : preview3DContent(route.params?.routeId, session))} active onBack={back} />
         </ScreenHost>}
         {/* Development-only entry for the no-route preview state; Planner owns the real one. */}
@@ -187,6 +205,12 @@ function preview3DContent(routeId: string | undefined, session: PlanningReferenc
   const cached = cachedRoutePreview(routeId);
   return {plan: cached?.plan ?? null, routeName: name,
     subtitle: cached ? 'Samodejni izračunani predogled (ORS)' : undefined};
+}
+
+// F6C: a catalogue route previews its own line; if it is not the route that was opened, the screen shows its empty state.
+function catalogue3DContent(routeId: string, detail: RouteDetail | null) {
+  if (!detail || detail.id !== routeId) return {plan: null, routeName: null, subtitle: undefined};
+  return {plan: null, routeName: detail.name, subtitle: undefined, line: cataloguePreviewLine(detail)};
 }
 
 // F3: exactly the draft's current calculation and its ordered via points. A stale

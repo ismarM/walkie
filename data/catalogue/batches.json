@@ -18,8 +18,9 @@
   ],
   "editorialRelations": {"1675080": "lovrenska-jezera", "16114976": "storzic"},
   "review": {"sampleFraction": 0.1, "minSample": 5, "seed": "f6c-c1"},
-  "release": {"revision": 1},
-  "thresholds": {"spotHeightMeters": 15, "maxStepMeters": 60, "maxRelationAgeYears": 15},
+  "release": {"revision": 2},
+  "thresholds": {"spotHeightMeters": 15, "maxStepMeters": 60, "maxRelationAgeYears": 15, "pavedRoadHoldShare": 0.4},
+  "editorialHolds": {"16124723": "Review sample: largely the Mangart road, no elevation", "2864621": "Review sample: road-heavy village route, no elevation"},
   "elevation": {
     "dataset": "GURS Digitalni model višin DMV 5 m (2007–2016)",
     "provider": "Geodetska uprava Republike Slovenije",

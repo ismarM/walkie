@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { decodeFavorites, encodeFavorites } from './favorites';
+import { decodeFavorites, encodeFavorites, isCatalogueRouteId } from './favorites';
 import { favoriteStorage, accountFavoriteStorage } from './favorite-storage';
 import { homeRoutes } from './home-routes';
 
@@ -51,7 +51,7 @@ export function useFavorites(accountId?: string) {
 
   return {ids, ready, busy, error,
     toggle(id: string) {
-      if (!ready || pending.current || !knownIds.includes(id)) return;
+      if (!ready || pending.current || !(knownIds.includes(id) || isCatalogueRouteId(id))) return;
       void save(ids.includes(id) ? ids.filter(item => item !== id) : [...ids, id]);
     },
     retry() { if (operation.current !== null) void save(operation.current); else void load(); },
