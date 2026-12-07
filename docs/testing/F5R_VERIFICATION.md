@@ -2,7 +2,7 @@
 
 Checkpoint: 2026-12-07, branch `feat/f5r-deterministic-preparation` (stacked on `docs/direction-2-0`, PR #21).
 Spec: [F5R](../product/F5R_DETERMINISTIC_PREPARATION.md). Status: **Implemented; automated checks pass; iPhone review
-passed (user, 2026-12-07); approved for merge (PR #22).**
+passed (user, 2026-12-07); merged (PR #22, `3131b30`).**
 
 ## R0 — Naloga 4 preservation (before any removal)
 
@@ -119,5 +119,5 @@ J. **Look and feel.**
 
 **Result (2026-12-07):** the user confirmed that F5R passed their iPhone testing on the EAS development build and
 approved PR #22 for merge. The approval covers steps A–J as a whole; individual steps were not recorded one by one.
-CI ("automated") passed on the PR head before the merge. The merge commit is recorded in
-[NEXT_STEPS.md](../product/NEXT_STEPS.md) after the merge.
+CI ("automated", both runs) passed on the PR head `7b02b6e`. PR #22 was marked ready and merged with a regular
+merge commit on 2026-12-07: **`3131b30`** (`main`). Branches and worktrees were kept.

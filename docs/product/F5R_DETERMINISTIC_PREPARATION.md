@@ -1,6 +1,6 @@
 # F5R — Preparation without AI (deterministic clothing and packing)
 
-Status: **Implemented; iPhone review passed and merge approved by the user (2026-12-07), PR #22.** Plan: [AI removal plan](AI_REMOVAL_PLAN.md). Roadmap: [ROADMAP.md](ROADMAP.md).
+Status: **Implemented; iPhone review passed (user, 2026-12-07); MERGED, PR #22, `main` @ `3131b30`.** Plan: [AI removal plan](AI_REMOVAL_PLAN.md). Roadmap: [ROADMAP.md](ROADMAP.md).
 Verification: [F5R_VERIFICATION.md](../testing/F5R_VERIFICATION.md).
 
 ## 1. Goal
