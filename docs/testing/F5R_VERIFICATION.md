@@ -2,7 +2,7 @@
 
 Checkpoint: 2026-12-07, branch `feat/f5r-deterministic-preparation` (stacked on `docs/direction-2-0`, PR #21).
 Spec: [F5R](../product/F5R_DETERMINISTIC_PREPARATION.md). Status: **Implemented; automated checks pass; iPhone review
-pending. Must not be merged before the user's device test.**
+passed (user, 2026-12-07); approved for merge (PR #22).**
 
 ## R0 — Naloga 4 preservation (before any removal)
 
@@ -67,7 +67,7 @@ needed one.
   it now returns the stored value directly.
 - Robustness fix found by tests: the provider tolerates a storage mock or implementation that returns nothing.
 
-## Device testing (iPhone, EAS development build) — pending, required before merge
+## Device testing (iPhone, EAS development build) — passed 2026-12-07
 
 Setup: in this worktree run `npm run device`. It copies missing `.env` files from the main checkout, runs the
 preflight, and starts the API, tunnels and Metro, then prints a QR code. Open it with the **Walkie development
@@ -117,4 +117,7 @@ J. **Look and feel.**
    1. Use large text: the checklist card keeps the F5P style (spacing, green progress bar, 48 pt targets).
    2. Turn on airplane mode and reopen Test A: the ticks show and nothing errors.
 
-Record the result here, or approve on PR #22. Merge only after this review.
+**Result (2026-12-07):** the user confirmed that F5R passed their iPhone testing on the EAS development build and
+approved PR #22 for merge. The approval covers steps A–J as a whole; individual steps were not recorded one by one.
+CI ("automated") passed on the PR head before the merge. The merge commit is recorded in
+[NEXT_STEPS.md](../product/NEXT_STEPS.md) after the merge.
