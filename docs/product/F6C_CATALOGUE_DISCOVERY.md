@@ -1,6 +1,6 @@
 # F6C — Catalogue Expansion & Discovery
 
-Status: **rev. 5 (2026-12-08). C0–C2 merged (#23, #24, #25). C3 (mobile catalogue integration) IMPLEMENTED on a draft PR awaiting the user's iPhone approval; C4–C6 are not started.** (rev. 4 text follows.) **rev. 4 (2026-12-07). C0 research DONE and merged (#23). C1 (data pipeline) and its approved follow-ups verified on draft PR #24. C2 (static distribution) IMPLEMENTED on a draft PR, not merged. C3–C6 are not started.**
+Status: **rev. 5 (2026-12-08). C0–C3 merged (#23, #24, #25, #26 = `8c89652`); C3 passed the user's iPhone testing. C4 (Home & Discover) in progress on a draft PR; C5–C6 are not started.** (rev. 4 text follows.) **rev. 4 (2026-12-07). C0 research DONE and merged (#23). C1 (data pipeline) and its approved follow-ups verified on draft PR #24. C2 (static distribution) IMPLEMENTED on a draft PR, not merged. C3–C6 are not started.**
 The decisions in §17 need the user's approval before C1. Rev. 2 adds the C0 findings (§19) and changes the catalogue
 delivery recommendation: **versioned static files filtered on the device** replace the server-side query API (§7–§8).
 Evidence: [F6C source study](../testing/F6C_SOURCE_STUDY.md).
@@ -636,7 +636,7 @@ Each phase is its own checkpoint with `npm run verify` and a verification record
 | **C0 — Sourcing study** — **DONE 2026-12-07** | Two pilot areas (OSM availability and quality), elevation (DMV 5 m), D12 study (57 itineraries), licensing, dataset size, hosting | [F6C_SOURCE_STUDY.md](../testing/F6C_SOURCE_STUDY.md), §19 | User approves §17 |
 | **C1 — Catalogue pipeline** — **implemented (draft PR), §21** | Shared schemas, `build-catalogue`, checks, dedup, tagging, templates, register, pilot batch (1–2 areas) with sampled review, editorial adapter | Dataset v1 (pilot), tests | Batch review signed |
 | **C2 — Catalogue delivery** — **implemented (draft PR), §22** | Versioned static files, `--check`, size budget, static serving from the dev API, shared search/filter/rank functions, contract docs. gRPC unchanged. | Files + `API_CONTRACT.md` | `verify` |
-| **C3 — Mobile data layer** — **implemented (draft PR), §23** | Client, cache, seed, migration of Home, Details, favourites, saved plans and onboarding off `homeRoutes`. **No visual change.** | Regression-equal app on the new data path | iPhone checkpoint |
+| **C3 — Mobile data layer** — **merged `8c89652`, iPhone-approved, §23** | Client, cache, seed, migration of Home, Details, favourites, saved plans and onboarding off `homeRoutes`. **No visual change.** | Regression-equal app on the new data path | iPhone checkpoint |
 | **C4 — Discovery UX** | New Home sections, Raziskuj with search and filters, Details/3D for `checked` routes, terrain cards | Designed screens | iPhone design review |
 | **C5 — Map and nearby** | Map exploration, markers, clustering, nearby section | | iPhone checkpoint |
 | **C6 — Growth** | Remaining area batches, photos for a curated subset, a documented release process | Dataset releases | Batch reviews |
@@ -874,7 +874,7 @@ area boundaries stay provisional (Karavanke and Kamniško-Savinjske Alpe later).
 
 ### 23.3 Decisions requiring approval after C3
 
-1. iPhone approval of C3 ([test plan](../testing/F6C_C3_IPHONE.md)).
+1. ~~iPhone approval of C3~~ — given 2026-12-08 ([test plan](../testing/F6C_C3_IPHONE.md)).
 2. Hosting choice and when to deploy (DC18); nothing is deployed.
 3. A named reviewer signing the two samples, and whether held routes may be released after review.
 4. The independent reference set for the walking time (the gate exists, the data does not).

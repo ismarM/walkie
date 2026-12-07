@@ -2,7 +2,7 @@
 
 ## Phase C3 — Mobile catalogue integration (2026-12-08)
 
-Spec: [F6C](../product/F6C_CATALOGUE_DISCOVERY.md) §23. Branch `feat/f6c-c3-mobile-catalogue` (draft PR on `main`; **not to be merged before the user's iPhone approval**).
+Spec: [F6C](../product/F6C_CATALOGUE_DISCOVERY.md) §23. **iPhone-tested and approved by the user (2026-12-08); merged as PR #26, merge commit `8c89652`.** Branch `feat/f6c-c3-mobile-catalogue`.
 iPhone steps: [F6C_C3_IPHONE.md](F6C_C3_IPHONE.md). C1 (#24) and C2 (#25) are merged (`3fc325c`, `adbc894`). C4–C6 are not started. Nothing is deployed.
 
 ### What was verified
@@ -35,7 +35,7 @@ The previous `.1` release was never published and was removed. The routes, their
 
 ### Not verified (C3)
 
-- **Anything on a real iPhone**: the screens were tested with Jest and mocked native maps. Layout, 3D terrain, safe areas and Dynamic Type need the device steps.
+- ~~Anything on a real iPhone~~ — the user ran the iPhone plan and reported that everything works as expected (2026-12-08). Dynamic Type extremes and other devices were not separately reported.
 - A real static host (none exists); the dev endpoint over the tunnel is what the device test uses.
 - Planner/preparation for catalogue routes (not built), saved plans with catalogue routes, offline map tiles.
 - That the 15 held routes are the right 15: the rule is mechanical and awaits a human reviewer.
