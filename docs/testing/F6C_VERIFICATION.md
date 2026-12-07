@@ -1,5 +1,47 @@
 # F6C verification
 
+## Phase C2 — Static catalogue distribution (2026-12-07)
+
+Spec: [F6C](../product/F6C_CATALOGUE_DISCOVERY.md) §22. Branch `feat/f6c-c2-catalogue-distribution` (draft PR, stacked on the C1 PR #24).
+Contract: [API_CONTRACT.md](../API_CONTRACT.md#static-catalogue-files--f6c-c2). Hosting and publishing: [CATALOGUE_HOSTING.md](../CATALOGUE_HOSTING.md).
+C2 only; C3–C6 are not started. **No mobile screen changed, nothing was deployed, no paid service was created.**
+
+### What C2 delivers
+
+| Item | Where | Tests |
+|---|---|---|
+| Delivery contract: manifest → index → details, with a SHA-256 for the index in the manifest and for every detail in the index | `schema.ts`, `scripts/catalogue/release.ts` (committed with the C1 follow-ups), `API_CONTRACT.md` | release test pins every detail by hash (committed data) |
+| Read-only static serving of the committed files with `Cache-Control` (manifest 300 s revalidate; versioned files immutable), ETag/304, HEAD, 405 for other methods, 404 for anything undocumented (listing, review sheets, traversal, other versions) | `apps/api/src/catalogue/static.ts`, mounted in `app.ts` | `apps/api/test/catalogue-static.test.ts` (9) |
+| Transport-agnostic client: sync, integrity and schema checks, atomic install, previous-version fallback, rollback protection, detail cache with LRU budget and pinned routes, outdated-copy fallback, request de-duplication, prefetch | `packages/shared/src/route-catalogue/client.ts` | `f6c-catalogue-client.test.ts` (18) and an end-to-end test against the real HTTP server (stop the server, the client keeps working) |
+| On-device search, filters, sorts, nearby and personalised ranking (F5P rules, diversity window) | `packages/shared/src/route-catalogue/query.ts` | `f6c-catalogue-query.test.ts` (13) |
+| Size budgets as tests (committed with the C1 follow-ups) | `f6c-catalogue-release.test.ts` | summary, index (raw and gzip projected to 1 000 routes), detail, release, manifest |
+| Hosting and publishing procedure; no deployment | `docs/CATALOGUE_HOSTING.md` | n/a |
+
+### C1 follow-ups
+
+They are recorded in the C1 section below ("Phase C1 follow-ups"), with the 118-route release table and the review record [F6C_REVIEW_C1.md](F6C_REVIEW_C1.md).
+
+### Commands run and results (C2)
+
+| Command | Result |
+|---|---|
+| `npm run typecheck` (api, mobile, shared) | clean |
+| `tsx --test` shared | 195 pass (31 new in this phase: 13 query/ranking, 18 client) |
+| `tsx --test` API | 110 pass (9 new: static serving, and the client against a real HTTP server) |
+| `npm run verify` | **exit 0**: grpc:check, trails:check, `catalogue:check ok — 123 files`, typecheck ×3, 43 tooling, **110 API**, 81 mobile unit, 184 mobile UI, **195 shared**, API build |
+
+The end-to-end test starts the real Express app on a random port, runs the shared client against it (sync, open a route), stops the server, and shows
+that a new client with the same cache still serves the catalogue as `stale` with a `NETWORK` error.
+
+### Not verified (C2)
+
+- Any real hosting: no deployment was made, so the `Cache-Control` table was tested only against the dev API, not against Firebase, Cloudflare or GCS.
+- The client on a device: it is pure TypeScript with injected `fetch`, storage and hashing; the device adapters (`expo-file-system`, a SHA-256 implementation) belong to C3.
+- `rankCatalogue` and `queryCatalogue` on a real profile: unit tests only. Marker clustering (`clusterMarkers`) is not written; it ships with the map in C5.
+- Human review, and the provisional walking time on independent routes.
+
+---
+
 ## Phase C1 follow-ups (2026-12-07, after the user's C1 review)
 
 Same branch and PR (#24). Review record: [F6C_REVIEW_C1.md](F6C_REVIEW_C1.md). Spec §22.

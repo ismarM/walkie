@@ -1,4 +1,5 @@
 import { catalogueSpikeTransport } from './catalogue/transport';
+import { catalogueStatic } from './catalogue/static';
 import express, { type ErrorRequestHandler } from 'express';
 import { randomUUID } from 'node:crypto';
 import { HikePlanRequestSchema, RoutePoisRequestSchema, orderedRequestPoints, type ApiError, type HealthResponse } from '@walkie/shared';
@@ -31,6 +32,8 @@ export function createApp(route = createRouter(), weather = createWeather(), poi
     next();
   });
   app.use(catalogueSpikeTransport());
+  // F6C C2: the versioned static catalogue (read-only files), served like a static host would.
+  app.use(catalogueStatic());
   // F5: the forecast works on the exact route snapshot sent by the app and never calls the router.
   // F5R: there is no AI preparation endpoint; clothing and packing are deterministic rules in the app.
   const forecast = createForecastService(scheduleWeather, resolveZone, {clock: forecastOptions.clock});
