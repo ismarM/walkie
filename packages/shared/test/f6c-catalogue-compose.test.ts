@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { CatalogueBuildError, composeRoute, reviewSample, reviewState } from '../src/route-catalogue/compose';
+import { CatalogueBuildError, composeRoute, reviewSample, reviewState, routeHolds } from '../src/route-catalogue/compose';
 import { decodePolyline } from '../src/route-catalogue/geometry';
 import { RouteDetailSchema, RouteSummarySchema } from '../src/route-catalogue/schema';
 import { CONFIG, FILE_META, source } from './f6c-fixtures';
@@ -92,6 +92,23 @@ describe('F6C home region (statistical region of the start)', () => {
     assert.equal(known.detail.provenance.municipality, 'Bohinj');
     const unknown = composeRoute(source(101), FILE_META, CONFIG, 'unreviewed');
     assert.deepEqual([unknown.summary.homeRegion, unknown.detail.provenance.municipality], [null, null]);
+  });
+});
+
+describe('F6C recommendation holds', () => {
+  it('holds road-heavy, T5/T6 and reviewer-flagged routes, and nothing else', () => {
+    assert.deepEqual(routeHolds({pavedShare: 0.1, sacScale: 'T3', editorial: false}), []);
+    assert.deepEqual(routeHolds({pavedShare: 0.4, sacScale: null, editorial: false}), ['road-heavy']);
+    assert.deepEqual(routeHolds({pavedShare: 0, sacScale: 'T5', editorial: false}), ['very-difficult']);
+    assert.deepEqual(routeHolds({pavedShare: 0.5, sacScale: 'T6', editorial: true}), ['road-heavy', 'very-difficult', 'review-flag']);
+  });
+  it('writes the holds into the route and applies the editorial list by relation id', () => {
+    const plain = composeRoute(source(100), FILE_META, CONFIG, 'unreviewed');
+    assert.deepEqual(plain.summary.holds, []);
+    const flagged = composeRoute(source(100), FILE_META, {...CONFIG, editorialHolds: {'100': 'reviewer note'}}, 'unreviewed');
+    assert.deepEqual(flagged.summary.holds, ['review-flag']);
+    const roads = composeRoute(source(101, {ways: [{id: 1, tags: {highway: 'tertiary'}, coords: source(101).ways[0]!.coords}]}), FILE_META, CONFIG, 'unreviewed');
+    assert.deepEqual(roads.summary.holds, ['road-heavy']);
   });
 });
 

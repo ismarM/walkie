@@ -1,6 +1,6 @@
 # F6C — Catalogue Expansion & Discovery
 
-Status: **rev. 4 (2026-12-07). C0 research DONE and merged (#23). C1 (data pipeline) and its approved follow-ups verified on draft PR #24. C2 (static distribution) IMPLEMENTED on a draft PR, not merged. C3–C6 are not started.**
+Status: **rev. 5 (2026-12-08). C0–C2 merged (#23, #24, #25). C3 (mobile catalogue integration) IMPLEMENTED on a draft PR awaiting the user's iPhone approval; C4–C6 are not started.** (rev. 4 text follows.) **rev. 4 (2026-12-07). C0 research DONE and merged (#23). C1 (data pipeline) and its approved follow-ups verified on draft PR #24. C2 (static distribution) IMPLEMENTED on a draft PR, not merged. C3–C6 are not started.**
 The decisions in §17 need the user's approval before C1. Rev. 2 adds the C0 findings (§19) and changes the catalogue
 delivery recommendation: **versioned static files filtered on the device** replace the server-side query API (§7–§8).
 Evidence: [F6C source study](../testing/F6C_SOURCE_STUDY.md).
@@ -636,7 +636,7 @@ Each phase is its own checkpoint with `npm run verify` and a verification record
 | **C0 — Sourcing study** — **DONE 2026-12-07** | Two pilot areas (OSM availability and quality), elevation (DMV 5 m), D12 study (57 itineraries), licensing, dataset size, hosting | [F6C_SOURCE_STUDY.md](../testing/F6C_SOURCE_STUDY.md), §19 | User approves §17 |
 | **C1 — Catalogue pipeline** — **implemented (draft PR), §21** | Shared schemas, `build-catalogue`, checks, dedup, tagging, templates, register, pilot batch (1–2 areas) with sampled review, editorial adapter | Dataset v1 (pilot), tests | Batch review signed |
 | **C2 — Catalogue delivery** — **implemented (draft PR), §22** | Versioned static files, `--check`, size budget, static serving from the dev API, shared search/filter/rank functions, contract docs. gRPC unchanged. | Files + `API_CONTRACT.md` | `verify` |
-| **C3 — Mobile data layer** | Client, cache, seed, migration of Home, Details, favourites, saved plans and onboarding off `homeRoutes`. **No visual change.** | Regression-equal app on the new data path | iPhone checkpoint |
+| **C3 — Mobile data layer** — **implemented (draft PR), §23** | Client, cache, seed, migration of Home, Details, favourites, saved plans and onboarding off `homeRoutes`. **No visual change.** | Regression-equal app on the new data path | iPhone checkpoint |
 | **C4 — Discovery UX** | New Home sections, Raziskuj with search and filters, Details/3D for `checked` routes, terrain cards | Designed screens | iPhone design review |
 | **C5 — Map and nearby** | Map exploration, markers, clustering, nearby section | | iPhone checkpoint |
 | **C6 — Growth** | Remaining area batches, photos for a curated subset, a documented release process | Dataset releases | Batch reviews |
@@ -841,3 +841,41 @@ Net: 124 → **118** published routes (Julijske Alpe 66, Pohorje–Kozjak 52). T
 4. **Area polygons** and the next areas (Karavanke, Kamniško-Savinjske Alpe, Pohorje remainder) for C6, and whether to start C3 (mobile data layer).
 5. **DC12:** publish the single-file ODbL export with the first hosted release, or later.
 6. **Rejected routes:** keep accepting the loss, or write per-relation editorial overrides (not planned).
+
+
+## 23. C3 implementation record — mobile catalogue integration (2026-12-08)
+
+User decisions (2026-12-08): merge #24 then #25 after CI (done: `3fc325c`, `adbc894`); keep all 118 routes `unreviewed` and claim no human verification; **exclude
+questionable road-heavy and T6 routes from ordinary recommendations pending review**; keep the static architecture and evaluate Firebase Hosting against
+alternatives without deploying; DIN × 0.75 stays provisional and unvalidated times are not used for ETAs; produce the ODbL export before the first public release;
+area boundaries stay provisional (Karavanke and Kamniško-Savinjske Alpe later). Proceed with C3 only; do not merge before iPhone approval; do not start C4–C6.
+
+### 23.1 What C3 adds
+
+| Area | Implementation |
+|---|---|
+| Data layer | `apps/mobile/src/catalogue/`: `CatalogueProvider` (cache first, then a manifest check; states loading / ready / unavailable / unconfigured), `file-store.ts` + `native-fs.ts` (the shared client's cache as files in the document directory), `catalogue-config.ts` (API origin + `/catalogue/v1`), `catalogue-format.ts` (Slovenian text, measured figures only), `preview-line.ts` (3D). SHA-256 for verification is `packages/shared/.../sha256.ts`, plain TypeScript, tested against `node:crypto` |
+| Home | Existing sections untouched. New section **"Več poti iz kataloga"**: up to four ranked routes (`rankCatalogue`, F5P rules, at most 3 per area), the note "Prikazujem shranjene poti · posodobljeno {datum}" when shown from the device, "Prikaži vse" (pages of 20), search results "Iz kataloga" beside the editorial matches |
+| Details | `routeDetails` gains `source: 'catalogue'`. `CatalogueRouteDetails` (loading, needs a connection, no longer in the catalogue, failed) and `CatalogueRouteDetailsScreen` (header, **Nepregledano** chip, difficulty, description, measured figures, map, profile, key points, machine checks, sources and licences, hold notice). 3D shows the same line via a new `line` prop on `NavigationPreviewScreen` |
+| Favourites | Ids `osm-r<digits>` are accepted next to the editorial ids (device file, account records, Firestore document ids unchanged). A catalogue favourite is kept when the catalogue no longer lists it and is shown as "Ta pot ni več v katalogu" with a remove button |
+| Recommendations | New summary field `holds` (`road-heavy` ≥ 40 % paved roads by length, `very-difficult` = any T5/T6 section, `review-flag` = reviewer note in `batches.json` `editorialHolds`). 15 of 118 routes are held (road-heavy 6, very-difficult 7, review-flag 2). Held routes never appear in `rankCatalogue` results (unless `includeHeld`), stay searchable and openable and say why |
+| Time | The walking time is **not shown anywhere** in the app (cards, Details, 3D). The field stays in the files |
+| ODbL export | `<version>/catalogue.geojson` (118 features, licence notice and attribution, pinned in the manifest as `files.export`, served as `application/geo+json`) |
+| Release | Content changed, so the release is **`2026-12-06.2`**; the never-published `.1` directory was removed |
+| Hosting | [CATALOGUE_HOSTING.md](../CATALOGUE_HOSTING.md) evaluates Firebase Hosting, Cloudflare R2, GCS and GitHub Pages; recommends Firebase Hosting first (with a Blaze budget alert, because Spark switches the product off when its allowance is used), R2 as fallback. **Nothing deployed** |
+| Test isolation | UI tests no longer reach the network by accident (`test/setup.cjs` installs a rejecting `fetch`) |
+
+### 23.2 Not in C3 (deliberate)
+
+- Planner and preparation handoff for catalogue routes (the "Načrtuj ta pohod" path): Details says it comes later. The selected-route machinery is typed to the four editorial routes.
+- Raziskuj (filters, sorts, map exploration), terrain cards with images, nearby, clustering: C4/C5.
+- Saved plans referencing catalogue routes and offline map tiles: later phases.
+- Photos for catalogue routes.
+
+### 23.3 Decisions requiring approval after C3
+
+1. iPhone approval of C3 ([test plan](../testing/F6C_C3_IPHONE.md)).
+2. Hosting choice and when to deploy (DC18); nothing is deployed.
+3. A named reviewer signing the two samples, and whether held routes may be released after review.
+4. The independent reference set for the walking time (the gate exists, the data does not).
+5. Whether C4 (Raziskuj) starts next, and the order of the next areas (Karavanke, Kamniško-Savinjske Alpe).

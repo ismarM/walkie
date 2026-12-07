@@ -15,6 +15,7 @@ Copy the repository's `catalogue/v1/` directory as is (the path structure is par
 v1/manifest.json
 v1/<version>/index.json
 v1/<version>/routes/<id>.json
+v1/<version>/catalogue.geojson    the ODbL derived-database export (content type application/geo+json); the app does not read it
 v1/<version>/report.json          optional; the app does not read it
 ```
 
@@ -46,14 +47,22 @@ No CORS headers are needed for the native app.
    a rollback is published as a **new, higher** revision with the old content; see `release.revision` in
    `data/catalogue/batches.json`.)
 
-## Candidate hosts (DC18; none is selected or deployed)
+## Hosting evaluation (DC18; none is selected or deployed)
 
-| Option | Cost at this scale | Notes |
-|---|---|---|
-| Firebase Hosting (project already used for sign-in) | free Spark tier: 10 GB storage, 360 MB/day transfer | `firebase.json` `headers` block below; deploy only the `catalogue/` directory |
-| Cloudflare R2 + custom domain / Pages | free tier covers this; no egress fees | headers via `_headers` (Pages) or a Transform Rule |
-| GitHub Pages from a release branch | free | no custom headers: `max-age=600` is fixed, so the manifest check still works but old versions are re-fetched after 10 min |
-| Google Cloud Storage bucket + CDN | cents per month | set object metadata `Cache-Control` per prefix |
+Figures marked † are from the providers' public pages on 2026-12-08 and **must be re-checked in the console before relying on them**; the Firebase
+pages disagree with each other on transfer (360 MB/day on the pricing page, 10 GB/month on the Hosting quotas page).
+
+| Option | Cost at this scale | Strengths | Weaknesses / risks |
+|---|---|---|---|
+| **Firebase Hosting** (the project already uses Firebase for sign-in and Firestore) | Spark plan: 10 GB storage and a daily/monthly transfer allowance†; Blaze beyond | Same console, project and CLI as today; global CDN and HTTPS included; per-path `headers` in `firebase.json`; versioned releases with one-command rollback; no server code | On Spark an exhausted allowance **switches the product off for the rest of the month**† (an outage, not a bill); the transfer figure is ambiguous; release history counts against storage |
+| Cloudflare R2 + custom domain | free tier: 10 GB storage, 1 M writes, 10 M reads, **free egress**† | No egress fees, S3-compatible, `Cache-Control` set per object on upload | Needs a domain (or `r2.dev`, not for production); a second vendor and credential set; no built-in rollback (re-upload the old manifest) |
+| Google Cloud Storage bucket (+ Cloud CDN) | cents per month at this size | Same Google account as Firebase; object metadata for headers | Bucket-only serving has no CDN or HTTPS-with-own-domain by itself; billing account needed from day one |
+| GitHub Pages from a release branch | free | No new account or secret; the data is public anyway (ODbL) | Fixed 10-minute cache lifetime and no custom headers, so the manifest rule and `immutable` cannot be set; soft bandwidth limit; repository must be public for the free plan |
+
+**Recommendation (not a decision):** Firebase Hosting first, because it adds no vendor, the headers and rollback fit the contract, and the traffic
+is far below any allowance (about 200 KB per user per month; see below). Two safeguards before any deployment: put the project on Blaze with a low
+budget alert (so exhausting the free allowance costs cents instead of an outage), and publish `manifest.json` last. **Cloudflare R2 is the
+fallback** if free egress or a vendor split matters. The app only needs the base URL to change; the files and the contract are identical on every host.
 
 Traffic estimate for the current release: a first launch downloads the manifest (about 1 KB) and the index
 (about 130 KB, about 35 KB compressed), then each opened route (20–60 KB). A returning launch costs one conditional
@@ -77,9 +86,13 @@ The app's data layer (C3) reads the catalogue base URL from configuration. Devel
 (`/catalogue/v1`); production points at the static origin. Nothing else changes, because the contract is identical.
 The licence notices (ODbL, GURS CC BY 4.0, Eurostat CC BY 4.0) travel inside `manifest.json` and every detail file.
 
+## ODbL export (before the first public release)
+
+`<version>/catalogue.geojson` is built with every release from the same records as the route files (one `LineString` feature per route with its
+OSM relation, tags and licence notice; pinned in the manifest as `files.export`). It must be hosted next to the other files; publishing it is how
+the share-alike offer for the derived database is met. A test checks its hash and that it carries every route.
+
 ## Not done here
 
 - No deployment, no DNS, no domain, no bucket, no CI publish job. Each needs an explicit decision and credentials
   that must never be committed.
-- No `catalogue.geojson` export (the ODbL derived-database download, DC12). The per-route files already carry the
-  data and attribution; the single-file export is scheduled with the first public hosting decision.

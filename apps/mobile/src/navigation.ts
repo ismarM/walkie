@@ -13,7 +13,7 @@ export type ScreenContracts = {
   // with routeId it shows that route's associated plan or cached ORS preview.
   navigationPreview: {routeId?: string} | {source: 'createRoute'} | undefined;
   preparation: {planRevision: number};
-  routeDetails: {routeId: string; source?: 'server'};
+  routeDetails: {routeId: string; source?: 'server' | 'catalogue'};
 };
 export type MountedScreens = ScreenContracts;
 export type ScreenName = keyof MountedScreens;
@@ -51,8 +51,8 @@ export function readDestination(route: {name: string; params?: unknown}): Destin
   if (route.name === 'routeDetails' && typeof route.params === 'object' && route.params !== null &&
       'routeId' in route.params && validRouteId(route.params.routeId)) {
     const source = 'source' in route.params ? route.params.source : undefined;
-    if (source !== undefined && source !== 'server') throw new Error('Invalid catalogue source.');
-    return {name: 'routeDetails', params: {routeId: route.params.routeId, ...(source === 'server' ? {source} : {})}};
+    if (source !== undefined && source !== 'server' && source !== 'catalogue') throw new Error('Invalid catalogue source.');
+    return {name: 'routeDetails', params: {routeId: route.params.routeId, ...(source === 'server' || source === 'catalogue' ? {source} : {})}};
   }
   throw new Error('Invalid navigation destination.');
 }

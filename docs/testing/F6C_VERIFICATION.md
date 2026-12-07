@@ -1,5 +1,47 @@
 # F6C verification
 
+## Phase C3 — Mobile catalogue integration (2026-12-08)
+
+Spec: [F6C](../product/F6C_CATALOGUE_DISCOVERY.md) §23. Branch `feat/f6c-c3-mobile-catalogue` (draft PR on `main`; **not to be merged before the user's iPhone approval**).
+iPhone steps: [F6C_C3_IPHONE.md](F6C_C3_IPHONE.md). C1 (#24) and C2 (#25) are merged (`3fc325c`, `adbc894`). C4–C6 are not started. Nothing is deployed.
+
+### What was verified
+
+| Behaviour | Evidence |
+|---|---|
+| Catalogue fetched from the dev endpoint, verified, cached as files, reopened after a restart with no network, an opened route works offline, an unopened one asks for a connection | `CatalogueApp.ui.test.tsx` (real `App`, real provider, shared client and file store; only the network is a fake server serving the committed files) and `catalogue-data.test.ts` |
+| First paint from the device cache; calm dated note; "more routes load when a connection is available" | `CatalogueMobile.ui.test.tsx`, `catalogue-data.test.ts` (note rules) |
+| The four bundled routes and all existing screens unchanged | the full pre-existing UI suite passes unmodified (184 tests) |
+| Home section: at most four ranked routes, all "Nepregledano", no walking time, held routes never recommended but searchable with their reason | `CatalogueMobile.ui.test.tsx` |
+| F5P personalisation: a preferred area promotes its routes with the reason; at most three of one area | `CatalogueMobile.ui.test.tsx`, `f6c-catalogue-query.test.ts` |
+| Favourites: catalogue ids saved, listed, kept when withdrawn, removable; stored ids validated | `favorites.test.ts`, `CatalogueMobile.ui.test.tsx` |
+| Details: states (loading, needs connection, no longer listed, outdated copy), hold notice, no elevation → no ascent or profile, never "verified" | `CatalogueMobile.ui.test.tsx` |
+| 3D shows the opened route's own line with an unreviewed caption | `catalogue-data.test.ts`, `CatalogueApp.ui.test.tsx` |
+| On-device SHA-256 equals `node:crypto` on the committed index and on all padding boundaries | `f6c-sha256.test.ts` |
+| Holds rule and ODbL export | `f6c-catalogue-compose.test.ts`, `f6c-catalogue-release.test.ts`, `catalogue-static.test.ts` |
+| Navigation accepts `source: 'catalogue'` and refuses unknown sources | `navigation.test.ts` |
+
+### Release `catalogue/v1/2026-12-06.2` (118 routes, 124 files)
+
+`holds` added to every summary: 15 routes held (road-heavy 6, very-difficult 7, review-flag 2). `catalogue.geojson` added (707 KB, pinned in the manifest).
+The previous `.1` release was never published and was removed. The routes, their figures and their `unreviewed` status are otherwise unchanged.
+
+### Commands run and results (C3)
+
+| Command | Result |
+|---|---|
+| `npx jest --runInBand` (mobile UI), before and after the changes | 184 → **198** pass (14 new), 25 suites |
+| `npm run verify` | **exit 0**: grpc:check, trails:check, `catalogue:check ok — 124 files`, typecheck ×3, 43 tooling, **111 API**, **90 mobile unit**, **198 mobile UI**, **202 shared**, API build |
+
+### Not verified (C3)
+
+- **Anything on a real iPhone**: the screens were tested with Jest and mocked native maps. Layout, 3D terrain, safe areas and Dynamic Type need the device steps.
+- A real static host (none exists); the dev endpoint over the tunnel is what the device test uses.
+- Planner/preparation for catalogue routes (not built), saved plans with catalogue routes, offline map tiles.
+- That the 15 held routes are the right 15: the rule is mechanical and awaits a human reviewer.
+
+---
+
 ## Phase C2 — Static catalogue distribution (2026-12-07)
 
 Spec: [F6C](../product/F6C_CATALOGUE_DISCOVERY.md) §22. Branch `feat/f6c-c2-catalogue-distribution` (draft PR, stacked on the C1 PR #24).
