@@ -403,6 +403,54 @@ does not request generation. Billable preparation testing requires explicit user
 approval before pressing the preparation button; Step 5 implementation verification
 uses mocked provider responses only.
 
+## Static catalogue files — F6C C2
+
+The route catalogue is **not a query API.** It is a set of versioned, read-only JSON files. The app downloads the
+index once, then searches, filters, sorts and ranks **on the device**; no request carries a query, a location or a
+profile answer. Design: [F6C spec](product/F6C_CATALOGUE_DISCOVERY.md) §7–§9, hosting: [CATALOGUE_HOSTING.md](CATALOGUE_HOSTING.md).
+The gRPC catalogue above is unchanged and independent of these files.
+
+```
+{base}/manifest.json                       the only mutable file
+{base}/<version>/index.json                all route summaries + a SHA-256 for every detail file
+{base}/<version>/routes/<id>.json          one route: line, elevation profile, key points, provenance, checks
+{base}/<version>/report.json               build report (funnel, rejection reasons); not used by the app
+```
+
+`{base}` is `/catalogue/v1` on the development API, or any static origin in production. `<version>` is
+`YYYY-MM-DD.N` (OSM snapshot date and release revision). `<id>` matches `[a-z0-9-]{1,64}`.
+
+| File | Schema (`@walkie/shared`) | Cache-Control | Integrity |
+|---|---|---|---|
+| `manifest.json` | `ManifestSchema` | `public, max-age=300, must-revalidate`, ETag | none (trust anchor; fetch over HTTPS) |
+| `<version>/index.json` | `CatalogueIndexSchema` | `public, max-age=31536000, immutable`, ETag | `manifest.files.index.sha256` and `.bytes` |
+| `<version>/routes/<id>.json` | `RouteDetailSchema` | `public, max-age=31536000, immutable`, ETag | `index.details[<id>].sha256` and `.bytes` |
+
+Only `GET` and `HEAD` are accepted (others return 405). The dev API answers `404` with the usual
+`{error: {code: "INVALID_REQUEST"}}` envelope for anything else: directory listings, review sheets, unknown ids,
+other versions and path traversal. It answers 404 as well when no catalogue is installed
+(`WALKIE_CATALOGUE_DIR` overrides the directory; by default `catalogue/` is found from the working directory upwards).
+
+**Client rules** (implemented once in `packages/shared/src/route-catalogue/client.ts`, which the app's data layer wraps in C3):
+1. Fetch `manifest.json` on start and on pull-to-refresh. Timeouts: manifest 10 s, index 30 s, detail 10 s.
+2. If `catalogueVersion` or the index hash differs from the cached one, download the index, check its size and SHA-256
+   against the manifest and validate it with the schema. Only then store it, and only then switch the manifest pointer.
+   A failed or partial update changes nothing.
+3. Never accept an older `catalogueVersion` than the one held (rollback protection).
+4. Keep the previous version's index as a fallback; remove versions older than that.
+5. Open a route: cache first (key `id@version`); otherwise download, check against `index.details[id]`, validate, cache.
+   Details are kept within a 10 MB budget by least-recently-used eviction; favourites and saved-plan routes are pinned.
+6. Offline: the cached index and every previously opened route keep working and are labelled "stale" with the date of the
+   last successful check. A route never opened before says it needs a connection. An older cached copy of a route is
+   shown, labelled outdated, if the newer version cannot be fetched.
+7. A file that fails validation or its hash is ignored and never stored. Route ids from users (favourites) are
+   checked against `[a-z0-9-]{1,64}` before they reach a URL.
+
+**Compatibility.** `format: 1` is the file format. Adding optional fields keeps it; any breaking change moves to
+`/catalogue/v2/` while v1 stays online for installed apps. Routes keep their `osm-r<relation id>` id across releases;
+a route that disappears is reported by the app as "no longer in the catalogue" (favourites and saved plans keep their data).
+Existing app contracts (`/api/hikes/*`, `/api/places/search`, gRPC, favourites, saved plans) are unchanged.
+
 ## Catalogue RPC service — M3B
 
 Alongside REST, the API serves binary gRPC-Web at

@@ -1,6 +1,6 @@
 # F6C — Catalogue Expansion & Discovery
 
-Status: **rev. 4 (2026-12-07). C0 research DONE and merged (#23). C1 (data pipeline) and its approved follow-ups IMPLEMENTED on draft PR #24, not merged. C2–C6 are not started.**
+Status: **rev. 4 (2026-12-07). C0 research DONE and merged (#23). C1 (data pipeline) and its approved follow-ups verified on draft PR #24. C2 (static distribution) IMPLEMENTED on a draft PR, not merged. C3–C6 are not started.**
 The decisions in §17 need the user's approval before C1. Rev. 2 adds the C0 findings (§19) and changes the catalogue
 delivery recommendation: **versioned static files filtered on the device** replace the server-side query API (§7–§8).
 Evidence: [F6C source study](../testing/F6C_SOURCE_STUDY.md).
@@ -541,7 +541,7 @@ listed above.
 | Item | Budget |
 |---|---|
 | Summary | ≤ 1.4 KB JSON (overview ≤ 48 points; rev. 4) |
-| `index.json` | ≤ 1.3 MB raw / ≤ 400 KB gzip for 1 000 routes (CI budget test; rev. 4, restated from the C1 measurement: 1.16 KB and 0.33 KB gzip per route, because the encoded overview and the hashes do not compress). Revisit shards (§8.4) beyond about 2 500 routes |
+| `index.json` | ≤ 1.3 MB raw / ≤ 400 KB gzip for 1 000 routes (CI budget test; rev. 4, restated from the C2 measurement: 1.16 KB and 0.33 KB gzip per route, because the encoded overview and the hashes do not compress). Revisit shards (§8.4) beyond about 2 500 routes |
 | Filter + sort + rank on device | < 16 ms for 1 000 summaries on an iPhone (one frame); measured in C3 |
 | Detail | ≤ 120 KB (≤ 3993 vertices), typical 20–60 KB |
 | Home first paint from cache | no network wait. Sections render from the cache, then revalidate. |
@@ -635,7 +635,7 @@ Each phase is its own checkpoint with `npm run verify` and a verification record
 |---|---|---|---|
 | **C0 — Sourcing study** — **DONE 2026-12-07** | Two pilot areas (OSM availability and quality), elevation (DMV 5 m), D12 study (57 itineraries), licensing, dataset size, hosting | [F6C_SOURCE_STUDY.md](../testing/F6C_SOURCE_STUDY.md), §19 | User approves §17 |
 | **C1 — Catalogue pipeline** — **implemented (draft PR), §21** | Shared schemas, `build-catalogue`, checks, dedup, tagging, templates, register, pilot batch (1–2 areas) with sampled review, editorial adapter | Dataset v1 (pilot), tests | Batch review signed |
-| **C2 — Catalogue delivery** | Versioned static files, `--check`, size budget, static serving from the dev API, shared search/filter/rank functions, contract docs. gRPC unchanged. | Files + `API_CONTRACT.md` | `verify` |
+| **C2 — Catalogue delivery** — **implemented (draft PR), §22** | Versioned static files, `--check`, size budget, static serving from the dev API, shared search/filter/rank functions, contract docs. gRPC unchanged. | Files + `API_CONTRACT.md` | `verify` |
 | **C3 — Mobile data layer** | Client, cache, seed, migration of Home, Details, favourites, saved plans and onboarding off `homeRoutes`. **No visual change.** | Regression-equal app on the new data path | iPhone checkpoint |
 | **C4 — Discovery UX** | New Home sections, Raziskuj with search and filters, Details/3D for `checked` routes, terrain cards | Designed screens | iPhone design review |
 | **C5 — Map and nearby** | Map exploration, markers, clustering, nearby section | | iPhone checkpoint |
@@ -768,7 +768,7 @@ Evidence and numbers: [F6C verification](../testing/F6C_VERIFICATION.md). Reprod
 - **Elevation.** Runs of ≤ 4 missing samples (≤ 5 % of a line) are interpolated; anything else leaves the route without elevation (C8).
   Spot heights compare the highest DMV value within 30 m with the OSM `ele`.
 - **Area.** Assigned by the highest point inside **approximate editorial polygons** (`batches.json`), not official outlines.
-- **`homeRegion`** was `null` in the first C1 run. Rev. 4 sources it (§22.1): municipality from the OSM boundary, region from the Eurostat LAU–NUTS table.
+- **`homeRegion`** was `null` in the first C1 run. Rev. 4 sources it (§22.2): municipality from the OSM boundary, region from the Eurostat LAU–NUTS table.
 - **Duration** is `estimate: {model: 'din33466-x0.75', provisional: true}`, present only with measured ascent. `version` is the OSM relation
   version; caches should key on `contentHash`.
 - **Names** that are only codes use from/to; names shared by several routes are disambiguated.
@@ -784,13 +784,15 @@ Evidence and numbers: [F6C verification](../testing/F6C_VERIFICATION.md). Reprod
 6. **Recovering rejected routes**: 137 end at an unnamed junction/farm and 160 branch; options are per-relation editorial overrides or accepting the loss.
 
 
-## 22. C1 follow-ups (2026-12-07)
+## 22. C2 implementation record and C1 follow-ups (2026-12-07)
 
 User decisions on C1 (2026-12-07): merge the C0 docs PR (#23, done) and retarget #24; fix the known direction issue and complete
 the two review samples, documenting findings honestly and **not marking unreviewed routes as individually verified**; keep long-distance
 stages and educational paths only when they are useful standalone hikes; keep the approximate area boundaries provisional; source official
 municipality → region mappings; validate DIN × 0.75 on independent routes before any production ETA; do not recover rejected routes
-automatically; keep `pyosmium` if reproducible.
+automatically; keep `pyosmium` if reproducible. C2 authorised: versioned hosting/distribution contracts, caching and offline fallback; no
+paid infrastructure, no dependency on the developer's laptop being online; existing routes, favourites, saved plans and the F5P design
+unchanged. Do not merge #24 or C2; do not start C3–C6.
 
 ### 22.1 C1 follow-ups
 
@@ -807,10 +809,35 @@ automatically; keep `pyosmium` if reproducible.
 
 Net: 124 → **118** published routes (Julijske Alpe 66, Pohorje–Kozjak 52). The removed six were wrongly oriented, fragments or duplicates of fragments.
 
-### 22.2 Decisions requiring approval after the C1 follow-ups
+### 22.2 What C2 adds
+
+- **Contract** (API_CONTRACT.md "Static catalogue files"): `manifest.json` (mutable, pins the index by SHA-256 and size) → `<version>/index.json` (pins every
+  detail by SHA-256 and size) → `<version>/routes/<id>.json`. Format 1; breaking changes would move to `/catalogue/v2/` while v1 stays online.
+- **Caching:** manifest `max-age=300, must-revalidate`; everything below a version directory `immutable`; strong ETags; 304 and HEAD supported.
+- **Offline and stale handling (client rules, tested):** cache first; the last good catalogue is kept on every failure (network, timeout, HTTP, schema,
+  hash, older version); the previous version's index is kept as a fallback; a failed update changes nothing; a route opened before works offline; a
+  route never opened says it needs a connection; an older cached copy is offered, labelled outdated, if the newer cannot be fetched; the detail cache is
+  ≤ 10 MB with LRU eviction and pinned favourites/saved-plan routes; simultaneous requests share one download.
+- **Serving:** the dev API serves the files read-only (`/catalogue/v1/…`); hosting is a documented, undeployed decision (DC18, `docs/CATALOGUE_HOSTING.md`).
+  Any static host works; nothing depends on a laptop once one is chosen.
+- **Shared on-device functions:** `queryCatalogue` (text over name, ends, operator, area, region, key points; filters for area, region, difficulty, status, loop,
+  distance, ascent, provisional duration, bbox, near; sorts), `nearby` and `rankCatalogue` (F5P reasons for area, home region and easy; the length reason is
+  omitted while duration is provisional; diversity window of 3 per area in the first 10).
+- **Compatibility:** no change to `/api/hikes/*`, `/api/places/search`, gRPC, favourites, saved plans, Firestore rules or any screen. The new route ids are
+  `osm-r<relation id>` and cannot collide with the editorial ids.
+
+### 22.3 Deviations from §16 and open items
+
+- `clusterMarkers` is not written: it is only needed by the map in C5.
+- `catalogue.geojson` (ODbL derived-database export, DC12) is not produced; the per-route files already carry data and attribution. It is scheduled with the first public hosting decision.
+- `rankCatalogue` has no duration-band reason (§11) until DC7 is validated.
+- The index is larger than the rev. 3 budget because it now carries the detail digests; §12 was restated from the measurement.
+
+### 22.4 Decisions requiring approval after C2
 
 1. **Review:** a named person signs the two samples (`reviews/<batch>.json`), deciding on the road-heavy routes (Mangart, Dravograd) and the T6 route.
-2. **DC7 reference set:** which independent source supplies at least 30 routes with citable times and an acceptable licence.
-3. **Area polygons** and the next areas (Karavanke, Kamniško-Savinjske Alpe, Pohorje remainder) for C6.
-4. **Rejected routes:** keep accepting the loss, or write per-relation editorial overrides (not planned).
-5. Whether to start **C2** (static distribution) once #24 has passed CI (the user has authorised it after that).
+2. **Hosting (DC18):** which static host, and when to deploy (nothing is deployed; no credentials exist in the repository).
+3. **DC7 reference set:** which independent source supplies at least 30 routes with citable times and an acceptable licence.
+4. **Area polygons** and the next areas (Karavanke, Kamniško-Savinjske Alpe, Pohorje remainder) for C6, and whether to start C3 (mobile data layer).
+5. **DC12:** publish the single-file ODbL export with the first hosted release, or later.
+6. **Rejected routes:** keep accepting the loss, or write per-relation editorial overrides (not planned).

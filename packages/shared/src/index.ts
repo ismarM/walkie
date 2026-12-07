@@ -21,3 +21,5 @@ export * from './trail/schema';
 export * from './trail/registry';
 export * from './packing-progress';
 export * from './route-catalogue/schema';
+export * from './route-catalogue/query';
+export * from './route-catalogue/client';
