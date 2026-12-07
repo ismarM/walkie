@@ -1,7 +1,8 @@
 # Walkie roadmap — Product Direction 2.0
 
-Status: **approved by the user on 2026-12-06** (Direction 2.0 and this order). R0 and F5R are authorized. F6C and
-later milestones are not started and each still needs its own approved specification. Vision and principles are in
+Status: **approved by the user on 2026-12-06** (Direction 2.0 and this order). R0 and F5R are done (F5R merged
+2026-12-07, PR #22, `3131b30`). F6C C0 research is done ([spec rev. 2](F6C_CATALOGUE_DISCOVERY.md)); C1 and later
+milestones are not started and each still needs its own approved specification. Vision and principles are in
 the [project brief](../PROJECT_BRIEF.md). The 2026-12-06 direction note
 [PRODUCT_DIRECTION_2026-12.md](PRODUCT_DIRECTION_2026-12.md) is superseded by this file and the brief. The older
 F0–F9 plan ([route-builder roadmap](WALKIE_ROUTE_BUILDER_ROADMAP.md), [blueprint V3](WALKIE_PRODUCT_BLUEPRINT_V3.md))
