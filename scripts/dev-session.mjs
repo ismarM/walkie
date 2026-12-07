@@ -7,7 +7,8 @@ import { mkdirSync, writeFileSync, readFileSync, unlinkSync, existsSync } from '
 import { root, checkHealth, validateUrl, mobileEnvironment } from './dev-config.mjs';
 
 export const sessionFile = `${root}/.expo/walkie-dev.json`;
-// Backend provider configuration is never inherited by public-facing children.
+// Backend provider configuration is never inherited by public-facing children. F5R removed AI from the
+// product; the former AI names stay filtered so a stale local .env value can never reach Expo or a tunnel.
 const backendSecret = /^(?:EXPO_PUBLIC_)?(ORS|MISTRAL|OPENAI|ANTHROPIC|GEMINI|GOOGLE)_API_KEY$/i;
 export function publicEnvironment(env, privateEnv = env) {
   const secrets = [env, privateEnv].flatMap(source => Object.entries(source)

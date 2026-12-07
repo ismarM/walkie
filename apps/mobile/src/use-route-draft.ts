@@ -163,6 +163,7 @@ export function useRouteDraft() {
     setSaveState({kind: 'saving'});
     try {
       await store.write(plan.id, JSON.stringify(plan));
+      schedule.bindPlan(plan.id);
       setDraft(value => ({...value, origin: {id: plan.id, name: plan.name, revision: plan.revision,
         routeId: plan.routeId, departureDateTime: plan.departureDateTime}}));
       setSaveState({kind: 'saved'});
@@ -173,7 +174,7 @@ export function useRouteDraft() {
     }
   }
   const result = currentResult(draft);
-  // F5: the exact route every surface (schedule, forecast, AI, 3D figures) reads. Null while the calculation is stale.
+  // F5: the exact route every surface (schedule, forecast, checklist, 3D figures) reads. Null while the calculation is stale.
   const selectedRoute = useMemo(() => result ? buildSelectedRoute({request: result.request, plan: result.plan, stops: plannedStops(draft),
     publishedRouteId: draft.origin?.routeId ?? null, waypointTimeZones: result.plan.waypointTimeZones ?? schedule.state.zones}) : null,
     [result, draft.stops, draft.origin?.routeId, schedule.state.zones]);

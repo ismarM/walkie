@@ -58,7 +58,7 @@ test('M2B B2: published hero, sourced statistics/difficulty and itinerary never 
   for (const unsupported of [/7,8 km/,/820 m/,/Vreme danes/,/18 °C/,/4 točke/]) {
     expect(screen.queryByText(unsupported)).toBeNull();
   }
-  for (const name of [/Začni navigacijo/,/Prenesi offline/,/Odpri AI pripravo/]) expect(screen.queryByRole('button',{name})).toBeNull();
+  for (const name of [/Začni navigacijo/,/Prenesi offline/,/Odpri (AI )?pripravo/]) expect(screen.queryByRole('button',{name})).toBeNull();
   expect(screen.queryByTestId('details-demo-timeline')).toBeNull();
   expect(screen.queryByTestId('details-demo-reviews')).toBeNull();
   expect(screen.queryByText('Demo podatki')).toBeNull();
@@ -129,14 +129,14 @@ test('M2B B5: calculated forecasts are separate, preserve zero values and never 
   await fireEvent.press(screen.getByRole('button',{name:'Zemljevid in točke'}));
   expect(screen.getByTestId('published-geometry-verified')).toBeTruthy();
   expect(actions.onPrepare).not.toHaveBeenCalled();
-  await fireEvent.press(screen.getByRole('button',{name:'Odpri AI pripravo'})); expect(actions.onPrepare).toHaveBeenCalledTimes(1);
+  await fireEvent.press(screen.getByRole('button',{name:'Odpri pripravo'})); expect(actions.onPrepare).toHaveBeenCalledTimes(1);
 });
 
 test('M2B B5: an unrelated association cannot show another route forecast or enable preparation', async () => {
   const actions = await mount('ojstrica',associated);
-  expect(screen.queryByText('0,0 °C')).toBeNull(); expect(screen.queryByRole('button',{name:'Odpri AI pripravo'})).toBeNull();
+  expect(screen.queryByText('0,0 °C')).toBeNull(); expect(screen.queryByRole('button',{name:'Odpri pripravo'})).toBeNull();
   await fireEvent.press(screen.getByRole('button',{name:'Vreme in priprava'}));
-  await fireEvent.press(screen.getByRole('button',{name:'Najprej načrtuj za AI pripravo'}));
+  await fireEvent.press(screen.getByRole('button',{name:'Najprej načrtuj pot'}));
   expect(actions.onOpenPlanner).toHaveBeenCalledTimes(1); expect(actions.onPrepare).not.toHaveBeenCalled();
 });
 
@@ -144,7 +144,7 @@ test('M2B B5: missing calculated weather stays unavailable while preparation sti
   const actions = await mount('storzic',{...associated,plan:{...associated.plan,weather:{status:'unavailable',samples:[]}}});
   await fireEvent.press(screen.getByRole('button',{name:'Vreme in priprava'}));
   expect(screen.getByText(/Napoved za izračunano povezavo ni na voljo/)).toBeTruthy();
-  expect(screen.queryByText('0,0 °C')).toBeNull(); expect(screen.getByRole('button',{name:'Odpri AI pripravo'})).toBeEnabled();
+  expect(screen.queryByText('0,0 °C')).toBeNull(); expect(screen.getByRole('button',{name:'Odpri pripravo'})).toBeEnabled();
   expect(actions.onPrepare).not.toHaveBeenCalled();
 });
 

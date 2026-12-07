@@ -5,6 +5,9 @@ routing (002) and weather/POI enrichment (003) are implemented; device/live-prov
 acceptance remains pending. See the [milestone status](DEVELOPMENT_PLAN.md).
 F6 verified trails (read-only) add **no endpoint and no contract change**: trails are bundled in `packages/shared`
 and the gRPC catalogue wire form is unchanged ([F6 spec](product/F6_VERIFIED_GPX.md) §16).
+**F5R (2026-12-07, draft PR): `POST /api/hikes/preparation` and all AI contracts are removed**; see
+[F5R contract changes](#f5r--preparation-without-ai-2026-12-07). Sections below that describe the preparation
+endpoint, Mistral or `PREPARATION_MODE` are historical (preserved at tag `walkie-ai-final`).
 
 Base path: `/api`
 
@@ -75,7 +78,7 @@ Legs are contiguous and cover the whole geometry. With `via` points, missing or
 inconsistent segment data is rejected as `503 ROUTING_UNAVAILABLE`; legs are never
 synthesized. Weather and POI enrichment use the returned geometry as before.
 
-`POST /api/hikes/preparation` still accepts only two-point hikes (`via` is rejected).
+Historical: the former `POST /api/hikes/preparation` accepted only two-point hikes (removed in F5R).
 
 ### Successful Response (HTTP 200)
 
@@ -349,7 +352,7 @@ end-to-end deadlines. Either failure preserves HTTP 200 and the route. Warnings
 remain empty. The mobile deadline is now 35 seconds (superseding the original 25-second
 enrichment budget; see the route-preview fix below).
 
-### Specification 007 preparation integration (Steps 1–5)
+### Specification 007 preparation integration (Steps 1–5) — historical, removed in F5R
 
 The approved [preparation contract](../specs/007-ai-hiking-preparation/contract.md)
 is implemented in [shared preparation schemas](../packages/shared/src/preparation.ts).
@@ -491,3 +494,22 @@ No HTTP or gRPC contract change. The profile is stored by the mobile client dire
 `firestore.rules`). The only effects on API requests: the existing Preparation `preferences.experience` may be
 pre-filled from the profile, and place search may receive the home region's seat-town coordinates as the
 existing optional `focus` while the map is untouched. No identifiers or other profile data are sent.
+
+## F5R — preparation without AI (2026-12-07)
+
+Draft PR, not merged before the user's iPhone review. Specification: [F5R](product/F5R_DETERMINISTIC_PREPARATION.md).
+
+- **Removed:** `POST /api/hikes/preparation` (now `404 INVALID_REQUEST` like any unknown endpoint), the preparation
+  request/response/suggestions schemas, `PreparationDto`, notice codes and the error codes
+  `PREPARATION_INVALID_RESPONSE`, `PREPARATION_UNAVAILABLE` and `PREPARATION_TIMEOUT`. `PREPARATION_MODE` and
+  `MISTRAL_API_KEY` are no longer read.
+- **Renamed:** the forecast rate limit (30 requests per minute per process) answers `429 FORECAST_RATE_LIMITED` with
+  `Retry-After`. `PREPARATION_RATE_LIMITED` stays in `ApiErrorSchema` only so that the mobile client can read it from
+  an API that has not been updated.
+- **Unchanged:** `POST /api/hikes/forecast` request and response, and `/api/hikes/plan`, `/api/hikes/pois`,
+  `/api/places/search` and the gRPC catalogue.
+- **Saved plans:** the optional `preparation` field is no longer part of `SavedPlanSchema`. Older records that still
+  contain it parse, and the field is dropped on the next save.
+- **Clothing and packing:** computed on the device by the pure, shared `buildPreparationChecklist`
+  (`packages/shared/src/preparation.ts`) from the route snapshot, the schedule and the current forecast. No network
+  call is made.

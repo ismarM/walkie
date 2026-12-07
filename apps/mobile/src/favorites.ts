@@ -1,4 +1,4 @@
-// Versioned device-local catalogue IDs only: never plans, coordinates, accounts or AI content.
+// Versioned device-local catalogue IDs only: never plans, coordinates or accounts.
 export interface FavoriteStorage {
   read(): Promise<string | null>;
   write(value: string): Promise<void>;

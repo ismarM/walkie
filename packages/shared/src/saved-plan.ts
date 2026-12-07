@@ -3,7 +3,6 @@ import { GeoPointSchema, HikePlanRequestSchema, HikePlanResponseSchema, MAX_VIA_
 import { FINGERPRINT_PATTERN } from './fingerprint';
 import { ScheduleWeatherSchema } from './forecast';
 import { PacePresetSchema } from './pace';
-import { PreparationNoticeCodeSchema, PreparationSuggestionsSchema } from './preparation';
 import { planTimeZones } from './selected-route';
 import { TimeZoneIdSchema, offsetMatchesZone } from './time-zone';
 import { PointLabelSchema } from './places';
@@ -24,14 +23,6 @@ export const PlannedStopSchema = z.object({
   }).strict().optional(),
 }).strict().refine(stop => (stop.source === 'openstreetmap') === (stop.poi !== undefined), 'OSM stops need POI provenance.');
 export type PlannedStop = z.infer<typeof PlannedStopSchema>;
-// F5: the last AI advice with the fingerprints it was generated for. Outdated is derived locally.
-export const StoredPreparationSchema = z.strictObject({
-  routeFingerprint: z.string().regex(FINGERPRINT_PATTERN), scheduleFingerprint: z.string().min(1).max(64).nullable(),
-  weatherFingerprint: z.string().min(1).max(64).nullable(), preferencesFingerprint: z.string().min(1).max(64),
-  generatedAt: z.string().datetime(), source: z.enum(['mock', 'mistral']),
-  suggestions: PreparationSuggestionsSchema, noticeCodes: z.array(PreparationNoticeCodeSchema).max(6),
-});
-export type StoredPreparation = z.infer<typeof StoredPreparationSchema>;
 // The last hourly forecast with the fingerprints of the route and schedule it was retrieved for.
 export const StoredForecastSchema = z.strictObject({
   routeFingerprint: z.string().regex(FINGERPRINT_PATTERN), scheduleFingerprint: z.string().min(1).max(64).nullable(), weather: ScheduleWeatherSchema,
@@ -46,11 +37,13 @@ export const SavedPlanSchema = z.object({
   departureDateTime: z.string().datetime({offset:true}).nullable(), plannedStops: z.array(PlannedStopSchema).max(MAX_VIA_POINTS),
   revision: z.number().int().positive(), lastModified: z.string().datetime(),
   request: HikePlanRequestSchema, results: HikePlanResponseSchema,
-  // F5 (all optional so F2–F4 records still parse): destination zones, per-hike pace override, last hourly forecast and advice.
+  // F5 (all optional so F2–F4 records still parse): destination zones, per-hike pace override, last hourly forecast.
+  // F5R: plans saved before AI removal may still carry a `preparation` (AI advice) field. The schema is non-strict,
+  // so such records keep parsing; the unknown field is stripped here and is therefore dropped on the next save.
   waypointTimeZones: z.array(TimeZoneIdSchema).min(2).max(MAX_VIA_POINTS + 2).optional(),
   // F5S: display-only waypoint names, one entry (or null) per ordered waypoint. Never part of route identity.
   waypointLabels: z.array(PointLabelSchema.nullable()).min(2).max(MAX_VIA_POINTS + 2).optional(),
-  pace: PacePresetSchema.optional(), scheduleForecast: StoredForecastSchema.optional(), preparation: StoredPreparationSchema.optional(),
+  pace: PacePresetSchema.optional(), scheduleForecast: StoredForecastSchema.optional(),
 }).refine(p => JSON.stringify(p.orderedWaypoints) === JSON.stringify(orderedRequestPoints(p.request)), 'Waypoints must match inputs')
   .refine(p => p.waypointLabels === undefined || p.waypointLabels.length === p.orderedWaypoints.length, 'One label entry per waypoint')
   .refine(p => p.editor === 'create' || !p.request.via?.length, 'Only Create plans have intermediate points')

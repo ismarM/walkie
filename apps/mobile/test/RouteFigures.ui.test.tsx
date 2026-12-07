@@ -15,7 +15,7 @@ jest.mock('react-native-maps', () => {
   return {__esModule: true, default: React.forwardRef((props: object, ref: unknown) => { React.useImperativeHandle(ref, () => ({fitToCoordinates: jest.fn(), animateCamera: jest.fn()})); return React.createElement(View, props); }),
     Marker: View, Polyline: View};
 });
-jest.mock('../src/api', () => ({requestForecast: jest.fn(), requestPreparation: jest.fn()}));
+jest.mock('../src/api', () => ({requestForecast: jest.fn()}));
 
 // AC-R2 / R3: one selected route, one selector, one vocabulary — Planner results, Details map card, 3D and the
 // preparation panel show the same walking time for the same route and pace. Published values are never mixed in.

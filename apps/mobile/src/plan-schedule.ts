@@ -1,66 +1,50 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { fingerprintOf, offsetMatchesZone, scheduleFingerprint, weatherFingerprint, formatHikingDuration,
+import { offsetMatchesZone, scheduleFingerprint, formatHikingDuration,
   type PacePreset, type PreparationPreferences, type SavedPlan, type ScheduleInputs, type SelectedRouteSnapshot,
-  type StoredForecast, type StoredPreparation } from '@walkie/shared';
+  type StoredForecast, type ChecklistItemId } from '@walkie/shared';
+import { usePackingProgress } from './packing-progress';
 
 // F5 schedule state of ONE selected route (Create draft or Planner plan). Lives in the session that owns
 // the route, so 3D, Details, Planner and Create read the same pace and departure. Pure helpers below.
 export type PlanScheduleState = {
   departureDateTime: string | null; pace: PacePreset | null; zones: string[] | null;
-  forecast: StoredForecast | null; preparation: StoredPreparation | null; preferences: PreparationPreferences;
+  forecast: StoredForecast | null; preferences: PreparationPreferences;
+  /** F5R: the saved plan this schedule belongs to (null while unsaved) and its ticked checklist items. */
+  planId: string | null; packed: ChecklistItemId[];
 };
 /** F5P: what a NEW plan starts with (profile pace and experience). `pace: null` always means Standard. */
 export type PlanSeed = {pace: PacePreset | null; experience: PreparationPreferences['experience']};
 export const NO_SEED: PlanSeed = {pace: null, experience: null};
 export const emptyScheduleState = (seed: PlanSeed = NO_SEED): PlanScheduleState => ({departureDateTime: null, pace: seed.pace, zones: null, forecast: null,
-  preparation: null, preferences: {experience: seed.experience, availableMinutes: null}});
+  preferences: {experience: seed.experience, availableMinutes: null}, planId: null, packed: []});
 
 /** A saved plan keeps its OWN pace (absent = Standard), whatever the profile says now (F5P D4).
  * Experience is not stored on plans, so it comes from the profile. */
 export function scheduleFromSaved(saved: SavedPlan, experience: PreparationPreferences['experience'] = null): PlanScheduleState {
   return {departureDateTime: saved.departureDateTime, pace: saved.pace ?? null, zones: saved.waypointTimeZones ?? saved.results.waypointTimeZones ?? null,
-    forecast: saved.scheduleForecast ?? null, preparation: saved.preparation ?? null,
-    preferences: {experience, availableMinutes: null}};
+    forecast: saved.scheduleForecast ?? null, preferences: {experience, availableMinutes: null}, planId: saved.id, packed: []};
 }
 /** A departure whose offset no longer fits the (possibly changed) start zone is dropped, never guessed. */
 export function usableDeparture(state: PlanScheduleState, zones: (string | null)[] | null): string | null {
   const zone = zones?.[0] ?? null;
   return state.departureDateTime !== null && zone !== null && offsetMatchesZone(state.departureDateTime, zone) ? state.departureDateTime : null;
 }
-/** Fields appended to the F2 saved plan (all optional in the schema). */
+/** Fields appended to the F2 saved plan (all optional in the schema). F5R: no AI advice is stored any more. */
 export function savedScheduleFields(state: PlanScheduleState, plan: {waypointTimeZones?: string[] | undefined; results: {waypointTimeZones?: string[] | undefined}}) {
   const zones = plan.waypointTimeZones ?? plan.results.waypointTimeZones ?? state.zones;
   const departure = usableDeparture(state, zones);
   return {departureDateTime: departure, ...(zones ? {waypointTimeZones: zones} : {}), ...(state.pace ? {pace: state.pace} : {}),
-    ...(state.forecast ? {scheduleForecast: state.forecast} : {}), ...(state.preparation ? {preparation: state.preparation} : {})};
+    ...(state.forecast ? {scheduleForecast: state.forecast} : {})};
 }
 
-export const preferencesFingerprint = (preferences: PreparationPreferences) => fingerprintOf([preferences.experience, preferences.availableMinutes]);
 export function inputsOf(state: PlanScheduleState, route: SelectedRouteSnapshot | null): ScheduleInputs {
   return {departureDateTime: usableDeparture(state, route?.waypoints.map(point => point.timeZone) ?? null), pace: state.pace};
 }
-export type OutdatedReason = 'route' | 'schedule' | 'weather' | 'preferences';
-export const outdatedText: Record<OutdatedReason, string> = {
-  route: 'pot se je spremenila', schedule: 'časovnica se je spremenila', weather: 'napoved se je spremenila', preferences: 'nastavitve so se spremenile',
-};
 /** Forecast is current for exactly this route and schedule. */
 export function forecastCurrent(state: PlanScheduleState, route: SelectedRouteSnapshot | null, inputs: ScheduleInputs): StoredForecast | null {
   return route && state.forecast && state.forecast.routeFingerprint === route.fingerprint
     && state.forecast.scheduleFingerprint === scheduleFingerprint(route, inputs) ? state.forecast : null;
 }
-/** Reasons the saved advice no longer matches what the user sees (empty = current). */
-export function adviceOutdatedReasons(state: PlanScheduleState, route: SelectedRouteSnapshot | null, inputs: ScheduleInputs): OutdatedReason[] {
-  const advice = state.preparation;
-  if (!advice || !route) return [];
-  const reasons: OutdatedReason[] = [];
-  if (advice.routeFingerprint !== route.fingerprint) reasons.push('route');
-  if (advice.scheduleFingerprint !== scheduleFingerprint(route, inputs)) reasons.push('schedule');
-  const current = forecastCurrent(state, route, inputs);
-  if (current && weatherFingerprint(current.weather) !== advice.weatherFingerprint) reasons.push('weather');
-  if (advice.preferencesFingerprint !== preferencesFingerprint(state.preferences)) reasons.push('preferences');
-  return reasons;
-}
-
 // Display helpers. ISO strings already carry the waypoint's own offset, so their digits ARE the local time.
 export const localClock = (iso: string) => iso.slice(11, 16);
 export function localDateLabel(iso: string): string {
@@ -78,15 +62,44 @@ export function usePlanSchedule(seed: PlanSeed = NO_SEED) {
   // Untouched new state follows later profile edits; anything the user did, or a restored plan, never does.
   const pristine = useRef(true);
   const [state, setState] = useState<PlanScheduleState>(() => emptyScheduleState(seed));
+  const stateRef = useRef(state); stateRef.current = state;
+  // F5R: ticks of a saved plan persist per account and plan ID. A null store (no account) keeps them in memory only.
+  const progress = usePackingProgress();
+  const progressRef = useRef(progress); progressRef.current = progress;
+  const packedTouched = useRef(false);
   useEffect(() => {
     if (pristine.current) setState(value => value.pace === seed.pace && value.preferences.experience === seed.experience ? value : emptyScheduleState(seed));
   }, [seed.pace, seed.experience]);
+  // A plan opened before the stored progress finished loading (cold start) adopts it, unless the user already ticked.
+  useEffect(() => {
+    const planId = stateRef.current.planId;
+    if (!progress?.loaded || planId === null || packedTouched.current) return;
+    const stored = progress.get(planId);
+    if (stored) setState(value => value.planId === planId ? {...value, packed: stored} : value);
+  }, [progress?.loaded]);
   return useMemo(() => ({
     state,
     seed: () => seedRef.current,
     patch: (change: Partial<PlanScheduleState>) => {pristine.current = false; setState(value => ({...value, ...change}));},
-    restore: (next: PlanScheduleState) => {pristine.current = false; setState(next);},
-    reset: () => {pristine.current = true; setState(emptyScheduleState(seedRef.current));},
+    restore: (next: PlanScheduleState) => {
+      pristine.current = false; packedTouched.current = false;
+      setState(next.planId === null ? next : {...next, packed: progressRef.current?.get(next.planId) ?? next.packed});
+    },
+    reset: () => {pristine.current = true; packedTouched.current = false; setState(emptyScheduleState(seedRef.current));},
+    /** Ticks or unticks; a saved plan's progress is stored at once. */
+    setPacked: (items: ChecklistItemId[]) => {
+      pristine.current = false; packedTouched.current = true;
+      const planId = stateRef.current.planId;
+      setState(value => ({...value, packed: items}));
+      if (planId !== null) progressRef.current?.set(planId, items);
+    },
+    /** After a save: the current ticks now belong to that plan (a copy starts with the ticks shown when it was made). */
+    bindPlan: (planId: string) => {
+      pristine.current = false;
+      const items = stateRef.current.packed;
+      setState(value => ({...value, planId}));
+      progressRef.current?.set(planId, items);
+    },
   }), [state]);
 }
 export type PlanScheduleSession = ReturnType<typeof usePlanSchedule>;

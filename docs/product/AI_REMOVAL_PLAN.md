@@ -1,6 +1,19 @@
 # Plan: remove generative AI (Mistral) from the active product
 
-Status: **approved by the user on 2026-12-06.** R0 first. F5R starts only after the Naloga 4 check in §4 clears. This is roadmap milestone **F5R** in
+Status: **approved by the user on 2026-12-06. R0 done; F5R implemented as a draft PR (2026-12-07), awaiting the
+user's iPhone test.** R0 result: both tags exist on `origin`, and both pass `npm run verify` from clean exports
+(`teh-naloga4-llm` 331 tests, `walkie-ai-final` 605 tests, 0 failures). Naloga 4 check (D1): the repository has no
+record of the submission commit or grading; the user confirmed that the `teh-naloga4-llm` tag is sufficient.
+Implementation details: [F5R spec](F5R_DETERMINISTIC_PREPARATION.md).
+
+**Deviations from the inventory below (implementation decisions):**
+- `apps/mobile/src/preparation-api.ts` keeps its name, to keep the diff small. It now holds only the forecast client.
+- `scripts/dev-session.mjs` keeps filtering `PREPARATION_MODE` and the AI key names. This is a guard against stale
+  local values, not a passthrough. Its tests are unchanged.
+- `PreparationPreferencesSchema` stays in `packages/shared/src/preparation.ts`, which now holds the deterministic
+  rules. No new module was needed.
+- The experience selector was removed from the Preparation panel because no rule uses it. The profile still stores
+  experience. This is roadmap milestone **F5R** in
 [ROADMAP.md](ROADMAP.md). The inventory was taken at `main` @ `2c59588`.
 
 ## Goal

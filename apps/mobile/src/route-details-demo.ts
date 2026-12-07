@@ -5,7 +5,7 @@ import type { IconName } from './components/ui';
 //
 // Every dataset in this module carries `provenance: 'demo'` and is rendered
 // with a visible "Demo podatki" indicator. Demo content:
-// - never enters the planning session, routing requests, AI preparation or
+// - never enters the planning session, routing requests, preparation or
 //   any API payload,
 // - never carries coordinates, so it cannot be mistaken for a verified
 //   location or be placed on a map,

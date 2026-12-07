@@ -7,10 +7,12 @@ import type { PlanningSession } from '../use-planning-session';
 import type { RouteDraftSession } from '../use-route-draft';
 import { createStrings, stopStrings } from '../strings';
 import { usePlansStore } from './PlansStoreProvider';
+import { usePackingProgress } from '../packing-progress';
 export function SavedPlansScreen({session, onOpen, createSession, onOpenCreate}: {session:PlanningSession; onOpen:()=>void;
   // F3: Create plans reopen in "Ustvari svojo pot"; absent props keep the F2 behaviour.
   createSession?: RouteDraftSession; onOpenCreate?: () => void}) {
   const store = usePlansStore();
+  const packing = usePackingProgress();
   const [name, setName] = useState('Moj pohod'), [error, setError] = useState<string|null>(null);
   // "Urejanje: X" is bound to the Planner selection it was opened/saved in. Selecting
   // another route or plan changes session.selectionId, which detaches it, so saving can
@@ -44,7 +46,7 @@ export function SavedPlansScreen({session, onOpen, createSession, onOpenCreate}:
         plannedStops:[], revision:!copy && editing ? editing.revision + 1 : 1,
         lastModified:new Date().toISOString(), request:session.plannedHike, results:session.plan,
         ...savedScheduleFields(session.schedule.state, {results:session.plan})});
-      await store.write(id, JSON.stringify(plan)); setEditing(plan); setError(null);
+      await store.write(id, JSON.stringify(plan)); session.schedule.bindPlan(id); setEditing(plan); setError(null);
     } catch {setError('Načrta ni mogoče shraniti. Preveri ime, velikost trase ali počakaj na sinhronizacijo.');}
   }
   function open(plan: SavedPlan) {
@@ -77,7 +79,7 @@ export function SavedPlansScreen({session, onOpen, createSession, onOpenCreate}:
       return <ScrollView key={plan.id} contentContainerStyle={{gap:8,paddingVertical:12}}><Text>{plan.name} · {plan.request.date} · v{plan.revision}</Text>
         <Text>{plan.editor === 'create' ? `Ustvari svojo pot · ${plan.orderedWaypoints.length} točk · ${plan.plannedStops.length ? `${stopStrings.stopsInPlan(plan.plannedStops.length)} · ` : ''}` : ''}Izračun ORS · shranjeni rezultati z dne {plan.lastModified.slice(0,10)}. Vreme se ne osveži samodejno.</Text>
         <Button title={`Odpri / uredi: ${plan.name}`} onPress={() => open(plan)} />
-        <Button title={`Izbriši: ${plan.name}`} disabled={store.busy} onPress={() => Alert.alert('Izbrišem načrt?', plan.name, [{text:'Prekliči',style:'cancel'}, {text:'Izbriši',style:'destructive',onPress:() => {void store.write(plan.id, '', true).then(() => {if (editing?.id === plan.id) setEditing(null);}).catch(() => setError('Brisanje ni uspelo. Poskusi znova.'));}}])} />
+        <Button title={`Izbriši: ${plan.name}`} disabled={store.busy} onPress={() => Alert.alert('Izbrišem načrt?', plan.name, [{text:'Prekliči',style:'cancel'}, {text:'Izbriši',style:'destructive',onPress:() => {void store.write(plan.id, '', true).then(() => {packing?.remove(plan.id); if (editing?.id === plan.id) setEditing(null);}).catch(() => setError('Brisanje ni uspelo. Poskusi znova.'));}}])} />
       </ScrollView>;
     })}
   </ScrollView>;

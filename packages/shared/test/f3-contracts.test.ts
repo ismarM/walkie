@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {HikePlanRequestSchema, PlannedRouteSchema, PreparationRequestSchema, orderedRequestPoints} from '../src';
+import {ForecastRequestSchema, HikePlanRequestSchema, PlannedRouteSchema, orderedRequestPoints} from '../src';
 const A = {latitude:46,longitude:14}, B = {latitude:46.1,longitude:14.1}, C = {latitude:46.2,longitude:14.2};
 test('F3: via is optional and ordered start, via..., end', () => {
  assert.ok(HikePlanRequestSchema.safeParse({start:A,end:C,date:'2026-11-24'}).success);
@@ -24,8 +24,8 @@ test('F3: legs must be contiguous and cover the geometry', () => {
 // F5 supersedes F3 decision 2 (docs/product/F5_SMART_PREPARATION.md, D1/D8): preparation no longer
 // recalculates start→end. Multi-point routes are supported through the exact route snapshot, and the
 // old recalculating hike request (two-point or via) is rejected.
-test('F5 supersedes F3 decision 2: the v1 hike request is rejected; via routes use the snapshot', () => {
- const base = {schemaVersion:1, requestId:'r1', preferences:{experience:null, availableMinutes:null}};
- assert.equal(PreparationRequestSchema.safeParse({...base, hike:{start:A,end:C,date:'2026-11-24'}}).success, false);
- assert.equal(PreparationRequestSchema.safeParse({...base, hike:{start:A,end:C,via:[B],date:'2026-11-24'}}).success, false);
+test('F5 supersedes F3 decision 2: a v1 hike request is rejected; via routes use the snapshot (F5R: forecast is the only preparation endpoint)', () => {
+ const base = {schemaVersion:1, requestId:'r1'};
+ assert.equal(ForecastRequestSchema.safeParse({...base, hike:{start:A,end:C,date:'2026-11-24'}}).success, false);
+ assert.equal(ForecastRequestSchema.safeParse({...base, hike:{start:A,end:C,via:[B],date:'2026-11-24'}}).success, false);
 });

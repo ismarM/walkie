@@ -39,9 +39,9 @@ export function CalculatedRouteContext({associated, onPrepare, onPlan}: {
     <View testID="details-ai-preview" style={styles.card}>
       <View style={styles.heading}><Icon name="shield-check-outline" size={24} />
         <Text accessibilityRole="header" style={typography.heading}>Priprava na pohod</Text></View>
-      <Text style={typography.caption}>{associated ? 'Oprema, vreme in priporočila za tvoj izračun. AI zahtevaš posebej.'
-        : 'Za opremo in AI priporočila najprej izračunaj veljavno pot.'}</Text>
-      <Button title={associated ? 'Odpri AI pripravo' : 'Najprej načrtuj za AI pripravo'} variant={associated ? 'primary' : 'secondary'}
+      <Text style={typography.caption}>{associated ? 'Časovnica, vreme ob prihodih ter seznam oblačil in opreme za tvoj izračun.'
+        : 'Za časovnico, vreme in seznam opreme najprej izračunaj veljavno pot.'}</Text>
+      <Button title={associated ? 'Odpri pripravo' : 'Najprej načrtuj pot'} variant={associated ? 'primary' : 'secondary'}
         onPress={associated ? onPrepare : onPlan} />
     </View>
   </View>;

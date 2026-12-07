@@ -69,7 +69,7 @@ export function usePlanningSession() {
       if (version.isCurrent(current)) setError(cause instanceof PlanClientError ? cause.message : strings.errors.unavailable);
     } finally { if (version.isCurrent(current)) { pending.current = false; setLoading(false); } }
   }
-  // F5: the exact route snapshot the schedule, forecast, AI and 3D figures read (null until a plan matches the inputs).
+  // F5: the exact route snapshot the schedule, forecast, checklist and 3D figures read (null until a plan matches the inputs).
   const selectedPlanRoute = useMemo(() => plan && plannedHike ? buildSelectedRoute({request: plannedHike, plan, publishedRouteId: plannedRouteId,
     waypointTimeZones: plan.waypointTimeZones ?? schedule.state.zones}) : null, [plan, plannedHike, plannedRouteId, schedule.state.zones]);
   const samePoint = (a: GeoPoint | null | undefined, b: GeoPoint | null | undefined) => !!a && !!b && a.latitude === b.latitude && a.longitude === b.longitude;

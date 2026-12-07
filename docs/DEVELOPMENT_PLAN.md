@@ -1,6 +1,13 @@
 # Walkie – Development Plan
 
-## Current checkpoint — 2026-12-06 (Product Direction 2.0, planning only)
+## Current checkpoint — 2026-12-07 (R0 done, F5R draft PR)
+
+R0: Naloga 4 is preserved at tags `teh-naloga4-llm` and `walkie-ai-final`, both re-verified, and the user confirmed
+that the tag is sufficient. F5R removes generative AI and adds the deterministic clothing and packing checklist in one
+draft PR. It must not be merged before the user's iPhone test. F6C is not started. See
+[F5R spec](product/F5R_DETERMINISTIC_PREPARATION.md) and [verification](testing/F5R_VERIFICATION.md).
+
+## Previous checkpoint — 2026-12-06 (Product Direction 2.0, planning only)
 
 The user agreed Product Direction 2.0: Walkie is a complete hiking companion that helps users discover, plan, prepare
 for, navigate and save their hikes. Generative AI is to be removed, and deterministic clothing and packing rules
@@ -196,6 +203,9 @@ and navigation are not part of Phase 1. Preserve route/weather/POI and real Mist
 behavior. Warning generation still needs approved, tested rules.
 
 ### Phase F — Mandatory LLM integration (Naloga 4)
+
+**Retired from the product in F5R (2026-12-07).** The implementation is preserved at tag `teh-naloga4-llm`
+(`1c7b066`); the user confirmed that the tag is sufficient for the assignment. The text below is historical.
 
 Implemented under [Specification 007](../specs/007-ai-hiking-preparation/spec.md)
 and committed/pushed as `1c7b066`. The provider adapter, dynamic prompts, strict
