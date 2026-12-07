@@ -1,5 +1,40 @@
 # F6C verification
 
+## Phase C4 — Home & Discover (2026-12-08)
+
+Spec: [F6C](../product/F6C_CATALOGUE_DISCOVERY.md) §24. Branch `feat/f6c-c4-home-discover` (draft PR on `main`; **not to be merged before the user's iPhone review**).
+iPhone steps: [F6C_C4_IPHONE.md](F6C_C4_IPHONE.md). C3 is merged (`8c89652`) and iPhone-approved. C5–C6 are not started. Nothing is deployed.
+
+### What was verified
+
+| Behaviour | Evidence |
+|---|---|
+| Collections obey their stated rule, contain no held route, and a collection opens Raziskuj on exactly its routes | `f6c-collections.test.ts`, `discover-data.test.ts` (over the committed 118 routes) |
+| Raziskuj: browsing hides held routes, text search finds them with their caution, toggle shows them | `Discover.ui.test.tsx` |
+| Filters (area, difficulty, length, measured ascent, destination, loop, region), removable chips, count, "n routes without elevation hidden" note, clear | `Discover.ui.test.tsx`, `discover-data.test.ts` |
+| Sorts: shortest, longest, least/most ascent, name, recommended (F5P); no time sort or filter | `Discover.ui.test.tsx`, `discover-data.test.ts`, `f6c-collections.test.ts` |
+| Rows and rails: unreviewed chip, honest difficulty, measured figures, route trace, no walking time, never "verified" | `Discover.ui.test.tsx`, `CatalogueMobile.ui.test.tsx` |
+| Cached / stale / unavailable / loading states with retry | `Discover.ui.test.tsx` |
+| Real `App`: Home entry → Raziskuj (area preset) → filter → Details → back keeps the filters → Domov tab selected → collection opens its list | `CatalogueApp.ui.test.tsx` |
+| The route trace draws every one of the 118 overviews inside its box | `discover-data.test.ts` |
+| Navigation accepts only a known area/collection and a short query | `discover-data.test.ts` |
+| All earlier behaviour: the pre-existing UI suite passes (four routes, favourites, planner, onboarding, C3 flows) | full suite |
+
+### Commands run and results (C4)
+
+| Command | Result |
+|---|---|
+| `npm run typecheck` | clean (one test-only TypeScript error found and fixed on the first `verify`) |
+| `npm run verify` | **exit 0**: grpc:check, trails:check, `catalogue:check ok — 124 files`, typecheck ×3, 43 tooling, 111 API, **97 mobile unit** (was 90), **208 mobile UI** (was 198), **207 shared** (was 202), API build |
+
+### Not verified (C4)
+
+- **Anything on a real iPhone**: layout, density, scroll smoothness of the rails and the 100-row list, Dynamic Type, safe areas. The trace uses small rotated Views (≤ 25 per card); whether that stays smooth with ~40 cards on Home is a device question.
+- Which collections are useful: they are rules over the data, chosen for plausibility, not tested on users.
+- Planner, saved plans and photos for catalogue routes (out of scope), map exploration (C5).
+
+---
+
 ## Phase C3 — Mobile catalogue integration (2026-12-08)
 
 Spec: [F6C](../product/F6C_CATALOGUE_DISCOVERY.md) §23. **iPhone-tested and approved by the user (2026-12-08); merged as PR #26, merge commit `8c89652`.** Branch `feat/f6c-c3-mobile-catalogue`.

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { HOME_OUTSIDE, HOME_REGION_LABELS, anyRecommendationMatch, emptyAnswers, formatSlovenianNumber, hasAnyAnswer, queryCatalogue, rankCatalogue, rankHomeRoutes,
+import { HOME_OUTSIDE, HOME_REGION_LABELS, anyRecommendationMatch, areaSummary, buildCollections, emptyAnswers, formatSlovenianNumber, hasAnyAnswer, queryCatalogue, rankCatalogue, rankHomeRoutes,
   routesInHomeRegion } from '@walkie/shared';
 import { Keyboard, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,6 +13,8 @@ import { useOptionalHikerProfile } from '../profile/HikerProfileProvider';
 import { useCatalogue } from '../catalogue/CatalogueProvider';
 import { CatalogueRouteCard } from '../components/CatalogueRouteCard';
 import { catalogueNote, HOLD_NOTE, HOLD_TEXT } from '../catalogue/catalogue-format';
+import type { DiscoverPreset } from '../catalogue/discover-filters';
+import { RailCard } from '../components/DiscoverCards';
 import { isCatalogueRouteId } from '../favorites';
 
 function SectionHeading({title, onShowAll}: {title: string; onShowAll: () => void}) {
@@ -24,12 +26,12 @@ function SectionHeading({title, onShowAll}: {title: string; onShowAll: () => voi
   </View>;
 }
 
-const CATALOGUE_PAGE = 20, CATALOGUE_PICKS = 4;
+const SEARCH_PREVIEW = 6, PICKS = 8;
 
-export function HomeScreen({onSelect, onSelectCatalogue, onBrowseRemote, onCreateRoute}: {onSelect: (route: HomeRoute) => void; onSelectCatalogue?: (id: string) => void; onBrowseRemote?: () => void; onCreateRoute?: () => void}) {
+export function HomeScreen({onSelect, onSelectCatalogue, onOpenDiscover, onBrowseRemote, onCreateRoute}: {onSelect: (route: HomeRoute) => void; onSelectCatalogue?: (id: string) => void;
+  onOpenDiscover?: (preset?: DiscoverPreset) => void; onBrowseRemote?: () => void; onCreateRoute?: () => void}) {
   const [query, setQuery] = useState('');
-  const [catalogue, setCatalogue] = useState<'featured' | 'all' | 'regional' | 'favorites' | 'catalogue'>('featured');
-  const [shown, setShown] = useState(CATALOGUE_PAGE);
+  const [catalogue, setCatalogue] = useState<'featured' | 'all' | 'regional' | 'favorites'>('featured');
   const [linkError, setLinkError] = useState(false);
   const {width, fontScale} = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -49,21 +51,21 @@ export function HomeScreen({onSelect, onSelectCatalogue, onBrowseRemote, onCreat
   // F6C: the downloaded catalogue. Recommendations leave out routes on hold; search and browsing show every route.
   const cat = useCatalogue();
   const catalogueReady = cat.status === 'ready' && cat.routes.length > 0;
-  const picks = useMemo(() => catalogueReady ? rankCatalogue(cat.routes, answers).slice(0, CATALOGUE_PICKS) : [], [cat.routes, catalogueReady, hiker?.profile]);
-  const catalogueResults = useMemo(() => catalogueReady && (catalogue === 'catalogue' || query.trim())
-    ? queryCatalogue(cat.routes, query.trim() ? {text: query} : {}).routes : [], [cat.routes, catalogueReady, catalogue, query]);
+  const picks = useMemo(() => catalogueReady ? rankCatalogue(cat.routes, answers).slice(0, PICKS) : [], [cat.routes, catalogueReady, hiker?.profile]);
+  const collections = useMemo(() => catalogueReady ? buildCollections(cat.routes, answers) : [], [cat.routes, catalogueReady, hiker?.profile]);
+  const areas = useMemo(() => areaSummary(cat.routes), [cat.routes]);
+  const catalogueResults = useMemo(() => catalogueReady && query.trim() ? queryCatalogue(cat.routes, {text: query}).routes : [], [cat.routes, catalogueReady, query]);
   const catalogueFavorites = favorites.ids.filter(isCatalogueRouteId);
   const note = catalogueNote({status: cat.status, freshness: cat.freshness, checkedAt: cat.checkedAt, routeCount: cat.routes.length});
   const collection = catalogue === 'regional' ? regionalRoutes
     : catalogue === 'favorites' ? homeRoutes.filter(route => favorites.ids.includes(route.id)) : homeRoutes;
-  const editorialOnly = catalogue === 'catalogue' ? [] : null;
-  const routes = editorialOnly ?? filterHomeRoutes(collection, query);
+  const routes = filterHomeRoutes(collection, query);
   const searching = query.trim().length > 0;
   const list = catalogue !== 'featured' || searching;
   function select(route: HomeRoute) { Keyboard.dismiss(); onSelect(route); }
   function all(scope: 'all' | 'regional') { Keyboard.dismiss(); setQuery(''); setCatalogue(scope); }
-  function reset() {setQuery(''); setCatalogue('featured'); setShown(CATALOGUE_PAGE);}
-  function allCatalogue() { Keyboard.dismiss(); setQuery(''); setShown(CATALOGUE_PAGE); setCatalogue('catalogue'); }
+  function reset() {setQuery(''); setCatalogue('featured');}
+  function discover(preset?: DiscoverPreset) { Keyboard.dismiss(); onOpenDiscover?.(preset); }
   function openCatalogue(id: string) { Keyboard.dismiss(); onSelectCatalogue?.(id); }
   function catalogueCard(route: (typeof cat.routes)[number], reason?: string) {
     return <View key={route.id} style={styles.catalogueItem}>
@@ -133,19 +135,38 @@ export function HomeScreen({onSelect, onSelectCatalogue, onBrowseRemote, onCreat
             V regiji {HOME_REGION_LABELS[region]} še nimamo preverjenih poti, zato prikazujemo splošne predloge.</Text>}
           {regionalRoutes.map(route => card(route, 'regional'))}
         </View>
+        {catalogueReady && onOpenDiscover && <View testID="discover-entry" style={styles.entry}>
+          <View style={styles.entryHead}><Icon name="compass-outline" size={26} color={colors.primary} />
+            <View style={{flex: 1}}><Text accessibilityRole="header" style={styles.entryTitle}>Raziskuj {cat.routes.length} poti</Text>
+              <Text style={typography.caption}>Išči, filtriraj in razvrsti poti po vsej Sloveniji, ki jih imamo v katalogu.</Text></View></View>
+          <View style={styles.areaRow}>{areas.map(item => <Pressable key={item.area} accessibilityRole="button" accessibilityLabel={`${item.name}, ${item.count} poti`}
+            onPress={() => discover({area: item.area})} style={styles.areaChip}><Text style={styles.areaName}>{item.name}</Text><Text style={styles.areaCount}>{item.count}</Text></Pressable>)}</View>
+          <Button title="Odpri Raziskuj" icon="compass-outline" onPress={() => discover()} />
+        </View>}
         {catalogueReady && picks.length > 0 && <View testID="catalogue-section" style={styles.section}>
-          <SectionHeading title="Več poti iz kataloga" onShowAll={allCatalogue} />
+          <SectionHeading title="Za tebe iz kataloga" onShowAll={() => discover()} />
           <Text testID="catalogue-unreviewed-note" style={typography.caption}>Poti iz OpenStreetMap, ki jih še nihče ni ročno pregledal.</Text>
           {note && <Text testID="catalogue-note" accessibilityLiveRegion="polite" style={typography.caption}>{note}</Text>}
-          <View style={[styles.grid, stacked && styles.stacked]}>{picks.map(item => catalogueCard(item.route, item.reasons[0]?.label))}</View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} testID="rail-for-you" contentContainerStyle={styles.rail} accessibilityLabel="Poti za tebe">
+            {picks.map(item => <RailCard key={item.route.id} route={item.route} reason={item.reasons[0]?.label} onSelect={openCatalogue} favorite={favorites.ids.includes(item.route.id)}
+              favoritesBusy={!favorites.ready || favorites.busy} onToggleFavorite={favorites.toggle} />)}
+          </ScrollView>
         </View>}
+        {collections.map(group => <View key={group.id} testID={`collection-${group.id}`} style={styles.section}>
+          <SectionHeading title={group.title} onShowAll={() => discover({collection: group.id})} />
+          <Text style={typography.caption}>{group.subtitle} · {group.total} {group.total === 1 ? 'pot' : 'poti'}</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.rail} accessibilityLabel={group.title}>
+            {group.routes.map(route => <RailCard key={route.id} route={route} onSelect={openCatalogue} favorite={favorites.ids.includes(route.id)}
+              favoritesBusy={!favorites.ready || favorites.busy} onToggleFavorite={favorites.toggle} />)}
+          </ScrollView>
+        </View>)}
         {cat.status === 'unavailable' && note && <Text testID="catalogue-note" style={typography.caption}>{note}</Text>}
       </> : <View style={styles.list}>
         <View style={styles.listHeader}><Text accessibilityRole="header" style={styles.sectionTitle}>{searching ? homeStrings.results
-          : catalogue === 'favorites' ? 'Priljubljene poti' : catalogue === 'regional' ? regionalTitle : catalogue === 'catalogue' ? 'Poti iz kataloga' : homeStrings.allRoutes}</Text>
+          : catalogue === 'favorites' ? 'Priljubljene poti' : catalogue === 'regional' ? regionalTitle : homeStrings.allRoutes}</Text>
           <Button title={homeStrings.showFeatured} variant="ghost" onPress={reset} /></View>
         {onBrowseRemote && <Button title="Poti s spleta" variant="secondary" icon="cloud-download-outline" onPress={onBrowseRemote} />}
-        {catalogue !== 'catalogue' && <Text accessibilityLiveRegion="polite" style={typography.caption}>{routes.length} / {collection.length} poti</Text>}
+        <Text accessibilityLiveRegion="polite" style={typography.caption}>{routes.length} / {collection.length} poti</Text>
         {catalogue === 'favorites' && !favorites.ready ? <InlineStatus kind={favorites.busy ? 'loading' : 'info'}
           message={favorites.busy ? 'Nalagam priljubljene poti…' : 'Priljubljene poti trenutno niso na voljo.'} />
           : routes.length ? <View style={[styles.grid, stacked && styles.stacked]}>
@@ -154,11 +175,11 @@ export function HomeScreen({onSelect, onSelectCatalogue, onBrowseRemote, onCreat
             <Text style={typography.heading}>{catalogue === 'favorites' && !searching ? 'Še nimaš priljubljenih poti.' : homeStrings.empty}</Text>
             <Text style={typography.body}>{catalogue === 'favorites' && !searching ? 'Shrani pot s pritiskom na srce ob fotografiji.' : homeStrings.emptyHint}</Text></View>}
         {catalogue !== 'favorites' && catalogueResults.length > 0 && <View testID="catalogue-results" style={styles.section}>
-          {(catalogue !== 'catalogue') && <Text accessibilityRole="header" style={styles.sectionTitle}>Iz kataloga</Text>}
+          <Text accessibilityRole="header" style={styles.sectionTitle}>Iz kataloga</Text>
           {note && <Text testID="catalogue-note" style={typography.caption}>{note}</Text>}
           <Text accessibilityLiveRegion="polite" style={typography.caption}>{catalogueResults.length} poti iz kataloga</Text>
-          <View style={[styles.grid, stacked && styles.stacked]}>{catalogueResults.slice(0, shown).map(route => catalogueCard(route))}</View>
-          {catalogueResults.length > shown && <Button title="Pokaži več poti" variant="secondary" onPress={() => setShown(count => count + CATALOGUE_PAGE)} />}
+          <View style={[styles.grid, stacked && styles.stacked]}>{catalogueResults.slice(0, SEARCH_PREVIEW).map(route => catalogueCard(route))}</View>
+          {onOpenDiscover && catalogueResults.length > SEARCH_PREVIEW && <Button title={`Vseh ${catalogueResults.length} v Raziskuj`} variant="secondary" icon="compass-outline" onPress={() => discover({query})} />}
         </View>}
         {catalogue === 'favorites' && catalogueFavorites.length > 0 && <View testID="catalogue-favorites" style={styles.section}>
           <Text accessibilityRole="header" style={styles.sectionTitle}>Poti iz kataloga</Text>
@@ -225,6 +246,12 @@ const styles = StyleSheet.create({
   personalize: {flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 14, borderRadius: 16,
     backgroundColor: colors.soft, alignSelf: 'flex-start'},
   personalizeText: {fontSize: 14, fontWeight: '700', color: colors.primary},
+  entry: {gap: 12, padding: 14, borderRadius: 20, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.divider},
+  entryHead: {flexDirection: 'row', alignItems: 'center', gap: 10}, entryTitle: {fontSize: 20, lineHeight: 26, fontWeight: '800', letterSpacing: -0.5, color: colors.forest},
+  areaRow: {flexDirection: 'row', flexWrap: 'wrap', gap: 8},
+  areaChip: {minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, borderRadius: 24, backgroundColor: colors.soft},
+  areaName: {fontSize: 13, lineHeight: 18, fontWeight: '700', color: colors.primary}, areaCount: {fontSize: 12, fontWeight: '800', color: colors.leaf},
+  rail: {gap: 10, paddingRight: 14, paddingVertical: 4},
   catalogueItem: {flexGrow: 1, flexShrink: 1, flexBasis: 150, minWidth: 0, gap: 4},
   holdText: {fontSize: 11, lineHeight: 16, color: colors.amber, paddingHorizontal: 4},
   missing: {flexGrow: 1, flexShrink: 1, flexBasis: 150, gap: 6, padding: 12, borderRadius: 16, backgroundColor: colors.surface},

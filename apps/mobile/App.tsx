@@ -8,6 +8,8 @@ import { PackingProgressProvider } from './src/packing-progress';
 import { AuthScreen, AuthLoading, ProfileScreen } from './src/auth/AuthScreens';
 import { CatalogueScreen } from './src/catalogue/CatalogueScreen';
 import { RemoteRouteDetails } from './src/catalogue/RemoteRouteDetails';
+import { DiscoverScreen } from './src/screens/DiscoverScreen';
+import type { DiscoverPreset } from './src/catalogue/discover-filters';
 import { CatalogueProvider } from './src/catalogue/CatalogueProvider';
 import { CatalogueRouteDetails } from './src/catalogue/CatalogueRouteDetails';
 import { cataloguePreviewLine } from './src/catalogue/preview-line';
@@ -72,6 +74,10 @@ function Walkie() {
   const plansStore = usePlansStore();
   const [createVisited, setCreateVisited] = useState(false);
   const [catalogueVisited, setCatalogueVisited] = useState(false);
+  // F6C C4: Raziskuj keeps its filters while a route's Details are open; opening it again from Home restarts from the new preset.
+  const [discoverVisited, setDiscoverVisited] = useState(false);
+  const [discoverOpened, setDiscoverOpened] = useState(0);
+  const discoverPreset = useRef<DiscoverPreset | undefined>(undefined);
   const [plannerVisited, setPlannerVisited] = useState(false);
   // The "Načrtuj pot" tab returns to the planning workspace used last, so an unfinished
   // Create draft is never hidden behind the two-point Planner.
@@ -90,6 +96,7 @@ function Walkie() {
       const detailsParams = lastDetails.current;
       const Details = detailsParams?.source === 'server' ? RemoteRouteDetails : RouteDetailsScreen;
       currentDetailsId.current = route.name === 'routeDetails' ? route.params.routeId : null;
+      function openDiscover(preset?: DiscoverPreset) { discoverPreset.current = preset; setDiscoverVisited(true); setDiscoverOpened(count => count + 1); open({name: 'discover', params: preset}); }
       function openCreate() { setCreateVisited(true); setLastPlanning('createRoute'); open({name: 'createRoute', params: undefined}); }
       function navigate(next: 'home' | 'planner' | 'profile') {
         if (next === 'planner') { setPlannerVisited(true); setLastPlanning('planner'); }
@@ -125,9 +132,13 @@ function Walkie() {
       return <View style={styles.root}>
         <View style={{height: insets.top, backgroundColor: colors.forest}} />
         <ScreenHost testID="home-screen" active={screen === 'home'}>
-          <HomeScreen onCreateRoute={openCreate} onBrowseRemote={() => {setCatalogueVisited(true); open({name: 'catalogue', params: undefined});}} onSelect={route => open({name: 'routeDetails', params: {routeId: route.id}})}
+          <HomeScreen onOpenDiscover={openDiscover} onCreateRoute={openCreate} onBrowseRemote={() => {setCatalogueVisited(true); open({name: 'catalogue', params: undefined});}} onSelect={route => open({name: 'routeDetails', params: {routeId: route.id}})}
             onSelectCatalogue={routeId => open({name: 'routeDetails', params: {routeId, source: 'catalogue'}})} />
         </ScreenHost>
+        {discoverVisited && <ScreenHost testID="discover-screen" active={screen === 'discover'}>
+          <DiscoverScreen preset={discoverPreset.current} presetKey={String(discoverOpened)} onBack={() => open({name: 'home', params: undefined})}
+            onSelectCatalogue={routeId => open({name: 'routeDetails', params: {routeId, source: 'catalogue'}})} />
+        </ScreenHost>}
         {catalogueVisited && <ScreenHost testID="catalogue-screen" active={screen === 'catalogue'}>
           <CatalogueScreen active={screen === 'catalogue'} onBack={() => open({name:'home', params:undefined})}
             onSelect={routeId => open({name:'routeDetails', params:{routeId, source:'server'}})} />
