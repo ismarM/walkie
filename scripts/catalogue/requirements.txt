@@ -1,0 +1,3 @@
+# Build-time only (F6C C1 manual extraction step). Never part of the app, the API or `npm run verify`.
+# pyosmium is the Python binding of libosmium, the OSM reference library (DC17).
+osmium==4.3.2
