@@ -1,5 +1,7 @@
 // F6C C1: shapes of the raw OSM extract (scripts/catalogue/osm_extract.py) and of the committed per-route
 // source records. Pure types; no I/O.
+import type { HomeRegion } from '../hiker-profile';
+
 export type LonLat = [number, number];
 
 export type ExtractRelation = {id: number; version: number; timestamp: string; tags: Record<string, string>; members: [string, number, string][]};
@@ -17,6 +19,8 @@ export type ExtractFile = {
   areas: ExtractArea[];
   roads: {c: string; p: LonLat[]}[];
   boundary: LonLat[][];
+  /** admin_level=8 boundaries near the requested boxes (OSM names; neighbouring countries included). */
+  municipalities?: {id: number; name: string; ref: string | null; rings: LonLat[][]}[];
 };
 
 export type FeatureKind = 'peak' | 'saddle' | 'pass' | 'hut' | 'shelter' | 'trailhead' | 'parking' | 'bus-stop' | 'viewpoint'
@@ -25,7 +29,7 @@ export type FeatureKind = 'peak' | 'saddle' | 'pass' | 'hut' | 'shelter' | 'trai
 /** Why an OSM relation did not become a catalogue route. `check` is the F6C spec §5.3 check id. */
 export type RejectionCode = 'not-hiking-network' | 'no-name' | 'incomplete-geometry' | 'assembly-gap' | 'assembly-branching' | 'no-geometry'
   | 'length-out-of-range' | 'via-ferrata' | 'restricted-access' | 'road-walk' | 'outside-slovenia' | 'self-overlap'
-  | 'start-not-reachable' | 'end-not-destination' | 'duplicate' | 'duplicate-of-editorial' | 'outside-batch-area' | 'invalid-geometry';
+  | 'start-not-reachable' | 'end-not-destination' | 'long-distance-fragment' | 'duplicate' | 'duplicate-of-editorial' | 'outside-batch-area' | 'invalid-geometry';
 export type Rejection = {relationId: number; version: number; name: string | null; code: RejectionCode; check: string; detail: string};
 
 export type Gateway = {kind: string; name: string | null; osmId: string | null; distanceMeters: number};
@@ -36,6 +40,9 @@ export type SourceSpotHeight = {osmId: string; name: string | null; osmEle: numb
 
 /** Everything needed to rebuild one catalogue route offline (committed under data/catalogue/sources/). */
 export type RouteSource = {
+  /** Municipality (OSM boundary) containing the published start, and its statistical region from the Eurostat LAU–NUTS table. */
+  municipality?: string | null;
+  homeRegion?: HomeRegion | null;
   /** True when the assembled member line runs from destination to start; the build reverses it. */
   reversed: boolean;
   relation: {id: number; version: number; timestamp: string; tags: Record<string, string>};

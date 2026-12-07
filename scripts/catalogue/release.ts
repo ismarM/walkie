@@ -2,7 +2,7 @@
 // Output: a map of file path -> content for `catalogue/v1/`. No clock, no network, no randomness.
 import { createHash } from 'node:crypto';
 import { displayName } from '../../packages/shared/src/route-catalogue/classify';
-import { composeRoute, reviewState, type BatchesConfig, type Composed, type ReviewRecord } from '../../packages/shared/src/route-catalogue/compose';
+import { composeRoute, REGION_TABLE_SOURCE, reviewState, type BatchesConfig, type Composed, type ReviewRecord } from '../../packages/shared/src/route-catalogue/compose';
 import { CatalogueIndexSchema, ManifestSchema, RouteDetailSchema, type CatalogueManifest, type RouteSummary } from '../../packages/shared/src/route-catalogue/schema';
 import type { Rejection, SourceFile } from '../../packages/shared/src/route-catalogue/types';
 
@@ -75,16 +75,20 @@ export function buildRelease(input: {config: BatchesConfig; sources: readonly So
   if (new Set(ids).size !== ids.length) throw new Error('Duplicate route ids across batches.');
 
   const summaries = composed.map(item => item.summary);
-  const index = CatalogueIndexSchema.parse({format: 1, catalogueVersion: version, routes: summaries});
+  const detailTexts = new Map(composed.map(item => [item.summary.id, json(RouteDetailSchema.parse(item.detail))]));
+  const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
+  const details = Object.fromEntries(summaries.map(summary => [summary.id, {sha256: sha256(detailTexts.get(summary.id)!), bytes: Buffer.byteLength(detailTexts.get(summary.id)!)}]));
+  const index = CatalogueIndexSchema.parse({format: 1, catalogueVersion: version, routes: summaries, details});
   const indexText = json(index);
   files[`${base}/index.json`] = indexText;
-  for (const item of composed) files[`${base}/routes/${item.summary.id}.json`] = json(RouteDetailSchema.parse(item.detail));
+  for (const [id, text] of detailTexts) files[`${base}/routes/${id}.json`] = text;
 
   const manifest = ManifestSchema.parse({
     format: 1, catalogueVersion: version, osmBase,
     licence: {name: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/'}, attribution: '© OpenStreetMap contributors',
     elevation: {dataset: sources[0]?.elevation.dataset ?? 'none', licence: sources[0]?.elevation.licence ?? {name: 'n/a', url: 'https://creativecommons.org/licenses/by/4.0/'},
       attribution: sources[0]?.elevation.attribution ?? 'n/a'},
+    regions: REGION_TABLE_SOURCE,
     routeCount: summaries.length,
     counts: {byStatus: count(summaries, r => r.status), byArea: count(summaries, r => r.area ?? 'none'), byDifficulty: count(summaries, r => r.difficulty.level)},
     batches,

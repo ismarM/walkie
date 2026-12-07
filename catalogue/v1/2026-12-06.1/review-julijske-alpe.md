@@ -1,7 +1,7 @@
 # Review sheet — batch `julijske-alpe`
 
 Review state: **pending**.
-Sample: 7 of 70 routes, seeded draw `f6c-c1` (10 %, at least 5).
+Sample: 7 of 66 routes, seeded draw `f6c-c1` (10 %, at least 5).
 
 For each route open the OSM relation and the line on a map with the OSM path network and the waymark symbol. Confirm:
 1. the line follows marked paths and does not cross water, private land or a motorway;

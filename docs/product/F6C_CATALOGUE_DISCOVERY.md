@@ -1,6 +1,6 @@
 # F6C — Catalogue Expansion & Discovery
 
-Status: **rev. 3 (2026-12-07). C0 research DONE. C1 (catalogue data pipeline) IMPLEMENTED on a draft PR, not merged. C2–C6 are not started.**
+Status: **rev. 4 (2026-12-07). C0 research DONE and merged (#23). C1 (data pipeline) and its approved follow-ups IMPLEMENTED on draft PR #24, not merged. C2–C6 are not started.**
 The decisions in §17 need the user's approval before C1. Rev. 2 adds the C0 findings (§19) and changes the catalogue
 delivery recommendation: **versioned static files filtered on the device** replace the server-side query API (§7–§8).
 Evidence: [F6C source study](../testing/F6C_SOURCE_STUDY.md).
@@ -540,8 +540,8 @@ listed above.
 
 | Item | Budget |
 |---|---|
-| Summary | ≤ 1 KB JSON (overview ≤ 48 points) |
-| `index.json` | ≤ 1 MB raw / ≤ 250 KB gzip for 1 000 routes (CI budget test) |
+| Summary | ≤ 1.4 KB JSON (overview ≤ 48 points; rev. 4) |
+| `index.json` | ≤ 1.3 MB raw / ≤ 400 KB gzip for 1 000 routes (CI budget test; rev. 4, restated from the C1 measurement: 1.16 KB and 0.33 KB gzip per route, because the encoded overview and the hashes do not compress). Revisit shards (§8.4) beyond about 2 500 routes |
 | Filter + sort + rank on device | < 16 ms for 1 000 summaries on an iPhone (one frame); measured in C3 |
 | Detail | ≤ 120 KB (≤ 3993 vertices), typical 20–60 KB |
 | Home first paint from cache | no network wait. Sections render from the cache, then revalidate. |
@@ -768,7 +768,7 @@ Evidence and numbers: [F6C verification](../testing/F6C_VERIFICATION.md). Reprod
 - **Elevation.** Runs of ≤ 4 missing samples (≤ 5 % of a line) are interpolated; anything else leaves the route without elevation (C8).
   Spot heights compare the highest DMV value within 30 m with the OSM `ele`.
 - **Area.** Assigned by the highest point inside **approximate editorial polygons** (`batches.json`), not official outlines.
-- **`homeRegion` is `null`** for all routes (SURS municipality table not sourced). F5P's "in your region" reason needs it.
+- **`homeRegion`** was `null` in the first C1 run. Rev. 4 sources it (§22.1): municipality from the OSM boundary, region from the Eurostat LAU–NUTS table.
 - **Duration** is `estimate: {model: 'din33466-x0.75', provisional: true}`, present only with measured ascent. `version` is the OSM relation
   version; caches should key on `contentHash`.
 - **Names** that are only codes use from/to; names shared by several routes are disambiguated.
@@ -782,3 +782,35 @@ Evidence and numbers: [F6C verification](../testing/F6C_VERIFICATION.md). Reprod
 4. **`homeRegion`**: approve sourcing the SURS municipality → region table (and the OSM municipality boundaries).
 5. **DC7** validation set: which independent routes (not the 57 used for the 0.75 factor).
 6. **Recovering rejected routes**: 137 end at an unnamed junction/farm and 160 branch; options are per-relation editorial overrides or accepting the loss.
+
+
+## 22. C1 follow-ups (2026-12-07)
+
+User decisions on C1 (2026-12-07): merge the C0 docs PR (#23, done) and retarget #24; fix the known direction issue and complete
+the two review samples, documenting findings honestly and **not marking unreviewed routes as individually verified**; keep long-distance
+stages and educational paths only when they are useful standalone hikes; keep the approximate area boundaries provisional; source official
+municipality → region mappings; validate DIN × 0.75 on independent routes before any production ETA; do not recover rejected routes
+automatically; keep `pyosmium` if reproducible.
+
+### 22.1 C1 follow-ups
+
+| Decision | Result |
+|---|---|
+| Direction fix | Name vote reaches a named place within 600 m of a trail end. `Stara Fužina – Pl. Blatce` no longer published as a descent. Three more mis-oriented routes surfaced (church as destination) and are rejected rather than repaired. Tests added |
+| Samples | 13 routes desk-checked against the live OSM API and the data. **No batch signed; all 118 routes `unreviewed`.** Record: [F6C_REVIEW_C1.md](../testing/F6C_REVIEW_C1.md). Two sampled routes are road-heavy or lack elevation; one is T6 and very steep. Those are questions for the human reviewer |
+| Stages and educational paths | New rejection `long-distance-fragment` (check C4): an `iwn`/`nwn` or "stage" route needs named start and end (or a loop). Four fragments dropped. Juliana Trail Stage 6, Alpe Adria Trail E26 and eight educational or themed paths remain |
+| Area boundaries | Unchanged and **provisional** (approximate editorial polygons) |
+| Home region | `data/catalogue/municipality-regions.json` (212 municipalities, Eurostat LAU–NUTS 2023, CC BY 4.0, `scripts/catalogue/municipality_regions.py`) plus OSM municipality boundaries from the extract. All 118 routes have a region (gorenjska, goriska, podravska, savinjska, koroska). Manifest and route files carry the attribution |
+| DIN × 0.75 | **Not validated.** An acceptance gate exists (`duration-validation.ts`: ≥ 30 independent routes, ≥ 10 gentle and ≥ 10 alpine, ≥ 2 sources, median error ≤ 5 %, ≥ 80 % within ±25 %, terrain bias ≤ 15 %) with an empty reference file, so `catalogue:validate-duration` reports `insufficient-data`. The time stays `provisional: true` and is not used for recommendations |
+| Rejected routes | No automatic recovery. 833 rejections remain listed with reasons |
+| `pyosmium` | Kept. The full extract was re-run in this session from the pinned PBF and produced the same 951 relations, so the extraction is reproducible |
+
+Net: 124 → **118** published routes (Julijske Alpe 66, Pohorje–Kozjak 52). The removed six were wrongly oriented, fragments or duplicates of fragments.
+
+### 22.2 Decisions requiring approval after the C1 follow-ups
+
+1. **Review:** a named person signs the two samples (`reviews/<batch>.json`), deciding on the road-heavy routes (Mangart, Dravograd) and the T6 route.
+2. **DC7 reference set:** which independent source supplies at least 30 routes with citable times and an acceptable licence.
+3. **Area polygons** and the next areas (Karavanke, Kamniško-Savinjske Alpe, Pohorje remainder) for C6.
+4. **Rejected routes:** keep accepting the loss, or write per-relation editorial overrides (not planned).
+5. Whether to start **C2** (static distribution) once #24 has passed CI (the user has authorised it after that).

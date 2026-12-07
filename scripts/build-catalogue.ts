@@ -17,6 +17,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { nearestOnLine } from '../packages/shared/src/geo';
+import { buildLocator, type MunicipalityTable } from '../packages/shared/src/route-catalogue/regions';
 import { areaAt, type BatchesConfig, type ReviewRecord } from '../packages/shared/src/route-catalogue/compose';
 import { fillShortGaps } from '../packages/shared/src/route-catalogue/elevation';
 import { buildContext, evaluateRelation, findDuplicates, type Evaluated } from '../packages/shared/src/route-catalogue/candidates';
@@ -75,6 +76,8 @@ function prepare() {
   const dmv = new Dmv(cfg.elevation.files.map(file => join(dmvDir, file.name)), join(dmvDir, 'sheets.json'));
   console.log(`extract ${raw.source.osmBase}: ${raw.relations.length} relations; DMV sheets ${dmv.sheetCount()}`);
   const context = buildContext(raw);
+  const regionTable = JSON.parse(readFileSync(join(DATA, 'municipality-regions.json'), 'utf8')) as MunicipalityTable;
+  const locate = buildLocator(raw.municipalities ?? [], regionTable);
   const rejections: Rejection[] = [];
   const survivors: (Evaluated & {ok: true})[] = [];
   raw.relations.forEach((relation, i) => {
@@ -111,13 +114,14 @@ function prepare() {
       elevation = {status: 'verified', samples: values, interpolated: filled.interpolated, spotHeights};
     } else elevation = {status: 'unavailable', reason: `GURS DMV has no data for ${missing} of ${dense.length} line points.`};
     const area = areaAt(highest, cfg.areas);
+    const locality = locate(item.line[0]!);
     const batch = cfg.batches.find(b => b.area === area);
     if (!batch) {
       rejections.push({relationId: item.source.relation.id, version: item.source.relation.version, name: item.source.relation.tags.name ?? null, code: 'outside-batch-area', check: 'C1',
         detail: `The ${elevation.status === 'verified' ? 'highest' : 'start'} point lies outside the pilot area polygons (${cfg.batches.map(b => b.id).join(', ')}).`});
       continue;
     }
-    files.get(batch.id)!.push({...item.source, elevation});
+    files.get(batch.id)!.push({...item.source, municipality: locality.municipality, homeRegion: locality.homeRegion, elevation});
   }
   mkdirSync(join(DATA, 'sources'), {recursive: true});
   let published = 0;

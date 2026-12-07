@@ -3,7 +3,8 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
-import { gunzipSync } from 'node:zlib';
+import { gunzipSync, gzipSync } from 'node:zlib';
+import { HOME_REGIONS } from '../src/hiker-profile';
 import { reviewSample } from '../src/route-catalogue/compose';
 import { CatalogueIndexSchema, ManifestSchema, RouteDetailSchema, type RouteDetail } from '../src/route-catalogue/schema';
 import type { SourceFile } from '../src/route-catalogue/types';
@@ -95,7 +96,8 @@ describe('F6C committed catalogue release', () => {
         assert.deepEqual([summary.descentMeters, summary.maxElevationMeters, detail.profile], [null, null, null]);
         assert.ok(detail.geometry.coordinates.every(c => c[2] === null), `${id}: no elevation on any vertex`);
       } else assert.ok(detail.geometry.coordinates.every(c => c[2] !== null), `${id}: elevation on every vertex`);
-      assert.equal(summary.homeRegion, null, 'home region is not sourced in C1');
+      assert.equal(summary.homeRegion === null, detail.provenance.municipality === null, `${id}: a region comes with its municipality`);
+      if (summary.homeRegion) assert.ok((HOME_REGIONS as readonly string[]).includes(summary.homeRegion), `${id}: a known statistical region`);
       assert.ok(summary.difficulty.level !== 'easy' || summary.difficulty.basis === 'sac-scale', `${id}: easy only from sac_scale`);
       assert.ok(summary.difficulty.level !== 'unknown' || summary.difficulty.basis === null);
     }
@@ -131,6 +133,38 @@ describe('F6C committed catalogue release', () => {
       assert.ok(routes.every(route => route.status === (batch.review.state === 'passed' ? 'checked' : 'unreviewed')));
       assert.ok(batch.review.sampleIds.length >= Math.min(5, routes.length));
     }
+  });
+  it('gives every pilot route the statistical region of its start (Eurostat LAU–NUTS), or says nothing', () => {
+    const withRegion = index.routes.filter(route => route.homeRegion !== null).length;
+    assert.ok(withRegion / index.routes.length >= 0.95, `${withRegion} of ${index.routes.length} routes have a region`);
+    assert.equal(manifest.regions.licence.name, 'CC BY 4.0');
+    const expected: Record<string, string[]> = {'julijske-alpe': ['gorenjska', 'goriska'], 'pohorje-kozjak': ['podravska', 'koroska', 'savinjska']};
+    for (const route of index.routes) if (route.homeRegion && route.area) assert.ok(expected[route.area]!.includes(route.homeRegion), `${route.id}: ${route.area} start in ${route.homeRegion}`);
+  });
+  it('pins every detail file by hash in the index, so a downloaded route can be verified (C2 delivery contract)', () => {
+    assert.deepEqual(Object.keys(index.details).sort(), index.routes.map(route => route.id).sort());
+    for (const route of index.routes) {
+      const bytes = readFileSync(join(base, 'routes', `${route.id}.json`));
+      assert.equal(index.details[route.id]!.sha256, createHash('sha256').update(bytes).digest('hex'), route.id);
+      assert.equal(index.details[route.id]!.bytes, bytes.length, route.id);
+    }
+    assert.match(manifest.files.routes.pattern, /^\d{4}-\d{2}-\d{2}\.\d+\/routes\/\{id\}\.json$/);
+    assert.equal(manifest.files.index.path, `${manifest.catalogueVersion}/index.json`);
+  });
+  it('stays inside the size budgets (spec §12): summary, index, detail and release', () => {
+    const indexBytes = readFileSync(join(base, 'index.json')).length;
+    const perRoute = indexBytes / index.routes.length;
+    // Spec §12 rev. 4: measured at 118 routes, a summary with its detail digest is about 1.16 KB raw and 0.33 KB gzipped
+    // (the encoded overview and the hashes do not compress), so the 1 000-route budget is 1.3 MB raw / 400 KB gzipped.
+    assert.ok(perRoute <= 1300, `index ${Math.round(perRoute)} B per route (summary + a 100 B detail digest)`);
+    assert.ok(indexBytes * (1000 / index.routes.length) <= 1.3 * 1024 * 1024, 'the index projects to ≤ 1.3 MB at 1 000 routes');
+    assert.ok(gzipSync(readFileSync(join(base, 'index.json'))).length * (1000 / index.routes.length) <= 400 * 1024, 'the gzipped index projects to ≤ 400 KB at 1 000 routes');
+    for (const route of index.routes) assert.ok(index.details[route.id]!.bytes <= 120 * 1024, `${route.id} detail ≤ 120 KB`);
+    for (const route of index.routes) assert.ok(JSON.stringify(route).length <= 1400, `${route.id} summary ≤ 1.4 KB`);
+    const total = [join(base, 'index.json'), join(base, 'report.json'), ...routeFiles.map(name => join(base, 'routes', name))].reduce((sum, file) => sum + readFileSync(file).length, 0);
+    assert.ok(total <= 25 * 1024 * 1024, 'release ≤ 25 MB');
+    const manifestBytes = readFileSync(join(ROOT, 'catalogue/v1/manifest.json')).length;
+    assert.ok(manifestBytes <= 8 * 1024, `the manifest is fetched on every start: ${manifestBytes} B`);
   });
   it('commits the exact sources the release is built from (AC2)', () => {
     const dir = join(ROOT, 'data/catalogue/sources');

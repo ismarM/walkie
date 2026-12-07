@@ -9,6 +9,8 @@ Specification: [F6C spec](../../docs/product/F6C_CATALOGUE_DISCOVERY.md). Verifi
 |---|---|---|
 | `batches.json` | Pilot areas (editorial polygons), batches, thresholds, review rules, release revision, DEM description and pinned ZIP checksums | yes |
 | `sources/<batch>.json.gz` | For every **published** route: the relation, its member ways, nearby features, the road/place evidence for the start and end, and the DMV elevation samples. This is everything `build` needs, so the release can be rebuilt offline | yes |
+| `municipality-regions.json` | The 212 Slovenian municipalities with their statistical region (Eurostat LAU–NUTS table, CC BY 4.0); built by `scripts/catalogue/municipality_regions.py` | yes |
+| `validation/duration-reference.json` | Independent reference times for validating the provisional walking time (empty until an approved source is chosen) | yes |
 | `rejections.json` | Every relation that was **not** published, with the failed check and the reason; plus the PBF file name and SHA-256 and the funnel counts | yes |
 | `reviews/<batch>.json` | A human batch sign-off (absent until a reviewer signs) | yes, when signed |
 | `../../catalogue/v1/` | The generated release: `manifest.json`, `<version>/index.json`, `<version>/routes/<id>.json`, `<version>/report.json`, `<version>/review-<batch>.md` | yes |
@@ -30,7 +32,7 @@ Manual steps (network, large files):
 ```sh
 npx tsx scripts/build-catalogue.ts fetch-pbf     # Geofabrik slovenia-latest.osm.pbf
 npx tsx scripts/build-catalogue.ts fetch-dmv     # GURS DMV 5 m, quadrants SZ + SV; SHA-256 is verified against batches.json
-npx tsx scripts/build-catalogue.ts extract       # PBF -> raw extract (pyosmium), only relations touching a batch box
+npx tsx scripts/build-catalogue.ts extract       # PBF -> raw extract (pyosmium): relations touching a batch box, features, roads, municipality boundaries
 npx tsx scripts/build-catalogue.ts prepare       # evaluate, de-duplicate, sample elevation -> sources/ and rejections.json
 npx tsx scripts/build-catalogue.ts build         # sources -> catalogue/v1/<version>/   (offline)
 ```
@@ -57,9 +59,10 @@ passable or suitable for the user.
 
 - **Geometry, names, tags, places, difficulty tags:** © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
   `sources/`, `rejections.json` and `catalogue/v1/` are derived databases and stay under ODbL with this attribution. Every route
-  record carries it; the app must show it wherever catalogue data appears. The share-alike offer of the served dataset is decision DC12 (C2).
+  record carries it; the app must show it wherever catalogue data appears. The share-alike offer of the served dataset is decision DC12 (the single-file export is still open).
 - **Elevation:** Geodetska uprava RS, Digitalni model višin DMV 5 m (2007–2016), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
   (GURS General Terms 2020). Only values sampled along routes are committed, never the grids.
+- **Statistical region of each route's start:** the municipality comes from the OSM boundary (ODbL); its region from the Eurostat LAU–NUTS correspondence table (© European Union – Eurostat, CC BY 4.0, `municipality-regions.json`, rebuilt with `scripts/catalogue/municipality_regions.py` from `EU-27-LAU-2023-NUTS-2021.xlsx`, SHA-256 recorded in the file). A start outside every known Slovenian municipality gets no region.
 - **Area polygons, templates, thresholds:** the project's own work (proposed CC BY 4.0).
 - **Provisional walking time:** DIN 33466 × 0.75, a calibration against published Slovenian times (C0 study §3). Not validated on independent routes; never shown as a published time.
 
@@ -68,6 +71,6 @@ Pinned DMV files (SHA-256, from `batches.json`): `DMV0050_SZ.ZIP` 782 750 344 by
 ## Known limitations
 
 - The two area polygons are **approximate editorial outlines**, not official delineations; a route near a border may carry the wrong area.
-- `homeRegion` is `null` for every route (the SURS municipality table is not yet sourced).
+- `homeRegion` comes from the Eurostat LAU–NUTS table (2023 municipalities); a municipality created or renamed later would get no region until the table is refreshed.
 - Pohorje routes almost never carry `sac_scale`; their difficulty is `unknown` rather than guessed.
 - The DMV 5 m model dates from 2007–2016 aerial imagery; a short gap with no data is interpolated only up to 100 m and ≤ 5 % of a line, otherwise the route has no elevation.

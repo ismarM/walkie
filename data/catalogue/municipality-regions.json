@@ -1,0 +1,1288 @@
+{
+ "format": 1,
+ "source": {
+  "dataset": "Eurostat LAU–NUTS correspondence table (EU-27-LAU-2023-NUTS-2021), sheet SI",
+  "url": "https://ec.europa.eu/eurostat/web/nuts/local-administrative-units",
+  "file": "EU-27-LAU-2023-NUTS-2021.xlsx",
+  "sha256": "42fc14e597fa8f217a99ed397002271bceb694825156d55579ad863155eec765",
+  "licence": {
+   "name": "CC BY 4.0",
+   "url": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  "attribution": "© European Union – Eurostat, LAU–NUTS correspondence table"
+ },
+ "municipalities": [
+  {
+   "lau": "1",
+   "name": "Ajdovščina",
+   "nuts3": "SI043",
+   "region": "goriska"
+  },
+  {
+   "lau": "2",
+   "name": "Beltinci",
+   "nuts3": "SI031",
+   "region": "pomurska"
+  },
+  {
+   "lau": "3",
+   "name": "Bled",
+   "nuts3": "SI042",
+   "region": "gorenjska"
+  },
+  {
+   "lau": "4",
+   "name": "Bohinj",
+   "nuts3": "SI042",
+   "region": "gorenjska"
+  },
+  {
+   "lau": "5",
+   "name": "Borovnica",
+   "nuts3": "SI041",
+   "region": "osrednjeslovenska"
+  },
+  {
+   "lau": "6",
+   "name": "Bovec",
+   "nuts3": "SI043",
+   "region": "goriska"
+  },
+  {
+   "lau": "7",
+   "name": "Brda",
+   "nuts3": "SI043",
+   "region": "goriska"
+  },
+  {
+   "lau": "8",
+   "name": "Brezovica",
+   "nuts3": "SI041",
+   "region": "osrednjeslovenska"
+  },
+  {
+   "lau": "9",
+   "name": "Brežice",
+   "nuts3": "SI036",
+   "region": "posavska"
+  },
+  {
+   "lau": "10",
+   "name": "Tišina",
+   "nuts3": "SI031",
+   "region": "pomurska"
+  },
+  {
+   "lau": "11",
+   "name": "Celje",
+   "nuts3": "SI034",
+   "region": "savinjska"
+  },
+  {
+   "lau": "12",
+   "name": "Cerklje na Gorenjskem",
+   "nuts3": "SI042",
+   "region": "gorenjska"
+  },
+  {
+   "lau": "13",
+   "name": "Cerknica",
+   "nuts3": "SI038",
+   "region": "primorsko-notranjska"
+  },
+  {
+   "lau": "14",
+   "name": "Cerkno",
+   "nuts3": "SI043",
+   "region": "goriska"
+  },
+  {
+   "lau": "15",
+   "name": "Črenšovci",
+   "nuts3": "SI031",
+   "region": "pomurska"
+  },
+  {
+   "lau": "16",
+   "name": "Črna na Koroškem",
+   "nuts3": "SI033",
+   "region": "koroska"
+  },
+  {
+   "lau": "17",
+   "name": "Črnomelj",
+   "nuts3": "SI037",
+   "region": "jugovzhodna"
+  },
+  {
+   "lau": "18",
+   "name": "Destrnik",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "19",
+   "name": "Divača",
+   "nuts3": "SI044",
+   "region": "obalno-kraska"
+  },
+  {
+   "lau": "20",
+   "name": "Dobrepolje",
+   "nuts3": "SI041",
+   "region": "osrednjeslovenska"
+  },
+  {
+   "lau": "21",
+   "name": "Dobrova - Polhov Gradec",
+   "nuts3": "SI041",
+   "region": "osrednjeslovenska"
+  },
+  {
+   "lau": "22",
+   "name": "Dol pri Ljubljani",
+   "nuts3": "SI041",
+   "region": "osrednjeslovenska"
+  },
+  {
+   "lau": "23",
+   "name": "Domžale",
+   "nuts3": "SI041",
+   "region": "osrednjeslovenska"
+  },
+  {
+   "lau": "24",
+   "name": "Dornava",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "25",
+   "name": "Dravograd",
+   "nuts3": "SI033",
+   "region": "koroska"
+  },
+  {
+   "lau": "26",
+   "name": "Duplek",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "27",
+   "name": "Gorenja vas - Poljane",
+   "nuts3": "SI042",
+   "region": "gorenjska"
+  },
+  {
+   "lau": "28",
+   "name": "Gorišnica",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "29",
+   "name": "Gornja Radgona",
+   "nuts3": "SI031",
+   "region": "pomurska"
+  },
+  {
+   "lau": "30",
+   "name": "Gornji Grad",
+   "nuts3": "SI034",
+   "region": "savinjska"
+  },
+  {
+   "lau": "31",
+   "name": "Gornji Petrovci",
+   "nuts3": "SI031",
+   "region": "pomurska"
+  },
+  {
+   "lau": "32",
+   "name": "Grosuplje",
+   "nuts3": "SI041",
+   "region": "osrednjeslovenska"
+  },
+  {
+   "lau": "33",
+   "name": "Šalovci",
+   "nuts3": "SI031",
+   "region": "pomurska"
+  },
+  {
+   "lau": "34",
+   "name": "Hrastnik",
+   "nuts3": "SI035",
+   "region": "zasavska"
+  },
+  {
+   "lau": "35",
+   "name": "Hrpelje - Kozina",
+   "nuts3": "SI044",
+   "region": "obalno-kraska"
+  },
+  {
+   "lau": "36",
+   "name": "Idrija",
+   "nuts3": "SI043",
+   "region": "goriska"
+  },
+  {
+   "lau": "37",
+   "name": "Ig",
+   "nuts3": "SI041",
+   "region": "osrednjeslovenska"
+  },
+  {
+   "lau": "38",
+   "name": "Ilirska Bistrica",
+   "nuts3": "SI038",
+   "region": "primorsko-notranjska"
+  },
+  {
+   "lau": "39",
+   "name": "Ivančna Gorica",
+   "nuts3": "SI041",
+   "region": "osrednjeslovenska"
+  },
+  {
+   "lau": "40",
+   "name": "Izola/Isola",
+   "nuts3": "SI044",
+   "region": "obalno-kraska"
+  },
+  {
+   "lau": "41",
+   "name": "Jesenice",
+   "nuts3": "SI042",
+   "region": "gorenjska"
+  },
+  {
+   "lau": "42",
+   "name": "Juršinci",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "43",
+   "name": "Kamnik",
+   "nuts3": "SI041",
+   "region": "osrednjeslovenska"
+  },
+  {
+   "lau": "44",
+   "name": "Kanal",
+   "nuts3": "SI043",
+   "region": "goriska"
+  },
+  {
+   "lau": "45",
+   "name": "Kidričevo",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "46",
+   "name": "Kobarid",
+   "nuts3": "SI043",
+   "region": "goriska"
+  },
+  {
+   "lau": "47",
+   "name": "Kobilje",
+   "nuts3": "SI031",
+   "region": "pomurska"
+  },
+  {
+   "lau": "48",
+   "name": "Kočevje",
+   "nuts3": "SI037",
+   "region": "jugovzhodna"
+  },
+  {
+   "lau": "49",
+   "name": "Komen",
+   "nuts3": "SI044",
+   "region": "obalno-kraska"
+  },
+  {
+   "lau": "50",
+   "name": "Koper/Capodistria",
+   "nuts3": "SI044",
+   "region": "obalno-kraska"
+  },
+  {
+   "lau": "51",
+   "name": "Kozje",
+   "nuts3": "SI034",
+   "region": "savinjska"
+  },
+  {
+   "lau": "52",
+   "name": "Kranj",
+   "nuts3": "SI042",
+   "region": "gorenjska"
+  },
+  {
+   "lau": "53",
+   "name": "Kranjska Gora",
+   "nuts3": "SI042",
+   "region": "gorenjska"
+  },
+  {
+   "lau": "54",
+   "name": "Krško",
+   "nuts3": "SI036",
+   "region": "posavska"
+  },
+  {
+   "lau": "55",
+   "name": "Kungota",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "56",
+   "name": "Kuzma",
+   "nuts3": "SI031",
+   "region": "pomurska"
+  },
+  {
+   "lau": "57",
+   "name": "Laško",
+   "nuts3": "SI034",
+   "region": "savinjska"
+  },
+  {
+   "lau": "58",
+   "name": "Lenart",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "59",
+   "name": "Lendava/Lendva",
+   "nuts3": "SI031",
+   "region": "pomurska"
+  },
+  {
+   "lau": "60",
+   "name": "Litija",
+   "nuts3": "SI035",
+   "region": "zasavska"
+  },
+  {
+   "lau": "61",
+   "name": "Ljubljana",
+   "nuts3": "SI041",
+   "region": "osrednjeslovenska"
+  },
+  {
+   "lau": "62",
+   "name": "Ljubno",
+   "nuts3": "SI034",
+   "region": "savinjska"
+  },
+  {
+   "lau": "63",
+   "name": "Ljutomer",
+   "nuts3": "SI031",
+   "region": "pomurska"
+  },
+  {
+   "lau": "64",
+   "name": "Logatec",
+   "nuts3": "SI041",
+   "region": "osrednjeslovenska"
+  },
+  {
+   "lau": "65",
+   "name": "Loška dolina",
+   "nuts3": "SI038",
+   "region": "primorsko-notranjska"
+  },
+  {
+   "lau": "66",
+   "name": "Loški Potok",
+   "nuts3": "SI037",
+   "region": "jugovzhodna"
+  },
+  {
+   "lau": "67",
+   "name": "Luče",
+   "nuts3": "SI034",
+   "region": "savinjska"
+  },
+  {
+   "lau": "68",
+   "name": "Lukovica",
+   "nuts3": "SI041",
+   "region": "osrednjeslovenska"
+  },
+  {
+   "lau": "69",
+   "name": "Majšperk",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "70",
+   "name": "Maribor",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "71",
+   "name": "Medvode",
+   "nuts3": "SI041",
+   "region": "osrednjeslovenska"
+  },
+  {
+   "lau": "72",
+   "name": "Mengeš",
+   "nuts3": "SI041",
+   "region": "osrednjeslovenska"
+  },
+  {
+   "lau": "73",
+   "name": "Metlika",
+   "nuts3": "SI037",
+   "region": "jugovzhodna"
+  },
+  {
+   "lau": "74",
+   "name": "Mežica",
+   "nuts3": "SI033",
+   "region": "koroska"
+  },
+  {
+   "lau": "75",
+   "name": "Miren - Kostanjevica",
+   "nuts3": "SI043",
+   "region": "goriska"
+  },
+  {
+   "lau": "76",
+   "name": "Mislinja",
+   "nuts3": "SI033",
+   "region": "koroska"
+  },
+  {
+   "lau": "77",
+   "name": "Moravče",
+   "nuts3": "SI041",
+   "region": "osrednjeslovenska"
+  },
+  {
+   "lau": "78",
+   "name": "Moravske Toplice",
+   "nuts3": "SI031",
+   "region": "pomurska"
+  },
+  {
+   "lau": "79",
+   "name": "Mozirje",
+   "nuts3": "SI034",
+   "region": "savinjska"
+  },
+  {
+   "lau": "80",
+   "name": "Murska Sobota",
+   "nuts3": "SI031",
+   "region": "pomurska"
+  },
+  {
+   "lau": "81",
+   "name": "Muta",
+   "nuts3": "SI033",
+   "region": "koroska"
+  },
+  {
+   "lau": "82",
+   "name": "Naklo",
+   "nuts3": "SI042",
+   "region": "gorenjska"
+  },
+  {
+   "lau": "83",
+   "name": "Nazarje",
+   "nuts3": "SI034",
+   "region": "savinjska"
+  },
+  {
+   "lau": "84",
+   "name": "Nova Gorica",
+   "nuts3": "SI043",
+   "region": "goriska"
+  },
+  {
+   "lau": "85",
+   "name": "Novo mesto",
+   "nuts3": "SI037",
+   "region": "jugovzhodna"
+  },
+  {
+   "lau": "86",
+   "name": "Odranci",
+   "nuts3": "SI031",
+   "region": "pomurska"
+  },
+  {
+   "lau": "87",
+   "name": "Ormož",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "88",
+   "name": "Osilnica",
+   "nuts3": "SI037",
+   "region": "jugovzhodna"
+  },
+  {
+   "lau": "89",
+   "name": "Pesnica",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "90",
+   "name": "Piran/Pirano",
+   "nuts3": "SI044",
+   "region": "obalno-kraska"
+  },
+  {
+   "lau": "91",
+   "name": "Pivka",
+   "nuts3": "SI038",
+   "region": "primorsko-notranjska"
+  },
+  {
+   "lau": "92",
+   "name": "Podčetrtek",
+   "nuts3": "SI034",
+   "region": "savinjska"
+  },
+  {
+   "lau": "93",
+   "name": "Podvelka",
+   "nuts3": "SI033",
+   "region": "koroska"
+  },
+  {
+   "lau": "94",
+   "name": "Postojna",
+   "nuts3": "SI038",
+   "region": "primorsko-notranjska"
+  },
+  {
+   "lau": "95",
+   "name": "Preddvor",
+   "nuts3": "SI042",
+   "region": "gorenjska"
+  },
+  {
+   "lau": "96",
+   "name": "Ptuj",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "97",
+   "name": "Puconci",
+   "nuts3": "SI031",
+   "region": "pomurska"
+  },
+  {
+   "lau": "98",
+   "name": "Rače - Fram",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "99",
+   "name": "Radeče",
+   "nuts3": "SI036",
+   "region": "posavska"
+  },
+  {
+   "lau": "100",
+   "name": "Radenci",
+   "nuts3": "SI031",
+   "region": "pomurska"
+  },
+  {
+   "lau": "101",
+   "name": "Radlje ob Dravi",
+   "nuts3": "SI033",
+   "region": "koroska"
+  },
+  {
+   "lau": "102",
+   "name": "Radovljica",
+   "nuts3": "SI042",
+   "region": "gorenjska"
+  },
+  {
+   "lau": "103",
+   "name": "Ravne na Koroškem",
+   "nuts3": "SI033",
+   "region": "koroska"
+  },
+  {
+   "lau": "104",
+   "name": "Ribnica",
+   "nuts3": "SI037",
+   "region": "jugovzhodna"
+  },
+  {
+   "lau": "105",
+   "name": "Rogašovci",
+   "nuts3": "SI031",
+   "region": "pomurska"
+  },
+  {
+   "lau": "106",
+   "name": "Rogaška Slatina",
+   "nuts3": "SI034",
+   "region": "savinjska"
+  },
+  {
+   "lau": "107",
+   "name": "Rogatec",
+   "nuts3": "SI034",
+   "region": "savinjska"
+  },
+  {
+   "lau": "108",
+   "name": "Ruše",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "109",
+   "name": "Semič",
+   "nuts3": "SI037",
+   "region": "jugovzhodna"
+  },
+  {
+   "lau": "110",
+   "name": "Sevnica",
+   "nuts3": "SI036",
+   "region": "posavska"
+  },
+  {
+   "lau": "111",
+   "name": "Sežana",
+   "nuts3": "SI044",
+   "region": "obalno-kraska"
+  },
+  {
+   "lau": "112",
+   "name": "Slovenj Gradec",
+   "nuts3": "SI033",
+   "region": "koroska"
+  },
+  {
+   "lau": "113",
+   "name": "Slovenska Bistrica",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "114",
+   "name": "Slovenske Konjice",
+   "nuts3": "SI034",
+   "region": "savinjska"
+  },
+  {
+   "lau": "115",
+   "name": "Starše",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "116",
+   "name": "Sveti Jurij ob Ščavnici",
+   "nuts3": "SI031",
+   "region": "pomurska"
+  },
+  {
+   "lau": "117",
+   "name": "Šenčur",
+   "nuts3": "SI042",
+   "region": "gorenjska"
+  },
+  {
+   "lau": "118",
+   "name": "Šentilj",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "119",
+   "name": "Šentjernej",
+   "nuts3": "SI037",
+   "region": "jugovzhodna"
+  },
+  {
+   "lau": "120",
+   "name": "Šentjur",
+   "nuts3": "SI034",
+   "region": "savinjska"
+  },
+  {
+   "lau": "121",
+   "name": "Škocjan",
+   "nuts3": "SI037",
+   "region": "jugovzhodna"
+  },
+  {
+   "lau": "122",
+   "name": "Škofja Loka",
+   "nuts3": "SI042",
+   "region": "gorenjska"
+  },
+  {
+   "lau": "123",
+   "name": "Škofljica",
+   "nuts3": "SI041",
+   "region": "osrednjeslovenska"
+  },
+  {
+   "lau": "124",
+   "name": "Šmarje pri Jelšah",
+   "nuts3": "SI034",
+   "region": "savinjska"
+  },
+  {
+   "lau": "125",
+   "name": "Šmartno ob Paki",
+   "nuts3": "SI034",
+   "region": "savinjska"
+  },
+  {
+   "lau": "126",
+   "name": "Šoštanj",
+   "nuts3": "SI034",
+   "region": "savinjska"
+  },
+  {
+   "lau": "127",
+   "name": "Štore",
+   "nuts3": "SI034",
+   "region": "savinjska"
+  },
+  {
+   "lau": "128",
+   "name": "Tolmin",
+   "nuts3": "SI043",
+   "region": "goriska"
+  },
+  {
+   "lau": "129",
+   "name": "Trbovlje",
+   "nuts3": "SI035",
+   "region": "zasavska"
+  },
+  {
+   "lau": "130",
+   "name": "Trebnje",
+   "nuts3": "SI037",
+   "region": "jugovzhodna"
+  },
+  {
+   "lau": "131",
+   "name": "Tržič",
+   "nuts3": "SI042",
+   "region": "gorenjska"
+  },
+  {
+   "lau": "132",
+   "name": "Turnišče",
+   "nuts3": "SI031",
+   "region": "pomurska"
+  },
+  {
+   "lau": "133",
+   "name": "Velenje",
+   "nuts3": "SI034",
+   "region": "savinjska"
+  },
+  {
+   "lau": "134",
+   "name": "Velike Lašče",
+   "nuts3": "SI041",
+   "region": "osrednjeslovenska"
+  },
+  {
+   "lau": "135",
+   "name": "Videm",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "136",
+   "name": "Vipava",
+   "nuts3": "SI043",
+   "region": "goriska"
+  },
+  {
+   "lau": "137",
+   "name": "Vitanje",
+   "nuts3": "SI034",
+   "region": "savinjska"
+  },
+  {
+   "lau": "138",
+   "name": "Vodice",
+   "nuts3": "SI041",
+   "region": "osrednjeslovenska"
+  },
+  {
+   "lau": "139",
+   "name": "Vojnik",
+   "nuts3": "SI034",
+   "region": "savinjska"
+  },
+  {
+   "lau": "140",
+   "name": "Vrhnika",
+   "nuts3": "SI041",
+   "region": "osrednjeslovenska"
+  },
+  {
+   "lau": "141",
+   "name": "Vuzenica",
+   "nuts3": "SI033",
+   "region": "koroska"
+  },
+  {
+   "lau": "142",
+   "name": "Zagorje ob Savi",
+   "nuts3": "SI035",
+   "region": "zasavska"
+  },
+  {
+   "lau": "143",
+   "name": "Zavrč",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "144",
+   "name": "Zreče",
+   "nuts3": "SI034",
+   "region": "savinjska"
+  },
+  {
+   "lau": "146",
+   "name": "Železniki",
+   "nuts3": "SI042",
+   "region": "gorenjska"
+  },
+  {
+   "lau": "147",
+   "name": "Žiri",
+   "nuts3": "SI042",
+   "region": "gorenjska"
+  },
+  {
+   "lau": "148",
+   "name": "Benedikt",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "149",
+   "name": "Bistrica ob Sotli",
+   "nuts3": "SI036",
+   "region": "posavska"
+  },
+  {
+   "lau": "150",
+   "name": "Bloke",
+   "nuts3": "SI038",
+   "region": "primorsko-notranjska"
+  },
+  {
+   "lau": "151",
+   "name": "Braslovče",
+   "nuts3": "SI034",
+   "region": "savinjska"
+  },
+  {
+   "lau": "152",
+   "name": "Cankova",
+   "nuts3": "SI031",
+   "region": "pomurska"
+  },
+  {
+   "lau": "153",
+   "name": "Cerkvenjak",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "154",
+   "name": "Dobje",
+   "nuts3": "SI034",
+   "region": "savinjska"
+  },
+  {
+   "lau": "155",
+   "name": "Dobrna",
+   "nuts3": "SI034",
+   "region": "savinjska"
+  },
+  {
+   "lau": "156",
+   "name": "Dobrovnik/Dobronak",
+   "nuts3": "SI031",
+   "region": "pomurska"
+  },
+  {
+   "lau": "157",
+   "name": "Dolenjske Toplice",
+   "nuts3": "SI037",
+   "region": "jugovzhodna"
+  },
+  {
+   "lau": "158",
+   "name": "Grad",
+   "nuts3": "SI031",
+   "region": "pomurska"
+  },
+  {
+   "lau": "159",
+   "name": "Hajdina",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "160",
+   "name": "Hoče - Slivnica",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "161",
+   "name": "Hodoš/Hodos",
+   "nuts3": "SI031",
+   "region": "pomurska"
+  },
+  {
+   "lau": "162",
+   "name": "Horjul",
+   "nuts3": "SI041",
+   "region": "osrednjeslovenska"
+  },
+  {
+   "lau": "163",
+   "name": "Jezersko",
+   "nuts3": "SI042",
+   "region": "gorenjska"
+  },
+  {
+   "lau": "164",
+   "name": "Komenda",
+   "nuts3": "SI041",
+   "region": "osrednjeslovenska"
+  },
+  {
+   "lau": "165",
+   "name": "Kostel",
+   "nuts3": "SI037",
+   "region": "jugovzhodna"
+  },
+  {
+   "lau": "166",
+   "name": "Križevci",
+   "nuts3": "SI031",
+   "region": "pomurska"
+  },
+  {
+   "lau": "167",
+   "name": "Lovrenc na Pohorju",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "168",
+   "name": "Markovci",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "169",
+   "name": "Miklavž na Dravskem polju",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "170",
+   "name": "Mirna Peč",
+   "nuts3": "SI037",
+   "region": "jugovzhodna"
+  },
+  {
+   "lau": "171",
+   "name": "Oplotnica",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "172",
+   "name": "Podlehnik",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "173",
+   "name": "Polzela",
+   "nuts3": "SI034",
+   "region": "savinjska"
+  },
+  {
+   "lau": "174",
+   "name": "Prebold",
+   "nuts3": "SI034",
+   "region": "savinjska"
+  },
+  {
+   "lau": "175",
+   "name": "Prevalje",
+   "nuts3": "SI033",
+   "region": "koroska"
+  },
+  {
+   "lau": "176",
+   "name": "Razkrižje",
+   "nuts3": "SI031",
+   "region": "pomurska"
+  },
+  {
+   "lau": "177",
+   "name": "Ribnica na Pohorju",
+   "nuts3": "SI033",
+   "region": "koroska"
+  },
+  {
+   "lau": "178",
+   "name": "Selnica ob Dravi",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "179",
+   "name": "Sodražica",
+   "nuts3": "SI037",
+   "region": "jugovzhodna"
+  },
+  {
+   "lau": "180",
+   "name": "Solčava",
+   "nuts3": "SI034",
+   "region": "savinjska"
+  },
+  {
+   "lau": "181",
+   "name": "Sveta Ana",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "182",
+   "name": "Sveti Andraž v Slov. goricah",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "183",
+   "name": "Šempeter - Vrtojba",
+   "nuts3": "SI043",
+   "region": "goriska"
+  },
+  {
+   "lau": "184",
+   "name": "Tabor",
+   "nuts3": "SI034",
+   "region": "savinjska"
+  },
+  {
+   "lau": "185",
+   "name": "Trnovska vas",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "186",
+   "name": "Trzin",
+   "nuts3": "SI041",
+   "region": "osrednjeslovenska"
+  },
+  {
+   "lau": "187",
+   "name": "Velika Polana",
+   "nuts3": "SI031",
+   "region": "pomurska"
+  },
+  {
+   "lau": "188",
+   "name": "Veržej",
+   "nuts3": "SI031",
+   "region": "pomurska"
+  },
+  {
+   "lau": "189",
+   "name": "Vransko",
+   "nuts3": "SI034",
+   "region": "savinjska"
+  },
+  {
+   "lau": "190",
+   "name": "Žalec",
+   "nuts3": "SI034",
+   "region": "savinjska"
+  },
+  {
+   "lau": "191",
+   "name": "Žetale",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "192",
+   "name": "Žirovnica",
+   "nuts3": "SI042",
+   "region": "gorenjska"
+  },
+  {
+   "lau": "193",
+   "name": "Žužemberk",
+   "nuts3": "SI037",
+   "region": "jugovzhodna"
+  },
+  {
+   "lau": "194",
+   "name": "Šmartno pri Litiji",
+   "nuts3": "SI041",
+   "region": "osrednjeslovenska"
+  },
+  {
+   "lau": "195",
+   "name": "Apače",
+   "nuts3": "SI031",
+   "region": "pomurska"
+  },
+  {
+   "lau": "196",
+   "name": "Cirkulane",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "197",
+   "name": "Kostanjevica na Krki",
+   "nuts3": "SI036",
+   "region": "posavska"
+  },
+  {
+   "lau": "198",
+   "name": "Makole",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "199",
+   "name": "Mokronog - Trebelno",
+   "nuts3": "SI037",
+   "region": "jugovzhodna"
+  },
+  {
+   "lau": "200",
+   "name": "Poljčane",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "201",
+   "name": "Renče - Vogrsko",
+   "nuts3": "SI043",
+   "region": "goriska"
+  },
+  {
+   "lau": "202",
+   "name": "Središče ob Dravi",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "203",
+   "name": "Straža",
+   "nuts3": "SI037",
+   "region": "jugovzhodna"
+  },
+  {
+   "lau": "204",
+   "name": "Sveta Trojica v Slov. goricah",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "205",
+   "name": "Sveti Tomaž",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "206",
+   "name": "Šmarješke Toplice",
+   "nuts3": "SI037",
+   "region": "jugovzhodna"
+  },
+  {
+   "lau": "207",
+   "name": "Gorje",
+   "nuts3": "SI042",
+   "region": "gorenjska"
+  },
+  {
+   "lau": "208",
+   "name": "Log - Dragomer",
+   "nuts3": "SI041",
+   "region": "osrednjeslovenska"
+  },
+  {
+   "lau": "209",
+   "name": "Rečica ob Savinji",
+   "nuts3": "SI034",
+   "region": "savinjska"
+  },
+  {
+   "lau": "210",
+   "name": "Sveti Jurij v Slov. goricah",
+   "nuts3": "SI032",
+   "region": "podravska"
+  },
+  {
+   "lau": "211",
+   "name": "Šentrupert",
+   "nuts3": "SI037",
+   "region": "jugovzhodna"
+  },
+  {
+   "lau": "212",
+   "name": "Mirna",
+   "nuts3": "SI037",
+   "region": "jugovzhodna"
+  },
+  {
+   "lau": "213",
+   "name": "Ankaran",
+   "nuts3": "SI044",
+   "region": "obalno-kraska"
+  }
+ ]
+}

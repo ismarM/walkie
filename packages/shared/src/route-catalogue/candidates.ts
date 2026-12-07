@@ -61,6 +61,7 @@ export function sameName(a: string | null | undefined, b: string | null | undefi
   const x = normalise(a), y = normalise(b);
   return x.length > 0 && y.length > 0 && (x === y || (x.length >= 4 && y.length >= 4 && (x.includes(y) || y.includes(x))));
 }
+const PLACE_NAME_METERS = 600;
 export type EvaluateOptions = {elevationAt?: (longitude: number, latitude: number) => number | null};
 
 export function evaluateRelation(relation: ExtractRelation, extract: ExtractFile, context: Context, options: EvaluateOptions = {}): Evaluated {
@@ -108,7 +109,9 @@ export function evaluateRelation(relation: ExtractRelation, extract: ExtractFile
 
   // C4 standalone hike. Orientation: the assembled direction, or reversed when only that way round makes sense.
   const looksLoop = approxMeters(line[0]!, line.at(-1)!) <= LIMITS.loopMeters;
-  const nameNear = (point: LonLat) => context.features.near(point, 150).find(f => f.item.name && ['place', 'hut', 'peak', 'pass', 'saddle'].includes(f.item.kind))?.item.name ?? null;
+  // A village node sits at its centre, so a route that starts at the edge of a village needs a wider reach than a summit.
+  const nameNear = (point: LonLat) => context.features.near(point, 150).find(f => f.item.name && ['place', 'hut', 'peak', 'pass', 'saddle'].includes(f.item.kind))?.item.name
+    ?? context.features.near(point, PLACE_NAME_METERS).filter(f => f.item.name && f.item.kind === 'place').sort((a, b) => a.meters - b.meters)[0]?.item.name ?? null;
   const forward = {start: startAccess(context, line[0]!), end: looksLoop ? null : endDestination(context, line.at(-1)!)};
   const backward = {start: startAccess(context, line.at(-1)!), end: looksLoop ? null : endDestination(context, line[0]!)};
   const ok = (o: typeof forward) => o.start !== null && (looksLoop || o.end !== null);
@@ -133,6 +136,11 @@ export function evaluateRelation(relation: ExtractRelation, extract: ExtractFile
   if (reversed) line = [...line].reverse();
   if (chosen.start === null) return reject(relation, name, 'start-not-reachable', 'C4', 'Neither end has a road, trailhead, car park, bus stop, hut or place within reach.');
   if (!looksLoop && chosen.end === null) return reject(relation, name, 'end-not-destination', 'C4', 'The end is not a peak, hut, lake, saddle, viewpoint or other named destination (a section between junctions).');
+  // Long-distance trails are published only as stages that stand alone: both ends need a name (a fragment with no named
+  // ends cannot be told apart from its siblings, and nobody plans a day around it).
+  const longDistance = (tags.network === 'iwn' || tags.network === 'nwn') || /\b(stage|etapa)\b/i.test(name ?? '');
+  const endsNamed = looksLoop || (Boolean(names !== 0 ? nameFrom : nameNear(line[0]!)) && Boolean(names !== 0 ? nameTo : chosen.end?.name || nameNear(line.at(-1)!)));
+  if (longDistance && !endsNamed) return reject(relation, name, 'long-distance-fragment', 'C4', 'A section of a long-distance trail whose start and end are not both named places, so it is not a stand-alone hike.');
   const loopEnd = {loop: true as const, kind: 'loop' as const, name: null, osmId: null, distanceMeters: Math.round(approxMeters(line[0]!, line.at(-1)!))};
   const end = looksLoop ? loopEnd : {...chosen.end!, loop: false as const};
 

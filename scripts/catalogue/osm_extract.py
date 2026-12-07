@@ -8,7 +8,8 @@ deterministic JSON file with everything the catalogue build needs:
     with its member list and the geometry/tags of its member ways,
   * named destination and gateway features (peaks, huts, saddles, lakes, trailheads, parking, bus stops,
     places, ...) and roads inside the requested boxes,
-  * the outer boundary ways of Slovenia (admin_level=2), used for the "starts in Slovenia" rule.
+  * the outer boundary ways of Slovenia (admin_level=2), used for the "starts in Slovenia" rule,
+  * the municipality (admin_level=8) boundary ways near the boxes, used to give each route its statistical region.
 
 The output is a RAW dataset: it is large and stays OUTSIDE the repository. Nothing here runs in `npm run verify`.
 
@@ -80,6 +81,7 @@ def main():
 
     # Pass 1: relations only (fast).
     relations, boundary_way_ids = [], set()
+    municipalities = {}  # relation id -> {name, ways}; outer ways of admin_level=8 boundaries (občine)
     wanted_ways = set()
     for rel in osmium.FileProcessor(args.pbf, osmium.osm.RELATION):
         tags = rel.tags
@@ -90,10 +92,14 @@ def main():
             wanted_ways.update(ref for kind, ref, _ in members if kind == 'w')
         elif tags.get('boundary') == 'administrative' and tags.get('admin_level') == '2' and tags.get('ISO3166-1') == 'SI':
             boundary_way_ids.update(m.ref for m in rel.members if m.type == 'w' and m.role in ('outer', ''))
-    print(f'pass 1: {len(relations)} hiking relations, {len(wanted_ways)} member ways, {len(boundary_way_ids)} boundary ways', file=sys.stderr)
+        elif tags.get('boundary') == 'administrative' and tags.get('admin_level') == '8' and tags.get('name'):
+            outer = [m.ref for m in rel.members if m.type == 'w' and m.role in ('outer', '')]
+            municipalities[rel.id] = {'name': tags.get('name'), 'ref': tags.get('ref:SI:obcina') or tags.get('ref'), 'ways': outer}
+    muni_way_ids = {w for m in municipalities.values() for w in m['ways']}
+    print(f'pass 1: {len(relations)} hiking relations, {len(wanted_ways)} member ways, {len(boundary_way_ids)} boundary ways, {len(municipalities)} municipality boundaries', file=sys.stderr)
 
     # Pass 2: nodes and ways with locations.
-    ways, roads, features, areas, boundary = {}, [], [], [], {}
+    ways, roads, features, areas, boundary, muni_ways = {}, [], [], [], {}, {}
     fp = osmium.FileProcessor(args.pbf, osmium.osm.NODE | osmium.osm.WAY).with_locations()
     for obj in fp:
         if obj.is_node():
@@ -116,6 +122,8 @@ def main():
         if len(coords) < 2: continue
         if obj.id in boundary_way_ids:
             boundary[obj.id] = coords
+        if obj.id in muni_way_ids:
+            muni_ways[obj.id] = coords
         if obj.id in wanted_ways:
             ways[obj.id] = {'tags': {k: tags.get(k) for k in WAY_TAGS if tags.get(k) is not None}, 'coords': coords}
         if not any(inside(lon, lat, wide) for lon, lat in (coords[0], coords[len(coords) // 2], coords[-1])): continue
@@ -145,6 +153,8 @@ def main():
         'areas': sorted(areas, key=lambda a: a['id']),
         'roads': roads,
         'boundary': [boundary[i] for i in sorted(boundary)],
+        'municipalities': [{'id': i, 'name': m['name'], 'ref': m['ref'], 'rings': [muni_ways[w] for w in m['ways'] if w in muni_ways]}
+                           for i, m in sorted(municipalities.items()) if any(w in muni_ways and any(inside(lon, lat, wide) for lon, lat in muni_ways[w][::5]) for w in m['ways'])],
     }
     with gzip.open(args.out, 'wt', encoding='utf-8', compresslevel=6) as handle:
         json.dump(out, handle, ensure_ascii=False, separators=(',', ':'))

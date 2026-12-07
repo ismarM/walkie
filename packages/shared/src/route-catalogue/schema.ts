@@ -46,6 +46,7 @@ export const RouteSummarySchema = z.strictObject({
   checkedAt: DateOnly, batch: Text(60), contentHash: Hash,
 });
 export type RouteSummary = z.infer<typeof RouteSummarySchema>;
+export type RouteStatus = z.infer<typeof RouteStatusSchema>;
 
 export const KeyPointSchema = z.strictObject({
   label: Text(100), kind: Text(20), osmId: z.string().regex(/^(node|way|relation)\/\d+$/),
@@ -65,6 +66,7 @@ export const RouteDetailSchema = RouteSummarySchema.extend({
     osmBase: z.string().datetime(), licence: z.strictObject({name: Text(80), url: Url}), attribution: Text(200),
     elevation: z.strictObject({dataset: Text(120), provider: Text(120), resolutionMeters: z.number().positive(), licence: z.strictObject({name: Text(80), url: Url}),
       attribution: Text(240)}).nullable(),
+    municipality: Text(80).nullable(),
     osmTags: z.record(z.string(), z.string()),
   }),
   checks: z.array(CheckSchema).min(1).max(20),
@@ -77,13 +79,24 @@ export const ManifestSchema = z.strictObject({
   format: z.literal(CATALOGUE_FORMAT), catalogueVersion: z.string().regex(/^\d{4}-\d{2}-\d{2}\.\d+$/), osmBase: z.string().datetime(),
   licence: z.strictObject({name: Text(80), url: Url}), attribution: Text(200),
   elevation: z.strictObject({dataset: Text(120), licence: z.strictObject({name: Text(80), url: Url}), attribution: Text(240)}),
+  regions: z.strictObject({dataset: Text(160), licence: z.strictObject({name: Text(80), url: Url}), attribution: Text(200)}),
   routeCount: z.number().int().nonnegative(),
   counts: z.strictObject({byStatus: z.record(z.string(), z.number().int()), byArea: z.record(z.string(), z.number().int()), byDifficulty: z.record(z.string(), z.number().int())}),
   batches: z.array(z.strictObject({id: Text(60), area: HikingAreaSchema, routes: z.number().int().nonnegative(), review: z.strictObject({
     state: ReviewStateSchema, sampleIds: z.array(RouteIdSchema), reviewer: Text(80).nullable(), reviewedAt: DateOnly.nullable()})})),
-  files: z.strictObject({index: z.strictObject({path: Text(80), sha256: z.string().regex(/^[0-9a-f]{64}$/), bytes: z.number().int().positive()}),
-    routes: z.strictObject({pattern: Text(80), count: z.number().int().nonnegative()})}),
+  files: z.strictObject({index: z.strictObject({path: z.string().regex(/^\d{4}-\d{2}-\d{2}\.\d+\/index\.json$/), sha256: z.string().regex(/^[0-9a-f]{64}$/), bytes: z.number().int().positive()}),
+    routes: z.strictObject({pattern: z.string().regex(/^\d{4}-\d{2}-\d{2}\.\d+\/routes\/\{id\}\.json$/), count: z.number().int().nonnegative()})}),
 });
 export type CatalogueManifest = z.infer<typeof ManifestSchema>;
-export const CatalogueIndexSchema = z.strictObject({format: z.literal(CATALOGUE_FORMAT), catalogueVersion: ManifestSchema.shape.catalogueVersion, routes: z.array(RouteSummarySchema)});
+/** Integrity of every detail file, so the index (itself pinned by the manifest hash) vouches for each download. */
+export const DetailDigestSchema = z.strictObject({sha256: z.string().regex(/^[0-9a-f]{64}$/), bytes: z.number().int().positive()});
+export const CatalogueIndexSchema = z.strictObject({
+  format: z.literal(CATALOGUE_FORMAT), catalogueVersion: ManifestSchema.shape.catalogueVersion, routes: z.array(RouteSummarySchema),
+  details: z.record(RouteIdSchema, DetailDigestSchema),
+}).superRefine((index, ctx) => {
+  const ids = new Set(index.routes.map(route => route.id));
+  if (ids.size !== index.routes.length) ctx.addIssue({code: 'custom', message: 'Duplicate route id in the index.'});
+  for (const id of ids) if (!index.details[id]) ctx.addIssue({code: 'custom', message: `No detail digest for ${id}.`});
+  for (const id of Object.keys(index.details)) if (!ids.has(id)) ctx.addIssue({code: 'custom', message: `Detail digest for unknown route ${id}.`});
+});
 export type CatalogueIndex = z.infer<typeof CatalogueIndexSchema>;

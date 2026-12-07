@@ -86,6 +86,20 @@ describe('F6C relation evaluation (spec §4.2, §5.3)', () => {
     ];
     for (const [expected, extract, rel] of cases) assert.equal(code(run(extract, rel)), expected, expected);
   });
+  it('keeps a long-distance stage only when both ends are named, and says so when it rejects a fragment', () => {
+    const named = run(withWays(good), relation(40, {network: 'iwn', name: 'Alpina – Testna gora'}, [1]));
+    assert.equal(named.ok, true);
+    const fragment = run(withWays(good), relation(41, {network: 'nwn', name: 'Pot spominov'}, [1]));
+    assert.equal(code(fragment), 'long-distance-fragment');
+    assert.equal(!fragment.ok && fragment.rejection.check, 'C4');
+    assert.equal(code(run(withWays(good), relation(42, {network: 'lwn', name: 'Pot spominov'}, [1]))), 'ok', 'a local trail does not need named ends');
+  });
+  it('orients by the village name when the village centre is a few hundred metres from the trail end', () => {
+    const features: ExtractFile['features'] = [['node/5', 'place', 'Dolina', 46.2965, 14.0, null], ['node/6', 'peak', 'Zgornji vrh', 46.327, 14.0, '1500'], ['node/7', 'parking', null, 46.3, 14.0, null]];
+    const extract = withWays({'1': {...good['1'], coords: [...good['1'].coords].reverse()}}, {features, roads: []});
+    const result = run(extract, relation(43, {name: 'Dolina – Zgornji vrh'}, [1]));
+    assert.equal(result.ok && result.source.reversed, true);
+  });
   it('rejects a line that overlaps itself (out-and-back)', () => {
     const there = path(46.3, 46.327), back = [...there].reverse();
     const result = run(withWays({'1': {tags: {}, coords: there}, '2': {tags: {}, coords: back}}), relation(32, {}, [1, 2]));

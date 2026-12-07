@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "purpose": "Independent reference times for validating the provisional walking-time model (F6C DC7). Empty until an approved source is chosen.",
+  "rules": [
+    "Only routes that are NOT among the 57 itineraries used to fit the 0.75 factor (docs/testing/F6C_SOURCE_STUDY.md).",
+    "One reference time per route and direction, from a citable source whose licence allows using the figure for validation.",
+    "Distance, ascent and descent come from the catalogue's own measured line (catalogue/v1), never from the source.",
+    "At least 30 routes, 10 gentle and 10 alpine, from at least 2 sources; see VALIDATION_CRITERIA in packages/shared/src/route-catalogue/duration-validation.ts."
+  ],
+  "routes": []
+}

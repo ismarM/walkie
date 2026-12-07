@@ -15,19 +15,27 @@
     },
     "attribution": "Geodetska uprava RS, Digitalni model višin DMV 5 m (2007–2016), CC BY 4.0"
   },
-  "routeCount": 124,
+  "regions": {
+    "dataset": "Eurostat LAU–NUTS correspondence table (2023), Slovenia",
+    "licence": {
+      "name": "CC BY 4.0",
+      "url": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    "attribution": "© European Union – Eurostat, LAU–NUTS correspondence table"
+  },
+  "routeCount": 118,
   "counts": {
     "byStatus": {
-      "unreviewed": 124
+      "unreviewed": 118
     },
     "byArea": {
-      "julijske-alpe": 70,
-      "pohorje-kozjak": 54
+      "julijske-alpe": 66,
+      "pohorje-kozjak": 52
     },
     "byDifficulty": {
-      "demanding": 37,
+      "demanding": 36,
       "easy": 4,
-      "unknown": 67,
+      "unknown": 62,
       "very-demanding": 16
     }
   },
@@ -35,7 +43,7 @@
     {
       "id": "julijske-alpe",
       "area": "julijske-alpe",
-      "routes": 70,
+      "routes": 66,
       "review": {
         "state": "pending",
         "sampleIds": [
@@ -54,7 +62,7 @@
     {
       "id": "pohorje-kozjak",
       "area": "pohorje-kozjak",
-      "routes": 54,
+      "routes": 52,
       "review": {
         "state": "pending",
         "sampleIds": [
@@ -73,12 +81,12 @@
   "files": {
     "index": {
       "path": "2026-12-06.1/index.json",
-      "sha256": "fbf751bfe9096dfa139785fbf207fa1cf12821c89e64bf8565799d688e234b6f",
-      "bytes": 129347
+      "sha256": "afce7a21fd47645091c10ba756a610f56ae2252932d226c5a3c07b750e047d4d",
+      "bytes": 136472
     },
     "routes": {
       "pattern": "2026-12-06.1/routes/{id}.json",
-      "count": 124
+      "count": 118
     }
   }
 }

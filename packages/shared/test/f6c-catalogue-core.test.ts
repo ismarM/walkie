@@ -5,6 +5,7 @@ import { classifyDifficulty, describeRoute, displayName, provisionalDurationSeco
 import { assembleRings, inRings, PointGrid, samplePolyline, approxMeters } from '../src/route-catalogue/spatial';
 import { fillShortGaps } from '../src/route-catalogue/elevation';
 import { lineLengthMeters, type LngLat } from '../src/geo';
+import { evaluateDurationModel } from '../src/route-catalogue/duration-validation';
 
 const way = (id: number, coordinates: LngLat[]) => ({id, coordinates});
 // ~110 m per 0.001° latitude
@@ -147,5 +148,34 @@ describe('F6C elevation gap filling (F6 §5.3)', () => {
   });
   it('does not invent values at the ends', () => {
     assert.equal(fillShortGaps([null, ...Array(50).fill(100)]).remaining, 1);
+  });
+});
+
+describe('F6C duration model validation gate (DC7)', () => {
+  const exact = (id: string, terrain: 'gentle' | 'alpine', source: string, factor = 1, independentOfFit = true) => {
+    const distanceMeters = 6000 + id.length * 100, ascentMeters = terrain === 'alpine' ? 900 : 120, descentMeters = terrain === 'alpine' ? 100 : 100;
+    return {id, terrain, distanceMeters, ascentMeters, descentMeters, referenceSeconds: Math.round(provisionalDurationSeconds(distanceMeters, ascentMeters, descentMeters) * factor),
+      source: {name: source, url: 'https://example.test', licence: 'test'}, independentOfFit};
+  };
+  const set = (n: number, factor = 1) => Array.from({length: n}, (_, i) => exact(`r${i}${'x'.repeat(i % 7)}`, i % 2 ? 'alpine' : 'gentle', i % 3 ? 'A' : 'B', factor));
+  it('has no verdict without independent data: the model stays provisional', () => {
+    assert.equal(evaluateDurationModel([]).verdict, 'insufficient-data');
+    assert.equal(evaluateDurationModel(set(10)).verdict, 'insufficient-data');
+  });
+  it('validates a model that matches independent references and fails one that is biased', () => {
+    assert.equal(evaluateDurationModel(set(40)).verdict, 'validated');
+    const slow = evaluateDurationModel(set(40, 1.4));
+    assert.equal(slow.verdict, 'failed');
+    assert.ok(slow.reasons.some(reason => reason.includes('Median error')));
+  });
+  it('ignores references that were used to fit the factor', () => {
+    const mixed = [...set(36), ...Array.from({length: 10}, (_, i) => exact(`fit${i}`, 'alpine', 'A', 2, false))];
+    const result = evaluateDurationModel(mixed);
+    assert.equal(result.routes, 36);
+    assert.equal(result.verdict, 'validated');
+    assert.ok(result.notes[0]!.includes('ignored'));
+  });
+  it('requires two sources', () => {
+    assert.equal(evaluateDurationModel(set(40).map(r => ({...r, source: {...r.source, name: 'A'}}))).verdict, 'insufficient-data');
   });
 });

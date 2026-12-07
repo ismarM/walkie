@@ -24,6 +24,10 @@ export type BatchesConfig = {
 export type ReviewRecord = {batch: string; result: 'passed' | 'failed'; reviewer: string; reviewedAt: string; sampleIds: string[]; notes?: string};
 export type ReviewState = {state: 'pending' | 'passed' | 'failed'; sampleIds: string[]; reviewer: string | null; reviewedAt: string | null};
 
+/** Source of the municipality -> statistical region table (data/catalogue/municipality-regions.json; a test keeps the two in step). */
+export const REGION_TABLE_SOURCE = {dataset: 'Eurostat LAU–NUTS correspondence table (2023), Slovenia', licence: {name: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/'},
+  attribution: '© European Union – Eurostat, LAU–NUTS correspondence table'} as const;
+
 export class CatalogueBuildError extends Error { constructor(message: string) { super(message); this.name = 'CatalogueBuildError'; } }
 
 const KIND_PRIORITY = ['peak', 'hut', 'saddle', 'pass', 'lake', 'shelter', 'viewpoint', 'waterfall', 'cave', 'castle', 'church', 'place'];
@@ -143,7 +147,7 @@ export function composeRoute(source: RouteSource, file: Pick<SourceFile, 'batch'
     name: name!, from: evidence.startName, to: evidence.endName, operator: tags.operator?.slice(0, 150) ?? null, ref,
     network: (tags.network && ['lwn', 'rwn', 'nwn', 'iwn'].includes(tags.network) ? tags.network : null) as RouteSummary['network'],
     start: {latitude: line[0]![1], longitude: line[0]![0]}, end: {latitude: line.at(-1)![1], longitude: line.at(-1)![0]}, loop,
-    area, homeRegion: null,
+    area, homeRegion: source.homeRegion ?? null,
     distanceMeters: Math.round(distance), ascentMeters: ascent, descentMeters: descent, minElevationMeters: minEle, maxElevationMeters: maxEle,
     difficulty, estimate: ascent === null || descent === null ? null : {seconds: provisionalDurationSeconds(distance, ascent, descent), model: 'din33466-x0.75' as const, provisional: true as const},
     destination: {kind: destinationKind, name: evidence.endName},
@@ -165,6 +169,7 @@ export function composeRoute(source: RouteSource, file: Pick<SourceFile, 'batch'
       osmBase: file.osmBase, licence: {name: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/'}, attribution: '© OpenStreetMap contributors',
       elevation: elevation ? {dataset: file.elevation.dataset, provider: file.elevation.provider, resolutionMeters: file.elevation.resolutionMeters,
         licence: file.elevation.licence, attribution: file.elevation.attribution} : null,
+      municipality: source.municipality ?? null,
       osmTags: tags,
     },
     checks,

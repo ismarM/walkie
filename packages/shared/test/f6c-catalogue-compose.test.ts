@@ -85,6 +85,16 @@ describe('F6C route composition (spec §6)', () => {
   });
 });
 
+describe('F6C home region (statistical region of the start)', () => {
+  it('copies the municipality and region found at build time, and leaves both null when unknown', () => {
+    const known = composeRoute(source(100, {municipality: 'Bohinj', homeRegion: 'gorenjska'}), FILE_META, CONFIG, 'unreviewed');
+    assert.equal(known.summary.homeRegion, 'gorenjska');
+    assert.equal(known.detail.provenance.municipality, 'Bohinj');
+    const unknown = composeRoute(source(101), FILE_META, CONFIG, 'unreviewed');
+    assert.deepEqual([unknown.summary.homeRegion, unknown.detail.provenance.municipality], [null, null]);
+  });
+});
+
 describe('F6C batch review (spec §5.4)', () => {
   const ids = Array.from({length: 60}, (_, i) => `osm-r${1000 + i}`);
   it('draws a seeded sample of at least 5 routes or 10 %, deterministically', () => {

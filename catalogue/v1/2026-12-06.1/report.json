@@ -12,15 +12,16 @@
   },
   "funnel": {
     "extractedRelations": 951,
-    "structuralSurvivors": 225,
-    "published": 124,
+    "structuralSurvivors": 217,
+    "published": 118,
     "rejectedByReason": {
       "assembly-branching": 160,
       "assembly-gap": 25,
-      "duplicate": 4,
-      "end-not-destination": 137,
+      "duplicate": 2,
+      "end-not-destination": 142,
       "incomplete-geometry": 130,
       "length-out-of-range": 45,
+      "long-distance-fragment": 4,
       "no-name": 81,
       "not-hiking-network": 3,
       "outside-batch-area": 97,
@@ -28,35 +29,35 @@
       "restricted-access": 18,
       "road-walk": 8,
       "self-overlap": 2,
-      "start-not-reachable": 75,
+      "start-not-reachable": 74,
       "via-ferrata": 19
     }
   },
   "published": {
     "all": {
-      "routes": 124,
+      "routes": 118,
       "length": {
-        "1-5 km": 63,
-        "10-15 km": 12,
+        "1-5 km": 60,
+        "10-15 km": 10,
         "15-35 km": 4,
-        "5-10 km": 45
+        "5-10 km": 44
       },
       "ascent": {
-        "< 300 m": 32,
+        "< 300 m": 28,
         "> 1200 m": 26,
-        "300-700 m": 34,
+        "300-700 m": 32,
         "700-1200 m": 27,
         "unknown": 5
       },
       "difficulty": {
-        "demanding": 37,
+        "demanding": 36,
         "easy": 4,
-        "unknown": 67,
+        "unknown": 62,
         "very-demanding": 16
       },
       "destination": {
-        "church": 10,
-        "hut": 6,
+        "church": 5,
+        "hut": 5,
         "lake": 4,
         "loop": 7,
         "peak": 74,
@@ -67,39 +68,38 @@
       "startAccess": {
         "bus-stop": 5,
         "hut": 1,
-        "parking": 60,
+        "parking": 56,
         "place": 14,
-        "road": 44
+        "road": 42
       },
       "loops": 7,
-      "operators": 29,
-      "withMeasuredAscent": 119,
-      "withSacDifficulty": 57
+      "operators": 27,
+      "withMeasuredAscent": 113,
+      "withSacDifficulty": 56
     },
     "byArea": {
       "julijske-alpe": {
-        "routes": 70,
+        "routes": 66,
         "length": {
-          "1-5 km": 32,
-          "10-15 km": 5,
+          "1-5 km": 29,
+          "10-15 km": 4,
           "15-35 km": 4,
           "5-10 km": 29
         },
         "ascent": {
-          "< 300 m": 11,
+          "< 300 m": 8,
           "> 1200 m": 26,
-          "300-700 m": 13,
+          "300-700 m": 12,
           "700-1200 m": 16,
           "unknown": 4
         },
         "difficulty": {
-          "demanding": 36,
+          "demanding": 35,
           "easy": 3,
-          "unknown": 15,
+          "unknown": 12,
           "very-demanding": 16
         },
         "destination": {
-          "church": 4,
           "lake": 3,
           "loop": 2,
           "peak": 46,
@@ -110,36 +110,36 @@
         "startAccess": {
           "bus-stop": 3,
           "hut": 1,
-          "parking": 35,
+          "parking": 32,
           "place": 9,
-          "road": 22
+          "road": 21
         },
         "loops": 2,
-        "operators": 20,
-        "withMeasuredAscent": 66,
-        "withSacDifficulty": 55
+        "operators": 18,
+        "withMeasuredAscent": 62,
+        "withSacDifficulty": 54
       },
       "pohorje-kozjak": {
-        "routes": 54,
+        "routes": 52,
         "length": {
           "1-5 km": 31,
-          "10-15 km": 7,
-          "5-10 km": 16
+          "10-15 km": 6,
+          "5-10 km": 15
         },
         "ascent": {
-          "< 300 m": 21,
-          "300-700 m": 21,
+          "< 300 m": 20,
+          "300-700 m": 20,
           "700-1200 m": 11,
           "unknown": 1
         },
         "difficulty": {
           "demanding": 1,
           "easy": 1,
-          "unknown": 52
+          "unknown": 50
         },
         "destination": {
-          "church": 6,
-          "hut": 6,
+          "church": 5,
+          "hut": 5,
           "lake": 1,
           "loop": 5,
           "peak": 28,
@@ -148,19 +148,19 @@
         },
         "startAccess": {
           "bus-stop": 2,
-          "parking": 25,
+          "parking": 24,
           "place": 5,
-          "road": 22
+          "road": 21
         },
         "loops": 5,
         "operators": 9,
-        "withMeasuredAscent": 53,
+        "withMeasuredAscent": 51,
         "withSacDifficulty": 2
       }
     }
   },
   "softCheckFailures": {
-    "C7 difficulty from sac_scale unavailable": 82,
+    "C7 difficulty from sac_scale unavailable": 76,
     "C8 elevation unusable": 5,
     "C9 relation older than limit": 0
   },
@@ -1374,9 +1374,9 @@
       "relationId": 2962582,
       "version": 9,
       "name": "Naravske ledine - Uršlja gora",
-      "code": "duplicate",
-      "check": "C5",
-      "detail": "Overlaps relation 15649162 by 100 %."
+      "code": "outside-batch-area",
+      "check": "C1",
+      "detail": "The highest point lies outside the pilot area polygons (julijske-alpe, pohorje-kozjak)."
     },
     {
       "relationId": 2962584,
@@ -1390,9 +1390,9 @@
       "relationId": 2962585,
       "version": 4,
       "name": "Poštarski dom - Uršlja gora (čez Kozarnico)",
-      "code": "duplicate",
-      "check": "C5",
-      "detail": "Overlaps relation 15649161 by 100 %."
+      "code": "outside-batch-area",
+      "check": "C1",
+      "detail": "The highest point lies outside the pilot area polygons (julijske-alpe, pohorje-kozjak)."
     },
     {
       "relationId": 2962586,
@@ -1518,9 +1518,9 @@
       "relationId": 3176909,
       "version": 4,
       "name": "Sojek – Kamna Gora",
-      "code": "start-not-reachable",
+      "code": "end-not-destination",
       "check": "C4",
-      "detail": "Neither end has a road, trailhead, car park, bus stop, hut or place within reach."
+      "detail": "The end is not a peak, hut, lake, saddle, viewpoint or other named destination (a section between junctions)."
     },
     {
       "relationId": 3177096,
@@ -2859,6 +2859,14 @@
       "detail": "2 junction(s) join more than two member ends."
     },
     {
+      "relationId": 12506407,
+      "version": 20,
+      "name": "Via Alpina Purple A2",
+      "code": "start-not-reachable",
+      "check": "C4",
+      "detail": "Neither end has a road, trailhead, car park, bus stop, hut or place within reach."
+    },
+    {
       "relationId": 12506428,
       "version": 12,
       "name": "Via Alpina Purple A1",
@@ -3379,12 +3387,28 @@
       "detail": "2 separate pieces after re-ordering."
     },
     {
+      "relationId": 15631066,
+      "version": 2,
+      "name": "Pot kurirjev in vezistov NOV Slovenije",
+      "code": "long-distance-fragment",
+      "check": "C4",
+      "detail": "A section of a long-distance trail whose start and end are not both named places, so it is not a stand-alone hike."
+    },
+    {
       "relationId": 15631067,
       "version": 2,
       "name": "Pot kurirjev in vezistov NOV Slovenije",
       "code": "assembly-branching",
       "check": "C2",
       "detail": "2 junction(s) join more than two member ends."
+    },
+    {
+      "relationId": 15635126,
+      "version": 2,
+      "name": "Pot kurirjev in vezistov NOV Slovenije",
+      "code": "long-distance-fragment",
+      "check": "C4",
+      "detail": "A section of a long-distance trail whose start and end are not both named places, so it is not a stand-alone hike."
     },
     {
       "relationId": 15639458,
@@ -3453,18 +3477,18 @@
     {
       "relationId": 15649161,
       "version": 1,
-      "name": "026 ~ Pot kurirjev in vezistov NOV Slovenije",
-      "code": "outside-batch-area",
-      "check": "C1",
-      "detail": "The highest point lies outside the pilot area polygons (julijske-alpe, pohorje-kozjak)."
+      "name": "Pot kurirjev in vezistov NOV Slovenije",
+      "code": "long-distance-fragment",
+      "check": "C4",
+      "detail": "A section of a long-distance trail whose start and end are not both named places, so it is not a stand-alone hike."
     },
     {
       "relationId": 15649162,
       "version": 3,
-      "name": "027 ~ Pot kurirjev in vezistov NOV Slovenije",
-      "code": "outside-batch-area",
-      "check": "C1",
-      "detail": "The highest point lies outside the pilot area polygons (julijske-alpe, pohorje-kozjak)."
+      "name": "Pot kurirjev in vezistov NOV Slovenije",
+      "code": "long-distance-fragment",
+      "check": "C4",
+      "detail": "A section of a long-distance trail whose start and end are not both named places, so it is not a stand-alone hike."
     },
     {
       "relationId": 15649163,
@@ -5182,9 +5206,9 @@
       "relationId": 18224626,
       "version": 2,
       "name": "Leskovica – Blegoš",
-      "code": "start-not-reachable",
+      "code": "end-not-destination",
       "check": "C4",
-      "detail": "Neither end has a road, trailhead, car park, bus stop, hut or place within reach."
+      "detail": "The end is not a peak, hut, lake, saddle, viewpoint or other named destination (a section between junctions)."
     },
     {
       "relationId": 18224669,
@@ -5593,6 +5617,14 @@
       "code": "start-not-reachable",
       "check": "C4",
       "detail": "Neither end has a road, trailhead, car park, bus stop, hut or place within reach."
+    },
+    {
+      "relationId": 19169574,
+      "version": 4,
+      "name": "Kr. Gora – Jasna",
+      "code": "end-not-destination",
+      "check": "C4",
+      "detail": "The end is not a peak, hut, lake, saddle, viewpoint or other named destination (a section between junctions)."
     },
     {
       "relationId": 19325192,
@@ -6379,12 +6411,28 @@
       "detail": "No usable name and no from/to."
     },
     {
+      "relationId": 21017082,
+      "version": 1,
+      "name": "Stara Fužina – Pl. Blatce",
+      "code": "end-not-destination",
+      "check": "C4",
+      "detail": "The end is not a peak, hut, lake, saddle, viewpoint or other named destination (a section between junctions)."
+    },
+    {
       "relationId": 21017153,
       "version": 1,
       "name": null,
       "code": "no-name",
       "check": "C10",
       "detail": "No usable name and no from/to."
+    },
+    {
+      "relationId": 21017183,
+      "version": 2,
+      "name": "Stara Fužina – Korita Mostnice – Dom na Vojah",
+      "code": "end-not-destination",
+      "check": "C4",
+      "detail": "The end is not a peak, hut, lake, saddle, viewpoint or other named destination (a section between junctions)."
     },
     {
       "relationId": 21017223,

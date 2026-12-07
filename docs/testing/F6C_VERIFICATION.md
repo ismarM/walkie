@@ -1,6 +1,58 @@
 # F6C verification
 
+## Phase C1 follow-ups (2026-12-07, after the user's C1 review)
+
+Same branch and PR (#24). Review record: [F6C_REVIEW_C1.md](F6C_REVIEW_C1.md). Spec §22.
+
+- Route direction: the name vote also looks for a named place within 600 m. This fixed `Stara Fužina – Pl. Blatce` and exposed three more
+  mis-oriented routes that had been published with a church as destination; they are now rejected, not repaired.
+- Long-distance stages and educational paths stay only when they stand alone (named ends or a loop): new rejection `long-distance-fragment` (4 relations).
+- Home region: municipality from the OSM boundary, region from the Eurostat LAU–NUTS table (212 municipalities, CC BY 4.0); 118 of 118 routes have one.
+- Review samples: desk-checked against the live OSM API and the data; **no batch is signed, every route stays `unreviewed`.**
+- DC7: acceptance gate for the provisional walking time (`duration-validation.ts`, `npm run catalogue:validate-duration`) with an **empty** reference set.
+  The time stays provisional; it has not been validated.
+- The index now pins every detail file by SHA-256 (`details`), so a downloaded route can be verified; the 1 000-route size budget was restated from the measurement (spec §12).
+- The OSM extraction was re-run from the pinned PBF with the municipality boundaries added; it again produced 951 relations (reproducible).
+
+### Release `catalogue/v1/2026-12-06.1` after the follow-ups (118 routes, 123 files, 1.6 MB)
+
+| | Julijske Alpe | Pohorje–Kozjak | All |
+|---|---|---|---|
+| Published | 66 | 52 | **118** (was 124) |
+| Status | `unreviewed` | `unreviewed` | 118 unreviewed, 0 checked |
+| Measured ascent | 62 | 51 | 113 (5 without elevation) |
+| Difficulty from `sac_scale` | 54 | 2 | 56 known, **62 `unknown`** |
+| Length 1–5 / 5–10 / 10–15 / 15–35 km | 29 / 29 / 4 / 4 | 31 / 15 / 6 / 0 | 60 / 44 / 10 / 4 |
+| Destination | peak 46, place 11, lake 3, saddle 3, loop 2, viewpoint 1 | peak 28, church 5, hut 5, place 5, loop 5, saddle 3, lake 1 | peak 74, place 16, loops 7, church 5, hut 5, saddle 6, lake 4, viewpoint 1 |
+| Home region (start) | gorenjska 34, goriska 32 | podravska 22, savinjska 17, koroska 13 | 5 regions, all 118 routes |
+| Operators | 18 | 9 | 27 |
+
+Funnel: 951 relations → 833 rejected, 118 published. New or changed reasons: `long-distance-fragment` 4, `end-not-destination` 142, `start-not-reachable` 74, `duplicate` 2.
+
+Sizes: manifest 2.2 KB; index 136 KB (39 KB gzip, 1.16 KB per route); per-route details 4–60 KB; whole release 1.6 MB. Projected at 1 000 routes:
+index 1.2 MB raw, 330 KB gzip.
+
+### Commands run and results (C1 follow-ups)
+
+| Command | Result |
+|---|---|
+| `osm_extract.py` (re-run, municipality boundaries added) | 951 relations again; 559 municipality boundaries read, those near the boxes kept |
+| `tsx scripts/build-catalogue.ts prepare` | 118 published, 833 rejected (3 min 12 s) |
+| `tsx scripts/build-catalogue.ts build` / `check` | 123 files; `catalogue:check ok` |
+| `npm run verify` | **exit 0**: grpc:check, trails:check, catalogue:check, typecheck ×3, 43 tooling, 101 API, 81 mobile unit, 184 mobile UI, **164 shared** (was 149), API build |
+
+New tests in this step (15 shared): long-distance stage and fragment rule, village-name orientation, municipality → region (5), the DC7 gate (4), home-region and digest checks over the committed release, size budgets.
+
+### Not verified
+
+- Human review of the samples; the line on a map for any route.
+- The provisional walking time on independent routes (DC7): the gate exists, the reference data does not.
+
+---
+
 ## Phase C1 — Catalogue data pipeline (2026-12-07)
+
+> The route counts in this section are the original C1 run (124 routes). The follow-up rebuild above supersedes them (118 routes, same sources and checks plus the fixes listed there).
 
 Spec: [F6C](../product/F6C_CATALOGUE_DISCOVERY.md) §21. Branch `feat/f6c-c1-catalogue-pipeline` (draft PR, stacked on the C0 docs PR #23).
 Data register and reproduction steps: [data/catalogue/README.md](../../data/catalogue/README.md). C1 only; C2–C6 are not started.
