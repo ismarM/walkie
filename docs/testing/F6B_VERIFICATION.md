@@ -1,6 +1,6 @@
 # F6b verification (2026-12-08)
 
-Status: **implemented on a draft PR, not merged. Awaiting the user's iPhone review.** ETAs are off by design (model v1 failed validation).
+Status: **user iPhone review 2026-12-08: "F6b works as expected"; merge approved (PR #29 spec, then PR #30).** Automatic ETAs stay enabled with their uncertainty disclosures (model v2, thin validation margin; see Known limitations).
 
 ## Commands run (branch `feat/f6b-trail-planning`)
 
@@ -51,10 +51,16 @@ Status: **implemented on a draft PR, not merged. Awaiting the user's iPhone revi
 7. Try "Tja in nazaj" with a departure: outbound and return ETAs, the turn-around break, and a longer total. Move a stop: the total stays the same, the legs shift.
 8. Existing flows (Planner, Create, favourites, the four editorial routes, saved ORS plans) behave as before.
 
-Individual iPhone cases are not marked as passed here; they need the user's confirmation.
+The user approved F6b as a whole after testing on the iPhone ("works as expected"). Individual cases above were not recorded one by one and are not marked as passed individually.
 
 ## Known limitations
 
 - The time model passed the pre-registered gate on 91 routes with a **thin margin** (median +4.8 % against ±5 %; 80 of 91 routes from one source family; on the 75 new pool routes alone the median is +5.6 %). The app states its accuracy; see the validation report §6c.1.
 - D7: measured elevation is sent for catalogue-trail waypoints, but there is no forecast to see it while ETAs are off (covered by an API test and a live spike, not on the device).
 - The 40 reference routes come from 2 areas; most references are hribi.net (and mirrors); overlap with the 57 itineraries used to fit 0.75 cannot be excluded because that list was not kept.
+
+## Follow-up (tracked separately, not blocking the merge)
+
+- Additional independent validation: at least 30 more routes from sources other than the hribi.net family (PZS signpost times with permission, tourism boards, own recordings), then re-run the same gate on the union. Any v3 model needs a third untouched set.
+- Extend the validation pool south of ~46.0° N once a terrain model for that area is available.
+- To switch ETAs off, change the verdict in `duration-validation-record.ts`; the UI already shows the no-time state.
