@@ -525,6 +525,8 @@ Full contract: [F5_SMART_PREPARATION.md](product/F5_SMART_PREPARATION.md) §4. S
   catalogue routes never carry `ors`; other origins never carry `catalogue` or the Walkie model. Snapshots without these fields parse as before.
   The endpoint still never calls a router. Saved plans on a catalogue line are a separate payload shape (`geometrySource: 'catalogue-trail'`) in the same
   plans collection; the ORS `SavedPlan` parser rejects it, so builds that predate F6b show "Nepodprta različica načrta".
+- **F6b additions (additive):** `route.waypoints[i].elevationMeters` (optional, −100…3000, catalogue trails only): when present the forecast sends it to Open-Meteo as `elevation`, otherwise Open-Meteo's coarse grid height is used (unchanged for ORS routes).
+  `POST /api/hikes/daylight` `{latitude, longitude, date}` (Slovenia bounds, date within today…+6 in Europe/Ljubljana) → `{date, timeZone:'Europe/Ljubljana', sunrise, sunset, retrievedAt, source:'open-meteo'}`; `400 INVALID_REQUEST`, `503 FORECAST_UNAVAILABLE` (no provider value, no answer). It needs no walking-time model.
 - `POST /api/hikes/preparation` is now `schemaVersion: 2`: the same request plus `preferences`, the same
   forecast fields plus `source`, `suggestions` (summary, equipment, tips, weatherConsiderations, stopNotes,
   warnings, limitations — no coordinates or route fields) and `noticeCodes`. Explicit tap only; mock or

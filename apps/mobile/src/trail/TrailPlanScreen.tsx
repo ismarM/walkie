@@ -1,21 +1,25 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CatalogueError, MAX_TRAIL_PLAN_PAYLOAD_CHARS, SavedTrailPlanSchema, formatHikingDistance, formatSlovenianNumber, returnOffered, trailCopyOf,
+import { CatalogueError, MAX_TRAIL_PLAN_PAYLOAD_CHARS, SavedTrailPlanSchema, formatHikingDistance, formatSlovenianNumber, poiLineOf, returnOffered, stopFromPoi, trailCopyOf,
   type RouteResult, type SavedTrailPlan, type TrailStop } from '@walkie/shared';
 import { areaName, difficultyOf, HOLD_TEXT, UNREVIEWED_EXPLANATION, UNREVIEWED_LABEL } from '../catalogue/catalogue-format';
 import { useCatalogue } from '../catalogue/CatalogueProvider';
 import { DifficultyBadge } from '../components/DifficultyBadge';
 import { Button, Disclosure, Icon, InlineStatus } from '../components/ui';
+import { requestRoutePois } from '../poi-api';
 import { PreparationPanel } from '../PreparationPanel';
 import { savedScheduleFields } from '../plan-schedule';
 import { usePlansStore } from '../saved/PlansStoreProvider';
+import { poiCategoryLabels } from '../strings';
 import { colors, radii, spacing, typography } from '../theme';
+import { DaylightCard } from './DaylightCard';
 import { trailStrings as t } from './trail-strings';
 import { stopFromKeyPoint, type TrailPlanSession } from './use-trail-plan';
 
 const BREAKS = [0, 10, 15, 20, 30] as const;
 
+type PoiState = {kind: 'idle'} | {kind: 'loading'} | {kind: 'error'; message: string} | {kind: 'done'; stops: TrailStop[]; partial: boolean};
 type Loaded = {kind: 'loading'} | {kind: 'ready'} | {kind: 'error'; code: string};
 
 // F6b: plan, prepare for and save a hike on the actual line of a catalogue trail. A form and a result, not a map editor:
@@ -33,6 +37,7 @@ export function TrailPlanScreen({session, routeId, active = true, onBack, onChan
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [newer, setNewer] = useState<RouteResult | null>(null);
   const [withdrawn, setWithdrawn] = useState(false);
+  const [poi, setPoi] = useState<PoiState>({kind: 'idle'});
   const ready = catalogue.status !== 'loading';
 
   // A plan for this route is opened from the catalogue (cache first, offline works for routes that were opened before); a saved plan brings its own copy.
@@ -81,6 +86,21 @@ export function TrailPlanScreen({session, routeId, active = true, onBack, onChan
   const candidates = copy.keyPoints.map(stopFromKeyPoint)
     .filter(stop => stop.alongMeters >= 50 && stop.alongMeters <= copy.distanceMeters - 50 && !chosen.has(stop.id));
 
+  // F4 discovery on the one-way catalogue line; only points within 75 m of the line can become stops. The line is never rerouted.
+  async function findPoi() {
+    const line = poiLineOf(copy);
+    const url = process.env.EXPO_PUBLIC_API_URL;
+    if (!line) { setPoi({kind: 'error', message: t.poiTooLong}); return; }
+    if (!url) { setPoi({kind: 'error', message: t.issue.invalid_copy}); return; }
+    setPoi({kind: 'loading'});
+    try {
+      const response = await requestRoutePois(url, line, false);
+      const stops = response.items.map(item => stopFromPoi(copy, item, poiCategoryLabels[item.category])).filter((stop): stop is TrailStop => stop !== null)
+        .filter(stop => stop.alongMeters >= 50 && stop.alongMeters <= copy.distanceMeters - 50).sort((a, b) => a.alongMeters - b.alongMeters);
+      setPoi({kind: 'done', stops, partial: response.status !== 'complete'});
+    } catch (error) { setPoi({kind: 'error', message: error instanceof Error ? error.message : t.poiNone}); }
+  }
+  const poiCandidates = poi.kind === 'done' ? poi.stops.filter(stop => !chosen.has(stop.id)) : [];
   function addStop(stop: TrailStop) {
     const issue = session.addStop(stop);
     setMessage(issue ? t.issue[issue] : null);
@@ -185,7 +205,22 @@ export function TrailPlanScreen({session, routeId, active = true, onBack, onChan
               <Icon name="plus-circle-outline" /><View style={{flex: 1}}><Text style={typography.body}>{stop.label}</Text>
                 <Text style={typography.caption}>{formatHikingDistance(stop.alongMeters)} od začetka</Text></View></Pressable>)}
           </Disclosure> : <Text style={typography.caption}>{t.noCandidates}</Text>}
+          <Button title={poi.kind === 'error' ? t.poiRetry : t.poiFind} icon="map-search-outline" variant="secondary" disabled={poi.kind === 'loading'} onPress={() => { void findPoi(); }} />
+          {poi.kind === 'loading' && <InlineStatus kind="loading" message={t.poiLoading} />}
+          {poi.kind === 'error' && <InlineStatus kind="error" message={poi.message} />}
+          {poi.kind === 'done' && <View testID="trail-poi-results" style={{gap: spacing.xs}}>
+            {poi.partial && <InlineStatus kind="info" message={t.poiPartial} />}
+            {poiCandidates.length === 0 ? <Text style={typography.caption}>{t.poiNone}</Text>
+              : <Disclosure title={t.poiFound(poiCandidates.length)} summary={t.poiAttribution}>
+                {poiCandidates.map(stop => <Pressable key={stop.id} accessibilityRole="button" accessibilityLabel={`${t.addStop}: ${stop.label}`} onPress={() => addStop(stop)} style={styles.candidate}>
+                  <Icon name="plus-circle-outline" /><View style={{flex: 1}}><Text style={typography.body}>{stop.label}</Text>
+                    <Text style={typography.caption}>{stop.category ? `${poiCategoryLabels[stop.category]} · ` : ''}{formatHikingDistance(stop.alongMeters)} od začetka</Text></View></Pressable>)}
+              </Disclosure>}
+            <Text style={typography.caption}>{t.poiAttribution}</Text>
+          </View>}
         </View>
+
+        <DaylightCard latitude={copy.start.latitude} longitude={copy.start.longitude} />
 
         {noElevation && <View testID="trail-no-elevation"><InlineStatus kind="info" message={`${t.noElevationTitle}. ${t.noElevationBody}`} /></View>}
         {!noElevation && !session.validated && <View testID="trail-no-timing"><InlineStatus kind="info" message={`${t.noTimingTitle}. ${t.noTimingBody}`} /></View>}

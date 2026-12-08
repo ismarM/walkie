@@ -1,0 +1,130 @@
+[
+ {
+  "id": "osm-r10303484",
+  "name": "Dravograd – Šteharski vrh",
+  "distanceMeters": 6799,
+  "ascentMeters": 676,
+  "descentMeters": 0,
+  "loop": false
+ },
+ {
+  "id": "osm-r14098002",
+  "name": "Čebelarska pot",
+  "distanceMeters": 2631,
+  "ascentMeters": 89,
+  "descentMeters": 82,
+  "loop": true
+ },
+ {
+  "id": "osm-r16124615",
+  "name": "Log – Mangart",
+  "distanceMeters": 10959,
+  "ascentMeters": 2086,
+  "descentMeters": 77,
+  "loop": false
+ },
+ {
+  "id": "osm-r1668232",
+  "name": "Šmartno – Kremžarjev vrh",
+  "distanceMeters": 6418,
+  "ascentMeters": 717,
+  "descentMeters": 0,
+  "loop": false
+ },
+ {
+  "id": "osm-r16767956",
+  "name": "Bavšica – Bavški Grintavec",
+  "distanceMeters": 5521,
+  "ascentMeters": 1665,
+  "descentMeters": 41,
+  "loop": false
+ },
+ {
+  "id": "osm-r17596203",
+  "name": "Sp. Stranice – Grad Lindek",
+  "distanceMeters": 2842,
+  "ascentMeters": 258,
+  "descentMeters": 0,
+  "loop": false
+ },
+ {
+  "id": "osm-r17982697",
+  "name": "Vogar – Pl. pri Jezeru",
+  "distanceMeters": 4568,
+  "ascentMeters": 407,
+  "descentMeters": 11,
+  "loop": false
+ },
+ {
+  "id": "osm-r18041047",
+  "name": "Rjava skala – Šija",
+  "distanceMeters": 3234,
+  "ascentMeters": 371,
+  "descentMeters": 32,
+  "loop": false
+ },
+ {
+  "id": "osm-r18286248",
+  "name": "Oplotnica – Brinjeva gora (gozdna)",
+  "distanceMeters": 1807,
+  "ascentMeters": 248,
+  "descentMeters": 0,
+  "loop": false
+ },
+ {
+  "id": "osm-r18966414",
+  "name": "Vršič – Zav. pod Špičkom – Jalovec",
+  "distanceMeters": 8942,
+  "ascentMeters": 1277,
+  "descentMeters": 247,
+  "loop": false
+ },
+ {
+  "id": "osm-r19169575",
+  "name": "Jasna – Bedančev dom – Ciprnik",
+  "distanceMeters": 7021,
+  "ascentMeters": 976,
+  "descentMeters": 104,
+  "loop": false
+ },
+ {
+  "id": "osm-r19359117",
+  "name": "Pl. Polog – Vas Krn",
+  "distanceMeters": 9578,
+  "ascentMeters": 760,
+  "descentMeters": 313,
+  "loop": false
+ },
+ {
+  "id": "osm-r1946774",
+  "name": "Bresternica – Žavcarjev vrh",
+  "distanceMeters": 8655,
+  "ascentMeters": 626,
+  "descentMeters": 0,
+  "loop": false
+ },
+ {
+  "id": "osm-r20395045",
+  "name": "Ljubnica – Golek",
+  "distanceMeters": 1416,
+  "ascentMeters": 248,
+  "descentMeters": 0,
+  "loop": false
+ },
+ {
+  "id": "osm-r21165440",
+  "name": "Poljubinske Ravne – Pl. Lom",
+  "distanceMeters": 3583,
+  "ascentMeters": 369,
+  "descentMeters": 0,
+  "loop": false
+ },
+ {
+  "id": "osm-r2683211",
+  "name": "Maribor – Urban",
+  "distanceMeters": 3099,
+  "ascentMeters": 294,
+  "descentMeters": 44,
+  "loop": false
+ }
+]

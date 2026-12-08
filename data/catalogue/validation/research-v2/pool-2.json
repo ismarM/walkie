@@ -1,0 +1,130 @@
+[
+ {
+  "id": "osm-r1182863",
+  "name": "Izletniška kmetija Ančka",
+  "distanceMeters": 4162,
+  "ascentMeters": 65,
+  "descentMeters": 76,
+  "loop": true
+ },
+ {
+  "id": "osm-r15728319",
+  "name": "Mojstrana – Jerebikovec",
+  "distanceMeters": 2598,
+  "ascentMeters": 851,
+  "descentMeters": 0,
+  "loop": false
+ },
+ {
+  "id": "osm-r16468845",
+  "name": "Gozdec – Dom Petra Skalarja – Prestreljenik",
+  "distanceMeters": 6812,
+  "ascentMeters": 1488,
+  "descentMeters": 94,
+  "loop": false
+ },
+ {
+  "id": "osm-r1668234",
+  "name": "Šmartno – Koča pod Kremžarjevim vrhom",
+  "distanceMeters": 6576,
+  "ascentMeters": 659,
+  "descentMeters": 0,
+  "loop": false
+ },
+ {
+  "id": "osm-r17325023",
+  "name": "Beli Potok – Stenica",
+  "distanceMeters": 4903,
+  "ascentMeters": 709,
+  "descentMeters": 0,
+  "loop": false
+ },
+ {
+  "id": "osm-r17867475",
+  "name": "Pl. Govnjač – Tolminski Kuk",
+  "distanceMeters": 4074,
+  "ascentMeters": 713,
+  "descentMeters": 115,
+  "loop": false
+ },
+ {
+  "id": "osm-r18032910",
+  "name": "Koča pod Bogatinom – Lepa Komna – Lanževica",
+  "distanceMeters": 4986,
+  "ascentMeters": 502,
+  "descentMeters": 11,
+  "loop": false
+ },
+ {
+  "id": "osm-r18045527",
+  "name": "Tolminske Ravne – Vrh nad Škrbino",
+  "distanceMeters": 4603,
+  "ascentMeters": 1129,
+  "descentMeters": 0,
+  "loop": false
+ },
+ {
+  "id": "osm-r1865849",
+  "name": "Naravoslovna učna pot Kebelj (zahtevnejša)",
+  "distanceMeters": 4954,
+  "ascentMeters": 202,
+  "descentMeters": 161,
+  "loop": false
+ },
+ {
+  "id": "osm-r19118730",
+  "name": "Rotek – Mišji grund",
+  "distanceMeters": 2652,
+  "ascentMeters": 298,
+  "descentMeters": 0,
+  "loop": false
+ },
+ {
+  "id": "osm-r19337785",
+  "name": "Paka – Paški Kozjak – Špik",
+  "distanceMeters": 4658,
+  "ascentMeters": 658,
+  "descentMeters": 0,
+  "loop": false
+ },
+ {
+  "id": "osm-r19400080",
+  "name": "Pl. Kuhinja – Pl. Leskovca",
+  "distanceMeters": 2091,
+  "ascentMeters": 231,
+  "descentMeters": 0,
+  "loop": false
+ },
+ {
+  "id": "osm-r20377620",
+  "name": "Mislinjska Dobrava – Fričev vrh",
+  "distanceMeters": 2932,
+  "ascentMeters": 358,
+  "descentMeters": 0,
+  "loop": false
+ },
+ {
+  "id": "osm-r20736390",
+  "name": "Ramšak – Bolnišnica Jesen – Trije kralji",
+  "distanceMeters": 7693,
+  "ascentMeters": 337,
+  "descentMeters": 0,
+  "loop": false
+ },
+ {
+  "id": "osm-r215548",
+  "name": "Skomarje – Rogla",
+  "distanceMeters": 6697,
+  "ascentMeters": 545,
+  "descentMeters": 11,
+  "loop": false
+ },
+ {
+  "id": "osm-r6868537",
+  "name": "Ribčev Laz – Rjava skala",
+  "distanceMeters": 5777,
+  "ascentMeters": 1017,
+  "descentMeters": 24,
+  "loop": false
+ }
+]

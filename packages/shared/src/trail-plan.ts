@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { cumulativeMeters, nearestOnLine, type LngLat } from './geo';
 import { fingerprintOf } from './fingerprint';
 import { MAX_VIA_POINTS } from './contracts';
-import { BREAK_STEP_MINUTES, MAX_BREAK_MINUTES, PoiCategorySchema } from './poi';
+import { BREAK_STEP_MINUTES, MAX_BREAK_MINUTES, POI_MAX_LENGTH_METERS, POI_MAX_VERTICES, PoiCategorySchema, defaultBreakMinutes, type RoutePoi } from './poi';
 import { DURATION_CALIBRATION, provisionalDurationSeconds } from './route-catalogue/classify';
 import { RouteDetailSchema, type RouteDetail } from './route-catalogue/schema';
 import { SelectedRouteSnapshotSchema, MAX_ROUTE_WAYPOINTS, type DurationModel, type SelectedRouteSnapshot } from './selected-route';
@@ -57,6 +57,16 @@ export const tripSeconds = (distanceMeters: number, ascentMeters: number, descen
   provisionalDurationSeconds(distanceMeters, ascentMeters, descentMeters);
 
 type Profile = readonly (readonly [number, number])[];
+/** Measured height at a position along the line (linear between profile samples); null without a profile. */
+export function elevationAt(profile: Profile, along: number): number | null {
+  if (profile.length === 0) return null;
+  if (along <= profile[0]![0]) return Math.round(profile[0]![1]);
+  const last = profile.length - 1;
+  if (along >= profile[last]![0]) return Math.round(profile[last]![1]);
+  let i = 1; while (profile[i]![0] < along) i++;
+  const [a0, e0] = profile[i - 1]!, [a1, e1] = profile[i]!;
+  return Math.round(a1 > a0 ? e0 + (e1 - e0) * (along - a0) / (a1 - a0) : e0);
+}
 /** Ascent and descent of the stretch [from, to] along a profile, with linear interpolation at the ends. */
 export function climbBetween(profile: Profile, from: number, to: number): {ascent: number; descent: number} {
   const at = (along: number) => {
@@ -199,7 +209,8 @@ export function buildCatalogueTrailRoute(input: TrailPlanInput): TrailPlanResult
   }
   const waypoints = alongMeters.map((along, index) => {
     const point = pointAlong(line, along);
-    return {...point, timeZone: TRAIL_TIME_ZONE};
+    const height = copy.profile ? elevationAt(copy.profile, along) : null;
+    return {...point, timeZone: TRAIL_TIME_ZONE, ...(height !== null ? {elevationMeters: height} : {})};
   });
   const stopsOut: SelectedRouteSnapshot['stops'] = [];
   vias.forEach((via, i) => stopsOut.push({waypointIndex: i + 1, label: via.label, breakMinutes: via.breakMinutes, source: via.source, ...(via.category ? {category: via.category} : {})}));
@@ -222,4 +233,22 @@ export function buildCatalogueTrailRoute(input: TrailPlanInput): TrailPlanResult
   if (!parsed.success || legCount < 1) return {ok: false, issue: 'invalid_copy'};
   return {ok: true, plan: {route: parsed.data, alongMeters, summit: useSummit,
     timing: {available: timed, reason: timed ? 'ok' : hasElevation ? 'not_validated' : 'no_elevation'}}};
+}
+
+// --- F4 POI candidates as trail stops (F6b §9) --------------------------------------------------------------------------
+/** The one-way line for POI discovery: 2-D, at most POI_MAX_VERTICES vertices (even stride, ends kept), null when it is too long (> 100 km). */
+export function poiLineOf(copy: Pick<CatalogueTrailCopy, 'geometry' | 'distanceMeters'>): {type: 'LineString'; coordinates: [number, number][]} | null {
+  if (copy.distanceMeters >= POI_MAX_LENGTH_METERS || copy.geometry.coordinates.length < 2) return null;
+  const all = copy.geometry.coordinates.map(([lon, lat]) => [lon, lat] as [number, number]);
+  if (all.length <= POI_MAX_VERTICES) return {type: 'LineString', coordinates: all};
+  const step = (all.length - 1) / (POI_MAX_VERTICES - 1);
+  const picked = Array.from({length: POI_MAX_VERTICES}, (_, i) => all[Math.min(all.length - 1, Math.round(i * step))]!);
+  return {type: 'LineString', coordinates: picked};
+}
+/** A POI becomes a stop only if it can be projected onto the trail within 75 m; the line is never rerouted. `name` is the label to use when OSM has none. */
+export function stopFromPoi(copy: Pick<CatalogueTrailCopy, 'geometry' | 'distanceMeters'>, poi: Pick<RoutePoi, 'latitude' | 'longitude' | 'category' | 'name' | 'osmType' | 'osmId' | 'id'>, fallbackLabel: string): TrailStop | null {
+  const hit = projectOntoTrail(copy, poi);
+  if (!hit) return null;
+  return {id: poi.id, alongMeters: hit.alongMeters, label: (poi.name ?? fallbackLabel).slice(0, 100), breakMinutes: defaultBreakMinutes(poi.category),
+    source: 'openstreetmap', category: poi.category, osmId: `${poi.osmType}/${poi.osmId}`};
 }

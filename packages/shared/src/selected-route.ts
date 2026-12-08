@@ -10,7 +10,8 @@ import { TimeZoneIdSchema } from './time-zone';
 // (ORS now, verified GPX in F6). Published catalogue facts are never merged into it.
 export const MAX_ROUTE_WAYPOINTS = MAX_VIA_POINTS + 2;
 
-export const SnapshotWaypointSchema = GeoPointSchema.extend({timeZone: TimeZoneIdSchema.nullable()}).strict();
+/** `elevationMeters` (F6b D7): the measured height of a catalogue-trail waypoint. When present the forecast asks Open-Meteo for that height instead of its coarse grid-cell height (Krn: 1143 m grid vs 2244 m measured = ~4.5 °C). Absent for ORS routes. */
+export const SnapshotWaypointSchema = GeoPointSchema.extend({timeZone: TimeZoneIdSchema.nullable(), elevationMeters: z.number().finite().min(-100).max(3000).optional()}).strict();
 export const SnapshotStopSchema = z.strictObject({
   waypointIndex: z.number().int().min(1).max(MAX_VIA_POINTS),
   label: z.string().trim().min(1).max(100),

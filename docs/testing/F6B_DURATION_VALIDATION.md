@@ -102,6 +102,33 @@ What the evidence says:
 - Next: freeze a v2 candidate (the additive family above, parameters chosen on **these 40 routes as development data**) and validate it on a **new** set of ≥ 30 catalogue routes with published times that were not in this set, in two or more sources, ideally including own field recordings (optional) and PZS signpost times (maPZS pages are rendered by JavaScript and could not be read automatically; their times appeared only in search snippets and were not used).
 - A new model version changes fingerprints, so existing schedules, forecasts and advice would be outdated with the existing "outdated" states.
 
+## 6b. Round 2: freezing a v2 candidate and collecting a fresh set (2026-12-08, later)
+
+**Candidate chosen on the 40 development routes only** (`scripts/catalogue/fit-duration-v2.ts` → `data/catalogue/validation/v2-candidate.json`, committed before any fresh row existed):
+additive `t = 12 min/km + 12 min per 100 m ascent + 5 min per 100 m descent`, rounded to 5 min (5 km/h flat, 500 m/h up, 1200 m/h down). The grid was bounded by the published models (flat 12–18 min/km,
+ascent 7.5–15, descent 0–7.5 min/100 m): an unbounded fit chose a physically implausible 6 km/h on the flat and was rejected. On the development routes (not a result): median 0.0 %, gentle +0.8 %, alpine −0.1 %,
+leave-one-out median absolute error 9.0 %. The code is `additiveDurationSeconds` (`ADDITIVE_V2`); **nothing in the app uses it**.
+
+**Fresh set.** Only routes that never appeared in any earlier research row were eligible: 64 of the 118 catalogue routes had measured elevation and no earlier row. Four research agents searched for a published author's time per route
+(PZS, mountain clubs, tourism boards, vnaravi.si, outdoor sites, hribi.net and its mirrors), under the same match rules as §2 (stated length within 20 %, ascent within 25 %, start-to-end or loop, one row per route, a non-hribi.net source preferred) and one added rule:
+a time that had to be **added up from legs** is not a published total and is excluded. Rows: `data/catalogue/validation/research-v2/fresh-*.json`; assembled by `build-duration-reference.ts --fresh` into `duration-reference-fresh.json`.
+
+**Yield: 16 routes** (5 gentle, 11 alpine) from 21 rows; 48 of the 64 routes had no matching published time at all (local circular and educational paths, short connections, sections of long itineraries). Of the 16, **15 are hribi.net mirrors (one source family)**
+and 1 is a tourist board. The gate needs ≥ 30 routes, ≥ 10 per terrain class and ≥ 2 sources: **it cannot be met from the current catalogue, so the verdict is `insufficient-data`** and ETAs stay off. The thresholds were not changed.
+
+Preliminary readout, **not a validation** (n = 16, gentle n = 5, dominated by one source family, one row of doubtful identity):
+
+| Model | Median | Within ±25 % | Gentle (n = 5) | Alpine (n = 11) |
+|---|---|---|---|---|
+| v1 DIN × 0.75 | −7.3 % | 75 % | +3.7 % | −7.4 % |
+| v2 additive (frozen) | +2.4 % | 69 % | +22.2 % | −3.7 % |
+
+Neither model clearly wins and the sample cannot separate them: v2's gentle result is driven by three rows (Bresternica – Žavcarjev vrh +80 %, whose page's start point is doubtful; Dravograd – Šteharski vrh +22 %; Mislinja – Završe +29 %), v1's alpine result by long, steep routes. **The earlier hypothesis (additive models fix the gentle bias) is not confirmed by this data**; it is not refuted either.
+Reproduce: `npm run catalogue:validate-duration -- --fresh --model walkie-additive` (and `walkie-din33466`). `--write` refuses anything but v1 on the development set.
+
+**What would unblock a verdict (needs a decision, none is done):** (a) own field recordings, (b) PZS signpost times with written permission, (c) a catalogue release with more routes that have well-documented published times (data pipeline, a separate approval),
+or (d) a second, independent human check of published times for popular routes. Until one of these gives ≥ 30 fresh routes in ≥ 2 source families, no model can be validated.
+
 ## 7. Limitations
 
 - The list of the 57 fitting itineraries was not retained, so overlap with hribi.net rows cannot be excluded (probability small: 57 of thousands, and these are OSM relations); the sensitivity analysis above shows the result does not depend on hribi.net.

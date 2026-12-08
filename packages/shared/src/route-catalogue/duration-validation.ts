@@ -1,7 +1,7 @@
 // F6C: acceptance test for the provisional walking-time model (DC7). The model may only lose its "provisional" label
 // after it passes this on routes that were NOT used to fit the 0.75 factor. Pure; the data lives in
 // data/catalogue/validation/duration-reference.json and is run with `npm run catalogue:validate-duration`.
-import { provisionalDurationSeconds } from './classify';
+import { additiveDurationSeconds, provisionalDurationSeconds } from './classify';
 
 export type ReferenceRoute = {
   id: string; terrain: 'gentle' | 'alpine';
@@ -23,11 +23,18 @@ export type DurationValidation = {
 };
 const median = (values: number[]) => { if (!values.length) return null; const s = [...values].sort((a, b) => a - b); const m = s.length >> 1; return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2; };
 
-export function evaluateDurationModel(references: readonly ReferenceRoute[]): DurationValidation {
+export const DURATION_MODELS = {
+  'walkie-din33466': provisionalDurationSeconds,
+  'walkie-additive': additiveDurationSeconds,
+} as const;
+export type DurationModelName = keyof typeof DURATION_MODELS;
+
+export function evaluateDurationModel(references: readonly ReferenceRoute[], model: DurationModelName = 'walkie-din33466'): DurationValidation {
+  const predict = DURATION_MODELS[model];
   const reasons: string[] = [], notes: string[] = [];
   const usable = references.filter(r => r.independentOfFit && r.referenceSeconds > 0);
   if (usable.length !== references.length) notes.push(`${references.length - usable.length} reference(s) ignored: not independent of the fit, or no reference time.`);
-  const errors = usable.map(r => (provisionalDurationSeconds(r.distanceMeters, r.ascentMeters, r.descentMeters) - r.referenceSeconds) / r.referenceSeconds);
+  const errors = usable.map(r => (predict(r.distanceMeters, r.ascentMeters, r.descentMeters) - r.referenceSeconds) / r.referenceSeconds);
   const terrain = (kind: 'gentle' | 'alpine') => { const own = usable.map((r, i) => ({r, e: errors[i]!})).filter(x => x.r.terrain === kind); return {routes: own.length, medianSignedError: median(own.map(x => x.e))}; };
   const byTerrain = {gentle: terrain('gentle'), alpine: terrain('alpine')};
   const sources = new Set(usable.map(r => r.source.name)).size;

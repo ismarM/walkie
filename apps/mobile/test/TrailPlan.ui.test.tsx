@@ -209,3 +209,57 @@ test('F6b: a route withdrawn from the catalogue keeps its saved plan and says so
   await waitFor(() => expect(screen.getByTestId('trail-withdrawn')).toBeTruthy());
   expect(screen.getByRole('button', {name: 'Shrani spremembe'})).toBeTruthy();
 });
+
+// --- F4 POI stops and the D13 daylight card ----------------------------------------------------------------------------------
+function mockNetwork(options: {poiStatus?: number} = {}) {
+  const line = detailOf(hut.id).geometry.coordinates;
+  const mid = line[Math.floor(line.length / 2)]!;
+  const poiBody = {status: 'complete', reason: null, coverage: {coveredMeters: 1000, totalMeters: 1000, chunks: 1, coveredChunks: 1}, corridorMeters: 300,
+    retrievedAt: '2026-12-08T10:00:00.000Z', source: 'openstreetmap', attribution: '© OpenStreetMap contributors', queryVersion: 'f4-2',
+    items: [{id: 'osm-node-11', osmType: 'node', osmId: 11, category: 'mountain_hut', name: 'Koča Testna', locationKind: 'node', distanceFromRouteMeters: 12, alongRouteMeters: 1000, latitude: mid[1], longitude: mid[0]},
+      {id: 'osm-node-12', osmType: 'node', osmId: 12, category: 'spring', name: 'Daleč', locationKind: 'node', distanceFromRouteMeters: 280, alongRouteMeters: 1100, latitude: mid[1] + 0.01, longitude: mid[0]}]};
+  const requested: string[] = [];
+  jest.spyOn(globalThis, 'fetch').mockImplementation((async (input: unknown) => {
+    const url = String(input); requested.push(url);
+    if (url.endsWith('/api/hikes/pois')) return options.poiStatus ? new Response('{}', {status: options.poiStatus}) : Response.json(poiBody);
+    if (url.endsWith('/api/hikes/daylight')) return Response.json({date: '2026-12-08', timeZone: 'Europe/Ljubljana', sunrise: '2026-12-08T07:19:00+01:00', sunset: '2026-12-08T16:19:00+01:00', retrievedAt: '2026-12-08T10:00:00.000Z', source: 'open-meteo'});
+    throw new Error(`unexpected ${url}`);
+  }) as never);
+  return requested;
+}
+beforeEach(() => { process.env.EXPO_PUBLIC_API_URL = 'https://dev.test'; });
+afterEach(() => { delete process.env.EXPO_PUBLIC_API_URL; });
+
+test('F6b D13: the workspace shows sunrise and sunset at the start without any walking-time estimate', async () => {
+  mockNetwork();
+  await mount(fakeClient(), hut.id);
+  await waitFor(() => expect(screen.getByTestId('trail-daylight-line')).toBeTruthy());
+  expect(screen.getByText('Sončni vzhod 07:19 · zahod 16:19')).toBeTruthy();
+  expect(screen.getByTestId('trail-no-timing')).toBeTruthy();
+});
+
+test('F6b §9: POI discovery lists points within 75 m of the line, adds one as a stop, and shows the OSM attribution', async () => {
+  const requested = mockNetwork();
+  await mount(fakeClient(), hut.id);
+  await waitFor(() => expect(screen.getByRole('button', {name: 'Poišči koče in vodne vire ob poti'})).toBeTruthy());
+  await fireEvent.press(screen.getByRole('button', {name: 'Poišči koče in vodne vire ob poti'}));
+  await waitFor(() => expect(screen.getByTestId('trail-poi-results')).toBeTruthy());
+  expect(requested.filter(url => url.endsWith('/api/hikes/pois')).length).toBe(1);
+  expect(screen.getByText(/1 točk iz OpenStreetMap/)).toBeTruthy();   // the 280 m POI is dropped (not within 75 m)
+  expect(screen.getAllByText('© OpenStreetMap contributors').length).toBeGreaterThan(0);
+  await fireEvent.press(screen.getByText(/1 točk iz OpenStreetMap/));
+  await fireEvent.press(screen.getByRole('button', {name: 'Dodaj postanek: Koča Testna'}));
+  await waitFor(() => expect(screen.getByRole('button', {name: 'Odstrani postanek: Koča Testna'})).toBeTruthy());
+  expect(screen.getByText(/odmor 15 min/)).toBeTruthy();   // the F4 default for a mountain hut
+});
+
+test('F6b §9: when discovery is unavailable the key points still work and the failure is explained', async () => {
+  mockNetwork({poiStatus: 503});
+  await mount(fakeClient(), hut.id);
+  await waitFor(() => expect(screen.getByRole('button', {name: 'Poišči koče in vodne vire ob poti'})).toBeTruthy());
+  await fireEvent.press(screen.getByRole('button', {name: 'Poišči koče in vodne vire ob poti'}));
+  await waitFor(() => expect(screen.getByRole('button', {name: 'Poskusi znova'})).toBeTruthy());
+  expect(screen.queryByTestId('trail-poi-results')).toBeNull();
+  await fireEvent.press(screen.getByText(/Dodaj postanek/));
+  expect(screen.getAllByRole('button', {name: /^Dodaj postanek: /}).length).toBeGreaterThan(0);
+});
