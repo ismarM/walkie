@@ -1,7 +1,13 @@
 # F7 — Live GPS Hiking Navigation
 
-Status: **rev. 1, DRAFT for approval (2026-12-08). Specification only: nothing in this document is implemented, and no F7 code, dependency or native setting has been added.**
+Status: **rev. 2 (2026-12-08): APPROVED by the user with the adjustments below. Not implemented. F7-0 (feasibility spike, separate draft PR) is the only authorized work; F7-1 onward need the spike report and a go-ahead.**
 Baseline: `origin/main` @ `653c01c` (F6b merged).
+
+### Rev. 2 — what the user decided
+- **D1 approved as part of F7:** Walkie continues tracking an active hike when the iPhone is locked or another app is open. **The iOS/Expo permission requirements and limitations must be verified on a physical device first (F7-0); "While Using" is not assumed to be sufficient.** The permission model in §8.1, §8.2, §11 and R3 is therefore a *hypothesis to confirm*, and F7-0's report replaces it with measured facts.
+- **D8 approved (changed):** finished GPS tracks are **kept on the device** for the future F9 history, with a way to delete them (per hike and all). **No cloud upload, no sync**, not in Firestore, not in saved plans.
+- **D2–D7, D9–D12 approved as recommended.** The off-route thresholds (§6.3, §6.4) are **initial values to validate outdoors**, not final.
+- AGENTS.md and the brief no longer exclude background tracking for F7 (this specification is the approval their text asks for).
 Builds on: [F6b catalogue trail planning](F6B_CATALOGUE_TRAIL_PLANNING.md), [F5 schedule and forecast](F5_SMART_PREPARATION.md), [F5R preparation](F5R_DETERMINISTIC_PREPARATION.md), [F4 stops](F4_POI_STOPS.md), [F2 saved plans](F2_SAVED_PLANS.md), [F5P design direction](F5P_ONBOARDING.md), [F5S location](LOCATION_SEARCH.md). Roadmap: [ROADMAP.md](ROADMAP.md).
 Constraints (user, 2026-12-08): reuse existing Walkie functionality; preserve ORS planning, catalogue routes, saved plans and preparation; native 2D map only (no 3D); no GPS claim of trail safety; F5P visual direction; no unrelated features.
 
@@ -9,9 +15,9 @@ Constraints (user, 2026-12-08): reuse existing Walkie functionality; preserve OR
 
 F7 lets a hiker press **"Začni pohod"** on a saved or planned hike, see their live position and progress along that exact line on a native 2D map, pause, resume and finish, and get honest distance, elevation, ETA and off-route information. It adds **no new routing, no network calls during the hike and no cloud storage of positions**.
 
-**Conflict between documents.** [ROADMAP F7](ROADMAP.md#f7--live-gps-navigation-foreground) and the [project brief §7](../PROJECT_BRIEF.md) scope F7 as *foreground-only* and exclude background tracking "until separately approved". The F7 request asks for screen locking and background tracking to be specified. This document is that specification, but **it does not override the exclusion**: background tracking is isolated in its own phase (F7-4) behind decision **D1**. If D1 is declined, F7-1…F7-3 still ship a complete foreground navigation, with a clearly stated limitation (the screen must stay on).
+**Conflict between documents.** [ROADMAP F7](ROADMAP.md#f7--live-gps-navigation-foreground) and the [project brief §7](../PROJECT_BRIEF.md) scope F7 as *foreground-only* and exclude background tracking "until separately approved". The F7 request asks for screen locking and background tracking to be specified. This document is that specification, and background tracking is isolated in its own phase (F7-4). **D1 is now approved** (rev. 2), subject to the physical-device verification of F7-0. If the device shows that continuous background tracking is not reliably achievable, F7-1…F7-3 still ship a complete foreground navigation with a clearly stated limitation, and the user is asked again.
 
-**Recommendation in one paragraph.** Ship foreground navigation first (F7-1…F7-3, no new native dependency beyond a rebuilt dev client for a truthful permission string). Then, on approval of D1, add *session-scoped* background tracking: only while a hike is active (not paused), only with the existing "While Using" permission, with the system's blue location indicator, stopping on pause/finish. No "Always" permission, no automatic restart after a kill, no silent resume. Keep everything on the device.
+**Recommendation in one paragraph.** Ship foreground navigation first (F7-1…F7-3, no new native dependency beyond a rebuilt dev client for a truthful permission string). Then add *session-scoped* background tracking: only while a hike is active (not paused), with the system's location indicator, stopping on pause/finish, no silent resume after a kill. Whether "While Using" suffices or another permission is required is **to be established by F7-0 on the iPhone**. Keep everything on the device.
 
 ## 1. Goal
 
@@ -270,7 +276,7 @@ On launch after sign-in, if a record is `active`/`paused`/`interrupted`:
 
 ### 9.4 Finish and summary
 
-On finish: stop subscription → flush file → **Summary screen**: planned vs actual moving time and total elapsed, route distance walked (progress), recorded track length (separately labelled), ascent from the profile (catalogue only; ORS: planned total only, not presented as actual), start/finish time, gaps if any, short note that figures are approximate. Actions: *Zapri*. The summary and track are then **deleted from the device** unless **D8** is approved (recommended: do not keep, until F9 defines history). The record format is designed so F9 can adopt it without migration.
+On finish: stop subscription → flush file → **Summary screen**: planned vs actual moving time and total elapsed, route distance walked (progress), recorded track length (separately labelled), ascent from the profile (catalogue only; ORS: planned total only, not presented as actual), start/finish time, gaps if any, short note that figures are approximate. Actions: *Zapri*, *Izbriši sled*. The finished hike (summary and track) is then **kept locally** in a device-only store (`hike-finished-<uid>-*.json`, account-keyed, not synced, not in saved plans or Firestore) for F9. The summary screen and a *Moji pohodi* area show each stored hike with **Izbriši** (confirm), plus **Izbriši vse sledi**. Sign-out leaves the files for the same account only. Retention beyond manual deletion, a storage cap (proposal: warn above 50 MB, never delete automatically) and what F9 shows are F9 decisions. The record format lets F9 adopt it without migration.
 
 ## 10. Safety communication
 
@@ -383,7 +389,7 @@ Prerequisites: new EAS development build installed, `npm run device` running ([D
 | T11 | Screen lock (D1) | Lock for 5+ minutes while walking | Tracking continues (blue indicator); on unlock track continuous; no gap |
 | T12 | Battery (D1/foreground) | Walk 60 min, locked (D1) and screen-on (foreground), brightness fixed | Report %/h for each; ≤ 10 %/h locked is the proposed target; otherwise tune and record |
 | T13 | Airplane mode | Enable airplane mode before starting a saved plan | Line, dot, figures work; map note shown; no error dialogs; no request made |
-| T14 | Finish | Walk to the end; also finish 300 m early | Arrival prompt (never auto-finish); early finish asks to confirm; summary correct; subscription ends, indicator gone; deleted afterwards unless D8 |
+| T14 | Finish | Walk to the end; also finish 300 m early | Arrival prompt (never auto-finish); early finish asks to confirm; summary correct; subscription ends, indicator gone; kept locally and deletable (D8) |
 | T15 | Accessibility and layout | VoiceOver on; Dynamic Type 200 %; 320 pt width (SE) | Figures read sensibly, banners announced once, card scrolls, nothing clipped |
 | T16 | Regression | Planner, Create, saved plans, preparation, F6C discovery, F5S "my location" | Unchanged |
 
@@ -402,7 +408,7 @@ Android is secondary: run T1–T10, T13 on a device if one is available; otherwi
 | R7 | **User over-trusts the line/GPS** (the safety risk of this milestone) | Medium / Severe | §10: card, wording, no guarantee claims, copy test, no routing advice; line "may differ" stated; no on-route verdict |
 | R8 | **Permission string / native rebuild** forces a new EAS build; foreground-only builds were previously reused | Certain / Low | Plan the rebuild at F7-3; user approves the build |
 | R9 | **Persistence failure or corruption** loses a hike | Low / Medium | Atomic writes, quarantine, caps, surfaced errors, tests (AC-D8) |
-| R10 | **Privacy of tracks** (home start points) | Low / Medium | Device-only, no sync, deleted after summary unless D8, no logs of coordinates, no telemetry; account-keyed |
+| R10 | **Privacy of tracks** (home start points) | Low / Medium | Device-only, no sync, kept locally for F9 (D8 approved) with per-hike and delete-all, no logs of coordinates, no telemetry; account-keyed |
 | R11 | **Map offline** blank tiles may look like a bug | Medium / Low | Explicit note, line on plain canvas; F8 |
 | R12 | **Testing outdoors** is slow; ORS plans only exist in Slovenia | Medium / Low | Synthetic-track harness covers logic; field tests use a short local walk |
 | R13 | Two location consumers (native dot + ours) or screen unmount leaving GPS running | Low / Medium | Single `location-source`; engine above navigation; AC-E2 verifies removal on every stop path |
@@ -413,18 +419,22 @@ Recommended answers first; each can be accepted, changed or declined.
 
 | # | Decision | Recommendation |
 |---|---|---|
-| **D1** | **Background tracking.** Roadmap/brief exclude it "until separately approved". Approve a *session-scoped* background mode (While Using, only during an active hike, blue indicator, stops on pause/finish, no "Always", no relaunch)? | **Approve, as F7-4 after the P0 spike.** A hiker's phone is mostly locked in a pocket; foreground-only is usable only with the screen on. If declined, ship F7-1…3 with keep-awake and an explicit limitation. |
-| **D2** | Keep the screen awake while a hike is active | **Default on in the foreground-only path, default off (toggle) with D1.** Needs `expo-keep-awake`. |
-| **D3** | Dev-client **rebuild** at F7-3 (permission text, `expo-keep-awake`) and again at F7-4 (`expo-task-manager`, background mode) | **Approve both.** EAS builds are triggered by the user. |
-| **D4** | ORS elevation: show total only (and GPS altitude when accurate) vs adding ORS `elevation=true` (changes ORS planning) vs barometer (`expo-sensors`) | **Total only in F7.** Re-open barometer later; do not touch ORS planning. |
-| **D5** | Off-route constants (§6.4) and one-haptic policy | **Approve as initial values**; tuned by the field tests, changes recorded in the verification document. |
-| **D6** | Position marker: own marker + accuracy circle (recommended) vs native blue dot | **Own marker**, single filtered source. |
-| **D7** | ETA: plan-based with accumulated delay (recommended) vs observed-pace blending | **Plan-based + drift in v1**; blending needs data from real hikes. |
-| **D8** | Keep the finished track/summary on the device after the summary (for F9) | **No.** Delete when the summary is closed; F9 defines history, retention and privacy. |
-| **D9** | Quick-start from catalogue Route Details (default plan settings) | **Not in F7.** A plan is the entry (planning stays one coherent step). |
-| **D10** | Static "V sili pokličite 112." line on the safety card (information only, no SOS feature) | **Approve.** Wording reviewed. |
-| **D11** | PR structure | **F7-1 domain as its own PR; F7-2+F7-3 as one draft feature PR until the iPhone review; F7-4 its own PR.** |
-| **D12** | Android: a secondary platform, verified only if a device is available | **Approve** (as for F6/F6b). |
+| **D1 ✔ approved (verify first)** | **Background tracking.** Roadmap/brief exclude it "until separately approved". Approve a *session-scoped* background mode (While Using, only during an active hike, blue indicator, stops on pause/finish, no "Always", no relaunch)? | **Approved; F7-0 verifies requirements and limitations on the device first.** A hiker's phone is mostly locked in a pocket; foreground-only is usable only with the screen on. If declined, ship F7-1…3 with keep-awake and an explicit limitation. |
+| **D2** ✔ | Keep the screen awake while a hike is active | **Default on in the foreground-only path, default off (toggle) with D1.** Needs `expo-keep-awake`. |
+| **D3** ✔ | Dev-client **rebuild** at F7-3 (permission text, `expo-keep-awake`) and again at F7-4 (`expo-task-manager`, background mode) | **Approve both.** EAS builds are triggered by the user. |
+| **D4** ✔ | ORS elevation: show total only (and GPS altitude when accurate) vs adding ORS `elevation=true` (changes ORS planning) vs barometer (`expo-sensors`) | **Total only in F7.** Re-open barometer later; do not touch ORS planning. |
+| **D5** ✔ | Off-route constants (§6.4) and one-haptic policy | **Approve as initial values**; tuned by the field tests, changes recorded in the verification document. |
+| **D6** ✔ | Position marker: own marker + accuracy circle (recommended) vs native blue dot | **Own marker**, single filtered source. |
+| **D7** ✔ | ETA: plan-based with accumulated delay (recommended) vs observed-pace blending | **Plan-based + drift in v1**; blending needs data from real hikes. |
+| **D8** | Keep the finished track/summary on the device after the summary (for F9) | **APPROVED (changed from "No"): keep locally, deletable, never uploaded.** |
+| **D9** ✔ | Quick-start from catalogue Route Details (default plan settings) | **Not in F7.** A plan is the entry (planning stays one coherent step). |
+| **D10** ✔ | Static "V sili pokličite 112." line on the safety card (information only, no SOS feature) | **Approve.** Wording reviewed. |
+| **D11** ✔ | PR structure | **F7-1 domain as its own PR; F7-2+F7-3 as one draft feature PR until the iPhone review; F7-4 its own PR.** |
+| **D12** ✔ | Android: a secondary platform, verified only if a device is available | **Approve** (as for F6/F6b). |
+
+## 17b. F7-0 outcome
+
+(To be added from the spike report, [F7_0_SPIKE](../testing/F7_0_SPIKE.md), before F7-1 starts.)
 
 ## 18. Out of scope (unchanged and explicit)
 
@@ -432,4 +442,4 @@ Recommended answers first; each can be accepted, changed or declined.
 
 ## 19. Documentation to update at implementation
 
-ROADMAP (F7 row/status), NEXT_STEPS, ARCHITECTURE (hike module, location-source), TESTING (F7 coverage and commands), a new `docs/testing/F7_VERIFICATION.md` (commands, T1–T16 evidence, spike report, battery numbers, tuned constants), `docs/testing/DEVICE_RUN.md` (new dev-client requirement), and the app permission copy. The brief's "background tracking excluded" statement is amended only if D1 is approved.
+ROADMAP (F7 row/status), NEXT_STEPS, ARCHITECTURE (hike module, location-source), TESTING (F7 coverage and commands), a new `docs/testing/F7_VERIFICATION.md` (commands, T1–T16 evidence, spike report, battery numbers, tuned constants), `docs/testing/DEVICE_RUN.md` (new dev-client requirement), and the app permission copy. The brief's and AGENTS.md's "background tracking excluded" statements were amended with this approval (rev. 2).

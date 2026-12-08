@@ -2,7 +2,7 @@
 
 Status: **approved by the user on 2026-12-06** (Direction 2.0 and this order). R0 and F5R are done (F5R merged
 2026-12-07, PR #22, `3131b30`). F6C C0 (research), C1 (catalogue pipeline, 118 routes, all `unreviewed`) and C2 (static distribution) are merged
-([spec rev. 5](F6C_CATALOGUE_DISCOVERY.md)); C3 (mobile integration, PR #26, `8c89652`) is merged after the user's iPhone approval; C4 (Home & Discover, PR #27, `47d8bda`) is merged on the user's approval; C5 (map exploration, PR #28, `5ecde0e`) is merged after the user's iPhone review; F6b (PR #29 spec, PR #30 implementation) is merged after the user's iPhone approval on 2026-12-08 (plan, stops, saving; ETAs on, model v2 validated on 91 fresh routes with a thin margin; [spec](F6B_CATALOGUE_TRAIL_PLANNING.md), [verification](../testing/F6B_VERIFICATION.md)); F7 specification drafted ([F7 spec](F7_LIVE_GPS_NAVIGATION.md), draft, awaiting approval; not started); C6 is not started and each still needs its own approval. Vision and principles are in
+([spec rev. 5](F6C_CATALOGUE_DISCOVERY.md)); C3 (mobile integration, PR #26, `8c89652`) is merged after the user's iPhone approval; C4 (Home & Discover, PR #27, `47d8bda`) is merged on the user's approval; C5 (map exploration, PR #28, `5ecde0e`) is merged after the user's iPhone review; F6b (PR #29 spec, PR #30 implementation) is merged after the user's iPhone approval on 2026-12-08 (plan, stops, saving; ETAs on, model v2 validated on 91 fresh routes with a thin margin; [spec](F6B_CATALOGUE_TRAIL_PLANNING.md), [verification](../testing/F6B_VERIFICATION.md)); F7 specification approved 2026-12-08 ([F7 spec](F7_LIVE_GPS_NAVIGATION.md), rev. 2: background tracking and local track retention approved; F7-0 feasibility spike first); C6 is not started and each still needs its own approval. Vision and principles are in
 the [project brief](../PROJECT_BRIEF.md). The 2026-12-06 direction note
 [PRODUCT_DIRECTION_2026-12.md](PRODUCT_DIRECTION_2026-12.md) is superseded by this file and the brief. The older
 F0–F9 plan ([route-builder roadmap](WALKIE_ROUTE_BUILDER_ROADMAP.md), [blueprint V3](WALKIE_PRODUCT_BLUEPRINT_V3.md))
@@ -63,7 +63,7 @@ Acceptance (outline): every route records source, licence and retrieval date. No
 published figures stay apart. The Home and Route Details designs are preserved.
 
 ### F7 — Live GPS navigation (foreground)
-Draft specification: [F7_LIVE_GPS_NAVIGATION.md](F7_LIVE_GPS_NAVIGATION.md) (phases F7-0…F7-5; background tracking is isolated in F7-4 behind decision D1). The text below is the original outline.
+Draft specification: [F7_LIVE_GPS_NAVIGATION.md](F7_LIVE_GPS_NAVIGATION.md) (approved rev. 2; phases F7-0…F7-5). The outline below predates it: background tracking of an active hike is now in scope (D1), verified first by the F7-0 device spike.
 Needs its own native GPS specification. Scope: explicit foreground permission, start, pause and end, position on the
 planned or verified geometry, progress and remaining distance, ETA drift, an off-route indicator, accuracy display,
 and interruption recovery that never silently restarts tracking. Subscriptions stop when the hike ends. Background

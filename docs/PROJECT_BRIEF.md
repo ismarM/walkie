@@ -71,7 +71,7 @@ In direction, each item delivered only through its own approved milestone:
 Excluded until separately approved:
 
 - Generative AI or LLM features of any kind
-- Background GPS tracking, which needs its own specification
+- Background GPS tracking other than the session-scoped tracking of an active hike approved in the [F7 specification](product/F7_LIVE_GPS_NAVIGATION.md) (D1, 2026-12-08)
 - SOS or emergency functionality, voice-guided turn-by-turn navigation, automatic rerouting
 - Payments, smartwatch support
 
