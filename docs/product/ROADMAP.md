@@ -2,7 +2,7 @@
 
 Status: **approved by the user on 2026-12-06** (Direction 2.0 and this order). R0 and F5R are done (F5R merged
 2026-12-07, PR #22, `3131b30`). F6C C0 (research), C1 (catalogue pipeline, 118 routes, all `unreviewed`) and C2 (static distribution) are merged
-([spec rev. 5](F6C_CATALOGUE_DISCOVERY.md)); C3 (mobile integration, PR #26, `8c89652`) is merged after the user's iPhone approval; C4 (Home & Discover, PR #27, `47d8bda`) is merged on the user's approval; C5 (map exploration, PR #28, `5ecde0e`) is merged after the user's iPhone review; F6b is specified ([spec](F6B_CATALOGUE_TRAIL_PLANNING.md), not implemented, decisions pending); C6 is not started and each still needs its own approval. Vision and principles are in
+([spec rev. 5](F6C_CATALOGUE_DISCOVERY.md)); C3 (mobile integration, PR #26, `8c89652`) is merged after the user's iPhone approval; C4 (Home & Discover, PR #27, `47d8bda`) is merged on the user's approval; C5 (map exploration, PR #28, `5ecde0e`) is merged after the user's iPhone review; F6b is implemented on a draft PR (plan, stops, saving; ETAs off because model v1 failed validation; [spec](F6B_CATALOGUE_TRAIL_PLANNING.md), [verification](../testing/F6B_VERIFICATION.md)), awaiting the iPhone review; C6 is not started and each still needs its own approval. Vision and principles are in
 the [project brief](../PROJECT_BRIEF.md). The 2026-12-06 direction note
 [PRODUCT_DIRECTION_2026-12.md](PRODUCT_DIRECTION_2026-12.md) is superseded by this file and the brief. The older
 F0–F9 plan ([route-builder roadmap](WALKIE_ROUTE_BUILDER_ROADMAP.md), [blueprint V3](WALKIE_PRODUCT_BLUEPRINT_V3.md))
@@ -25,7 +25,7 @@ F6 items: D12 walking-time validation, D13 Storžič lidar, D15 Ojstrica, D16 Pi
 | **R0** | Preserve Naloga 4 (Git tag) | — | — | Annotated tag(s) on the LLM implementation, created before any removal. See [removal plan §1](AI_REMOVAL_PLAN.md#1-preserve-the-naloga-4-implementation). |
 | **F5R** | Preparation without AI | Prepare | R0 | Remove Mistral, mock advice and `/api/hikes/preparation`. Add deterministic clothing and packing rules with stated reasons. Keep schedule, weather, warnings and saved forecasts. |
 | **F6C** | Catalogue expansion | Discover | F6 pipeline | Many more sourced routes, backend catalogue storage, search and filters, profile-based ranking |
-| **F6b** | Catalogue trail planning & preparation | Plan | D12 validation | Plan, prepare and save a hike on a catalogue route's own line; ETAs only after independent validation. **Specification written 2026-12-08: [F6B](F6B_CATALOGUE_TRAIL_PLANNING.md); not implemented** |
+| **F6b** | Catalogue trail planning & preparation | Plan | D12 validation | Plan, prepare and save a hike on a catalogue route's own line; ETAs only after independent validation. **Implemented 2026-12-08 on a draft PR (not merged); ETAs off: v1 failed the independent validation ([report](../testing/F6B_DURATION_VALIDATION.md)); v2 needs a fresh validation set** |
 | **F7** | Live GPS navigation (foreground) | Navigate | F5R, verified/planned geometry | Start, follow and end a hike with position, progress and off-route indication |
 | **F8** | Offline | Navigate | F7 | Offline map area and route pack for a saved hike, no-signal behaviour, storage management |
 | **F9** | Completed hikes and history | Save | F7 (F2 for a manual log) | Completed-hike records, personal history and statistics, private by default |

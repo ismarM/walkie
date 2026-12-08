@@ -120,6 +120,8 @@ export function PreparationPanel({route, schedule, active = true, onBack}: {
   const stale = forecast?.weather.status !== undefined && forecast.weather.status !== 'unavailable' && isForecastStale(forecast.weather.retrievedAt, now);
   const departureText = available ? `${localDateLabel(available.departure)} · ${localClock(available.departure)}` : null;
   const paceNow: PacePreset = inputs.pace ?? 'standard';
+  // F6b: a catalogue trail whose time model has not passed validation has NO time: no departure, timeline or forecast to show (never a guess).
+  const noTiming = route.geometryOrigin === 'catalogue-osm' && route.durationModel == null;
   const primary: 'departure' | 'forecast' | null = result?.status !== 'available' ? (result?.status === 'unavailable' && ['no_departure', 'invalid_departure'].includes(result.reason) ? 'departure' : null)
     : !forecast ? 'forecast' : null;
 
@@ -136,12 +138,13 @@ export function PreparationPanel({route, schedule, active = true, onBack}: {
       {available && <Text style={styles.finish} testID="schedule-headline">Odhod {localClock(available.departure)} · prihod ≈ {localClock(available.completion)}
         {available.crossesMidnight ? ` (${localDateLabel(available.completion)})` : ''}</Text>}
     </View>
-    <Disclosure title={prepStrings.approximateTitle} summary={prepStrings.approximateSummary}>
+    {!noTiming && <Disclosure title={prepStrings.approximateTitle} summary={prepStrings.approximateSummary}>
       <Text style={typography.body}>{SCHEDULE_WARNING_TEXT.ESTIMATE_APPROXIMATE}</Text>
       <Text style={typography.caption}>{PACE_NOTE}</Text>
-    </Disclosure>
+    </Disclosure>}
 
     {zone === null && <InlineStatus message={prepStrings.zoneUnknown} />}
+    {!noTiming && <>
     {primary === 'departure' && !formOpen && <Button title={prepStrings.setDeparture} icon="clock-edit-outline" onPress={openForm} />}
     {primary === 'forecast' && <Button title={forecastBusy.kind === 'loading' ? prepStrings.loadingForecast : prepStrings.refreshForecast} icon="weather-partly-cloudy"
       busy={forecastBusy.kind === 'loading'} onPress={() => { baseline.current = {route: route.fingerprint, schedule: scheduleFp}; void loadForecast(); }} />}
@@ -161,8 +164,9 @@ export function PreparationPanel({route, schedule, active = true, onBack}: {
       </View>
     </Disclosure>
     {result?.status === 'unavailable' && result.reason !== 'no_departure' && <InlineStatus kind="error" message={prepStrings.unavailable[result.reason]} />}
+    </>}
 
-    <View style={styles.card}>
+    {!noTiming && <View style={styles.card}>
       <Text accessibilityRole="header" style={typography.heading}>{prepStrings.paceTitle}</Text>
       <View style={styles.choices}>{paces.map(pace => <Pressable key={pace} accessibilityRole="radio" accessibilityLabel={`${PACE_LABELS[pace].name} — ${PACE_LABELS[pace].detail}`}
         accessibilityState={{selected: paceNow === pace}} onPress={() => setPace(pace)} style={[styles.choice, paceNow === pace && styles.selected]}>
@@ -171,7 +175,7 @@ export function PreparationPanel({route, schedule, active = true, onBack}: {
       </Pressable>)}</View>
       {profilePace !== null && paceNow === profilePace && <Text testID="pace-from-profile" style={typography.caption}>Tvoj običajni tempo iz profila.</Text>}
       <Text style={typography.caption}>{PACE_NOTE}</Text>
-    </View>
+    </View>}
 
     {available && <View style={styles.card} testID="schedule-timeline">
       <Text accessibilityRole="header" style={typography.heading}>{prepStrings.timeline}</Text>

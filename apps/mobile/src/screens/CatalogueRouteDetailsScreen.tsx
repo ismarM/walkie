@@ -5,15 +5,15 @@ import { formatHikingDistance, formatSlovenianNumber, type RouteDetail } from '@
 import { areaName, difficultyOf, HOLD_NOTE, HOLD_TEXT, itineraryOf, regionName, sourceLinks, START_LABEL, UNREVIEWED_EXPLANATION, UNREVIEWED_LABEL } from '../catalogue/catalogue-format';
 import { CatalogueFigures, CatalogueMapCard, CatalogueProfile } from '../components/CatalogueRouteSections';
 import { DifficultyBadge } from '../components/DifficultyBadge';
-import { Disclosure, Icon, InlineStatus } from '../components/ui';
+import { Button, Disclosure, Icon, InlineStatus } from '../components/ui';
 import { SectionTitle } from '../components/RouteDetailsSections';
 import { useSharedFavorites } from '../FavoritesProvider';
 import { colors, elevation, radii, spacing, typography } from '../theme';
 
 // F6C C3: details of a catalogue route. Same structure and tone as the approved Details screen (forest header, quiet cards,
 // a grounded sources footer), without a photograph. It never says "verified": every route is "Nepregledano" until a person signs it.
-export function CatalogueRouteDetailsScreen({detail, source, outdated, onBack, onView3D, active = true}: {
-  detail: RouteDetail; source: 'cache' | 'network'; outdated: boolean; active?: boolean; onBack: () => void; onView3D: () => void;
+export function CatalogueRouteDetailsScreen({detail, source, outdated, onBack, onView3D, onPlan, active = true}: {
+  detail: RouteDetail; source: 'cache' | 'network'; outdated: boolean; active?: boolean; onBack: () => void; onView3D: () => void; onPlan?: () => void;
 }) {
   const favorites = useSharedFavorites();
   const insets = useSafeAreaInsets();
@@ -65,6 +65,7 @@ export function CatalogueRouteDetailsScreen({detail, source, outdated, onBack, o
       {itinerary && <View style={styles.itinerary}><Icon name="map-marker-path" size={22} /><Text style={styles.itineraryText}>{itinerary}</Text></View>}
       <Text style={styles.itineraryText}>Začetek: {START_LABEL[detail.startAccess]}{detail.destination.name ? ` · cilj: ${detail.destination.name}` : ''}. {formatHikingDistance(detail.distanceMeters)}{detail.ascentMeters === null ? '' : `, vzpon ${formatSlovenianNumber(detail.ascentMeters)} m`}.</Text>
       {favorites.error && <InlineStatus kind="error" message={favorites.error} />}
+      {onPlan && <Button title="Načrtuj pohod" icon="calendar-check-outline" onPress={onPlan} />}
       <CatalogueFigures detail={detail} />
       <View style={{gap: 14}}>
         <SectionTitle kicker="POGLEJ, KAM GREŠ" title="Raziskuj teren" />
@@ -76,7 +77,7 @@ export function CatalogueRouteDetailsScreen({detail, source, outdated, onBack, o
             <Text style={styles.keyAlong}>{formatHikingDistance(point.alongMeters)}</Text></View>)}
         </View>}
       </View>
-      <Text style={styles.fine}>Priprava na pohod in izračun povezave za poti iz kataloga bosta na voljo v naslednji različici.</Text>
+      <Text style={styles.fine}>Načrt uporabi natančno črto te poti. Poti ne računamo znova.</Text>
     </View>
     <View style={[styles.sources, {paddingLeft: Math.max(spacing.lg, insets.left), paddingRight: Math.max(spacing.lg, insets.right), paddingBottom: Math.max(insets.bottom, spacing.lg) + spacing.lg}]}>
       <Image source={require('../../assets/topo.png')} resizeMode="cover" accessible={false} pointerEvents="none" style={[styles.fill, {opacity: 0.1}]} />

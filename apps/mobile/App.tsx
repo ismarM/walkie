@@ -33,6 +33,9 @@ import { HomeNavigation } from './src/components/HomeNavigation';
 import { ScreenHost } from './src/components/ScreenHost';
 import { FavoritesProvider } from './src/FavoritesProvider';
 import { PreparationPanel } from './src/PreparationPanel';
+import { TrailPlanScreen } from './src/trail/TrailPlanScreen';
+import { useTrailPlan } from './src/trail/use-trail-plan';
+import { buildCatalogueTrailRoute } from '@walkie/shared';
 import { usePlanningSession } from './src/use-planning-session';
 import { WalkieNavigator } from './src/WalkieNavigator';
 import type { ScreenContracts } from './src/navigation';
@@ -71,6 +74,9 @@ function CatalogueWithFavorites({children}: {children: React.ReactNode}) {
 function Walkie() {
   const session = usePlanningSession();
   const draft = useRouteDraft();
+  const trail = useTrailPlan();
+  const [trailVisited, setTrailVisited] = useState(false);
+  const lastTrail = useRef<string | null>(null);
   const plansStore = usePlansStore();
   const [createVisited, setCreateVisited] = useState(false);
   const [catalogueVisited, setCatalogueVisited] = useState(false);
@@ -96,6 +102,19 @@ function Walkie() {
       const detailsParams = lastDetails.current;
       const Details = detailsParams?.source === 'server' ? RemoteRouteDetails : RouteDetailsScreen;
       currentDetailsId.current = route.name === 'routeDetails' ? route.params.routeId : null;
+      if (route.name === 'trailPlan') lastTrail.current = route.params.routeId;
+      function openTrail(routeId: string) { setTrailVisited(true); open({name: 'trailPlan', params: {routeId}}); }
+      // "Spremeni potek": the trail's start, stops and end become the points of a Create draft (ORS). The trail plan itself stays until it is saved.
+      function changeRoute() {
+        const built = trail.draft ? buildCatalogueTrailRoute({copy: trail.draft.copy, direction: 'one-way', stops: trail.draft.stops, includeHighest: false, validated: false}) : null;
+        if (!built?.ok) return;
+        const points = built.plan.route.waypoints;
+        draft.reset();
+        draft.addPoint({latitude: points[0]!.latitude, longitude: points[0]!.longitude});
+        draft.addPoint({latitude: points.at(-1)!.latitude, longitude: points.at(-1)!.longitude});
+        for (const via of points.slice(1, -1)) draft.addPoint({latitude: via.latitude, longitude: via.longitude});
+        openCreate();
+      }
       function openDiscover(preset?: DiscoverPreset) { discoverPreset.current = preset; setDiscoverVisited(true); setDiscoverOpened(count => count + 1); open({name: 'discover', params: preset}); }
       function openCreate() { setCreateVisited(true); setLastPlanning('createRoute'); open({name: 'createRoute', params: undefined}); }
       function navigate(next: 'home' | 'planner' | 'profile') {
@@ -145,7 +164,7 @@ function Walkie() {
         </ScreenHost>}
         {detailsParams && <ScreenHost testID="route-details-screen" active={screen === 'routeDetails'}>
           {detailsParams.source === 'catalogue' ? <CatalogueRouteDetails key={`catalogue:${detailsParams.routeId}`} routeId={detailsParams.routeId} active={screen === 'routeDetails'}
-            onBack={back} onLoaded={result => setCatalogueDetail(result.detail)} onView3D={() => open({name: 'navigationPreview', params: {routeId: detailsParams.routeId}})} />
+            onBack={back} onLoaded={result => setCatalogueDetail(result.detail)} onPlan={() => openTrail(detailsParams.routeId)} onView3D={() => open({name: 'navigationPreview', params: {routeId: detailsParams.routeId}})} />
           : <Details key={`${detailsParams.source ?? 'bundled'}:${detailsParams.routeId}`} routeId={detailsParams.routeId} active={screen === 'routeDetails'}
             associated={associatedRoutePlan(detailsParams.routeId, session)} onBack={back}
             onView3D={() => open({name: 'navigationPreview', params: {routeId: detailsParams.routeId}})}
@@ -156,6 +175,10 @@ function Walkie() {
               navigate('planner');
               open({name: 'preparation', params: {planRevision: associated.revision}});
             }} />}
+        </ScreenHost>}
+        {trailVisited && lastTrail.current && <ScreenHost testID="trail-plan-screen" active={screen === 'trailPlan'}>
+          <TrailPlanScreen session={trail} routeId={lastTrail.current} active={screen === 'trailPlan'} onBack={back} onChangeRoute={changeRoute}
+            onShowSaved={() => open({name: 'savedPlans', params: undefined})} />
         </ScreenHost>}
         {plannerVisited && <ScreenHost testID="planner-screen" active={screen === 'planner'}>
           <PlannerScreen session={session} active={screen === 'planner'}
@@ -191,7 +214,8 @@ function Walkie() {
           onInvalid={() => navigate('planner')} />
         {screen === 'profile' && <ProfileScreen onSavedPlans={() => open({name:'savedPlans',params:undefined})} />}
         <ScreenHost testID="saved-plans-screen" active={screen === 'savedPlans'}>
-          <SavedPlansScreen session={session} onOpen={() => navigate('planner')} createSession={draft} onOpenCreate={openCreate} />
+          <SavedPlansScreen session={session} onOpen={() => navigate('planner')} createSession={draft} onOpenCreate={openCreate} trailSession={trail}
+            onOpenTrail={routeId => openTrail(routeId)} />
         </ScreenHost>
         <HomeNavigation screen={screen} onNavigate={navigateTab} />
       </View>;

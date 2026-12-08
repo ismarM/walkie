@@ -55,9 +55,12 @@ export function PreparationDetails({route, weather}: {route: SelectedRouteSnapsh
   return <Disclosure title="Viri in omejitve">
     <Text style={typography.caption}>{CHECKLIST_DISCLAIMER}</Text>
     <Text style={typography.caption}>Priprava uporablja točno izbrano pot (točke, odseke, postanke in odmore), čas odhoda in urne napovedi ob prihodih. Pot se pri tem ne izračuna znova. Umetna inteligenca se ne uporablja.</Text>
-    <Text style={typography.caption}>Ocena trajanja: {route.stats.statsSource === 'ors' ? 'ocena poti openrouteservice' : 'izračun iz GPX'}, prilagojena izbranemu tempu (približno, ni preverjena).</Text>
+    <Text style={typography.caption}>{route.stats.statsSource === 'catalogue-geometry'
+      ? route.durationModel ? 'Ocena trajanja: izračun iz dolžine, vzpona in spusta poti iz kataloga (DIN 33466, prilagojen z neodvisnim preverjanjem), prilagojena izbranemu tempu. Približno; ne upošteva razmer, tehničnih odsekov ali tvoje kondicije.'
+        : 'Ocena trajanja za to pot ni na voljo, zato je ne prikazujemo.'
+      : `Ocena trajanja: ${route.stats.statsSource === 'ors' ? 'ocena poti openrouteservice' : 'izračun iz GPX'}, prilagojena izbranemu tempu (približno, ni preverjena).`}</Text>
     {weather && weather.status !== 'unavailable' && <Text style={typography.caption}>Napoved: Open-Meteo, urne vrednosti ob prihodih na točke; pridobljeno {weather.retrievedAt.slice(0, 16).replace('T', ' ')} UTC.</Text>}
-    <Text style={typography.caption}>Viri: openrouteservice · Open-Meteo · © OpenStreetMap contributors.</Text>
+    <Text style={typography.caption}>{route.geometryOrigin === 'catalogue-osm' ? 'Viri: pot iz kataloga (OpenStreetMap, višine GURS) · Open-Meteo · © OpenStreetMap contributors. Pot je nepregledana.' : 'Viri: openrouteservice · Open-Meteo · © OpenStreetMap contributors.'}</Text>
     <Text style={typography.caption}>Podatki o točkah ne potrjujejo dostopa, odpiralnega časa, varnosti vode ali razpoložljivosti zavetja.</Text>
   </Disclosure>;
 }

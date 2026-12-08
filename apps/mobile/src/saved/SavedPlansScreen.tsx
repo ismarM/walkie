@@ -1,17 +1,22 @@
 import { savedScheduleFields } from '../plan-schedule';
 import { useEffect, useState } from 'react';
 import { Alert, ScrollView, Text, TextInput } from 'react-native';
-import { SavedPlanSchema, type SavedPlan } from '@walkie/shared';
+import { SavedPlanSchema, SavedTrailPlanSchema, formatHikingDistance, type SavedPlan, type SavedTrailPlan } from '@walkie/shared';
+import type { TrailPlanSession } from '../trail/use-trail-plan';
+import { useOptionalHikerProfile } from '../profile/HikerProfileProvider';
 import { Button } from '../components/ui';
 import type { PlanningSession } from '../use-planning-session';
 import type { RouteDraftSession } from '../use-route-draft';
 import { createStrings, stopStrings } from '../strings';
 import { usePlansStore } from './PlansStoreProvider';
 import { usePackingProgress } from '../packing-progress';
-export function SavedPlansScreen({session, onOpen, createSession, onOpenCreate}: {session:PlanningSession; onOpen:()=>void;
+export function SavedPlansScreen({session, onOpen, createSession, onOpenCreate, trailSession, onOpenTrail}: {session:PlanningSession; onOpen:()=>void;
   // F3: Create plans reopen in "Ustvari svojo pot"; absent props keep the F2 behaviour.
-  createSession?: RouteDraftSession; onOpenCreate?: () => void}) {
+  createSession?: RouteDraftSession; onOpenCreate?: () => void;
+  // F6b: plans on the line of a catalogue trail reopen in "Načrt pohoda" from their own stored copy.
+  trailSession?: TrailPlanSession; onOpenTrail?: (routeId: string) => void}) {
   const store = usePlansStore();
+  const experience = useOptionalHikerProfile()?.profile?.experience ?? null;
   const packing = usePackingProgress();
   const [name, setName] = useState('Moj pohod'), [error, setError] = useState<string|null>(null);
   // "Urejanje: X" is bound to the Planner selection it was opened/saved in. Selecting
@@ -61,6 +66,14 @@ export function SavedPlansScreen({session, onOpen, createSession, onOpenCreate}:
     if (session.start || session.end || session.plan) Alert.alert('Odpri shranjeni načrt?', 'Trenutna izbira v planerju bo zamenjana.', [{text:'Prekliči',style:'cancel'}, {text:'Odpri',onPress:apply}]);
     else apply();
   }
+  function trailRow(plan: SavedTrailPlan) {
+    return <ScrollView key={plan.id} contentContainerStyle={{gap:8,paddingVertical:12}} testID={`saved-trail-${plan.id}`}>
+      <Text>{plan.name} · v{plan.revision}</Text>
+      <Text>Pot iz kataloga · Nepregledano · {plan.trail.name} · {formatHikingDistance(plan.trail.distanceMeters)}{plan.direction === 'return-same-way' ? ' · tja in nazaj' : ''}{plan.stops.length ? ` · postankov: ${plan.stops.length}` : ''}. Črta poti je shranjena v načrtu. Shranjeno {plan.lastModified.slice(0,10)}.</Text>
+      {trailSession && onOpenTrail && <Button title={`Odpri pohod: ${plan.name}`} onPress={() => {trailSession.restore(plan, experience); onOpenTrail(plan.routeId);}} />}
+      <Button title={`Izbriši: ${plan.name}`} disabled={store.busy} onPress={() => Alert.alert('Izbrišem načrt?', plan.name, [{text:'Prekliči',style:'cancel'}, {text:'Izbriši',style:'destructive',onPress:() => {void store.write(plan.id, '', true).then(() => {packing?.remove(plan.id);}).catch(() => setError('Brisanje ni uspelo. Poskusi znova.'));}}])} />
+    </ScrollView>;
+  }
   return <ScrollView contentContainerStyle={{padding:24,gap:16}}><Text accessibilityRole="header" style={{fontSize:28}}>Moje poti</Text>
     <Text>{store.status}</Text>
     {onOpenCreate && createSession && <Button title={createStrings.entry} variant="secondary" onPress={onOpenCreate} />}<Button title="Poskusi sinhronizirati" disabled={!store.ready || store.busy} onPress={() => void store.sync()} />
@@ -73,6 +86,8 @@ export function SavedPlansScreen({session, onOpen, createSession, onOpenCreate}:
     {store.ready && store.records.length === 0 && <Text>Še nimaš shranjenih načrtov. Najprej izračunaj pot v planerju.</Text>}
     {store.records.map(record => {
       let payload: unknown; try {payload = JSON.parse(record.payload);} catch {return <Text key={record.id}>Načrta ni mogoče prebrati.</Text>;}
+      const trailParsed = SavedTrailPlanSchema.safeParse(payload);
+      if (trailParsed.success) return trailRow(trailParsed.data);
       const parsed = SavedPlanSchema.safeParse(payload);
       if (!parsed.success) return <Text key={record.id}>Nepodprta različica načrta.</Text>;
       const plan = parsed.data;

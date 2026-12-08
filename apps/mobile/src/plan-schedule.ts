@@ -21,8 +21,14 @@ export const emptyScheduleState = (seed: PlanSeed = NO_SEED): PlanScheduleState 
 /** A saved plan keeps its OWN pace (absent = Standard), whatever the profile says now (F5P D4).
  * Experience is not stored on plans, so it comes from the profile. */
 export function scheduleFromSaved(saved: SavedPlan, experience: PreparationPreferences['experience'] = null): PlanScheduleState {
-  return {departureDateTime: saved.departureDateTime, pace: saved.pace ?? null, zones: saved.waypointTimeZones ?? saved.results.waypointTimeZones ?? null,
-    forecast: saved.scheduleForecast ?? null, preferences: {experience, availableMinutes: null}, planId: saved.id, packed: []};
+  return scheduleFromFields({id: saved.id, departureDateTime: saved.departureDateTime, pace: saved.pace, zones: saved.waypointTimeZones ?? saved.results.waypointTimeZones ?? null,
+    forecast: saved.scheduleForecast ?? null}, experience);
+}
+/** The same for any saved record that stores the schedule inputs (ORS plans and F6b catalogue-trail plans). */
+export function scheduleFromFields(saved: {id: string; departureDateTime: string | null; pace?: PacePreset | undefined; zones: string[] | null; forecast: StoredForecast | null},
+  experience: PreparationPreferences['experience'] = null): PlanScheduleState {
+  return {departureDateTime: saved.departureDateTime, pace: saved.pace ?? null, zones: saved.zones, forecast: saved.forecast,
+    preferences: {experience, availableMinutes: null}, planId: saved.id, packed: []};
 }
 /** A departure whose offset no longer fits the (possibly changed) start zone is dropped, never guessed. */
 export function usableDeparture(state: PlanScheduleState, zones: (string | null)[] | null): string | null {

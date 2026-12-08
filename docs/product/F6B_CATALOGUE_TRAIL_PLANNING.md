@@ -1,11 +1,21 @@
 # F6b — Catalogue Trail Planning & Preparation
 
-Status: **SPECIFICATION ONLY (rev. 1, 2026-12-08). Nothing is implemented. Decisions in §15 need the user's approval before any code is written.**
+Status: **rev. 2 (2026-12-08): decisions approved by the user, F6b-0…3 implemented on a draft PR (not merged; iPhone review pending). ETAs are OFF: model v1 failed the independent validation (§8, [F6B_DURATION_VALIDATION](../testing/F6B_DURATION_VALIDATION.md)).**
+Verification and iPhone steps: [F6B_VERIFICATION](../testing/F6B_VERIFICATION.md).
+
+### Rev. 2 — what the user decided and what changed
+- **Approved:** D1 and D5–D14 as recommended ("with appropriate safeguards for difficult routes, return trips and saved-plan compatibility").
+- **D2 changed:** Walkie must **estimate duration automatically** (distance, ascent, descent, terrain, the hiker's pace). **No manual duration entry**, not even as a fallback. Unvalidated numbers are never presented as reliable; estimates are labelled with their uncertainty.
+- **D3 changed:** validation uses **published Slovenian times** that were not used for calibration; the sources are found by us. Own field recordings are optional.
+- **D4 kept:** whole-trip DIN × 0.75 allocated to legs proportionally (the total does not depend on stops). The user asked that the **validated** model feed ETAs, rest stops, weather along the route and preparation: that stays true, and it is why those parts are switched off until a model passes.
+- **If the model fails:** investigate alternatives and report the evidence instead of adding manual entry (done: [§5 of the validation report](../testing/F6B_DURATION_VALIDATION.md)).
+- **Outcome:** v1 **failed** narrowly (median −5.1 % vs ±5 %; gentle routes −15.9 % vs ±15 %). The plan ships without ETAs, weather timeline and time-based packing rules; everything else works. A v2 model needs a fresh independent set (§8.4 below).
+- **Implemented from this spec:** §6 contracts, §7.1 model + leg allocation (fail-closed flag), §9 rest stops from key points (projection within 75 m is implemented and tested; POI discovery from the F4 endpoint is **not** wired for catalogue trails yet), §10 saved variant, §11 "Spremeni potek", §12 offline behaviour, AC1–AC14 (AC6 only with the development preview switch). **Not implemented:** F4 POI candidates as stops, D13 sunrise/sunset card, the D7 Open-Meteo elevation spike (the automatic summit waypoint is built and tested; whether Open-Meteo's elevation suits it is untested because there is no forecast while ETAs are off).
 Builds on: [F6 verified trails](F6_VERIFIED_GPX.md) (§6–§8 already sketched "trail plan mode"; this document supersedes them for catalogue routes),
 [F6C catalogue](F6C_CATALOGUE_DISCOVERY.md) (C0–C5 merged), [F5 schedule and forecast](F5_SMART_PREPARATION.md), [F5R deterministic preparation](F5R_DETERMINISTIC_PREPARATION.md),
 [F4 stops](F4_POI_STOPS.md), [F2 saved plans](F2_SAVED_PLANS.md). Roadmap: [ROADMAP.md](ROADMAP.md).
 Constraints (user, 2026-12-08): no generative AI, no social features, no C6, preserve the F5P design direction, no unnecessary UI complexity, no unvalidated walking
-times used for ETAs, compatibility with ORS planning and offline catalogue caching, **do not implement yet**.
+times used for ETAs, compatibility with ORS planning and offline catalogue caching. Implementation approved on 2026-12-08 in focused phases; merge only after the user's iPhone review.
 
 ## 1. Goal
 
@@ -132,6 +142,8 @@ While the model is not validated there are no ETAs, but the hiker still plans a 
 
 ## 8. Independent validation of the walking-time estimate (D12)
 
+**Result (2026-12-08): `walkie-din33466` v1 FAILED** — see [F6B_DURATION_VALIDATION](../testing/F6B_DURATION_VALIDATION.md). The protocol below is what was run; the fail-closed record is `packages/shared/src/route-catalogue/duration-validation-record.ts`.
+
 **Rule: no ETA from the catalogue model is shown, stored or used for weather/packing until this section passes.** The mechanism already exists: `evaluateDurationModel` and `npm run catalogue:validate-duration`
 with `data/catalogue/validation/duration-reference.json` (empty today). F6b specifies how it gets filled and what "pass" means.
 
@@ -153,7 +165,11 @@ Excluded: other people's GPS timestamps used as an ETA (F6 §7.1), scraped bulk 
 4. Criteria (already in `VALIDATION_CRITERIA`, restated): ≥ 30 routes; ≥ 10 gentle and ≥ 10 alpine; ≥ 2 sources; median signed error within ±5 %; ≥ 80 % within ±25 %; each terrain class biased by at most ±15 %.
    F6b adds: a **return-direction subset** of ≥ 8 rows (field recordings) with median error within ±15 %, and a statement of whether stops and breaks were included in the reference time.
 5. Result is committed as `docs/testing/F6B_DURATION_VALIDATION.md` (data file + verdict + per-terrain table). The flag `validated` in code is derived from the committed verdict for the **same** model version: a test fails if the code says `validated: true` without a passing record (fail closed).
-6. If it fails: the app stays in the no-ETA state; the options are a documented new model version with a new set, or the user-entered duration (D2 B).
+6. If it fails: the app stays in the no-ETA state; the only option is a documented new model version validated on a **new** independent set (the user-entered duration was ruled out on 2026-12-08).
+
+### 8.4 After a failure (what happened and what is next)
+
+v1 was too fast on gentle, long routes and right on alpine ones (shape error, not scale). Diagnostic candidates (additive swisstopo-type / fitted Naismith-type) looked promising in leave-one-out tests on the 40 development routes but are **not validated**. Next: freeze a v2, then collect ≥ 30 **new** catalogue routes with published times (≥ 2 sources, not in the current set), optionally own field recordings and PZS signpost times, and run the same gate. Turning ETAs on is then a data and record change (`validate-duration -- --write`), not new UI.
 
 ### 8.3 What the UI says
 

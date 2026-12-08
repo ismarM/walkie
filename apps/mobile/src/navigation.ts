@@ -18,6 +18,8 @@ export type ScreenContracts = {
   navigationPreview: {routeId?: string} | {source: 'createRoute'} | undefined;
   preparation: {planRevision: number};
   routeDetails: {routeId: string; source?: 'server' | 'catalogue'};
+  // F6b: plan a hike on the actual line of a catalogue route.
+  trailPlan: {routeId: string};
 };
 export type MountedScreens = ScreenContracts;
 export type ScreenName = keyof MountedScreens;
@@ -28,7 +30,7 @@ export function destinationAction(destination: Destination) {
       (!Number.isSafeInteger(destination.params.planRevision) || destination.params.planRevision < 0)) {
     throw new Error('A valid plan revision is required.');
   }
-  if (destination.name === 'routeDetails' && !validRouteId(destination.params.routeId)) throw new Error('A route ID is required.');
+  if ((destination.name === 'routeDetails' || destination.name === 'trailPlan') && !validRouteId(destination.params.routeId)) throw new Error('A route ID is required.');
   // Pop to existing destinations instead of pushing duplicate history entries.
   return CommonActions.navigate(destination.name, destination.params, {pop: true});
 }
@@ -67,6 +69,8 @@ export function readDestination(route: {name: string; params?: unknown}): Destin
     if (source !== undefined && source !== 'server' && source !== 'catalogue') throw new Error('Invalid catalogue source.');
     return {name: 'routeDetails', params: {routeId: route.params.routeId, ...(source === 'server' || source === 'catalogue' ? {source} : {})}};
   }
+  if (route.name === 'trailPlan' && typeof route.params === 'object' && route.params !== null && 'routeId' in route.params && validRouteId(route.params.routeId) &&
+      Object.keys(route.params).length === 1) return {name: 'trailPlan', params: {routeId: route.params.routeId}};
   throw new Error('Invalid navigation destination.');
 }
 

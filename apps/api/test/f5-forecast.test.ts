@@ -150,3 +150,41 @@ test('F5R D5: the forecast rate limit (30 per minute) answers FORECAST_RATE_LIMI
   t += 60001;
   await request(h.app).post('/api/hikes/forecast').send(forecastBody()).expect(200);
 });
+
+// F6b: a catalogue trail is just another selected-route snapshot. The endpoint makes no routing call for it, resolves its zones itself,
+// binds the forecast to its fingerprint, and rejects inconsistent snapshots.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { buildCatalogueTrailRoute, trailCopyOf, type RouteDetail } from '@walkie/shared';
+const catalogueSnapshot = (validated: boolean, direction: 'one-way' | 'return-same-way' = 'one-way') => {
+  const root = join(__dirname, '../../../catalogue/v1');
+  const version = JSON.parse(readFileSync(join(root, 'manifest.json'), 'utf8')).catalogueVersion as string;
+  const detail = JSON.parse(readFileSync(join(root, version, 'routes', 'osm-r16667332.json'), 'utf8')) as RouteDetail;
+  const built = buildCatalogueTrailRoute({copy: trailCopyOf(detail, version, '2026-12-08T10:00:00.000Z'), direction, stops: [], validated});
+  if (!built.ok) throw new Error(built.issue);
+  return built.plan.route;
+};
+test('F6b forecast accepts a catalogue-trail snapshot, never routes, and binds the answer to its fingerprint', async () => {
+  const h = harness();
+  const route = catalogueSnapshot(true);
+  const response = await request(h.app).post('/api/hikes/forecast').send(forecastBody({route})).expect(200);
+  const body = ForecastResponseSchema.parse(response.body);
+  assert.equal(body.routeFingerprint, route.fingerprint);
+  assert.equal(body.schedule.status, 'available');
+  assert.deepEqual(new Set(body.waypointTimeZones), new Set([LJ]));
+  assert.ok(h.weather.calls.length === 1);
+});
+test('F6b forecast for a catalogue trail without a validated model has no schedule and no weather call (no timing, no guess)', async () => {
+  const h = harness();
+  const body = ForecastResponseSchema.parse((await request(h.app).post('/api/hikes/forecast').send(forecastBody({route: catalogueSnapshot(false)})).expect(200)).body);
+  assert.deepEqual(body.schedule, {status: 'unavailable', reason: 'no_timing_model'});
+  assert.equal(h.weather.calls.length, 0);
+});
+test('F6b forecast rejects inconsistent catalogue snapshots with 400 and still accepts the old ORS snapshot', async () => {
+  const h = harness();
+  const good = catalogueSnapshot(true);
+  for (const route of [{...good, matchStatus: 'verified'}, {...good, durationModel: {id: 'ors'}}, {...good, catalogue: undefined}, {...good, stats: {...good.stats, statsSource: 'ors'}}]) {
+    await request(h.app).post('/api/hikes/forecast').send(forecastBody({route})).expect(400);
+  }
+  await request(h.app).post('/api/hikes/forecast').send(forecastBody()).expect(200);
+});

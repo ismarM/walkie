@@ -1,0 +1,33 @@
+import { TRAIL_ISSUE_TEXT } from '@walkie/shared';
+
+// F6b: Slovenian copy for planning a hike on a catalogue trail. No claim of verification, and no time unless the model passed validation.
+export const trailStrings = {
+  entry: 'Načrtuj pohod', title: 'Načrt pohoda', fromCatalogue: 'Pot iz kataloga · Nepregledano',
+  back: 'Nazaj na pot',
+  lineNote: 'Načrt uporablja natančno črto te poti iz kataloga. Poti ne računamo znova in je ne spreminjamo.',
+  holdTitle: 'Ta pot čaka na pregled', holdAck: 'Razumem, vseeno načrtujem',
+  holdBody: 'Pot ni pregledana in ima opozorilo. Načrt je mogoč, vendar preveri opis in stanje poti ter se odloči previdno.',
+  directionTitle: 'Smer', oneWay: 'Samo tja', returnSame: 'Tja in nazaj', loopNote: 'Krožna pot: povratek po isti poti ni potreben.',
+  returnNote: 'Nazaj po isti poti: vzpon in spust se zamenjata.', turnBreak: 'Odmor na obratu',
+  stopsTitle: 'Postanki na poti', stopsEmpty: 'Brez postankov. Dodaj kočo, sedlo ali razglednik ob poti.',
+  addStop: 'Dodaj postanek', noCandidates: 'Za to pot ni znanih točk, ki bi jih lahko dodal.',
+  stopsLeft: (n: number) => n === 0 ? 'Največje število postankov je doseženo.' : `Še ${n} ${n === 1 ? 'postanek' : 'postanki'} možnih.`,
+  summit: (m: number) => `Samodejno dodana točka: Najvišja točka (${m} m). Vreme in oprema upoštevata vrh poti.`,
+  removeStop: (label: string) => `Odstrani postanek: ${label}`, breakFor: (label: string, min: number) => `Odmor ${label}: ${min} min`,
+  issue: TRAIL_ISSUE_TEXT,
+  noTimingTitle: 'Čas hoje še ni na voljo',
+  noTimingBody: 'Ocene časa za poti iz kataloga še ni potrdilo neodvisno preverjanje z objavljenimi slovenskimi časi (prva različica modela ga ni prestala). Zato ne prikazujemo ure prihoda, vremena po uri in časovnih nasvetov. Ničesar ne ugibamo in ne prosimo, da vneseš svoj čas.',
+  noElevationTitle: 'Višine za to pot niso na voljo',
+  noElevationBody: 'Brez izmerjenih višin ne izračunamo vzpona, profila in časa. Pot, postanke in shranjevanje lahko uporabljaš naprej.',
+  devPreviewTitle: 'Razvojni predogled časa (NI POTRJEN)', devPreviewBody: 'Samo v razvojni gradnji: prikaže časovnico z modelom, ki ni prestal preverjanja. Ne uporabljaj za načrtovanje.',
+  devPreviewBanner: 'NEPOTRJENA OCENA ČASA — samo razvojni predogled.',
+  saveTitle: 'Shrani pohod', saveName: 'Ime pohoda', save: 'Shrani pohod', saveChanges: 'Shrani spremembe', saveCopy: 'Shrani kot novo kopijo',
+  saved: 'Pohod je shranjen v Moje poti. Črta poti je shranjena skupaj z načrtom.', saveFailed: 'Pohoda ni mogoče shraniti. Preveri ime ali poskusi znova.',
+  changeRoute: 'Spremeni potek', changeTitle: 'Spremenim potek?', changeBody: 'Spremembe poteka ustvarijo izračunano povezavo (ORS). Ta ne bo več pot iz kataloga.',
+  changeConfirm: 'Nadaljuj', cancel: 'Prekliči',
+  newerTitle: 'Pot v katalogu je bila posodobljena', newerBody: 'Tvoj načrt ostaja na stari črti. Novo različico uporabiš le, če to izbereš.',
+  useNewer: 'Uporabi novo različico', keep: 'Obdrži', withdrawn: 'Te poti ni več v katalogu. Načrt ostaja nespremenjen.',
+  holdNow: 'Pot ima trenutno opozorilo za pregled.',
+  loading: 'Nalagam pot iz kataloga…', failed: 'Poti ni mogoče odpreti.', needsConnection: 'Te poti še nisi odprl, zato je v napravi še ni. Poveži se in poskusi znova.',
+  retry: 'Poskusi znova', stopTypeFallback: 'Postanek',
+} as const;
