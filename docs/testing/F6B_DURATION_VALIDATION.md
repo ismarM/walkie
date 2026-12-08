@@ -129,6 +129,22 @@ Reproduce: `npm run catalogue:validate-duration -- --fresh --model walkie-additi
 **What would unblock a verdict (needs a decision, none is done):** (a) own field recordings, (b) PZS signpost times with written permission, (c) a catalogue release with more routes that have well-documented published times (data pipeline, a separate approval),
 or (d) a second, independent human check of published times for popular routes. Until one of these gives ≥ 30 fresh routes in ≥ 2 source families, no model can be validated.
 
+## 6c. Round 3: routes beyond the catalogue (protocol fixed before any time was looked up)
+
+**Why:** the published catalogue has only 118 routes and round 2 reached 16 usable ones. Round 3 widens the pool with OSM hiking relations that are **not published** (catalogue editorial checks are not needed to validate a time model), for northern Slovenia where the GURS DMV 5 m terrain model exists.
+
+**Geometry and numbers.** `osm_extract.py` (box 13.30–16.65 E, 45.95–46.90 N) from the same pinned Geofabrik PBF (osmBase 2026-12-06), then `scripts/catalogue/validation-pool.ts`: the catalogue's own assembly, 25 m densification, DMV sampling, smoothing and 10 m-threshold ascent/descent. Exclusions are counted in `pool-ext/pool.json`:
+1 758 relations → 688 usable lines (118 already published; 253 branching, 212 incomplete, 141 unnamed, 94 outside 1–35 km, 91 outside the DEM, 39 gaps, 37 restricted, 28 outside Slovenia, 26 via ferrata, 16 road walks, 7 duplicates of a catalogue or pool route, 5 self-overlap, 3 non-hiking networks).
+**Independence from the development set:** a line that overlaps a catalogue route by ≥ 80 % both ways within 25 m is dropped, and no relation that had an earlier research row is eligible.
+
+**Sample (fixed seed `f6b-0c-sample`, before any search):** from the 524 pool routes named "A – B" (≥ 1.5 km, not an "učna pot"), 80 alpine (≥ 100 m/km) and 80 gentle were drawn at random. Ten research agents searched each chunk of 16 under the §2 match rules (stated length within 20 %, ascent within 25 %, a source must state a length or an ascent, one reference per route, non-hribi.net preferred, no computed or summed times) and recorded which end the published time starts at (`startsAt`); a time whose direction could not be established is excluded, never guessed. The reverse direction swaps ascent and descent.
+
+**Decision rule (pre-registered):**
+1. The fresh set is `fresh-*.json` (catalogue routes, round 2) plus `ext-*.json` (pool routes), assembled by `build-duration-reference.ts --fresh`.
+2. **Only the frozen v2 is eligible.** v1 already failed its own gate, so a lucky pass on a second set would be a repeated test; it is reported for information only.
+3. The acceptance criteria are unchanged (≥ 30 routes, ≥ 10 per terrain class, ≥ 2 source families, median ±5 %, ≥ 80 % within ±25 %, each class within ±15 %). No parameter of v2 changes after the fresh data is seen. A fail means v2 stays off and any v3 needs a third set.
+4. Reported as well, not gating: errors per terrain and per source family, the largest outliers with their provenance, a bootstrap interval of the median, and the same readout without any hribi.net mirror.
+
 ## 7. Limitations
 
 - The list of the 57 fitting itineraries was not retained, so overlap with hribi.net rows cannot be excluded (probability small: 57 of thousands, and these are OSM relations); the sensitivity analysis above shows the result does not depend on hribi.net.

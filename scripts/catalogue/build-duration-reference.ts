@@ -1,7 +1,7 @@
 // F6b-0: assembles data/catalogue/validation/duration-reference.json from the raw published times collected in
 // data/catalogue/validation/research/*.json, under rules that are FIXED BEFORE ANY MODEL ERROR IS COMPUTED (docs/testing/F6B_DURATION_VALIDATION.md §2).
 // The script never looks at the model. Run: npx tsx scripts/catalogue/build-duration-reference.ts [--fresh]
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ReferenceRoute } from '../../packages/shared/src/route-catalogue/duration-validation';
 
@@ -11,11 +11,23 @@ const fresh = process.argv.includes('--fresh');
 const research = join(root, fresh ? 'data/catalogue/validation/research-v2' : 'data/catalogue/validation/research');
 const outFile = join(root, fresh ? 'data/catalogue/validation/duration-reference-fresh.json' : 'data/catalogue/validation/duration-reference.json');
 const release = JSON.parse(readFileSync(join(root, 'catalogue/v1/manifest.json'), 'utf8')).catalogueVersion as string;
-type Raw = {id: string; name: string; timeMinutes: number; timeMinutesMax: number | null; includesStops: boolean | 'unknown'; direction: string;
+type Raw = {startsAt?: 'A' | 'B' | 'loop' | 'unknown'; id: string; name: string; timeMinutes: number; timeMinutesMax: number | null; includesStops: boolean | 'unknown'; direction: string;
   statedLengthKm: number | null; statedAscentM: number | null; source: {name: string; url: string}; retrieved: string; note: string};
 type Summary = {id: string; name: string; distanceMeters: number; ascentMeters: number | null; descentMeters: number | null; loop: boolean};
 const index = JSON.parse(readFileSync(join(root, `catalogue/v1/${release}/index.json`), 'utf8')) as {routes: Summary[]};
 const byId = new Map(index.routes.map(route => [route.id, route]));
+// F6b-0c: routes outside the catalogue come from the validation-only pool (scripts/catalogue/validation-pool.ts): same geometry/DEM/ascent rule, never published.
+// A pool row says which end its published time starts at (`startsAt` A = the pool's first point); B reverses the line, which swaps ascent and descent.
+type PoolEntry = {id: string; name: string; distanceMeters: number; ascentMeters: number; descentMeters: number; loop: boolean};
+const poolFile = join(root, 'data/catalogue/validation/pool-ext/pool.json');
+const pool = fresh && existsSync(poolFile) ? new Map((JSON.parse(readFileSync(poolFile, 'utf8')) as {routes: PoolEntry[]}).routes.map(entry => [entry.id, entry])) : new Map<string, PoolEntry>();
+const summaryOf = (raw: Raw): Summary | undefined => {
+  const entry = pool.get(raw.id);
+  if (!entry) return byId.get(raw.id);
+  if (raw.startsAt === 'B') return {id: entry.id, name: entry.name, distanceMeters: entry.distanceMeters, ascentMeters: entry.descentMeters, descentMeters: entry.ascentMeters, loop: entry.loop};
+  if (raw.startsAt === 'A' || raw.startsAt === 'loop') return entry;
+  return undefined;   // the direction of the published time is unknown: never guessed
+};
 
 // --- fixed rules ---------------------------------------------------------------------------------------------------------------
 export const RULES = {
@@ -26,13 +38,13 @@ export const RULES = {
 };
 const family = (url: string) => /hribi\.net|hike\.uno|hiking-trail\.net/.test(url) ? 'hribi.net (and mirrors)' : new URL(url).hostname.replace(/^www\./, '');
 
-const raws: Raw[] = readdirSync(research).filter(file => file.endsWith('.json') && (!fresh || file.startsWith('fresh-'))).sort().flatMap(file => JSON.parse(readFileSync(join(research, file), 'utf8')) as Raw[]);
+const raws: Raw[] = readdirSync(research).filter(file => file.endsWith('.json') && (!fresh || file.startsWith('fresh-') || file.startsWith('ext-'))).sort().flatMap(file => JSON.parse(readFileSync(join(research, file), 'utf8')) as Raw[]);
 const excluded: {id: string; source: string; reason: string}[] = [];
 const eligible = new Map<string, {raw: Raw; route: Summary; family: string; minutes: number}[]>();
 for (const raw of raws) {
-  const route = byId.get(raw.id);
+  const route = summaryOf(raw);
   const skip = (reason: string) => excluded.push({id: raw.id, source: raw.source.url, reason});
-  if (!route) { skip('unknown route id'); continue; }
+  if (!route) { skip(pool.has(raw.id) ? 'direction of the published time unknown' : 'unknown route id'); continue; }
   if (route.ascentMeters === null || route.descentMeters === null) { skip('catalogue has no measured elevation'); continue; }
   if (!RULES.directions.includes(raw.direction)) { skip(`direction ${raw.direction}`); continue; }
   if (!(raw.timeMinutes > 0)) { skip('no time'); continue; }

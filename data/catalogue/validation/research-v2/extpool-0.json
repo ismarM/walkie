@@ -1,0 +1,354 @@
+[
+ {
+  "id": "osm-r19724853",
+  "name": "Sv. Lenart – Zg. Špeh – V. Rogatec",
+  "ref": null,
+  "operator": "PD Gornji Grad",
+  "distanceMeters": 2646,
+  "ascentMeters": 615,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.313029,
+   "longitude": 14.752838,
+   "elevationMeters": 926,
+   "near": null
+  },
+  "b": {
+   "latitude": 46.319795,
+   "longitude": 14.741039,
+   "elevationMeters": 1557,
+   "near": "Veliki Rogatec"
+  }
+ },
+ {
+  "id": "osm-r21157372",
+  "name": "Laško – Sv. Lovrenc – Pl. Javornik",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 3635,
+  "ascentMeters": 666,
+  "descentMeters": 57,
+  "loop": false,
+  "a": {
+   "latitude": 46.325588,
+   "longitude": 14.397013,
+   "elevationMeters": 759,
+   "near": "Laško"
+  },
+  "b": {
+   "latitude": 46.344343,
+   "longitude": 14.39031,
+   "elevationMeters": 1369,
+   "near": "Planina Javornik"
+  }
+ },
+ {
+  "id": "osm-r3176909",
+  "name": "Sojek – Kamna Gora",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 1566,
+  "ascentMeters": 0,
+  "descentMeters": 190,
+  "loop": false,
+  "a": {
+   "latitude": 46.326566,
+   "longitude": 15.378058,
+   "elevationMeters": 735,
+   "near": "Vratca"
+  },
+  "b": {
+   "latitude": 46.317261,
+   "longitude": 15.371084,
+   "elevationMeters": 536,
+   "near": "Gradišna peč"
+  }
+ },
+ {
+  "id": "osm-r16507607",
+  "name": "Završnica – Dom pri izviru Završnice",
+  "ref": null,
+  "operator": "PD Žirovnica",
+  "distanceMeters": 7594,
+  "ascentMeters": 795,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.407613,
+   "longitude": 14.147969,
+   "elevationMeters": 633,
+   "near": "Završniško jezero"
+  },
+  "b": {
+   "latitude": 46.430095,
+   "longitude": 14.218209,
+   "elevationMeters": 1433,
+   "near": "Smokuška planina"
+  }
+ },
+ {
+  "id": "osm-r2316765",
+  "name": "Klemenča jama – Škarje",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 3153,
+  "ascentMeters": 897,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.378166,
+   "longitude": 14.633886,
+   "elevationMeters": 1210,
+   "near": "Klemenča jama"
+  },
+  "b": {
+   "latitude": 46.361765,
+   "longitude": 14.629251,
+   "elevationMeters": 2129,
+   "near": "Škarje"
+  }
+ },
+ {
+  "id": "osm-r21111383",
+  "name": "Vojnik – Sv. Tomaž",
+  "ref": null,
+  "operator": "PD Vojnik",
+  "distanceMeters": 3073,
+  "ascentMeters": 189,
+  "descentMeters": 32,
+  "loop": false,
+  "a": {
+   "latitude": 46.292023,
+   "longitude": 15.302055,
+   "elevationMeters": 265,
+   "near": "Vojnik"
+  },
+  "b": {
+   "latitude": 46.291758,
+   "longitude": 15.326044,
+   "elevationMeters": 431,
+   "near": "Tomažev hrib"
+  }
+ },
+ {
+  "id": "osm-r18531623",
+  "name": "Rakovica – Sv. Jošt",
+  "ref": null,
+  "operator": "PD Kranj",
+  "distanceMeters": 2483,
+  "ascentMeters": 463,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.250423,
+   "longitude": 14.322551,
+   "elevationMeters": 362,
+   "near": "Rakovica"
+  },
+  "b": {
+   "latitude": 46.242892,
+   "longitude": 14.30253,
+   "elevationMeters": 833,
+   "near": "Sv. Jošt nad Kranjem"
+  }
+ },
+ {
+  "id": "osm-r20751423",
+  "name": "Dom na Boču – Boč (senčna pot)",
+  "ref": null,
+  "operator": "PD Poljčane",
+  "distanceMeters": 1558,
+  "ascentMeters": 300,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.283329,
+   "longitude": 15.594216,
+   "elevationMeters": 660,
+   "near": "Planinski dom na Boču"
+  },
+  "b": {
+   "latitude": 46.287724,
+   "longitude": 15.601888,
+   "elevationMeters": 965,
+   "near": "Boč"
+  }
+ },
+ {
+  "id": "osm-r21094747",
+  "name": "Braslovče – Dom na Čreti",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 9665,
+  "ascentMeters": 700,
+  "descentMeters": 116,
+  "loop": false,
+  "a": {
+   "latitude": 46.285376,
+   "longitude": 15.041092,
+   "elevationMeters": 303,
+   "near": "Braslovče"
+  },
+  "b": {
+   "latitude": 46.277148,
+   "longitude": 14.959323,
+   "elevationMeters": 877,
+   "near": "Čreta"
+  }
+ },
+ {
+  "id": "osm-r18040030",
+  "name": "Pl. Govnjač – Koča pod Bogatinom",
+  "ref": null,
+  "operator": "PD Srednja vas v Bohinju",
+  "distanceMeters": 1945,
+  "ascentMeters": 126,
+  "descentMeters": 98,
+  "loop": false,
+  "a": {
+   "latitude": 46.276688,
+   "longitude": 13.763928,
+   "elevationMeters": 1473,
+   "near": "Planina Govnjač"
+  },
+  "b": {
+   "latitude": 46.287838,
+   "longitude": 13.763193,
+   "elevationMeters": 1508,
+   "near": "Majerca"
+  }
+ },
+ {
+  "id": "osm-r18253424",
+  "name": "Volog – Goli vrh",
+  "ref": null,
+  "operator": "PD Nazarje",
+  "distanceMeters": 5927,
+  "ascentMeters": 1045,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.283043,
+   "longitude": 14.88061,
+   "elevationMeters": 380,
+   "near": "Volog"
+  },
+  "b": {
+   "latitude": 46.24822,
+   "longitude": 14.859584,
+   "elevationMeters": 1427,
+   "near": "Goli vrh (Šavnice)"
+  }
+ },
+ {
+  "id": "osm-r18041320",
+  "name": "Rjava skala – Pl. Zadnji Vogel",
+  "ref": null,
+  "operator": "PD Avtomontaža",
+  "distanceMeters": 2003,
+  "ascentMeters": 0,
+  "descentMeters": 120,
+  "loop": false,
+  "a": {
+   "latitude": 46.263601,
+   "longitude": 13.840063,
+   "elevationMeters": 1530,
+   "near": "Rjava skala"
+  },
+  "b": {
+   "latitude": 46.250587,
+   "longitude": 13.827885,
+   "elevationMeters": 1417,
+   "near": "Planina Zadnji Vogel"
+  }
+ },
+ {
+  "id": "osm-r16470284",
+  "name": "Gornji Grad – Borovnica – Dom na Menini",
+  "ref": null,
+  "operator": "PD Gornji Grad",
+  "distanceMeters": 5285,
+  "ascentMeters": 1018,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.294919,
+   "longitude": 14.806376,
+   "elevationMeters": 436,
+   "near": "Gornji Grad"
+  },
+  "b": {
+   "latitude": 46.261968,
+   "longitude": 14.819321,
+   "elevationMeters": 1454,
+   "near": "Špic"
+  }
+ },
+ {
+  "id": "osm-r19551739",
+  "name": "Tabor – Loke",
+  "ref": null,
+  "operator": "PD Tabor",
+  "distanceMeters": 2677,
+  "ascentMeters": 52,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.234701,
+   "longitude": 15.016752,
+   "elevationMeters": 322,
+   "near": "Tabor"
+  },
+  "b": {
+   "latitude": 46.215627,
+   "longitude": 15.007708,
+   "elevationMeters": 376,
+   "near": "Dolčev grič"
+  }
+ },
+ {
+  "id": "osm-r19147229",
+  "name": "Pl. Ravne – Zelene trate – Veliki vrh",
+  "ref": null,
+  "operator": "PD Grmada Celje",
+  "distanceMeters": 4169,
+  "ascentMeters": 608,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.349736,
+   "longitude": 14.699791,
+   "elevationMeters": 1497,
+   "near": "Planina Ravne"
+  },
+  "b": {
+   "latitude": 46.357584,
+   "longitude": 14.669223,
+   "elevationMeters": 2109,
+   "near": "Veliki vrh (Veža)"
+  }
+ },
+ {
+  "id": "osm-r9760761",
+  "name": "Dravinjski Vrh – Podlehnik",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 5529,
+  "ascentMeters": 65,
+  "descentMeters": 127,
+  "loop": false,
+  "a": {
+   "latitude": 46.36232,
+   "longitude": 15.902925,
+   "elevationMeters": 302,
+   "near": "Dravinjski vrh"
+  },
+  "b": {
+   "latitude": 46.335451,
+   "longitude": 15.879323,
+   "elevationMeters": 230,
+   "near": "Podlehnik"
+  }
+ }
+]

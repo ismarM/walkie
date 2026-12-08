@@ -1,0 +1,354 @@
+[
+ {
+  "id": "osm-r17791732",
+  "name": "Valvasorjev dom – Ajdna",
+  "ref": null,
+  "operator": "PD Radovljica",
+  "distanceMeters": 1899,
+  "ascentMeters": 65,
+  "descentMeters": 209,
+  "loop": false,
+  "a": {
+   "latitude": 46.426071,
+   "longitude": 14.146294,
+   "elevationMeters": 1181,
+   "near": null
+  },
+  "b": {
+   "latitude": 46.42091,
+   "longitude": 14.130707,
+   "elevationMeters": 1042,
+   "near": "Ajdna nad Potoki"
+  }
+ },
+ {
+  "id": "osm-r21125152",
+  "name": "Ponikva – Sv. Uršula",
+  "ref": null,
+  "operator": "PD Dramlje",
+  "distanceMeters": 5305,
+  "ascentMeters": 204,
+  "descentMeters": 32,
+  "loop": false,
+  "a": {
+   "latitude": 46.248713,
+   "longitude": 15.430341,
+   "elevationMeters": 275,
+   "near": null
+  },
+  "b": {
+   "latitude": 46.280613,
+   "longitude": 15.413536,
+   "elevationMeters": 459,
+   "near": "Sv. Uršula"
+  }
+ },
+ {
+  "id": "osm-r16276643",
+  "name": "Pod Krnico – Košutnikov turn (zah. pot)",
+  "ref": null,
+  "operator": "PD Tržič",
+  "distanceMeters": 3507,
+  "ascentMeters": 850,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.434632,
+   "longitude": 14.408672,
+   "elevationMeters": 1269,
+   "near": null
+  },
+  "b": {
+   "latitude": 46.446428,
+   "longitude": 14.410119,
+   "elevationMeters": 2126,
+   "near": "Košutnikov turn / Koschutnikturm"
+  }
+ },
+ {
+  "id": "osm-r16387248",
+  "name": "Slavkov dom – Sv. Katarina",
+  "ref": null,
+  "operator": "PD Medvode",
+  "distanceMeters": 4066,
+  "ascentMeters": 343,
+  "descentMeters": 10,
+  "loop": false,
+  "a": {
+   "latitude": 46.105132,
+   "longitude": 14.417648,
+   "elevationMeters": 395,
+   "near": null
+  },
+  "b": {
+   "latitude": 46.096028,
+   "longitude": 14.37325,
+   "elevationMeters": 728,
+   "near": "Rog"
+  }
+ },
+ {
+  "id": "osm-r18040086",
+  "name": "Pl. za Migovcem – Škrbina – Tolminski Kuk",
+  "ref": null,
+  "operator": "PD Ljubljana-Matica",
+  "distanceMeters": 2980,
+  "ascentMeters": 465,
+  "descentMeters": 11,
+  "loop": false,
+  "a": {
+   "latitude": 46.260085,
+   "longitude": 13.787145,
+   "elevationMeters": 1628,
+   "near": "Planina za Migovcem"
+  },
+  "b": {
+   "latitude": 46.260602,
+   "longitude": 13.756952,
+   "elevationMeters": 2085,
+   "near": "Tolminski Kuk"
+  }
+ },
+ {
+  "id": "osm-r18005582",
+  "name": "Draga – Luknja – Preval",
+  "ref": null,
+  "operator": "PD Radovljica",
+  "distanceMeters": 3024,
+  "ascentMeters": 609,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.39499,
+   "longitude": 14.218305,
+   "elevationMeters": 692,
+   "near": null
+  },
+  "b": {
+   "latitude": 46.410687,
+   "longitude": 14.243183,
+   "elevationMeters": 1312,
+   "near": "Planina Preval (Prevala)"
+  }
+ },
+ {
+  "id": "osm-r21103178",
+  "name": "Koča na Loki – Pl. Javorje – Lanež",
+  "ref": null,
+  "operator": "PD Luče",
+  "distanceMeters": 2678,
+  "ascentMeters": 378,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.409351,
+   "longitude": 14.759222,
+   "elevationMeters": 1534,
+   "near": "Planina Loka"
+  },
+  "b": {
+   "latitude": 46.418674,
+   "longitude": 14.753649,
+   "elevationMeters": 1920,
+   "near": "Lanež"
+  }
+ },
+ {
+  "id": "osm-r21151759",
+  "name": "Pilštanj – Bredič",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 4682,
+  "ascentMeters": 395,
+  "descentMeters": 80,
+  "loop": false,
+  "a": {
+   "latitude": 46.099894,
+   "longitude": 15.525181,
+   "elevationMeters": 375,
+   "near": "Pilštanj"
+  },
+  "b": {
+   "latitude": 46.081141,
+   "longitude": 15.530458,
+   "elevationMeters": 691,
+   "near": "Bredič"
+  }
+ },
+ {
+  "id": "osm-r21017223",
+  "name": "Stara Fužina – Dom v Vojah",
+  "ref": null,
+  "operator": "PD Srednja vas v Bohinju",
+  "distanceMeters": 3424,
+  "ascentMeters": 153,
+  "descentMeters": 10,
+  "loop": false,
+  "a": {
+   "latitude": 46.288258,
+   "longitude": 13.894033,
+   "elevationMeters": 542,
+   "near": "Stara Fužina"
+  },
+  "b": {
+   "latitude": 46.310331,
+   "longitude": 13.882245,
+   "elevationMeters": 690,
+   "near": "Ravno brdo"
+  }
+ },
+ {
+  "id": "osm-r20364808",
+  "name": "Andraž – Rogeljšek – Gora Oljka",
+  "ref": null,
+  "operator": "ŠD Andraž",
+  "distanceMeters": 4225,
+  "ascentMeters": 398,
+  "descentMeters": 31,
+  "loop": false,
+  "a": {
+   "latitude": 46.320129,
+   "longitude": 15.088517,
+   "elevationMeters": 355,
+   "near": null
+  },
+  "b": {
+   "latitude": 46.32575,
+   "longitude": 15.058559,
+   "elevationMeters": 723,
+   "near": "Gora Oljka"
+  }
+ },
+ {
+  "id": "osm-r16341044",
+  "name": "Polhov Gradec – Ravnek – Grmada",
+  "ref": null,
+  "operator": "PD Blagajana",
+  "distanceMeters": 3474,
+  "ascentMeters": 521,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.065399,
+   "longitude": 14.315946,
+   "elevationMeters": 367,
+   "near": "Severjev grič"
+  },
+  "b": {
+   "latitude": 46.083825,
+   "longitude": 14.332905,
+   "elevationMeters": 894,
+   "near": "Grmada"
+  }
+ },
+ {
+  "id": "osm-r20355455",
+  "name": "Vinska Gora – Gonžarjeva peč",
+  "ref": null,
+  "operator": "PD Vinska Gora",
+  "distanceMeters": 2613,
+  "ascentMeters": 215,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.341275,
+   "longitude": 15.173521,
+   "elevationMeters": 349,
+   "near": "Vinska Gora"
+  },
+  "b": {
+   "latitude": 46.351008,
+   "longitude": 15.167411,
+   "elevationMeters": 569,
+   "near": "Gonžarjeva peč"
+  }
+ },
+ {
+  "id": "osm-r19058108",
+  "name": "Velika planina – Planina Dol",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 4122,
+  "ascentMeters": 82,
+  "descentMeters": 297,
+  "loop": false,
+  "a": {
+   "latitude": 46.290368,
+   "longitude": 14.653056,
+   "elevationMeters": 1526,
+   "near": "Mali Vršič"
+  },
+  "b": {
+   "latitude": 46.318479,
+   "longitude": 14.632634,
+   "elevationMeters": 1309,
+   "near": "Planina Dol"
+  }
+ },
+ {
+  "id": "osm-r17463100",
+  "name": "Kanonir – Kozji vrh",
+  "ref": null,
+  "operator": "PD Jezersko",
+  "distanceMeters": 4410,
+  "ascentMeters": 890,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.380173,
+   "longitude": 14.461883,
+   "elevationMeters": 729,
+   "near": "Kovk"
+  },
+  "b": {
+   "latitude": 46.364641,
+   "longitude": 14.446175,
+   "elevationMeters": 1629,
+   "near": "Kozji vrh"
+  }
+ },
+ {
+  "id": "osm-r10152282",
+  "name": "Šmihel – Mozirska koča",
+  "ref": null,
+  "operator": "PD Mozirje",
+  "distanceMeters": 5057,
+  "ascentMeters": 634,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.377089,
+   "longitude": 14.953999,
+   "elevationMeters": 717,
+   "near": "Šmihel nad Mozirjem"
+  },
+  "b": {
+   "latitude": 46.371417,
+   "longitude": 14.904456,
+   "elevationMeters": 1357,
+   "near": "Okence"
+  }
+ },
+ {
+  "id": "osm-r17916126",
+  "name": "Trnovec – Gonte – Tošč",
+  "ref": null,
+  "operator": "PD Medvode",
+  "distanceMeters": 4420,
+  "ascentMeters": 538,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.099403,
+   "longitude": 14.353763,
+   "elevationMeters": 469,
+   "near": "Trnovec"
+  },
+  "b": {
+   "latitude": 46.097429,
+   "longitude": 14.321287,
+   "elevationMeters": 1015,
+   "near": "Tošč"
+  }
+ }
+]

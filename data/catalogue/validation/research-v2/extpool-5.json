@@ -1,0 +1,354 @@
+[
+ {
+  "id": "osm-r19839755",
+  "name": "Grajska vas – Dom pod Reško pl.",
+  "ref": null,
+  "operator": "PD Prebold",
+  "distanceMeters": 9131,
+  "ascentMeters": 486,
+  "descentMeters": 110,
+  "loop": false,
+  "a": {
+   "latitude": 46.246245,
+   "longitude": 15.048645,
+   "elevationMeters": 290,
+   "near": null
+  },
+  "b": {
+   "latitude": 46.206359,
+   "longitude": 15.064067,
+   "elevationMeters": 665,
+   "near": "Dom pod Reško planino"
+  }
+ },
+ {
+  "id": "osm-r19146780",
+  "name": "Pl. Podvežak – Korošica",
+  "ref": null,
+  "operator": "PD Luče",
+  "distanceMeters": 5119,
+  "ascentMeters": 469,
+  "descentMeters": 115,
+  "loop": false,
+  "a": {
+   "latitude": 46.331872,
+   "longitude": 14.672696,
+   "elevationMeters": 1458,
+   "near": "Planina Podvežak"
+  },
+  "b": {
+   "latitude": 46.355722,
+   "longitude": 14.639783,
+   "elevationMeters": 1810,
+   "near": "Planina Korošica"
+  }
+ },
+ {
+  "id": "osm-r18177080",
+  "name": "Gameljne – Rašica (po cesti)",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 3523,
+  "ascentMeters": 314,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.126968,
+   "longitude": 14.500515,
+   "elevationMeters": 309,
+   "near": "Srednje Gameljne"
+  },
+  "b": {
+   "latitude": 46.13911,
+   "longitude": 14.512889,
+   "elevationMeters": 634,
+   "near": "Vrh Staneta Kosca (Rašica)"
+  }
+ },
+ {
+  "id": "osm-r19446059",
+  "name": "Tinčkova koča – Poljška pl.",
+  "ref": null,
+  "operator": "PD Žirovnica",
+  "distanceMeters": 2296,
+  "ascentMeters": 212,
+  "descentMeters": 85,
+  "loop": false,
+  "a": {
+   "latitude": 46.422797,
+   "longitude": 14.199184,
+   "elevationMeters": 1069,
+   "near": null
+  },
+  "b": {
+   "latitude": 46.410014,
+   "longitude": 14.208961,
+   "elevationMeters": 1188,
+   "near": "Poljška planina"
+  }
+ },
+ {
+  "id": "osm-r19452728",
+  "name": "Pl. Klek – Klečica – Debela peč",
+  "ref": null,
+  "operator": "PD Bled",
+  "distanceMeters": 3133,
+  "ascentMeters": 500,
+  "descentMeters": 24,
+  "loop": false,
+  "a": {
+   "latitude": 46.394711,
+   "longitude": 13.960387,
+   "elevationMeters": 1531,
+   "near": "Planina Klek"
+  },
+  "b": {
+   "latitude": 46.390623,
+   "longitude": 13.933397,
+   "elevationMeters": 2011,
+   "near": "Debela peč"
+  }
+ },
+ {
+  "id": "osm-r16666186",
+  "name": "Lovska koča – Gozdnik",
+  "ref": null,
+  "operator": "PD Zabukovica",
+  "distanceMeters": 1659,
+  "ascentMeters": 432,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.19311,
+   "longitude": 15.141193,
+   "elevationMeters": 651,
+   "near": "Kotnik"
+  },
+  "b": {
+   "latitude": 46.192349,
+   "longitude": 15.152828,
+   "elevationMeters": 1087,
+   "near": "Gozdnik"
+  }
+ },
+ {
+  "id": "osm-r16301964",
+  "name": "Kot – Staničev dom",
+  "ref": null,
+  "operator": "PD Javornik-Koroška Bela",
+  "distanceMeters": 5592,
+  "ascentMeters": 1370,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.41581,
+   "longitude": 13.897691,
+   "elevationMeters": 949,
+   "near": "Lepa kopišča"
+  },
+  "b": {
+   "latitude": 46.38722,
+   "longitude": 13.860064,
+   "elevationMeters": 2321,
+   "near": "Begunjska vratca"
+  }
+ },
+ {
+  "id": "osm-r10121169",
+  "name": "Mozirska koča – Dom na Smrekovcu",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 5196,
+  "ascentMeters": 267,
+  "descentMeters": 278,
+  "loop": false,
+  "a": {
+   "latitude": 46.372064,
+   "longitude": 14.90395,
+   "elevationMeters": 1373,
+   "near": "Okence"
+  },
+  "b": {
+   "latitude": 46.41326,
+   "longitude": 14.899936,
+   "elevationMeters": 1374,
+   "near": "Črni vrh"
+  }
+ },
+ {
+  "id": "osm-r20446045",
+  "name": "Zagorje – Čemšeniška pl.",
+  "ref": null,
+  "operator": "PD Zagorje ob Savi",
+  "distanceMeters": 9839,
+  "ascentMeters": 928,
+  "descentMeters": 59,
+  "loop": false,
+  "a": {
+   "latitude": 46.134295,
+   "longitude": 14.994702,
+   "elevationMeters": 245,
+   "near": "Zagorje ob Savi"
+  },
+  "b": {
+   "latitude": 46.190213,
+   "longitude": 14.961932,
+   "elevationMeters": 1121,
+   "near": "Planinski dom dr. Franca Goloba"
+  }
+ },
+ {
+  "id": "osm-r2358550",
+  "name": "Knez – Strelovec",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 3392,
+  "ascentMeters": 539,
+  "descentMeters": 12,
+  "loop": false,
+  "a": {
+   "latitude": 46.40029,
+   "longitude": 14.680891,
+   "elevationMeters": 1210,
+   "near": "Haudej"
+  },
+  "b": {
+   "latitude": 46.393982,
+   "longitude": 14.657722,
+   "elevationMeters": 1753,
+   "near": "Strelovec"
+  }
+ },
+ {
+  "id": "osm-r18817336",
+  "name": "Dol pri Hrastniku – Gore",
+  "ref": null,
+  "operator": "PD Dol pri Hrastniku",
+  "distanceMeters": 3934,
+  "ascentMeters": 444,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.141091,
+   "longitude": 15.115941,
+   "elevationMeters": 309,
+   "near": "Dol pri Hrastniku"
+  },
+  "b": {
+   "latitude": 46.114889,
+   "longitude": 15.13868,
+   "elevationMeters": 764,
+   "near": "Gore"
+  }
+ },
+ {
+  "id": "osm-r18855643",
+  "name": "Marno – Kal",
+  "ref": null,
+  "operator": "PD Hrastnik",
+  "distanceMeters": 5691,
+  "ascentMeters": 494,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.144071,
+   "longitude": 15.13685,
+   "elevationMeters": 434,
+   "near": "Marno"
+  },
+  "b": {
+   "latitude": 46.172298,
+   "longitude": 15.10723,
+   "elevationMeters": 935,
+   "near": "Kal"
+  }
+ },
+ {
+  "id": "osm-r14098736",
+  "name": "Makole – Formila",
+  "ref": null,
+  "operator": "PD Makole",
+  "distanceMeters": 6649,
+  "ascentMeters": 466,
+  "descentMeters": 87,
+  "loop": false,
+  "a": {
+   "latitude": 46.318114,
+   "longitude": 15.669015,
+   "elevationMeters": 256,
+   "near": "Makole"
+  },
+  "b": {
+   "latitude": 46.284337,
+   "longitude": 15.624305,
+   "elevationMeters": 629,
+   "near": "Kisovec"
+  }
+ },
+ {
+  "id": "osm-r20122780",
+  "name": "Sedlar – Savinek",
+  "ref": null,
+  "operator": "PD Šoštanj",
+  "distanceMeters": 8416,
+  "ascentMeters": 462,
+  "descentMeters": 387,
+  "loop": false,
+  "a": {
+   "latitude": 46.43182,
+   "longitude": 15.003167,
+   "elevationMeters": 759,
+   "near": "Sedlarjev vrh"
+  },
+  "b": {
+   "latitude": 46.410966,
+   "longitude": 14.953619,
+   "elevationMeters": 840,
+   "near": "Bele Vode"
+  }
+ },
+ {
+  "id": "osm-r18224626",
+  "name": "Leskovica – Blegoš",
+  "ref": null,
+  "operator": "PD Gorenja vas",
+  "distanceMeters": 3521,
+  "ascentMeters": 0,
+  "descentMeters": 580,
+  "loop": false,
+  "a": {
+   "latitude": 46.166588,
+   "longitude": 14.105439,
+   "elevationMeters": 1391,
+   "near": "Rebulovica"
+  },
+  "b": {
+   "latitude": 46.147326,
+   "longitude": 14.086908,
+   "elevationMeters": 807,
+   "near": "Leskovica"
+  }
+ },
+ {
+  "id": "osm-r16271740",
+  "name": "Prtovč – Povden – Ratitovec",
+  "ref": null,
+  "operator": "PD Za Selško dolino Železniki",
+  "distanceMeters": 3458,
+  "ascentMeters": 0,
+  "descentMeters": 627,
+  "loop": false,
+  "a": {
+   "latitude": 46.236764,
+   "longitude": 14.090924,
+   "elevationMeters": 1643,
+   "near": "Gladki vrh"
+  },
+  "b": {
+   "latitude": 46.22823,
+   "longitude": 14.112367,
+   "elevationMeters": 1020,
+   "near": "Prtovč"
+  }
+ }
+]

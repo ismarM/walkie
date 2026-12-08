@@ -1,0 +1,354 @@
+[
+ {
+  "id": "osm-r16299646",
+  "name": "Staničev dom – Rjavina",
+  "ref": null,
+  "operator": "PD Javornik-Koroška Bela",
+  "distanceMeters": 2319,
+  "ascentMeters": 344,
+  "descentMeters": 142,
+  "loop": false,
+  "a": {
+   "latitude": 46.38722,
+   "longitude": 13.860064,
+   "elevationMeters": 2321,
+   "near": "Begunjska vratca"
+  },
+  "b": {
+   "latitude": 46.391929,
+   "longitude": 13.880818,
+   "elevationMeters": 2530,
+   "near": "Rjavina"
+  }
+ },
+ {
+  "id": "osm-r12539294",
+  "name": "Čreta – Dom na Farbanci",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 2493,
+  "ascentMeters": 0,
+  "descentMeters": 210,
+  "loop": false,
+  "a": {
+   "latitude": 46.278451,
+   "longitude": 14.956829,
+   "elevationMeters": 922,
+   "near": "Čreta"
+  },
+  "b": {
+   "latitude": 46.283928,
+   "longitude": 14.938964,
+   "elevationMeters": 711,
+   "near": "Mostni hrib"
+  }
+ },
+ {
+  "id": "osm-r21576394",
+  "name": "Podvolovljek – Bivak na Kalu",
+  "ref": null,
+  "operator": "PD Luče",
+  "distanceMeters": 3053,
+  "ascentMeters": 724,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.32893,
+   "longitude": 14.719432,
+   "elevationMeters": 554,
+   "near": "Rihar (Riher)"
+  },
+  "b": {
+   "latitude": 46.314555,
+   "longitude": 14.740113,
+   "elevationMeters": 1285,
+   "near": "Kal"
+  }
+ },
+ {
+  "id": "osm-r16387425",
+  "name": "Preska – Sv. Jakob",
+  "ref": null,
+  "operator": "PD Medvode",
+  "distanceMeters": 7015,
+  "ascentMeters": 499,
+  "descentMeters": 11,
+  "loop": false,
+  "a": {
+   "latitude": 46.137719,
+   "longitude": 14.414979,
+   "elevationMeters": 314,
+   "near": "Medvode"
+  },
+  "b": {
+   "latitude": 46.105024,
+   "longitude": 14.36906,
+   "elevationMeters": 805,
+   "near": "Sveti Jakob"
+  }
+ },
+ {
+  "id": "osm-r16302309",
+  "name": "Koča v Krnici – Križ",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 4521,
+  "ascentMeters": 1287,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.432378,
+   "longitude": 13.787704,
+   "elevationMeters": 1110,
+   "near": null
+  },
+  "b": {
+   "latitude": 46.410056,
+   "longitude": 13.811175,
+   "elevationMeters": 2402,
+   "near": "Križ"
+  }
+ },
+ {
+  "id": "osm-r16277129",
+  "name": "Pl. Pungrat – Škrbina – Kladivo",
+  "ref": null,
+  "operator": "PD Tržič",
+  "distanceMeters": 2318,
+  "ascentMeters": 644,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.430257,
+   "longitude": 14.358916,
+   "elevationMeters": 1438,
+   "near": "Planina Pungrat"
+  },
+  "b": {
+   "latitude": 46.437306,
+   "longitude": 14.344002,
+   "elevationMeters": 2093,
+   "near": "Kladivo / Hainschturm"
+  }
+ },
+ {
+  "id": "osm-r20736495",
+  "name": "Poljčane – Sv. trije kralji",
+  "ref": null,
+  "operator": "PD Poljčane",
+  "distanceMeters": 7364,
+  "ascentMeters": 173,
+  "descentMeters": 116,
+  "loop": false,
+  "a": {
+   "latitude": 46.313453,
+   "longitude": 15.578821,
+   "elevationMeters": 262,
+   "near": "Poljčane"
+  },
+  "b": {
+   "latitude": 46.327605,
+   "longitude": 15.63511,
+   "elevationMeters": 314,
+   "near": null
+  }
+ },
+ {
+  "id": "osm-r17929457",
+  "name": "Sora – Osolnik",
+  "ref": null,
+  "operator": "PD Medvode",
+  "distanceMeters": 4065,
+  "ascentMeters": 524,
+  "descentMeters": 21,
+  "loop": false,
+  "a": {
+   "latitude": 46.142008,
+   "longitude": 14.37283,
+   "elevationMeters": 342,
+   "near": "Sora"
+  },
+  "b": {
+   "latitude": 46.131997,
+   "longitude": 14.334404,
+   "elevationMeters": 855,
+   "near": "Osolnik"
+  }
+ },
+ {
+  "id": "osm-r17961736",
+  "name": "Voje – Uskovnica",
+  "ref": null,
+  "operator": "PD Srednja vas v Bohinju",
+  "distanceMeters": 6148,
+  "ascentMeters": 490,
+  "descentMeters": 31,
+  "loop": false,
+  "a": {
+   "latitude": 46.310331,
+   "longitude": 13.882245,
+   "elevationMeters": 690,
+   "near": "Ravno brdo"
+  },
+  "b": {
+   "latitude": 46.320355,
+   "longitude": 13.909796,
+   "elevationMeters": 1151,
+   "near": "Planina Uskovnica"
+  }
+ },
+ {
+  "id": "osm-r1675080",
+  "name": "Lovrenc na Pohorju – Lovrenška jezera",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 10718,
+  "ascentMeters": 1069,
+  "descentMeters": 10,
+  "loop": false,
+  "a": {
+   "latitude": 46.53758,
+   "longitude": 15.383998,
+   "elevationMeters": 461,
+   "near": "Lovrenc na Pohorju"
+  },
+  "b": {
+   "latitude": 46.481274,
+   "longitude": 15.315082,
+   "elevationMeters": 1522,
+   "near": null
+  }
+ },
+ {
+  "id": "osm-r16114976",
+  "name": "Dom pod Storžičem – Škarjev rob – Storžič",
+  "ref": null,
+  "operator": "PD Tržič",
+  "distanceMeters": 3539,
+  "ascentMeters": 1010,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.359203,
+   "longitude": 14.390064,
+   "elevationMeters": 1118,
+   "near": "Planina Jesenje"
+  },
+  "b": {
+   "latitude": 46.350232,
+   "longitude": 14.404761,
+   "elevationMeters": 2130,
+   "near": "Storžič"
+  }
+ },
+ {
+  "id": "osm-r18542496",
+  "name": "Nemilje – Sv. Mohor",
+  "ref": null,
+  "operator": "PD Kranj",
+  "distanceMeters": 4686,
+  "ascentMeters": 460,
+  "descentMeters": 23,
+  "loop": false,
+  "a": {
+   "latitude": 46.260625,
+   "longitude": 14.22499,
+   "elevationMeters": 500,
+   "near": "Nemilje"
+  },
+  "b": {
+   "latitude": 46.235773,
+   "longitude": 14.240348,
+   "elevationMeters": 945,
+   "near": "Sveti Mohor"
+  }
+ },
+ {
+  "id": "osm-r19445722",
+  "name": "Tinčkova koča – Roblekov dom",
+  "ref": null,
+  "operator": "PD Radovljica",
+  "distanceMeters": 1945,
+  "ascentMeters": 574,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.422797,
+   "longitude": 14.199184,
+   "elevationMeters": 1069,
+   "near": null
+  },
+  "b": {
+   "latitude": 46.417799,
+   "longitude": 14.211962,
+   "elevationMeters": 1648,
+   "near": null
+  }
+ },
+ {
+  "id": "osm-r18040031",
+  "name": "Pl. Govnjač – Konjsko sedlo",
+  "ref": null,
+  "operator": "PD Ljubljana-Matica",
+  "distanceMeters": 4823,
+  "ascentMeters": 403,
+  "descentMeters": 113,
+  "loop": false,
+  "a": {
+   "latitude": 46.276468,
+   "longitude": 13.763989,
+   "elevationMeters": 1478,
+   "near": "Planina Govnjač"
+  },
+  "b": {
+   "latitude": 46.253837,
+   "longitude": 13.789215,
+   "elevationMeters": 1781,
+   "near": "Konjsko sedlo"
+  }
+ },
+ {
+  "id": "osm-r19456565",
+  "name": "Pl. Kranjska dolina – Pl. Zajavornik",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 2537,
+  "ascentMeters": 42,
+  "descentMeters": 10,
+  "loop": false,
+  "a": {
+   "latitude": 46.366637,
+   "longitude": 13.974353,
+   "elevationMeters": 1256,
+   "near": "Planina Kranjska dolina"
+  },
+  "b": {
+   "latitude": 46.3608,
+   "longitude": 13.949503,
+   "elevationMeters": 1291,
+   "near": "Planina Zajavornik"
+  }
+ },
+ {
+  "id": "osm-r12629173",
+  "name": "Borovnjak – Tolsti vrh",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 2452,
+  "ascentMeters": 108,
+  "descentMeters": 43,
+  "loop": false,
+  "a": {
+   "latitude": 46.277224,
+   "longitude": 14.944024,
+   "elevationMeters": 898,
+   "near": "Borovnjak"
+  },
+  "b": {
+   "latitude": 46.27053,
+   "longitude": 14.932869,
+   "elevationMeters": 969,
+   "near": "Belica"
+  }
+ }
+]

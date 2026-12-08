@@ -1,0 +1,354 @@
+[
+ {
+  "id": "osm-r17799693",
+  "name": "Slatna – Koča na Dobrči",
+  "ref": null,
+  "operator": "PD Tržič",
+  "distanceMeters": 3656,
+  "ascentMeters": 828,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.368173,
+   "longitude": 14.227208,
+   "elevationMeters": 637,
+   "near": "Slatna"
+  },
+  "b": {
+   "latitude": 46.376124,
+   "longitude": 14.246111,
+   "elevationMeters": 1476,
+   "near": "Podgorska planina"
+  }
+ },
+ {
+  "id": "osm-r10121166",
+  "name": "Šoštanj – Dom na Smrekovcu",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 12979,
+  "ascentMeters": 1094,
+  "descentMeters": 76,
+  "loop": false,
+  "a": {
+   "latitude": 46.382582,
+   "longitude": 15.02913,
+   "elevationMeters": 353,
+   "near": "Florjan"
+  },
+  "b": {
+   "latitude": 46.413214,
+   "longitude": 14.899762,
+   "elevationMeters": 1373,
+   "near": "Črni vrh"
+  }
+ },
+ {
+  "id": "osm-r22445501",
+  "name": "Bohinjska Bistrica – Orožnova koča",
+  "ref": null,
+  "operator": "PD Bohinjska Bistrica",
+  "distanceMeters": 5270,
+  "ascentMeters": 814,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.274138,
+   "longitude": 13.958506,
+   "elevationMeters": 521,
+   "near": "Bohinjska Bistrica"
+  },
+  "b": {
+   "latitude": 46.241581,
+   "longitude": 13.937334,
+   "elevationMeters": 1342,
+   "near": "Črna gora"
+  }
+ },
+ {
+  "id": "osm-r18799780",
+  "name": "Tremerje – Vipota",
+  "ref": null,
+  "operator": "PD Grmada Celje",
+  "distanceMeters": 2677,
+  "ascentMeters": 281,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.202118,
+   "longitude": 15.236266,
+   "elevationMeters": 235,
+   "near": "Tremerje"
+  },
+  "b": {
+   "latitude": 46.203646,
+   "longitude": 15.253788,
+   "elevationMeters": 530,
+   "near": "Vipota"
+  }
+ },
+ {
+  "id": "osm-r19402766",
+  "name": "Kambreško – Globočak",
+  "ref": null,
+  "operator": "PD Valentin Stanič Kanal",
+  "distanceMeters": 1951,
+  "ascentMeters": 281,
+  "descentMeters": 11,
+  "loop": false,
+  "a": {
+   "latitude": 46.127855,
+   "longitude": 13.64901,
+   "elevationMeters": 534,
+   "near": "Kambreško"
+  },
+  "b": {
+   "latitude": 46.133912,
+   "longitude": 13.662145,
+   "elevationMeters": 802,
+   "near": "Globočak"
+  }
+ },
+ {
+  "id": "osm-r6519779",
+  "name": "Koča v Grohatu – Olševa",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 1738,
+  "ascentMeters": 45,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.438559,
+   "longitude": 14.739203,
+   "elevationMeters": 1261,
+   "near": "Spodnje Sleme"
+  },
+  "b": {
+   "latitude": 46.445473,
+   "longitude": 14.725273,
+   "elevationMeters": 1308,
+   "near": "Zgornje Sleme"
+  }
+ },
+ {
+  "id": "osm-r13878517",
+  "name": "Cerovec – Dom na Boču",
+  "ref": null,
+  "operator": "PD Vrelec-Rogaška",
+  "distanceMeters": 8403,
+  "ascentMeters": 557,
+  "descentMeters": 170,
+  "loop": false,
+  "a": {
+   "latitude": 46.249235,
+   "longitude": 15.645373,
+   "elevationMeters": 276,
+   "near": "Cerovec pod Bočem"
+  },
+  "b": {
+   "latitude": 46.283329,
+   "longitude": 15.594216,
+   "elevationMeters": 660,
+   "near": "Planinski dom na Boču"
+  }
+ },
+ {
+  "id": "osm-r21025177",
+  "name": "Dolga njiva – Pl. Brsnina",
+  "ref": null,
+  "operator": "PD Tržič",
+  "distanceMeters": 3884,
+  "ascentMeters": 261,
+  "descentMeters": 120,
+  "loop": false,
+  "a": {
+   "latitude": 46.436586,
+   "longitude": 14.413839,
+   "elevationMeters": 1372,
+   "near": "Planina Spodnja Dolga njiva"
+  },
+  "b": {
+   "latitude": 46.419312,
+   "longitude": 14.437946,
+   "elevationMeters": 1522,
+   "near": "Brsna lesa"
+  }
+ },
+ {
+  "id": "osm-r2940089",
+  "name": "Koča v Grohotu – Raduha",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 2226,
+  "ascentMeters": 618,
+  "descentMeters": 23,
+  "loop": false,
+  "a": {
+   "latitude": 46.423105,
+   "longitude": 14.743909,
+   "elevationMeters": 1460,
+   "near": "Planina Grohat"
+  },
+  "b": {
+   "latitude": 46.409941,
+   "longitude": 14.737713,
+   "elevationMeters": 2061,
+   "near": "Raduha"
+  }
+ },
+ {
+  "id": "osm-r16546353",
+  "name": "Črnivec – Lepenatka",
+  "ref": null,
+  "operator": "PD Gornji Grad",
+  "distanceMeters": 7545,
+  "ascentMeters": 825,
+  "descentMeters": 310,
+  "loop": false,
+  "a": {
+   "latitude": 46.260711,
+   "longitude": 14.702272,
+   "elevationMeters": 903,
+   "near": "Črnivec"
+  },
+  "b": {
+   "latitude": 46.30993,
+   "longitude": 14.740431,
+   "elevationMeters": 1424,
+   "near": "Lepenatka"
+  }
+ },
+ {
+  "id": "osm-r21169994",
+  "name": "Sora – Sv. Jakob",
+  "ref": null,
+  "operator": "PD Medvode",
+  "distanceMeters": 5139,
+  "ascentMeters": 465,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.139001,
+   "longitude": 14.374392,
+   "elevationMeters": 337,
+   "near": "Brezje"
+  },
+  "b": {
+   "latitude": 46.104979,
+   "longitude": 14.369116,
+   "elevationMeters": 806,
+   "near": "Sv. Jakob"
+  }
+ },
+ {
+  "id": "osm-r6621402",
+  "name": "Soča – Vršič",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 4284,
+  "ascentMeters": 715,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.408842,
+   "longitude": 13.726574,
+   "elevationMeters": 883,
+   "near": "Tona"
+  },
+  "b": {
+   "latitude": 46.433112,
+   "longitude": 13.743348,
+   "elevationMeters": 1606,
+   "near": "Prelaz Vršič"
+  }
+ },
+ {
+  "id": "osm-r17812498",
+  "name": "Suhadolnik – Kokrska Kočna",
+  "ref": null,
+  "operator": "PD Kranj",
+  "distanceMeters": 5212,
+  "ascentMeters": 1629,
+  "descentMeters": 31,
+  "loop": false,
+  "a": {
+   "latitude": 46.336654,
+   "longitude": 14.512003,
+   "elevationMeters": 902,
+   "near": "Suhadolnik"
+  },
+  "b": {
+   "latitude": 46.35715,
+   "longitude": 14.519866,
+   "elevationMeters": 2514,
+   "near": "Kokrska Kočna"
+  }
+ },
+ {
+  "id": "osm-r10152285",
+  "name": "Žekovec – Mozirska koča",
+  "ref": null,
+  "operator": "PD Mozirje",
+  "distanceMeters": 5053,
+  "ascentMeters": 852,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.356753,
+   "longitude": 14.931961,
+   "elevationMeters": 498,
+   "near": "Radegunda"
+  },
+  "b": {
+   "latitude": 46.371417,
+   "longitude": 14.904456,
+   "elevationMeters": 1357,
+   "near": "Okence"
+  }
+ },
+ {
+  "id": "osm-r18247015",
+  "name": "Loke – Zajčeva koča",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 3223,
+  "ascentMeters": 396,
+  "descentMeters": 25,
+  "loop": false,
+  "a": {
+   "latitude": 46.215627,
+   "longitude": 15.007708,
+   "elevationMeters": 376,
+   "near": "Dolčev grič"
+  },
+  "b": {
+   "latitude": 46.197199,
+   "longitude": 15.0009,
+   "elevationMeters": 743,
+   "near": "Krivičnik"
+  }
+ },
+ {
+  "id": "osm-r1735856",
+  "name": "Bajgot – Črno jezero",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 3784,
+  "ascentMeters": 218,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.480185,
+   "longitude": 15.444927,
+   "elevationMeters": 1038,
+   "near": "Šumikov vrh"
+  },
+  "b": {
+   "latitude": 46.449856,
+   "longitude": 15.444461,
+   "elevationMeters": 1262,
+   "near": "Trije studenci"
+  }
+ }
+]
