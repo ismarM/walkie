@@ -6,7 +6,7 @@ Status: **implemented on a draft PR, not merged. Awaiting the user's iPhone revi
 
 | Command | Result |
 |---|---|
-| `npm run verify` (grpc, trails, `catalogue:check`, typecheck, dev-tooling, all workspace tests, API build) | pass: tooling 43, API 117, mobile unit 98, mobile UI 232, shared 234 (see PR for the final counts) |
+| `npm run verify` (grpc, trails, `catalogue:check`, typecheck, dev-tooling, all workspace tests, API build) | pass: tooling 43, API 114, mobile unit 98, mobile UI 232, shared 234 |
 | `npm run catalogue:validate-duration` | exits 1 on purpose: verdict **failed** (v1), recorded in the fail-closed record |
 | `npm run test:rules` | not run: no Firestore field or rule changed (the plan is a new JSON payload inside the existing record bound) |
 
