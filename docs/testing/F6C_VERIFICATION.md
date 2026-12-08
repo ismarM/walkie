@@ -2,8 +2,8 @@
 
 ## Phase C5 — Map exploration (2026-12-08)
 
-Spec: [F6C](../product/F6C_CATALOGUE_DISCOVERY.md) §25. Branch `feat/f6c-c5-map-exploration` (draft PR on `main`; **not to be merged before the user's iPhone review**).
-iPhone steps: [F6C_C5_IPHONE.md](F6C_C5_IPHONE.md). C4 is merged (`47d8bda`) on the user's approval; **no individual iPhone case of C4 or C5 is recorded as passed.** C6 is not started. Nothing is deployed.
+Spec: [F6C](../product/F6C_CATALOGUE_DISCOVERY.md) §25. **Merged as PR #28 after the user's iPhone review ("C5 works as expected on my iPhone", 2026-12-08), merge commit `5ecde0e`.** The user reported the feature as a whole; individual cases of the plan below were not itemised. Branch `feat/f6c-c5-map-exploration`.
+iPhone steps: [F6C_C5_IPHONE.md](F6C_C5_IPHONE.md). C4 is merged (`47d8bda`) on the user's approval; no individual iPhone case of C4 is recorded as passed; for C5 the user reported that it works as expected on the iPhone (overall, not per case). C6 is not started. Nothing is deployed.
 
 ### What was verified (Jest and unit tests only)
 
