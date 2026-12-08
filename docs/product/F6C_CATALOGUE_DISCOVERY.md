@@ -1,6 +1,6 @@
 # F6C — Catalogue Expansion & Discovery
 
-Status: **rev. 5 (2026-12-08). C0–C2 merged (#23, #24, #25). C3 (mobile catalogue integration) IMPLEMENTED on a draft PR awaiting the user's iPhone approval; C4–C6 are not started.** (rev. 4 text follows.) **rev. 4 (2026-12-07). C0 research DONE and merged (#23). C1 (data pipeline) and its approved follow-ups verified on draft PR #24. C2 (static distribution) IMPLEMENTED on a draft PR, not merged. C3–C6 are not started.**
+Status: **rev. 5 (2026-12-08). C0–C3 merged (#23, #24, #25, #26 = `8c89652`); C3 passed the user's iPhone testing. C4 (Home & Discover) IMPLEMENTED on a draft PR awaiting iPhone review (§24); C5–C6 are not started.** (rev. 4 text follows.) **rev. 4 (2026-12-07). C0 research DONE and merged (#23). C1 (data pipeline) and its approved follow-ups verified on draft PR #24. C2 (static distribution) IMPLEMENTED on a draft PR, not merged. C3–C6 are not started.**
 The decisions in §17 need the user's approval before C1. Rev. 2 adds the C0 findings (§19) and changes the catalogue
 delivery recommendation: **versioned static files filtered on the device** replace the server-side query API (§7–§8).
 Evidence: [F6C source study](../testing/F6C_SOURCE_STUDY.md).
@@ -636,8 +636,8 @@ Each phase is its own checkpoint with `npm run verify` and a verification record
 | **C0 — Sourcing study** — **DONE 2026-12-07** | Two pilot areas (OSM availability and quality), elevation (DMV 5 m), D12 study (57 itineraries), licensing, dataset size, hosting | [F6C_SOURCE_STUDY.md](../testing/F6C_SOURCE_STUDY.md), §19 | User approves §17 |
 | **C1 — Catalogue pipeline** — **implemented (draft PR), §21** | Shared schemas, `build-catalogue`, checks, dedup, tagging, templates, register, pilot batch (1–2 areas) with sampled review, editorial adapter | Dataset v1 (pilot), tests | Batch review signed |
 | **C2 — Catalogue delivery** — **implemented (draft PR), §22** | Versioned static files, `--check`, size budget, static serving from the dev API, shared search/filter/rank functions, contract docs. gRPC unchanged. | Files + `API_CONTRACT.md` | `verify` |
-| **C3 — Mobile data layer** — **implemented (draft PR), §23** | Client, cache, seed, migration of Home, Details, favourites, saved plans and onboarding off `homeRoutes`. **No visual change.** | Regression-equal app on the new data path | iPhone checkpoint |
-| **C4 — Discovery UX** | New Home sections, Raziskuj with search and filters, Details/3D for `checked` routes, terrain cards | Designed screens | iPhone design review |
+| **C3 — Mobile data layer** — **merged `8c89652`, iPhone-approved, §23** | Client, cache, seed, migration of Home, Details, favourites, saved plans and onboarding off `homeRoutes`. **No visual change.** | Regression-equal app on the new data path | iPhone checkpoint |
+| **C4 — Discovery UX** — **implemented (draft PR), §24** | New Home sections, Raziskuj with search and filters, Details/3D for `checked` routes, terrain cards | Designed screens | iPhone design review |
 | **C5 — Map and nearby** | Map exploration, markers, clustering, nearby section | | iPhone checkpoint |
 | **C6 — Growth** | Remaining area batches, photos for a curated subset, a documented release process | Dataset releases | Batch reviews |
 
@@ -874,8 +874,41 @@ area boundaries stay provisional (Karavanke and Kamniško-Savinjske Alpe later).
 
 ### 23.3 Decisions requiring approval after C3
 
-1. iPhone approval of C3 ([test plan](../testing/F6C_C3_IPHONE.md)).
+1. ~~iPhone approval of C3~~ — given 2026-12-08 ([test plan](../testing/F6C_C3_IPHONE.md)).
 2. Hosting choice and when to deploy (DC18); nothing is deployed.
 3. A named reviewer signing the two samples, and whether held routes may be released after review.
 4. The independent reference set for the walking time (the gate exists, the data does not).
 5. Whether C4 (Raziskuj) starts next, and the order of the next areas (Karavanke, Kamniško-Savinjske Alpe).
+
+
+## 24. C4 implementation record — Home & Discover (2026-12-08)
+
+User decisions (2026-12-08): C3 passed iPhone testing and was merged (#26, `8c89652`). C4 goal: a Home and a dedicated Raziskuj that make Walkie feel like a real hiking
+discovery app; personalised recommendations, regional collections and interesting hikes; search, useful filters, sorting; consistent cards in the F5P design direction; smooth
+browsing of the 118 routes with cached/offline states; honest difficulty, source and verification labels; held routes stay out of ordinary recommendations; no invented
+walking times or route information; no generative AI, no social features, no C5 map exploration. Do not merge C4 before iPhone review.
+
+### 24.1 What C4 adds
+
+| Area | Implementation |
+|---|---|
+| Collections | `packages/shared/.../collections.ts`: `buildCollections` = rules over measured data, never editorial claims: *Poti v regiji* (start in the user's statistical region), *Kratke in blage poti* (≤ 4 km, ≤ 250 m measured ascent), *Krožne poti*, *Za močne noge* (≥ 900 m ascent), *Do koče*, *Ob jezerih*. Held routes are never included; fewer than 3 routes hides a collection; each rail is capped at 6. Each collection has a Raziskuj preset that lists exactly its routes (tested) |
+| Query | `CatalogueQuery` gains `destinations` and `includeHeld`; sorts gain `distance-desc` and `ascent-desc`; `rankCatalogue` puts held routes last when they are included |
+| Home | New order: existing sections unchanged → **"Raziskuj n poti"** entry (area chips with counts, button) → rail **"Za tebe iz kataloga"** (F5P ranking, reasons, ≤ 3 per area among the first routes) → collection rails. Inline search shows up to six catalogue matches and "Vseh n v Raziskuj". The C3 "page by page" list was replaced by Raziskuj |
+| Raziskuj | `DiscoverScreen`: forest header with search; Filtri (Območje, Zahtevnost, Dolžina, Izmerjen vzpon, Cilj, Krožne, V moji regiji, held toggle) with a count badge and removable chips; Razvrsti (Priporočeno, Najkrajše, Najdaljše, Najmanj vzpona, Največ vzpona, Ime); `FlatList` of rows; count; empty, loading, stale-from-device and unavailable states with retry. **No time filter or sort.** An ascent filter hides routes without measured elevation and says how many |
+| Held routes | Browsing and recommendations exclude them; a text search or the explicit toggle shows them, each with its caution |
+| Cards | `RailCard` and `RouteRow` (and the C3 grid card): mint terrain panel with the route's own **trace** (from the encoded overview, drawn with plain Views, thinned to ≤ 26 points), "Nepregledano" chip, difficulty badge ("Neocenjena" when untagged), measured distance and ascent, heart, F5P reason. No walking time, never "verified" |
+| Navigation | New `discover` destination (validated: known area, known collection, query ≤ 80 characters). It belongs to the Home stack: the "Domov" tab stays selected; Raziskuj keeps its state while a route's Details are open |
+| Tests | `f6c-collections.test.ts` (5), `discover-data.test.ts` (7), `Discover.ui.test.tsx` (9), C4 app flow in `CatalogueApp.ui.test.tsx`, Home tests updated (rails instead of a grid) |
+
+### 24.2 Not in C4 (deliberate)
+
+- Map exploration, markers, nearby (C5). Planner/preparation for catalogue routes, saved plans with catalogue routes, photos, walking times.
+- Editorial routes are not part of Raziskuj (they stay on Home); Raziskuj lists the 118 catalogue routes only.
+- Regional collections exist for regions that have routes (Gorenjska, Goriška, Podravska, Savinjska, Koroška today); others fall back to the general rails.
+
+### 24.3 Decisions requiring approval after C4
+
+1. iPhone review of C4 ([test plan](../testing/F6C_C4_IPHONE.md)): density of Home, filter panel clarity, which collections to keep.
+2. Whether to start C5 (map exploration, markers, nearby) next.
+3. Hosting (DC18), the named reviewer for the held routes and samples, and the independent walking-time reference set remain open.

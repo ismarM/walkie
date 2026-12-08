@@ -8,7 +8,7 @@ import type { RouteStatus, RouteSummary } from './schema';
 export type DifficultyLevel = RouteSummary['difficulty']['level'];
 export type Range = {min?: number; max?: number};
 export type NearFilter = {latitude: number; longitude: number; radiusMeters: number};
-export const CATALOGUE_SORTS = ['recommended', 'relevance', 'distance', 'ascent', 'nearest', 'name'] as const;
+export const CATALOGUE_SORTS = ['recommended', 'relevance', 'distance', 'distance-desc', 'ascent', 'ascent-desc', 'nearest', 'name'] as const;
 export type CatalogueSort = typeof CATALOGUE_SORTS[number];
 
 export type CatalogueQuery = {
@@ -23,6 +23,10 @@ export type CatalogueQuery = {
   durationSeconds?: Range;
   status?: readonly RouteStatus[];
   loop?: boolean;
+  /** Where the route ends (peak, hut, lake, ...). */
+  destinations?: readonly RouteSummary['destination']['kind'][];
+  /** Routes with a hold (road-heavy, very difficult, reviewer flag). Default true; browsing screens turn it off, a text search turns it back on. */
+  includeHeld?: boolean;
   /** [west, south, east, north] */
   bbox?: readonly [number, number, number, number];
   near?: NearFilter;
@@ -75,6 +79,8 @@ export function filterCatalogue(routes: readonly RouteSummary[], query: Catalogu
     if (query.difficulty && !query.difficulty.includes(route.difficulty.level)) continue;
     if (query.status?.length && !query.status.includes(route.status)) continue;
     if (query.loop !== undefined && route.loop !== query.loop) continue;
+    if (query.destinations?.length && !query.destinations.includes(route.destination.kind)) continue;
+    if (query.includeHeld === false && route.holds.length > 0) continue;
     if (query.distanceMeters && !within(route.distanceMeters, query.distanceMeters)) continue;
     if (query.bbox) {
       const [west, south, east, north] = query.bbox;
@@ -102,6 +108,8 @@ export function sortCatalogue(routes: readonly RouteSummary[], query: Pick<Catal
     case 'recommended': return copy;   // keeps the index's canonical order
     case 'relevance': return copy.sort((a, b) => searchScore(b, query.text ?? '') - searchScore(a, query.text ?? '') || byId(a, b));
     case 'distance': return copy.sort((a, b) => a.distanceMeters - b.distanceMeters || byId(a, b));
+    case 'distance-desc': return copy.sort((a, b) => b.distanceMeters - a.distanceMeters || byId(a, b));
+    case 'ascent-desc': return copy.sort((a, b) => (b.ascentMeters ?? -1) - (a.ascentMeters ?? -1) || byId(a, b));  // unknown ascent last
     case 'ascent': return copy.sort((a, b) => (a.ascentMeters ?? Infinity) - (b.ascentMeters ?? Infinity) || byId(a, b));  // unknown ascent last
     case 'nearest': {
       if (!query.near) return copy;
@@ -152,7 +160,7 @@ export function rankReasons(route: RouteSummary, answers: HikerAnswers): RankedS
 export function rankCatalogue(routes: readonly RouteSummary[], answers: HikerAnswers, options: {diversify?: boolean; includeHeld?: boolean} = {}): RankedSummary[] {
   const pool = options.includeHeld ? routes : routes.filter(isRecommendable);
   const ranked = pool.map((route, index) => ({...rankReasons(route, answers), index}))
-    .sort((a, b) => Number(a.demoted) - Number(b.demoted) || b.reasons.length - a.reasons.length || a.index - b.index)
+    .sort((a, b) => Number(!isRecommendable(a.route)) - Number(!isRecommendable(b.route)) || Number(a.demoted) - Number(b.demoted) || b.reasons.length - a.reasons.length || a.index - b.index)
     .map(({index: _index, ...item}) => item);
   if (options.diversify === false) return ranked;
   const top: RankedSummary[] = [], deferred: RankedSummary[] = [], perArea = new Map<string, number>();

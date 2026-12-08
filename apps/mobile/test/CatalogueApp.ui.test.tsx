@@ -107,3 +107,32 @@ test('C3 app after a restart with no network: Home from the device, the opened r
   await fireEvent.press(within(await screen.findByTestId('catalogue-results')).getAllByRole('button', {name: `Podrobnosti: ${other.name}`})[0]!);
   expect(await screen.findByText('Pot potrebuje povezavo')).toBeTruthy();
 });
+
+test('C4 app: Home → Raziskuj (area preset) → filter → route Details → back keeps the filters; Domov tab stays selected; Home collections open their own list', async () => {
+  await render(<App />);
+  await waitFor(() => expect(screen.getByTestId('discover-entry')).toBeTruthy(), {timeout: 5000});
+  expect(screen.getAllByRole('button', {name: /^Podrobnosti: (Lovrenška|Storžič|Ojstrica|Piramida)/})).toHaveLength(4);
+  await fireEvent.press(screen.getByRole('button', {name: /^Pohorje in Kozjak, \d+ poti$/}));
+  await waitFor(() => expect(screen.getByTestId('discover-count')).toBeTruthy(), {timeout: 5000});
+  expect(screen.getByRole('tab', {name: 'Domov'})).toBeSelected();
+  const expected = index.routes.filter(r => r.area === 'pohorje-kozjak' && r.holds.length === 0).length;
+  expect(screen.getByTestId('discover-count').props.children.join('')).toBe(`${expected} poti`);
+  // narrow further, open a route, come back
+  await fireEvent.press(screen.getByTestId('discover-filters-toggle'));
+  await fireEvent.press(within(screen.getByTestId('discover-filters-panel')).getByRole('button', {name: 'do 5 km'}));
+  await fireEvent.press(screen.getByTestId('discover-filters-toggle'));
+  const narrowed = screen.getByTestId('discover-count').props.children.join('');
+  const row = screen.getAllByTestId(/^route-row-osm/)[0]!;
+  const name = within(row).getAllByRole('button')[0]!.props.accessibilityLabel.replace('Podrobnosti: ', '') as string;
+  await fireEvent.press(within(row).getByRole('button', {name: `Podrobnosti: ${name}`}));
+  await waitFor(() => expect(screen.getByTestId('catalogue-details-scroll')).toBeTruthy(), {timeout: 5000});
+  expect(screen.getByRole('header', {name})).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', {name: 'Nazaj na prejšnji zaslon'}));
+  expect(screen.getByTestId('discover-count').props.children.join('')).toBe(narrowed);
+  expect(within(screen.getByTestId('discover-active-chips')).getByRole('button', {name: 'Odstrani filter: do 5 km'})).toBeTruthy();
+  // Home again: a collection opens Raziskuj on that collection
+  await fireEvent.press(screen.getByRole('button', {name: 'Nazaj na domov'}));
+  await waitFor(() => expect(screen.getByTestId('collection-loops')).toBeTruthy());
+  await fireEvent.press(screen.getByRole('button', {name: 'Prikaži vse: Krožne poti'}));
+  await waitFor(() => expect(screen.getByTestId('discover-count').props.children.join('')).toBe(`${index.routes.filter(r => r.loop && r.holds.length === 0).length} poti`));
+});

@@ -4,6 +4,7 @@ import { areaName, difficultyOf, measuredFigures, routeTitleLine, UNREVIEWED_LAB
 import { colors, elevation } from '../theme';
 import { DifficultyBadge } from './DifficultyBadge';
 import { Icon } from './ui';
+import { RouteTrace } from './RouteTrace';
 
 // F6C C3: a catalogue route without a photograph (spec §10.5): a calm terrain card in the F5P card language.
 // Only measured figures; the walking time is deliberately absent while it is provisional.
@@ -19,7 +20,7 @@ export function CatalogueRouteCard({route, onSelect, favorite, favoritesBusy, on
       accessibilityValue={{text: figures.map(figure => `${figure.label}: ${figure.value}`).join('. ')}}
       onPress={() => onSelect(route.id)} style={({pressed}) => [styles.card, pressed && styles.pressed]}>
       <View style={styles.band}>
-        <Icon name="terrain" size={26} color={colors.primary} />
+        <RouteTrace overview={route.overview} width={150} height={48} />
         <View style={styles.chip}><Text style={styles.chipText}>{UNREVIEWED_LABEL}</Text></View>
       </View>
       <View style={styles.content}>

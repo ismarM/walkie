@@ -54,16 +54,17 @@ async function mountHome(client: CatalogueClient, select = jest.fn(), selectCata
   return {select, selectCatalogue};
 }
 
-test('C3 Home: the four editorial routes stay, and a catalogue section offers up to four unreviewed routes, never a held one', async () => {
+test('C3 Home: the four editorial routes stay, and a catalogue rail offers unreviewed routes, never a held one', async () => {
   const {selectCatalogue} = await mountHome(fakeClient());
   expect(screen.getAllByRole('button', {name: /^Podrobnosti: (Lovrenška|Storžič|Ojstrica|Piramida)/})).toHaveLength(4);
   await waitFor(() => expect(screen.getByTestId('catalogue-section')).toBeTruthy());
   const section = within(screen.getByTestId('catalogue-section'));
   const cards = section.getAllByRole('button', {name: /^Podrobnosti:/});
-  expect(cards).toHaveLength(4);
-  expect(section.getAllByText('Nepregledano')).toHaveLength(4);
+  expect(cards).toHaveLength(8);
+  expect(section.getAllByText('Nepregledano')).toHaveLength(8);
   expect(screen.getByTestId('catalogue-unreviewed-note')).toBeTruthy();
-  expect(screen.queryByTestId(`catalogue-card-${held.id}`)).toBeNull();
+  expect(screen.queryByTestId(`rail-card-${held.id}`)).toBeNull();
+  for (const group of ['short-gentle', 'big-climbs']) expect(within(screen.getByTestId(`collection-${group}`)).queryByTestId(`rail-card-${held.id}`)).toBeNull();
   expect(section.queryByText(/\b\d+ h\b|\bmin\b/)).toBeNull();   // no walking time while it is provisional
   await fireEvent.press(cards[0]!);
   expect(selectCatalogue).toHaveBeenCalledWith(expect.stringMatching(/^osm-r\d+$/));
@@ -99,14 +100,21 @@ test('C3 Home: search finds catalogue routes, including held ones with their rea
   expect(screen.getByText('Ni najdenih poti.')).toBeTruthy();
 });
 
-test('C3 Home: "Prikaži vse" lists the whole catalogue page by page', async () => {
-  await mountHome(fakeClient());
+test('C3 Home → C4: "Prikaži vse" and the Raziskuj entry open Raziskuj, with the area or search as the preset', async () => {
+  const open = jest.fn();
+  const tree = <SafeAreaProvider initialMetrics={metrics}><FavoritesProvider><CatalogueProvider apiUrl="https://dev.test" client={fakeClient()}>
+    <HomeScreen onSelect={jest.fn()} onSelectCatalogue={jest.fn()} onOpenDiscover={open} /></CatalogueProvider></FavoritesProvider></SafeAreaProvider>;
+  await render(tree);
   await waitFor(() => expect(screen.getByTestId('catalogue-section')).toBeTruthy());
-  await fireEvent.press(screen.getByRole('button', {name: 'Prikaži vse: Več poti iz kataloga'}));
-  expect(screen.getByRole('header', {name: 'Poti iz kataloga'})).toBeTruthy();
-  expect(screen.getAllByRole('button', {name: /^Podrobnosti:/})).toHaveLength(20);
-  await fireEvent.press(screen.getByRole('button', {name: 'Pokaži več poti'}));
-  expect(screen.getAllByRole('button', {name: /^Podrobnosti:/})).toHaveLength(40);
+  await fireEvent.press(screen.getByRole('button', {name: 'Prikaži vse: Za tebe iz kataloga'}));
+  expect(open).toHaveBeenLastCalledWith(undefined);
+  await fireEvent.press(screen.getByRole('button', {name: /^Julijske Alpe, \d+ poti$/}));
+  expect(open).toHaveBeenLastCalledWith({area: 'julijske-alpe'});
+  await fireEvent.press(screen.getByRole('button', {name: 'Prikaži vse: Krožne poti'}));
+  expect(open).toHaveBeenLastCalledWith({collection: 'loops'});
+  await fireEvent.changeText(screen.getByLabelText('Išči pohodniške poti'), 'pot');
+  await fireEvent.press(await screen.findByRole('button', {name: /^Vseh \d+ v Raziskuj$/}));
+  expect(open).toHaveBeenLastCalledWith({query: 'pot'});
 });
 
 test('C3 favourites: a catalogue route is saved by id, listed under Priljubljene, and a withdrawn one says so and can be removed', async () => {
@@ -139,8 +147,10 @@ test('C3 F5P: a preferred area moves its routes up and says why; the rest are no
     homeRegion: null, preferredAreas: ['pohorje-kozjak'], experience: null, pace: null, hikeLength: null, updatedAt: '2026-12-01T00:00:00.000Z'}});
   await mountHome(fakeClient(), jest.fn(), jest.fn(), true);
   await waitFor(() => expect(screen.getAllByText('Rad hodiš tod: Pohorje in Kozjak').length).toBeGreaterThan(0));
-  const reasons = within(screen.getByTestId('catalogue-section')).getAllByText('Rad hodiš tod: Pohorje in Kozjak');
-  expect(reasons.length).toBe(3);   // the diversity window keeps at most 3 of one area in the picks
+  const cards = within(screen.getByTestId('catalogue-section')).getAllByTestId(/^rail-card-/);
+  const firstSix = cards.slice(0, 6).filter(card => within(card).queryByText('Rad hodiš tod: Pohorje in Kozjak'));
+  expect(firstSix).toHaveLength(3);   // the diversity window keeps at most 3 of one area among the first routes
+  expect(within(cards[0]!).getByText('Rad hodiš tod: Pohorje in Kozjak')).toBeTruthy();
 });
 
 async function mountDetails(id: string, client: CatalogueClient) {

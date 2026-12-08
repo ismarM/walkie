@@ -1,8 +1,43 @@
 # F6C verification
 
+## Phase C4 — Home & Discover (2026-12-08)
+
+Spec: [F6C](../product/F6C_CATALOGUE_DISCOVERY.md) §24. Branch `feat/f6c-c4-home-discover` (draft PR on `main`; **not to be merged before the user's iPhone review**).
+iPhone steps: [F6C_C4_IPHONE.md](F6C_C4_IPHONE.md). C3 is merged (`8c89652`) and iPhone-approved. C5–C6 are not started. Nothing is deployed.
+
+### What was verified
+
+| Behaviour | Evidence |
+|---|---|
+| Collections obey their stated rule, contain no held route, and a collection opens Raziskuj on exactly its routes | `f6c-collections.test.ts`, `discover-data.test.ts` (over the committed 118 routes) |
+| Raziskuj: browsing hides held routes, text search finds them with their caution, toggle shows them | `Discover.ui.test.tsx` |
+| Filters (area, difficulty, length, measured ascent, destination, loop, region), removable chips, count, "n routes without elevation hidden" note, clear | `Discover.ui.test.tsx`, `discover-data.test.ts` |
+| Sorts: shortest, longest, least/most ascent, name, recommended (F5P); no time sort or filter | `Discover.ui.test.tsx`, `discover-data.test.ts`, `f6c-collections.test.ts` |
+| Rows and rails: unreviewed chip, honest difficulty, measured figures, route trace, no walking time, never "verified" | `Discover.ui.test.tsx`, `CatalogueMobile.ui.test.tsx` |
+| Cached / stale / unavailable / loading states with retry | `Discover.ui.test.tsx` |
+| Real `App`: Home entry → Raziskuj (area preset) → filter → Details → back keeps the filters → Domov tab selected → collection opens its list | `CatalogueApp.ui.test.tsx` |
+| The route trace draws every one of the 118 overviews inside its box | `discover-data.test.ts` |
+| Navigation accepts only a known area/collection and a short query | `discover-data.test.ts` |
+| All earlier behaviour: the pre-existing UI suite passes (four routes, favourites, planner, onboarding, C3 flows) | full suite |
+
+### Commands run and results (C4)
+
+| Command | Result |
+|---|---|
+| `npm run typecheck` | clean (one test-only TypeScript error found and fixed on the first `verify`) |
+| `npm run verify` | **exit 0**: grpc:check, trails:check, `catalogue:check ok — 124 files`, typecheck ×3, 43 tooling, 111 API, **97 mobile unit** (was 90), **208 mobile UI** (was 198), **207 shared** (was 202), API build |
+
+### Not verified (C4)
+
+- **Anything on a real iPhone**: layout, density, scroll smoothness of the rails and the 100-row list, Dynamic Type, safe areas. The trace uses small rotated Views (≤ 25 per card); whether that stays smooth with ~40 cards on Home is a device question.
+- Which collections are useful: they are rules over the data, chosen for plausibility, not tested on users.
+- Planner, saved plans and photos for catalogue routes (out of scope), map exploration (C5).
+
+---
+
 ## Phase C3 — Mobile catalogue integration (2026-12-08)
 
-Spec: [F6C](../product/F6C_CATALOGUE_DISCOVERY.md) §23. Branch `feat/f6c-c3-mobile-catalogue` (draft PR on `main`; **not to be merged before the user's iPhone approval**).
+Spec: [F6C](../product/F6C_CATALOGUE_DISCOVERY.md) §23. **iPhone-tested and approved by the user (2026-12-08); merged as PR #26, merge commit `8c89652`.** Branch `feat/f6c-c3-mobile-catalogue`.
 iPhone steps: [F6C_C3_IPHONE.md](F6C_C3_IPHONE.md). C1 (#24) and C2 (#25) are merged (`3fc325c`, `adbc894`). C4–C6 are not started. Nothing is deployed.
 
 ### What was verified
@@ -35,7 +70,7 @@ The previous `.1` release was never published and was removed. The routes, their
 
 ### Not verified (C3)
 
-- **Anything on a real iPhone**: the screens were tested with Jest and mocked native maps. Layout, 3D terrain, safe areas and Dynamic Type need the device steps.
+- ~~Anything on a real iPhone~~ — the user ran the iPhone plan and reported that everything works as expected (2026-12-08). Dynamic Type extremes and other devices were not separately reported.
 - A real static host (none exists); the dev endpoint over the tunnel is what the device test uses.
 - Planner/preparation for catalogue routes (not built), saved plans with catalogue routes, offline map tiles.
 - That the 15 held routes are the right 15: the rule is mechanical and awaits a human reviewer.

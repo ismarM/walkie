@@ -1,4 +1,6 @@
 import { CommonActions } from '@react-navigation/routers';
+import { HIKING_AREAS } from '@walkie/shared';
+import { isCollectionId, type DiscoverPreset } from './catalogue/discover-filters';
 
 // Only identifiers belong in navigation params. Domain responses remain in sessions.
 export type ScreenContracts = {
@@ -6,6 +8,8 @@ export type ScreenContracts = {
   profile: undefined;
   savedPlans: undefined;
   catalogue: undefined;
+  // F6C C4: Raziskuj, optionally opened with an area, a Home collection or a search text.
+  discover: DiscoverPreset | undefined;
   planner: undefined;
   createRoute: undefined;
   // source 'createRoute' shows the Create Route draft's current calculation (F3).
@@ -32,6 +36,15 @@ export function destinationAction(destination: Destination) {
 // Navigation state is not domain data; validate restored/injected route references.
 export function readDestination(route: {name: string; params?: unknown}): Destination {
   if (route.name === 'savedPlans' || route.name === 'profile' || route.name === 'home' || route.name === 'planner' || route.name === 'catalogue' || route.name === 'createRoute') return {name: route.name, params: undefined};
+  if (route.name === 'discover') {
+    if (route.params === undefined || route.params === null) return {name: 'discover', params: undefined};
+    if (typeof route.params !== 'object') throw new Error('Invalid navigation destination.');
+    const {area, collection, query, ...extra} = route.params as Record<string, unknown>;
+    if (Object.keys(extra).length || (area !== undefined && !(HIKING_AREAS as readonly unknown[]).includes(area)) ||
+        (collection !== undefined && !isCollectionId(collection)) || (query !== undefined && (typeof query !== 'string' || query.length > 80))) throw new Error('Invalid navigation destination.');
+    return {name: 'discover', params: {...(area !== undefined ? {area: area as DiscoverPreset['area']} : {}), ...(collection !== undefined ? {collection: collection as DiscoverPreset['collection']} : {}),
+      ...(query !== undefined ? {query: query as string} : {})}};
+  }
   if (route.name === 'navigationPreview') {
     if (route.params === undefined || route.params === null) return {name: 'navigationPreview', params: undefined};
     if (typeof route.params === 'object' && 'source' in route.params && route.params.source === 'createRoute' &&

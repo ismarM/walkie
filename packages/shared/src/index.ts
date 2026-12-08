@@ -22,5 +22,7 @@ export * from './trail/registry';
 export * from './packing-progress';
 export * from './route-catalogue/schema';
 export * from './route-catalogue/query';
+export * from './route-catalogue/collections';
 export * from './route-catalogue/client';
 export * from './route-catalogue/sha256';
+export { decodePolyline } from './route-catalogue/geometry';
