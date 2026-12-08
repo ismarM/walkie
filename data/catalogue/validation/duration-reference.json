@@ -1,11 +1,882 @@
 {
-  "format": 1,
-  "purpose": "Independent reference times for validating the provisional walking-time model (F6C DC7). Empty until an approved source is chosen.",
-  "rules": [
-    "Only routes that are NOT among the 57 itineraries used to fit the 0.75 factor (docs/testing/F6C_SOURCE_STUDY.md).",
-    "One reference time per route and direction, from a citable source whose licence allows using the figure for validation.",
-    "Distance, ascent and descent come from the catalogue's own measured line (catalogue/v1), never from the source.",
-    "At least 30 routes, 10 gentle and 10 alpine, from at least 2 sources; see VALIDATION_CRITERIA in packages/shared/src/route-catalogue/duration-validation.ts."
-  ],
-  "routes": []
+ "format": 1,
+ "purpose": "Independent published walking times for validating the Walkie walking-time model (F6C DC7 / F6b D12). Assembled by scripts/catalogue/build-duration-reference.ts under rules fixed before any model error was computed.",
+ "rules": {
+  "lengthTolerance": 0.2,
+  "ascentTolerance": 0.25,
+  "alpineFromAscentPerKm": 100,
+  "directions": [
+   "start-to-end",
+   "loop"
+  ]
+ },
+ "catalogueVersion": "2026-12-06.2",
+ "caveats": [
+  "Published times are the authors' walking times; none of the sources says whether breaks are included (assumed excluded, as is usual for Slovenian route descriptions).",
+  "The list of the 57 itineraries used to fit the 0.75 factor was not retained, so overlap with hribi.net rows cannot be excluded (probability small); the validation reports a sensitivity analysis without hribi.net.",
+  "Distance, ascent and descent are the catalogue's own measured values, never the source's."
+ ],
+ "routes": [
+  {
+   "id": "osm-r14168843",
+   "routeName": "Zlatorogova pravljična pot",
+   "terrain": "gentle",
+   "distanceMeters": 2423,
+   "ascentMeters": 0,
+   "descentMeters": 0,
+   "referenceSeconds": 3600,
+   "source": {
+    "name": "bohinj.si",
+    "url": "https://www.bohinj.si/en/dozivetja/zlatorog-fairy-trail/",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Self-guided about 1 h (page: 'an hour or a whole day'); guided group tour about 180 min. Circular, 2 km. Stops not specified.",
+   "crossChecks": [
+    {
+     "source": "https://www.druzinski-izleti.si/en/regions/upper-carniola-statistical-region/the-zlatorog-fairy-trail-bohinj.html",
+     "minutes": 90
+    },
+    {
+     "source": "https://www.bohinj.si/en/dozivetja/zlatorog-fairy-trail/",
+     "minutes": 60
+    }
+   ]
+  },
+  {
+   "id": "osm-r15713414",
+   "routeName": "Kal-Koritnica – Svinjak",
+   "terrain": "alpine",
+   "distanceMeters": 3676,
+   "ascentMeters": 1170,
+   "descentMeters": 0,
+   "referenceSeconds": 11700,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/kal-koritnica_svinjak/1/419/588",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "hribi.net: Kal-Koritnica to Svinjak, 3h15; no length stated (given 3.7 km).",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r16021850",
+   "routeName": "Pišnica – Kačji graben – Špik",
+   "terrain": "alpine",
+   "distanceMeters": 5507,
+   "ascentMeters": 1615,
+   "descentMeters": 0,
+   "referenceSeconds": 16800,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/pisnica_spik_via_kacji_graben/1/43/207",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Same itinerary via Kačji graben; no length stated. (Search snippet cited a 4 h 45 min variant; fetched page says 4 h 40 min.)",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r16024086",
+   "routeName": "Rudno polje – Viševnik",
+   "terrain": "alpine",
+   "distanceMeters": 3157,
+   "ascentMeters": 701,
+   "descentMeters": 0,
+   "referenceSeconds": 7200,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://hike.uno/hiking_tour/rudno_polje_visevnik/1/77/27",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Page states no length; match by start/end names only. Weak: given 3.2 km looks short for 703 m ascent; other variants of this pair on the same site are 140-200 min.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r16053420",
+   "routeName": "Pišnica – Koča v Krnici – Špik",
+   "terrain": "alpine",
+   "distanceMeters": 9239,
+   "ascentMeters": 1625,
+   "descentMeters": 10,
+   "referenceSeconds": 19800,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://hike.uno/hiking_tour/pisnica_spik_via_koca_v_krnici/1/43/4608",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "WEAK on length: page route data has no km; only a user comment says 11 km (about +20% vs 9.2). Not recorded as stated length.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r16226696",
+   "routeName": "Soča – Bavški Grintavec",
+   "terrain": "alpine",
+   "distanceMeters": 5769,
+   "ascentMeters": 1847,
+   "descentMeters": 0,
+   "referenceSeconds": 18900,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://hike.uno/hiking_tour/soca_bavski_grintavec/1/679/1205",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Page states no length; match by start/end names only. Weak length: given 5.8 km for 1864 m ascent; difficult marked route.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r16250529",
+   "routeName": "Trenta – Zadnjica – Pogačnikov dom",
+   "terrain": "alpine",
+   "distanceMeters": 9118,
+   "ascentMeters": 1399,
+   "descentMeters": 0,
+   "referenceSeconds": 14400,
+   "source": {
+    "name": "svethribov.si",
+    "url": "https://svethribov.si/clanki/kriski-podi-iz-zadnjice",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "weak: start stated as Zadnjica (642 m), not Trenta",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r16298576",
+   "routeName": "Vršič – Razor",
+   "terrain": "alpine",
+   "distanceMeters": 7889,
+   "ascentMeters": 1264,
+   "descentMeters": 281,
+   "referenceSeconds": 19800,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/vrsic_razor/1/9/179",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "WEAK: no length stated; route via Tičarjev dom, Sovna glava, Kranjska planina, Sedlo Planja; may differ from OSM route. Very difficult climbing route.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r16302183",
+   "routeName": "Mojstrana – Vrtaško Sleme",
+   "terrain": "alpine",
+   "distanceMeters": 6053,
+   "ascentMeters": 1395,
+   "descentMeters": 0,
+   "referenceSeconds": 15300,
+   "source": {
+    "name": "visitmojstrana.si",
+    "url": "https://www.visitmojstrana.si/sl/ture/sleme-2-077-m",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "one way; page gives no length; input 6.1 km looks short for this itinerary (weak on length)",
+   "crossChecks": [
+    {
+     "source": "https://www.hike.uno/hiking_tour/mojstrana_sleme/1/332/462",
+     "minutes": 255
+    }
+   ]
+  },
+  {
+   "id": "osm-r16415000",
+   "routeName": "Kobarid – Stol",
+   "terrain": "alpine",
+   "distanceMeters": 12360,
+   "ascentMeters": 1461,
+   "descentMeters": 35,
+   "referenceSeconds": 15300,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/kobarid_stol_julian_alps/1/750/1352",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Up time 4h15; down 2h30 per comment. Length 11 km is from a user comment, not the editorial text.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r16446293",
+   "routeName": "Bovec – Čukla – Rombon",
+   "terrain": "alpine",
+   "distanceMeters": 5611,
+   "ascentMeters": 1695,
+   "descentMeters": 0,
+   "referenceSeconds": 18000,
+   "source": {
+    "name": "druzina.si",
+    "url": "https://www.druzina.si/clanek/rombon-2208-m",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Ascent time Bovec to Rombon via Čukla; length not stated",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r16667332",
+   "routeName": "Vršič – Slemenova špica",
+   "terrain": "alpine",
+   "distanceMeters": 2847,
+   "ascentMeters": 328,
+   "descentMeters": 43,
+   "referenceSeconds": 4500,
+   "source": {
+    "name": "pdkranj.si",
+    "url": "https://www.pdkranj.si/slemenova-spica-1911-m/",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "length not stated (weak); ascent 350 stated; start Vršič",
+   "crossChecks": [
+    {
+     "source": "https://www.hike.uno/hiking_tour/vrsic_slemenova_spica/1/240/348",
+     "minutes": 75
+    }
+   ]
+  },
+  {
+   "id": "osm-r1668230",
+   "routeName": "Vuzenica – Kremžarjev vrh",
+   "terrain": "gentle",
+   "distanceMeters": 11681,
+   "ascentMeters": 909,
+   "descentMeters": 77,
+   "referenceSeconds": 12600,
+   "source": {
+    "name": "pohorje-slovenija.si",
+    "url": "https://www.pohorje-slovenija.si/pohodnistvo/kremzarjev-vrh",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "endpoint may be the lodge just below the summit",
+   "crossChecks": [
+    {
+     "source": "https://www.hike.uno/hiking_tour/vuzenica_kremzarjev_vrh/4/753/9177",
+     "minutes": 230
+    }
+   ]
+  },
+  {
+   "id": "osm-r1671436",
+   "routeName": "Mislinja – Rogla",
+   "terrain": "gentle",
+   "distanceMeters": 12603,
+   "ascentMeters": 928,
+   "descentMeters": 41,
+   "referenceSeconds": 16200,
+   "source": {
+    "name": "pohorje-slovenija.si",
+    "url": "https://www.pohorje-slovenija.si/pohodnistvo/mislinja-rogla",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "tourist-board listing, rated easy",
+   "crossChecks": [
+    {
+     "source": "https://www.hike.uno/hiking_tour/mislinja_rogla_via_tolsti_vrh/4/512/6228",
+     "minutes": 255
+    }
+   ]
+  },
+  {
+   "id": "osm-r1671437",
+   "routeName": "Mislinja – Črni vrh",
+   "terrain": "alpine",
+   "distanceMeters": 7784,
+   "ascentMeters": 951,
+   "descentMeters": 0,
+   "referenceSeconds": 9000,
+   "source": {
+    "name": "td-mislinja.si",
+    "url": "https://www.td-mislinja.si/katalog/detail/1611/1/1/index",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "moderate walking; length not stated; ascent derived from stated altitudes 598 to 1544",
+   "crossChecks": [
+    {
+     "source": "https://www.hike.uno/hiking_tour/mislinja_crni_vrh/4/519/1336",
+     "minutes": 150
+    }
+   ]
+  },
+  {
+   "id": "osm-r1698625",
+   "routeName": "Oplotnica – Brinjeva gora",
+   "terrain": "gentle",
+   "distanceMeters": 4600,
+   "ascentMeters": 268,
+   "descentMeters": 32,
+   "referenceSeconds": 5400,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/oplotnica_brinjeva_gora_above_zrece_above_quarry/4/3155/7496",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Page states no length; match by start/end names only. Variant 'above Zreče, above quarry' (closed section per site news); another forest-path variant exists.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r1698628",
+   "routeName": "Oplotnica – Trije kralji",
+   "terrain": "alpine",
+   "distanceMeters": 7402,
+   "ascentMeters": 821,
+   "descentMeters": 12,
+   "referenceSeconds": 9900,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/oplotnica_sveti_trije_kralji/4/917/8637",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "hribi.net: Oplotnica to Sveti Trije kralji, 2h45; page states no length, so the +-20% check could not be made (given 7.4 km looks plausible). Stops not stated.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r1698649",
+   "routeName": "Vitanje – Rogla",
+   "terrain": "gentle",
+   "distanceMeters": 11005,
+   "ascentMeters": 1028,
+   "descentMeters": 0,
+   "referenceSeconds": 14400,
+   "source": {
+    "name": "rogla-pohorje.si",
+    "url": "https://www.rogla-pohorje.si/sl/destinacija/aktivnosti-v-naravi/pohodnistvo/2022090109382961/pohodna-pot-iz-vitanja-na-roglo/",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "starts at Noordung centre; approx 4 h one way",
+   "crossChecks": [
+    {
+     "source": "https://hike.uno/hiking_tour/vitanje_rogla/4/512/4986",
+     "minutes": 240
+    }
+   ]
+  },
+  {
+   "id": "osm-r17324956",
+   "routeName": "Vitanje – Stenica",
+   "terrain": "alpine",
+   "distanceMeters": 3498,
+   "ascentMeters": 624,
+   "descentMeters": 0,
+   "referenceSeconds": 7200,
+   "source": {
+    "name": "vnaravi.si",
+    "url": "https://vnaravi.si/velenjska/stenica",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "start at Vitanje parking 452 m",
+   "crossChecks": [
+    {
+     "source": "https://www.hike.uno/hiking_tour/vitanje_stenica/11/1828/4026",
+     "minutes": 110
+    }
+   ]
+  },
+  {
+   "id": "osm-r1735854",
+   "routeName": "Škratova pot",
+   "terrain": "gentle",
+   "distanceMeters": 3713,
+   "ascentMeters": 105,
+   "descentMeters": 97,
+   "referenceSeconds": 5400,
+   "source": {
+    "name": "druzinski-izleti.si",
+    "url": "https://www.druzinski-izleti.si/en/regions/drava-statistical-region/the-dwarfs-learning-trail.html",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "WEAK: range 1-2 h for 4 km (given 3.7 km, within 20%); page does not say loop (end altitude differs from start); start Planja hotel parking.",
+   "crossChecks": [
+    {
+     "source": "https://www.druzinski-izleti.si/en/regions/drava-statistical-region/the-dwarfs-learning-trail.html",
+     "minutes": 90
+    }
+   ]
+  },
+  {
+   "id": "osm-r17497340",
+   "routeName": "Kupljenik – Babji zob",
+   "terrain": "alpine",
+   "distanceMeters": 2910,
+   "ascentMeters": 473,
+   "descentMeters": 39,
+   "referenceSeconds": 5400,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/kupljenik_babji_zob/21/523/895",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Same endpoints; no length stated.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r1796122",
+   "routeName": "Zreče – Ančka – Golek",
+   "terrain": "alpine",
+   "distanceMeters": 3538,
+   "ascentMeters": 373,
+   "descentMeters": 11,
+   "referenceSeconds": 5700,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/zrece_terme_zrece_golek_via_tourist_farm_ancka/4/3578/8721",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "WEAK: page start is Terme Zreče (395 m), via tourist farm Ančka; no length stated.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r18047079",
+   "routeName": "Drežnica – Krn (južna)",
+   "terrain": "alpine",
+   "distanceMeters": 7709,
+   "ascentMeters": 1700,
+   "descentMeters": 0,
+   "referenceSeconds": 18000,
+   "source": {
+    "name": "pdkobarid.com",
+    "url": "https://pdkobarid.com/krn-2244-m-n-m/dreznica-krn-juzna-pot-2/",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "about 5 h to summit; no length given; input 7.7 km looks short (weak on length)",
+   "crossChecks": [
+    {
+     "source": "https://www.hike.uno/hiking_tour/dreznica_krn_south_way/1/150/1247",
+     "minutes": 285
+    }
+   ]
+  },
+  {
+   "id": "osm-r18051619",
+   "routeName": "Polje – Črna prst",
+   "terrain": "alpine",
+   "distanceMeters": 6893,
+   "ascentMeters": 1308,
+   "descentMeters": 0,
+   "referenceSeconds": 13500,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/polje_crna_prst/1/87/3927",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Page states no length; match by start/end names only. Weak: given 6.9 km short for 1321 m ascent; page route via Žlan and Planina Osredki.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r1879456",
+   "routeName": "Fram – Areh",
+   "terrain": "gentle",
+   "distanceMeters": 12619,
+   "ascentMeters": 924,
+   "descentMeters": 0,
+   "referenceSeconds": 14400,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/fram_ruska_koca_na_arehu/4/842/8561",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "hribi.net: Fram to Ruska koca na Arehu (Sveti Areh), 4h; no length stated, so the length check could not be made.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r19118862",
+   "routeName": "Soriška peč – Kačji rob",
+   "terrain": "alpine",
+   "distanceMeters": 3277,
+   "ascentMeters": 330,
+   "descentMeters": 0,
+   "referenceSeconds": 9000,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/soriska_pec_kacji_rob_ovharn/21/1925/8276",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Same endpoints; no length stated. Time looks long for 3.3 km but is as published.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r19337725",
+   "routeName": "Dom na Paškem Kozjaku – Basališče",
+   "terrain": "gentle",
+   "distanceMeters": 4271,
+   "ascentMeters": 369,
+   "descentMeters": 63,
+   "referenceSeconds": 7200,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://hike.uno/hiking_tour/dom_na_paskem_kozjaku_basalisce_paski_kozjak/11/742/1339",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Route length not stated in route data; a user comment mentions 9 km round trip (not recorded as stated length).",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r19357728",
+   "routeName": "Gozdna učna pot Kozlov rob",
+   "terrain": "alpine",
+   "distanceMeters": 1756,
+   "ascentMeters": 202,
+   "descentMeters": 0,
+   "referenceSeconds": 1800,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/tolmin_kozlov_rob_learning_trail/1/1757/3202",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "WEAK: hribi.net Tolmin to Kozlov rob via the learning trail, 30 min, ascent 211 m; no length stated (iso-maps lists about 1.76 km, not recorded). Start Tolmin may differ from the OSM start.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r19439310",
+   "routeName": "Trenta – Trebiščina – Prehodavci",
+   "terrain": "alpine",
+   "distanceMeters": 10680,
+   "ascentMeters": 1442,
+   "descentMeters": 10,
+   "referenceSeconds": 15300,
+   "source": {
+    "name": "vnaravo.si",
+    "url": "https://vnaravo.si/kako-do-triglavskih-jezer/",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Trenta to Prehodavci via Trebiški dol; blog/portal guide; weak: page does not name Trebiščina explicitly",
+   "crossChecks": [
+    {
+     "source": "https://www.hike.uno/hiking_tour/trenta_zasavska_koca_na_prehodavcih/1/175/1304",
+     "minutes": 255
+    }
+   ]
+  },
+  {
+   "id": "osm-r1946771",
+   "routeName": "Jelovec – Žavcarjev vrh",
+   "terrain": "gentle",
+   "distanceMeters": 7164,
+   "ascentMeters": 634,
+   "descentMeters": 0,
+   "referenceSeconds": 8700,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://hike.uno/hiking_tour/jelovec_zavcarjev_vrh/162/1202/8342",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "No length stated; Jelovec 282 m to 915 m.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r19474233",
+   "routeName": "Bohinjska Bistrica – Pl. za Črno goro – Črna prst",
+   "terrain": "alpine",
+   "distanceMeters": 7802,
+   "ascentMeters": 1310,
+   "descentMeters": 0,
+   "referenceSeconds": 14400,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/bohinjska_bistrica_crna_prst_via_planina_za_crno_goro/1/87/6524",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "WEAK: hribi.net same via-point and endpoints, 4h, ascent 1314 m; no length stated, and the given 7.8 km looks short for 1314 m of ascent, so the OSM geometry may be partial.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r19474522",
+   "routeName": "Bohinjska Bistrica – Soriška pl.",
+   "terrain": "alpine",
+   "distanceMeters": 6857,
+   "ascentMeters": 751,
+   "descentMeters": 0,
+   "referenceSeconds": 9000,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/bohinjska_bistrica_koca_na_soriski_planini/1/204/6865",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "No length stated; ends at Koča na Soriški planini (1306 m); conditions dated 2018.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r19552311",
+   "routeName": "Socka – Kislica – Špičasti vrh",
+   "terrain": "alpine",
+   "distanceMeters": 4275,
+   "ascentMeters": 650,
+   "descentMeters": 26,
+   "referenceSeconds": 8100,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/socka_spicasti_vrh_kislica/11/1448/7999",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Page states no length; match by start/end names only. Page title Socka - Špicasti vrh (Kislica).",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r19915734",
+   "routeName": "Zreče – Bork – Golek",
+   "terrain": "gentle",
+   "distanceMeters": 3815,
+   "ascentMeters": 362,
+   "descentMeters": 0,
+   "referenceSeconds": 5400,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/zrece_terme_zrece_golek_via_bork/4/3578/8711",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "hribi.net: Zreče (Terme Zreče) to Golek via Bork, 1h30; no length stated.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r20377588",
+   "routeName": "Mislinja – Črepič – Fričev vrh",
+   "terrain": "gentle",
+   "distanceMeters": 4513,
+   "ascentMeters": 360,
+   "descentMeters": 91,
+   "referenceSeconds": 5700,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/mislinja_fricev_vrh_via_crepic/1/1654/2954",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "No length stated; via Črepič.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r20395032",
+   "routeName": "Zreče – Golek",
+   "terrain": "gentle",
+   "distanceMeters": 3674,
+   "ascentMeters": 358,
+   "descentMeters": 0,
+   "referenceSeconds": 5100,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://hike.uno/hiking_tour/zrece_terme_zrece_golek/4/3578/8709",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "hribi.net: Zreče (Terme Zreče) to Golek, 1h25; no length stated. Same corridor as the Bork variant, may be a slightly different path.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r2067491",
+   "routeName": "Zgornja Polskava – Ruška koča",
+   "terrain": "gentle",
+   "distanceMeters": 14743,
+   "ascentMeters": 960,
+   "descentMeters": 12,
+   "referenceSeconds": 19800,
+   "source": {
+    "name": "pdpohorje.si",
+    "url": "https://pdpohorje.si/polskavska-planinska-pot/zg-polskava-kocno-areh/",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "via Kočno; weak: length not stated so same-itinerary unconfirmed",
+   "crossChecks": [
+    {
+     "source": "https://www.hike.uno/hiking_tour/zgornja_polskava_ruska_koca_na_arehu/4/842/7092",
+     "minutes": 300
+    }
+   ]
+  },
+  {
+   "id": "osm-r2067493",
+   "routeName": "Šmartno – Ruška koča",
+   "terrain": "gentle",
+   "distanceMeters": 7841,
+   "ascentMeters": 579,
+   "descentMeters": 115,
+   "referenceSeconds": 9900,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/smartno_na_pohorju_ruska_koca_na_arehu_via_bojtina/4/842/8452",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "WEAK: hribi.net Smartno na Pohorju to Ruska koca na Arehu via Bojtina, 2h45, ascent 466 m; no length stated; may be a different path variant than the 7.8 km OSM route.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r21252252",
+   "routeName": "Podbrdo – Črna prst",
+   "terrain": "alpine",
+   "distanceMeters": 5893,
+   "ascentMeters": 1324,
+   "descentMeters": 0,
+   "referenceSeconds": 10800,
+   "source": {
+    "name": "pdpodbrdo.si",
+    "url": "https://pdpodbrdo.si/podbrdo-crna-prst/",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "club page via Trtnik; weak: 3 h for 1320 m ascent looks short, length not stated",
+   "crossChecks": [
+    {
+     "source": "https://www.hike.uno/hiking_tour/podbrdo_crna_prst/1/87/3814",
+     "minutes": 195
+    }
+   ]
+  },
+  {
+   "id": "osm-r8847938",
+   "routeName": "Vršič – Mala Mojstrovka",
+   "terrain": "alpine",
+   "distanceMeters": 1974,
+   "ascentMeters": 701,
+   "descentMeters": 0,
+   "referenceSeconds": 8100,
+   "source": {
+    "name": "vnaravo.si",
+    "url": "https://vnaravo.si/mala-mojstrovka-eden-najlazje-dostopnih-dvatisocakov/",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "south route ascent; weak: figures identical to hribi.net mirror, possible copy; length not stated",
+   "crossChecks": [
+    {
+     "source": "https://hike.uno/hiking_tour/vrsic_mala_mojstrovka_southern_way/1/224/328",
+     "minutes": 135
+    }
+   ]
+  }
+ ],
+ "excluded": [
+  {
+   "id": "osm-r15713414",
+   "source": "https://www.soca-valley.com/en/soca-valley/events/2018080911250529",
+   "reason": "identity cannot be checked: the source states neither length nor ascent"
+  },
+  {
+   "id": "osm-r16446372",
+   "source": "https://www.hike.uno/hiking_tour/trdnjava_kluze_rombon/1/414/1179",
+   "reason": "identity cannot be checked: the source states neither length nor ascent"
+  },
+  {
+   "id": "osm-r13497732",
+   "source": "https://www.hiking-trail.net/hiking_trip/stara_fuzina_koca_pri_triglavskih_jezerih_via_vogar_and_stapce/1/133/111",
+   "reason": "stated ascent 1085 m vs 1836 m"
+  },
+  {
+   "id": "osm-r17865581",
+   "source": "https://www.hike.uno/hiking_tour/tolminske_ravne_vrh_nad_skrbino_on_steep_and_direct_path/1/698/6164",
+   "reason": "identity cannot be checked: the source states neither length nor ascent"
+  },
+  {
+   "id": "osm-r2122851",
+   "source": "https://www.hike.uno/hiking_tour/rogla_hotel_planja_lovrenska_jezera/4/514/874",
+   "reason": "stated ascent 46 m vs 140 m"
+  },
+  {
+   "id": "osm-r15644572",
+   "source": "https://vnaravi.si/podravska/ribniska-koca",
+   "reason": "identity cannot be checked: the source states neither length nor ascent"
+  },
+  {
+   "id": "osm-r339366",
+   "source": "https://www.pohorje-slovenija.si/pohodnistvo/rozkina-gozdna-ucna-pot",
+   "reason": "stated ascent 169 m vs 103 m"
+  },
+  {
+   "id": "osm-r19474233",
+   "source": "https://pdpodbrdo.si/enodnevni-izlet/",
+   "reason": "identity cannot be checked: the source states neither length nor ascent"
+  },
+  {
+   "id": "osm-r16667332",
+   "source": "https://www.caszaizlet.si/slemenova-spica/",
+   "reason": "identity cannot be checked: the source states neither length nor ascent"
+  },
+  {
+   "id": "osm-r16767839",
+   "source": "https://sl.wikipedia.org/wiki/Bav%C5%A1ki_Grintavec",
+   "reason": "identity cannot be checked: the source states neither length nor ascent"
+  },
+  {
+   "id": "osm-r18965635",
+   "source": "https://sl.wikipedia.org/wiki/Bav%C5%A1ki_Grintavec",
+   "reason": "identity cannot be checked: the source states neither length nor ascent"
+  },
+  {
+   "id": "osm-r20377588",
+   "source": "https://www.aktivna-druzina.si/vrhovi-nad-mislinjo-crepic-casov-vrh-fricev-vrh/",
+   "reason": "identity cannot be checked: the source states neither length nor ascent"
+  },
+  {
+   "id": "osm-r20396788",
+   "source": "https://www.visitdobrna.si/adventures/hiking/path-dobrna-brdce-basalisce/",
+   "reason": "identity cannot be checked: the source states neither length nor ascent"
+  }
+ ]
 }

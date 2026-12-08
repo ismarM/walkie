@@ -1,0 +1,114 @@
+[
+ {
+  "id": "osm-r8847938",
+  "name": "Vršič – Mala Mojstrovka",
+  "timeMinutes": 135,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 721,
+  "source": {
+   "name": "vnaravo.si",
+   "url": "https://vnaravo.si/mala-mojstrovka-eden-najlazje-dostopnih-dvatisocakov/"
+  },
+  "retrieved": "2026-12-08",
+  "note": "south route ascent; weak: figures identical to hribi.net mirror, possible copy; length not stated"
+ },
+ {
+  "id": "osm-r1671437",
+  "name": "Mislinja – Črni vrh",
+  "timeMinutes": 150,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 946,
+  "source": {
+   "name": "Turistično društvo Mislinja",
+   "url": "https://www.td-mislinja.si/katalog/detail/1611/1/1/index"
+  },
+  "retrieved": "2026-12-08",
+  "note": "moderate walking; length not stated; ascent derived from stated altitudes 598 to 1544"
+ },
+ {
+  "id": "osm-r15644572",
+  "name": "Pot kurirjev in vezistov NOV Slovenije (Ribniška koča – Črni vrh)",
+  "timeMinutes": 45,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": null,
+  "source": {
+   "name": "vnaravi.si",
+   "url": "https://vnaravi.si/podravska/ribniska-koca"
+  },
+  "retrieved": "2026-12-08",
+  "note": "hut to Črni vrh section; length of section not stated"
+ },
+ {
+  "id": "osm-r17324956",
+  "name": "Vitanje – Stenica",
+  "timeMinutes": 120,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": 3.99,
+  "statedAscentM": 639,
+  "source": {
+   "name": "vnaravi.si",
+   "url": "https://vnaravi.si/velenjska/stenica"
+  },
+  "retrieved": "2026-12-08",
+  "note": "start at Vitanje parking 452 m"
+ },
+ {
+  "id": "osm-r339366",
+  "name": "Rozkina gozdna učna pot",
+  "timeMinutes": 60,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "loop",
+  "statedLengthKm": 2.77,
+  "statedAscentM": 169,
+  "source": {
+   "name": "Pohorje Slovenija (tourist board)",
+   "url": "https://www.pohorje-slovenija.si/pohodnistvo/rozkina-gozdna-ucna-pot"
+  },
+  "retrieved": "2026-12-08",
+  "note": "unguided loop; guided tour reportedly about 3 h on another page"
+ },
+ {
+  "id": "osm-r2067491",
+  "name": "Zgornja Polskava – Ruška koča",
+  "timeMinutes": 330,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 952,
+  "source": {
+   "name": "PD Pohorje Zg. Polskava",
+   "url": "https://pdpohorje.si/polskavska-planinska-pot/zg-polskava-kocno-areh/"
+  },
+  "retrieved": "2026-12-08",
+  "note": "via Kočno; weak: length not stated so same-itinerary unconfirmed"
+ },
+ {
+  "id": "osm-r21252252",
+  "name": "Podbrdo – Črna prst",
+  "timeMinutes": 180,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 1320,
+  "source": {
+   "name": "PD Podbrdo",
+   "url": "https://pdpodbrdo.si/podbrdo-crna-prst/"
+  },
+  "retrieved": "2026-12-08",
+  "note": "club page via Trtnik; weak: 3 h for 1320 m ascent looks short, length not stated"
+ }
+]

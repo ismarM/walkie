@@ -18,9 +18,20 @@ export const SnapshotStopSchema = z.strictObject({
   source: z.enum(['user', 'openstreetmap']),
   category: PoiCategorySchema.optional(),
 });
+export const CatalogueSourceSchema = z.strictObject({
+  routeId: z.string().regex(/^[a-z0-9-]{1,64}$/), catalogueVersion: z.string().regex(/^\d{4}-\d{2}-\d{2}\.\d+$/),
+  relationVersion: z.number().int().positive(), contentHash: z.string().regex(/^[0-9a-f]{28}$/),
+  direction: z.enum(['one-way', 'return-same-way']),
+});
+/** Which timing model produced the leg durations. `ors` is the provider estimate; the Walkie model is DIN 33466 x calibration (F6b §7). */
+export const DurationModelSchema = z.discriminatedUnion('id', [
+  z.strictObject({id: z.literal('ors')}),
+  z.strictObject({id: z.literal('walkie-din33466'), version: z.number().int().positive(), calibration: z.number().positive().max(2)}),
+]);
+export type DurationModel = z.infer<typeof DurationModelSchema>;
 export const SelectedRouteSnapshotSchema = z.strictObject({
   fingerprint: z.string().regex(FINGERPRINT_PATTERN),
-  geometryOrigin: z.enum(['ors', 'verified-gpx']),
+  geometryOrigin: z.enum(['ors', 'verified-gpx', 'catalogue-osm']),
   publishedRouteId: z.string().max(100).nullable(),
   matchStatus: z.enum(['not_applicable', 'not_verified', 'verified']),
   waypoints: z.array(SnapshotWaypointSchema).min(2).max(MAX_ROUTE_WAYPOINTS),
@@ -31,8 +42,11 @@ export const SelectedRouteSnapshotSchema = z.strictObject({
     distanceMeters: z.number().finite().nonnegative(),
     elevationGainMeters: z.number().finite().nonnegative().nullable(),
     providerDurationSeconds: z.number().finite().nonnegative().nullable(),
-    statsSource: z.enum(['ors', 'gpx-geometry']),
+    statsSource: z.enum(['ors', 'gpx-geometry', 'catalogue-geometry']),
   }),
+  // F6b: where a catalogue trail came from, and which model produced its leg durations (both optional, so F5/F6 snapshots still parse).
+  catalogue: CatalogueSourceSchema.optional(),
+  durationModel: DurationModelSchema.nullable().optional(),
   stops: z.array(SnapshotStopSchema).max(MAX_VIA_POINTS),
 }).superRefine((route, ctx) => {
   const issue = (path: string, message: string) => ctx.addIssue({code: 'custom', path: [path], message});
@@ -47,6 +61,17 @@ export const SelectedRouteSnapshotSchema = z.strictObject({
   } else if (route.stats.providerDurationSeconds !== null) issue('stats', 'Duration needs a duration for every leg.');
   if (route.geometryOrigin === 'ors' && route.stats.statsSource !== 'ors') issue('stats', 'ORS geometry carries ORS statistics.');
   if (route.geometryOrigin === 'verified-gpx' && route.stats.statsSource !== 'gpx-geometry') issue('stats', 'GPX geometry carries GPX-derived statistics.');
+  if (route.geometryOrigin === 'catalogue-osm') {
+    if (route.stats.statsSource !== 'catalogue-geometry') issue('stats', 'Catalogue geometry carries catalogue-derived statistics.');
+    if (!route.catalogue) issue('catalogue', 'A catalogue route names its catalogue source.');
+    if (route.matchStatus !== 'not_verified') issue('matchStatus', 'A catalogue route is never verified.');
+    if (route.durationModel?.id === 'ors') issue('durationModel', 'A catalogue route has no ORS estimate.');
+    if (route.durationModel == null && durations.some(value => value !== null)) issue('durationModel', 'Durations need the model that produced them.');
+  } else {
+    if (route.stats.statsSource === 'catalogue-geometry') issue('stats', 'Only catalogue routes carry catalogue statistics.');
+    if (route.catalogue) issue('catalogue', 'Only catalogue routes carry a catalogue source.');
+    if (route.durationModel && route.durationModel.id !== 'ors') issue('durationModel', 'Only catalogue routes use the Walkie model.');
+  }
   if (route.matchStatus === 'verified' && route.geometryOrigin !== 'verified-gpx') issue('matchStatus', 'Only verified GPX can be verified.');
   const indices = route.stops.map(stop => stop.waypointIndex);
   if (new Set(indices).size !== indices.length || indices.some(index => index < 1 || index > route.waypoints.length - 2)) issue('stops', 'Stops sit once on intermediate waypoints.');

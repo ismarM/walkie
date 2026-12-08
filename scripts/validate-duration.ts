@@ -1,10 +1,28 @@
-// F6C: runs the DC7 acceptance test for the provisional walking-time model against data/catalogue/validation/duration-reference.json.
-//   npm run catalogue:validate-duration      (not part of `verify`: it needs reference data that needs a decision)
-import { readFileSync } from 'node:fs';
+// F6C/F6b: runs the DC7/D12 acceptance test for the walking-time model against data/catalogue/validation/duration-reference.json.
+//   npm run catalogue:validate-duration            prints the verdict
+//   npm run catalogue:validate-duration -- --write also commits the verdict to packages/shared/src/route-catalogue/duration-validation-record.ts
+// ETAs for catalogue trails are shown only when that record says `validated` for the model version the app uses (fail closed).
+import { createHash } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { evaluateDurationModel, type ReferenceRoute } from '../packages/shared/src/route-catalogue/duration-validation';
+import { DURATION_VALIDATION_RECORD } from '../packages/shared/src/route-catalogue/duration-validation-record';
 
-const file = JSON.parse(readFileSync(join(__dirname, '../data/catalogue/validation/duration-reference.json'), 'utf8')) as {routes: ReferenceRoute[]};
+const path = join(__dirname, '../data/catalogue/validation/duration-reference.json');
+const text = readFileSync(path, 'utf8');
+const file = JSON.parse(text) as {routes: ReferenceRoute[]};
 const result = evaluateDurationModel(file.routes);
 console.log(JSON.stringify(result, null, 2));
+if (process.argv.includes('--write')) {
+  const record = {modelId: DURATION_VALIDATION_RECORD.modelId, modelVersion: DURATION_VALIDATION_RECORD.modelVersion, verdict: result.verdict,
+    referenceSha256: createHash('sha256').update(text).digest('hex'), routes: result.routes, evaluatedAt: new Date().toISOString().slice(0, 10)};
+  const target = join(__dirname, '../packages/shared/src/route-catalogue/duration-validation-record.ts');
+  const source = readFileSync(target, 'utf8').replace(/export const DURATION_VALIDATION_RECORD = \{[\s\S]*?\n\};/, `export const DURATION_VALIDATION_RECORD = {
+  modelId: '${record.modelId}', modelVersion: ${record.modelVersion},
+  verdict: '${record.verdict}' as 'validated' | 'failed' | 'insufficient-data',
+  referenceSha256: '${record.referenceSha256}', routes: ${record.routes}, evaluatedAt: '${record.evaluatedAt}',
+};`);
+  writeFileSync(target, source);
+  console.log(`Record written: ${record.verdict} (${record.routes} routes).`);
+}
 if (result.verdict !== 'validated') { console.error(`Walking time stays PROVISIONAL: ${result.verdict}.`); process.exitCode = 1; }

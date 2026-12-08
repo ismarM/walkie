@@ -1,0 +1,110 @@
+# F6b-0 — Independent validation of the walking-time model (2026-12-08)
+
+**Verdict: model `walkie-din33466` v1 (DIN 33466 × 0.75) FAILED the pre-registered validation. No ETA is shown, stored or used for catalogue trails.**
+The record is committed in `packages/shared/src/route-catalogue/duration-validation-record.ts` (`verdict: 'failed'`) and a test keeps it equal to a re-evaluation of the committed reference data (fail closed, AC4).
+
+## 1. What was validated
+
+The frozen model of F6b spec §7.1: whole-trip time = DIN 33466 (4 km/h level, 300 m/h up, 500 m/h down, the larger of horizontal and vertical time plus half the smaller) × 0.75, rounded to 5 minutes, using the **catalogue's own measured** distance, ascent and descent (never the source's figures). Nothing was changed after any result was seen.
+
+## 2. Protocol (fixed before any model error was computed)
+
+- **Reference data:** published walking times for the **same itinerary** of a catalogue route, found by four research agents that were given only route names, ends and length (no model values). 68 candidate rows were collected from 16 sites (`data/catalogue/validation/research/`).
+- **Match rules** (`scripts/catalogue/build-duration-reference.ts`, applied mechanically): direction start→end or loop; the route has measured elevation; the source states at least a length or an ascent (otherwise identity cannot be checked); a stated length must agree with the catalogue line within 20 % and a stated ascent within 25 %; a range is taken at its midpoint.
+- **One reference per route;** a source outside hribi.net wins over hribi.net (the 57 itineraries used to fit the 0.75 factor all came from hribi.net).
+- **Terrain class** by the catalogue's own ascent per km, fixed before comparing: ≥ 100 m/km alpine, else gentle.
+- **Criteria** (`VALIDATION_CRITERIA`): ≥ 30 routes, ≥ 10 per class, ≥ 2 sources, median signed error within ±5 %, ≥ 80 % within ±25 %, each class biased by at most ±15 %.
+- 13 rows were excluded by the rules (identity could not be checked, or a stated ascent disagreed); the reasons are listed in `duration-reference.json`.
+
+## 3. Result
+
+| Measure | Result | Limit | |
+|---|---|---|---|
+| Routes (independent) | 40 | ≥ 30 | ✓ |
+| Sources | 15 sites (hribi.net and its mirrors count as one) | ≥ 2 | ✓ |
+| Median signed error (model − published) | **−5.1 %** | ±5 % | ✗ |
+| Within ±25 % | 82.5 % | ≥ 80 % | ✓ |
+| Gentle routes (14), median error | **−15.9 %** | ±15 % | ✗ |
+| Alpine routes (26), median error | 0.0 % | ±15 % | ✓ |
+
+Both failures are small in size and share one cause: the model is **too fast on gentle, long routes**. The result is the same in both source families (hribi.net only, 24 routes: gentle −13.8 %, median −6.1 %; other sites only, 16 routes: gentle −23.8 %, median −4.6 %).
+A narrow miss is still a miss: the criteria were set in advance and are not relaxed after the fact.
+
+## 4. Reference data and per-route errors (model − published, signed)
+
+Times are h:mm. "Published" is the source's walking time; none of the sources says whether breaks are included (assumed excluded, the usual convention).
+
+| Route | Terrain | km | Up m | Down m | Published | Model | Error | Source |
+|---|---|---|---|---|---|---|---|---|
+| Soriška peč – Kačji rob | alpine | 3.3 | 330 | 0 | 2:30 | 1:10 | -53 % | hribi.net (and mirrors) |
+| Vršič – Razor | alpine | 7.9 | 1264 | 281 | 5:30 | 4:20 | -21 % | hribi.net (and mirrors) |
+| Zreče – Ančka – Golek | alpine | 3.5 | 373 | 11 | 1:35 | 1:15 | -21 % | hribi.net (and mirrors) |
+| Vršič – Mala Mojstrovka | alpine | 2.0 | 701 | 0 | 2:15 | 1:55 | -15 % | vnaravo.si |
+| Pišnica – Koča v Krnici – Špik | alpine | 9.2 | 1625 | 10 | 5:30 | 4:55 | -11 % | hribi.net (and mirrors) |
+| Socka – Kislica – Špičasti vrh | alpine | 4.3 | 650 | 26 | 2:15 | 2:05 | -7 % | hribi.net (and mirrors) |
+| Vršič – Slemenova špica | alpine | 2.8 | 328 | 43 | 1:15 | 1:10 | -7 % | pdkranj.si |
+| Bovec – Čukla – Rombon | alpine | 5.6 | 1695 | 0 | 5:00 | 4:45 | -5 % | druzina.si |
+| Vitanje – Stenica | alpine | 3.5 | 624 | 0 | 2:00 | 1:55 | -4 % | vnaravi.si |
+| Mojstrana – Vrtaško Sleme | alpine | 6.1 | 1395 | 0 | 4:15 | 4:05 | -4 % | visitmojstrana.si |
+| Pišnica – Kačji graben – Špik | alpine | 5.5 | 1615 | 0 | 4:40 | 4:35 | -2 % | hribi.net (and mirrors) |
+| Soča – Bavški Grintavec | alpine | 5.8 | 1847 | 0 | 5:15 | 5:10 | -2 % | hribi.net (and mirrors) |
+| Kal-Koritnica – Svinjak | alpine | 3.7 | 1170 | 0 | 3:15 | 3:15 | 0 % | hribi.net (and mirrors) |
+| Oplotnica – Trije kralji | alpine | 7.4 | 821 | 12 | 2:45 | 2:45 | 0 % | hribi.net (and mirrors) |
+| Kupljenik – Babji zob | alpine | 2.9 | 473 | 39 | 1:30 | 1:30 | 0 % | hribi.net (and mirrors) |
+| Drežnica – Krn (južna) | alpine | 7.7 | 1700 | 0 | 5:00 | 5:00 | 0 % | pdkobarid.com |
+| Bohinjska Bistrica – Pl. za Črno goro – Črna prst | alpine | 7.8 | 1310 | 0 | 4:00 | 4:00 | 0 % | hribi.net (and mirrors) |
+| Bohinjska Bistrica – Soriška pl. | alpine | 6.9 | 751 | 0 | 2:30 | 2:30 | 0 % | hribi.net (and mirrors) |
+| Rudno polje – Viševnik | alpine | 3.2 | 701 | 0 | 2:00 | 2:05 | 4 % | hribi.net (and mirrors) |
+| Polje – Črna prst | alpine | 6.9 | 1308 | 0 | 3:45 | 3:55 | 4 % | hribi.net (and mirrors) |
+| Trenta – Trebiščina – Prehodavci | alpine | 10.7 | 1442 | 10 | 4:15 | 4:35 | 8 % | vnaravo.si |
+| Trenta – Zadnjica – Pogačnikov dom | alpine | 9.1 | 1399 | 0 | 4:00 | 4:20 | 8 % | svethribov.si |
+| Kobarid – Stol | alpine | 12.4 | 1461 | 35 | 4:15 | 4:50 | 14 % | hribi.net (and mirrors) |
+| Mislinja – Črni vrh | alpine | 7.8 | 951 | 0 | 2:30 | 3:05 | 23 % | td-mislinja.si |
+| Podbrdo – Črna prst | alpine | 5.9 | 1324 | 0 | 3:00 | 3:50 | 28 % | pdpodbrdo.si |
+| Gozdna učna pot Kozlov rob | alpine | 1.8 | 202 | 0 | 0:30 | 0:40 | 33 % | hribi.net (and mirrors) |
+| Zlatorogova pravljična pot | gentle | 2.4 | 0 | 0 | 1:00 | 0:25 | -58 % | bohinj.si |
+| Škratova pot | gentle | 3.7 | 105 | 97 | 1:30 | 0:55 | -39 % | druzinski-izleti.si |
+| Dom na Paškem Kozjaku – Basališče | gentle | 4.3 | 369 | 63 | 2:00 | 1:25 | -29 % | hribi.net (and mirrors) |
+| Zgornja Polskava – Ruška koča | gentle | 14.7 | 960 | 12 | 5:30 | 4:00 | -27 % | pdpohorje.si |
+| Mislinja – Rogla | gentle | 12.6 | 928 | 41 | 4:30 | 3:35 | -20 % | pohorje-slovenija.si |
+| Oplotnica – Brinjeva gora | gentle | 4.6 | 268 | 32 | 1:30 | 1:15 | -17 % | hribi.net (and mirrors) |
+| Zreče – Bork – Golek | gentle | 3.8 | 362 | 0 | 1:30 | 1:15 | -17 % | hribi.net (and mirrors) |
+| Šmartno – Ruška koča | gentle | 7.8 | 579 | 115 | 2:45 | 2:20 | -15 % | hribi.net (and mirrors) |
+| Fram – Areh | gentle | 12.6 | 924 | 0 | 4:00 | 3:30 | -13 % | hribi.net (and mirrors) |
+| Zreče – Golek | gentle | 3.7 | 358 | 0 | 1:25 | 1:15 | -12 % | hribi.net (and mirrors) |
+| Vitanje – Rogla | gentle | 11.0 | 1028 | 0 | 4:00 | 3:35 | -10 % | rogla-pohorje.si |
+| Jelovec – Žavcarjev vrh | gentle | 7.2 | 634 | 0 | 2:25 | 2:15 | -7 % | hribi.net (and mirrors) |
+| Mislinja – Črepič – Fričev vrh | gentle | 4.5 | 360 | 91 | 1:35 | 1:30 | -5 % | hribi.net (and mirrors) |
+| Vuzenica – Kremžarjev vrh | gentle | 11.7 | 909 | 77 | 3:30 | 3:30 | 0 % | pohorje-slovenija.si |
+
+## 5. Investigation of the failure and of alternatives (diagnostic only)
+
+These numbers are **not a validation**: any candidate fitted or chosen on these 40 routes needs a fresh independent set. Leave-one-out cross-validation (LOO) is used so a candidate is at least not scored on a row it was fitted on.
+
+| Candidate | Median error (LOO) | Within ±25 % | Gentle | Alpine | Median absolute error |
+|---|---|---|---|---|---|
+| **v1 DIN × 0.75 (frozen)** | −5.1 % | 82.5 % | −15.9 % | 0.0 % | 9.4 % |
+| DIN × k (single factor refitted) | 0.0 % | 85.0 % | −10.1 % | +5.9 % | 8.0 % |
+| swisstopo (d/4 + up/400 + down/800) × k | 0.0 % | 82.5 % | +1.5 % | −1.7 % | 10.5 % |
+| Additive model a·km + b·up + c·down (grid-fitted) | 0.0 % | 82.5 % | −1.5 % | +1.7 % | 6.8 % |
+| DIN with 3.5 km/h on the flat, vertical × 0.75 | +6.3 % | 82.5 % | +8.1 % | +5.9 % | 11.1 % |
+
+What the evidence says:
+1. The **vertical part of DIN × 0.75 is right** (alpine routes: median 0 %, 26 routes, both source families). The **flat part is too fast**: 5.3 km/h after calibration on gentle forest roads and ridges (Pohorje) where published times imply about 4 km/h.
+2. A single refitted factor does not fix it (gentle −10 %, alpine +6 %): the error is a **shape** problem, not a scale problem.
+3. Additive models (swisstopo-type, or a fitted Naismith-type) remove the terrain split in LOO and are the most promising v2 candidates. This is a hypothesis from 40 routes, not a result.
+4. Weak points of the data itself: the two educational loops (Zlatorogova pravljična pot −58 %, Škratova pot −39 %) carry loose published times ("an hour or a whole day"; "60–120 min") and Soriška peč – Kačji rob (−53 %) has a published time that looks long for 3.3 km. Without these three rows v1 would show median −4.2 % and gentle −13.8 %: **still failing**, so the failure is not an artefact of three rows. (Removing them is shown only for transparency; the verdict stands on all 40.)
+5. The earlier source study (F6C_SOURCE_STUDY §3) fitted 0.75 on 57 hribi.net itineraries using the **authors' own** lengths and ascents, and found gentle +2 %. On measured OSM lines the gentle result is −16 %. Authors' round figures and measured lines differ, so a model must be validated the way the app uses it: on measured lines. That is what this set does.
+
+## 6. Consequence and next step
+
+- Catalogue trail plans ship **without ETAs, weather timeline or time-based packing rules** until a model passes. Nothing is invented; no manual duration entry is offered (decision of 2026-12-08).
+- Next: freeze a v2 candidate (the additive family above, parameters chosen on **these 40 routes as development data**) and validate it on a **new** set of ≥ 30 catalogue routes with published times that were not in this set, in two or more sources, ideally including own field recordings (optional) and PZS signpost times (maPZS pages are rendered by JavaScript and could not be read automatically; their times appeared only in search snippets and were not used).
+- A new model version changes fingerprints, so existing schedules, forecasts and advice would be outdated with the existing "outdated" states.
+
+## 7. Limitations
+
+- The list of the 57 fitting itineraries was not retained, so overlap with hribi.net rows cannot be excluded (probability small: 57 of thousands, and these are OSM relations); the sensitivity analysis above shows the result does not depend on hribi.net.
+- Matches rely on start, end and stated length/ascent; some pages state only an ascent. No match was confirmed on the ground.
+- 40 routes cover 2 areas (Julijske Alpe and Pohorje–Kozjak); the Karavanke and Kamniško-Savinjske Alpe are not in the catalogue yet.
+- Published times are rounded by their authors (5 minutes or more), which alone is ±12 % on a 20-minute route.

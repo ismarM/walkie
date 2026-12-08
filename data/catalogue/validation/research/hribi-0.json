@@ -1,0 +1,178 @@
+[
+ {
+  "id": "osm-r16024086",
+  "name": "Rudno polje – Viševnik",
+  "timeMinutes": 120,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 703,
+  "source": {
+   "name": "hribi.net (English mirror hike.uno)",
+   "url": "https://hike.uno/hiking_tour/rudno_polje_visevnik/1/77/27"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Page states no length; match by start/end names only. Weak: given 3.2 km looks short for 703 m ascent; other variants of this pair on the same site are 140-200 min."
+ },
+ {
+  "id": "osm-r21252252",
+  "name": "Podbrdo – Črna prst",
+  "timeMinutes": 195,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 1336,
+  "source": {
+   "name": "hribi.net (English mirror hike.uno)",
+   "url": "https://www.hike.uno/hiking_tour/podbrdo_crna_prst/1/87/3814"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Page states no length; match by start/end names only. Weak: given 5.9 km looks short for 1336 m ascent. PD Podbrdo page snippet said 3h0min (not fetched)."
+ },
+ {
+  "id": "osm-r16415000",
+  "name": "Kobarid – Stol",
+  "timeMinutes": 255,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": 11,
+  "statedAscentM": 1439,
+  "source": {
+   "name": "hribi.net (English mirror hike.uno)",
+   "url": "https://www.hike.uno/hiking_tour/kobarid_stol_julian_alps/1/750/1352"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Up time 4h15; down 2h30 per comment. Length 11 km is from a user comment, not the editorial text."
+ },
+ {
+  "id": "osm-r2067491",
+  "name": "Zgornja Polskava – Ruška koča",
+  "timeMinutes": 300,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 952,
+  "source": {
+   "name": "hribi.net (English mirror hike.uno)",
+   "url": "https://www.hike.uno/hiking_tour/zgornja_polskava_ruska_koca_na_arehu/4/842/7092"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Page states no length; match by start/end names only. Direct variant; sibling variants via Kočna 5h30, via Vintgar 5h."
+ },
+ {
+  "id": "osm-r8847938",
+  "name": "Vršič – Mala Mojstrovka",
+  "timeMinutes": 135,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 721,
+  "source": {
+   "name": "hribi.net (English mirror hike.uno)",
+   "url": "https://hike.uno/hiking_tour/vrsic_mala_mojstrovka_southern_way/1/224/328"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Page states no length; match by start/end names only. Weak: given 2.0 km is short for 721 m ascent; page variant is 'southern way'."
+ },
+ {
+  "id": "osm-r18051619",
+  "name": "Polje – Črna prst",
+  "timeMinutes": 225,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 1321,
+  "source": {
+   "name": "hribi.net (English mirror hike.uno)",
+   "url": "https://www.hike.uno/hiking_tour/polje_crna_prst/1/87/3927"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Page states no length; match by start/end names only. Weak: given 6.9 km short for 1321 m ascent; page route via Žlan and Planina Osredki."
+ },
+ {
+  "id": "osm-r16226696",
+  "name": "Soča – Bavški Grintavec",
+  "timeMinutes": 315,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 1864,
+  "source": {
+   "name": "hribi.net (English mirror hike.uno)",
+   "url": "https://hike.uno/hiking_tour/soca_bavski_grintavec/1/679/1205"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Page states no length; match by start/end names only. Weak length: given 5.8 km for 1864 m ascent; difficult marked route."
+ },
+ {
+  "id": "osm-r17324956",
+  "name": "Vitanje – Stenica",
+  "timeMinutes": 110,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 639,
+  "source": {
+   "name": "hribi.net (English mirror hike.uno)",
+   "url": "https://www.hike.uno/hiking_tour/vitanje_stenica/11/1828/4026"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Page states no length; match by start/end names only. Weak: given 3.5 km vs 639 m ascent."
+ },
+ {
+  "id": "osm-r1671437",
+  "name": "Mislinja – Črni vrh",
+  "timeMinutes": 150,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 913,
+  "source": {
+   "name": "hribi.net (English mirror hike.uno)",
+   "url": "https://www.hike.uno/hiking_tour/mislinja_crni_vrh/4/519/1336"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Page states no length; match by start/end names only. Given 7.8 km plausible."
+ },
+ {
+  "id": "osm-r1698625",
+  "name": "Oplotnica – Brinjeva gora",
+  "timeMinutes": 90,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 245,
+  "source": {
+   "name": "hribi.net (English mirror hike.uno)",
+   "url": "https://www.hike.uno/hiking_tour/oplotnica_brinjeva_gora_above_zrece_above_quarry/4/3155/7496"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Page states no length; match by start/end names only. Variant 'above Zreče, above quarry' (closed section per site news); another forest-path variant exists."
+ },
+ {
+  "id": "osm-r19552311",
+  "name": "Socka – Kislica – Špičasti vrh",
+  "timeMinutes": 135,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 672,
+  "source": {
+   "name": "hribi.net (English mirror hike.uno)",
+   "url": "https://www.hike.uno/hiking_tour/socka_spicasti_vrh_kislica/11/1448/7999"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Page states no length; match by start/end names only. Page title Socka - Špicasti vrh (Kislica)."
+ }
+]

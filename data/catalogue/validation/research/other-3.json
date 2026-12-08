@@ -1,0 +1,98 @@
+[
+ {
+  "id": "osm-r16302183",
+  "name": "Mojstrana – Vrtaško Sleme",
+  "timeMinutes": 255,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 1402,
+  "source": {
+   "name": "Visit Mojstrana",
+   "url": "https://www.visitmojstrana.si/sl/ture/sleme-2-077-m"
+  },
+  "retrieved": "2026-12-08",
+  "note": "one way; page gives no length; input 6.1 km looks short for this itinerary (weak on length)"
+ },
+ {
+  "id": "osm-r1698649",
+  "name": "Vitanje – Rogla",
+  "timeMinutes": 240,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": 12,
+  "statedAscentM": null,
+  "source": {
+   "name": "Rogla-Pohorje",
+   "url": "https://www.rogla-pohorje.si/sl/destinacija/aktivnosti-v-naravi/pohodnistvo/2022090109382961/pohodna-pot-iz-vitanja-na-roglo/"
+  },
+  "retrieved": "2026-12-08",
+  "note": "starts at Noordung centre; approx 4 h one way"
+ },
+ {
+  "id": "osm-r18047079",
+  "name": "Drežnica – Krn (južna)",
+  "timeMinutes": 300,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 1691,
+  "source": {
+   "name": "PD Kobarid",
+   "url": "https://pdkobarid.com/krn-2244-m-n-m/dreznica-krn-juzna-pot-2/"
+  },
+  "retrieved": "2026-12-08",
+  "note": "about 5 h to summit; no length given; input 7.7 km looks short (weak on length)"
+ },
+ {
+  "id": "osm-r1671436",
+  "name": "Mislinja – Rogla",
+  "timeMinutes": 270,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": 12.54,
+  "statedAscentM": 895,
+  "source": {
+   "name": "Pohorje Slovenija (tourist board)",
+   "url": "https://www.pohorje-slovenija.si/pohodnistvo/mislinja-rogla"
+  },
+  "retrieved": "2026-12-08",
+  "note": "tourist-board listing, rated easy"
+ },
+ {
+  "id": "osm-r1668230",
+  "name": "Vuzenica – Kremžarjev vrh",
+  "timeMinutes": 210,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": 11.93,
+  "statedAscentM": 835,
+  "source": {
+   "name": "Pohorje Slovenija (tourist board)",
+   "url": "https://www.pohorje-slovenija.si/pohodnistvo/kremzarjev-vrh"
+  },
+  "retrieved": "2026-12-08",
+  "note": "endpoint may be the lodge just below the summit"
+ },
+ {
+  "id": "osm-r20396788",
+  "name": "Dobrna – Brdce – Basališče",
+  "timeMinutes": 210,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": null,
+  "source": {
+   "name": "Visit Dobrna",
+   "url": "https://www.visitdobrna.si/adventures/hiking/path-dobrna-brdce-basalisce/"
+  },
+  "retrieved": "2026-12-08",
+  "note": "normal walking time about 3.5 h one way from Hotel Vita; no length given"
+ }
+]

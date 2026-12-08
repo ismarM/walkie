@@ -1,0 +1,130 @@
+[
+ {
+  "id": "osm-r14168843",
+  "name": "Zlatorogova pravljična pot",
+  "timeMinutes": 60,
+  "timeMinutesMax": 120,
+  "includesStops": "unknown",
+  "direction": "loop",
+  "statedLengthKm": 2,
+  "statedAscentM": null,
+  "source": {
+   "name": "Družinski izleti",
+   "url": "https://www.druzinski-izleti.si/en/regions/upper-carniola-statistical-region/the-zlatorog-fairy-trail-bohinj.html"
+  },
+  "retrieved": "2026-12-08",
+  "note": "circular, stated 2 km vs 2.4 given"
+ },
+ {
+  "id": "osm-r14168843",
+  "name": "Zlatorogova pravljična pot",
+  "timeMinutes": 60,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "loop",
+  "statedLengthKm": 2,
+  "statedAscentM": null,
+  "source": {
+   "name": "Bohinj tourist board",
+   "url": "https://www.bohinj.si/en/dozivetja/zlatorog-fairy-trail/"
+  },
+  "retrieved": "2026-12-08",
+  "note": "page says 1 h, can take whole day; 2 km"
+ },
+ {
+  "id": "osm-r1735854",
+  "name": "Škratova pot",
+  "timeMinutes": 60,
+  "timeMinutesMax": 120,
+  "includesStops": "unknown",
+  "direction": "loop",
+  "statedLengthKm": 4,
+  "statedAscentM": null,
+  "source": {
+   "name": "Družinski izleti",
+   "url": "https://www.druzinski-izleti.si/en/regions/drava-statistical-region/the-dwarfs-learning-trail.html"
+  },
+  "retrieved": "2026-12-08",
+  "note": "start Hotel Planja; loop not stated but trail is a learning loop; 4 km vs 3.7 given; PP8 label not verified"
+ },
+ {
+  "id": "osm-r16667332",
+  "name": "Vršič – Slemenova špica",
+  "timeMinutes": 75,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 350,
+  "source": {
+   "name": "PD Kranj",
+   "url": "https://www.pdkranj.si/slemenova-spica-1911-m/"
+  },
+  "retrieved": "2026-12-08",
+  "note": "length not stated (weak); ascent 350 stated; start Vršič"
+ },
+ {
+  "id": "osm-r16667332",
+  "name": "Vršič – Slemenova špica",
+  "timeMinutes": 75,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": null,
+  "source": {
+   "name": "Čas za izlet",
+   "url": "https://www.caszaizlet.si/slemenova-spica/"
+  },
+  "retrieved": "2026-12-08",
+  "note": "length not stated (weak); body text also says about 90 min"
+ },
+ {
+  "id": "osm-r16767839",
+  "name": "Koča pri izviru Soče – Bavški Grintavec",
+  "timeMinutes": 360,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": null,
+  "source": {
+   "name": "Wikipedia (sl)",
+   "url": "https://sl.wikipedia.org/wiki/Bav%C5%A1ki_Grintavec"
+  },
+  "retrieved": "2026-12-08",
+  "note": "weak: approx. ascent time via Zadnja Trenta, no length"
+ },
+ {
+  "id": "osm-r18965635",
+  "name": "Bavšica – Kanja – Bavški Grintavec",
+  "timeMinutes": 300,
+  "timeMinutesMax": 360,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": null,
+  "source": {
+   "name": "Wikipedia (sl)",
+   "url": "https://sl.wikipedia.org/wiki/Bav%C5%A1ki_Grintavec"
+  },
+  "retrieved": "2026-12-08",
+  "note": "weak: approx. ascent time from Bavšica via Kanja saddle, no length"
+ },
+ {
+  "id": "osm-r20377588",
+  "name": "Mislinja – Črepič – Fričev vrh",
+  "timeMinutes": 90,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": null,
+  "source": {
+   "name": "Aktivna družina",
+   "url": "https://www.aktivna-druzina.si/vrhovi-nad-mislinjo-crepic-casov-vrh-fricev-vrh/"
+  },
+  "retrieved": "2026-12-08",
+  "note": "weak: cca 1.5 h from Mislinja bus stop to Fričev vrh, no length"
+ }
+]

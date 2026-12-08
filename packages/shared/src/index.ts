@@ -27,3 +27,6 @@ export * from './route-catalogue/map-cluster';
 export * from './route-catalogue/client';
 export * from './route-catalogue/sha256';
 export { decodePolyline } from './route-catalogue/geometry';
+export * from './trail-plan';
+export * from './route-catalogue/duration-validation';
+export * from './route-catalogue/duration-validation-record';
