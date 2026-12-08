@@ -3,10 +3,10 @@ import { cumulativeMeters, nearestOnLine, type LngLat } from './geo';
 import { fingerprintOf } from './fingerprint';
 import { MAX_VIA_POINTS } from './contracts';
 import { BREAK_STEP_MINUTES, MAX_BREAK_MINUTES, POI_MAX_LENGTH_METERS, POI_MAX_VERTICES, PoiCategorySchema, defaultBreakMinutes, type RoutePoi } from './poi';
-import { DURATION_CALIBRATION, provisionalDurationSeconds } from './route-catalogue/classify';
+import { ADDITIVE_V2, additiveDurationSeconds, additiveMinutes } from './route-catalogue/classify';
 import { RouteDetailSchema, type RouteDetail } from './route-catalogue/schema';
 import { SelectedRouteSnapshotSchema, MAX_ROUTE_WAYPOINTS, type DurationModel, type SelectedRouteSnapshot } from './selected-route';
-import { TRAIL_DURATION_VALIDATED } from './route-catalogue/duration-validation-record';
+import { DURATION_VALIDATION_RECORD } from './route-catalogue/duration-validation-record';
 
 // F6b: planning a hike on the actual line of a catalogue trail (docs/product/F6B_CATALOGUE_TRAIL_PLANNING.md).
 // Pure: no I/O, no clock, no network, never a route request. The line is the catalogue's own line, unchanged.
@@ -14,13 +14,14 @@ import { TRAIL_DURATION_VALIDATED } from './route-catalogue/duration-validation-
 /** Catalogue routes all start in Slovenia (a test asserts this for every committed route). */
 export const TRAIL_TIME_ZONE = 'Europe/Ljubljana';
 /** The model identity. Constants are global and versioned; a change is a new version, never per-route tuning (F6b §7.1). */
-export const TRAIL_MODEL: Extract<DurationModel, {id: 'walkie-din33466'}> = {id: 'walkie-din33466', version: 1, calibration: DURATION_CALIBRATION};
+export const TRAIL_MODEL: Extract<DurationModel, {id: 'walkie-additive'}> = {id: 'walkie-additive', version: 2, ...ADDITIVE_V2};
 export const TRAIL_MIN_STOP_OFFSET_METERS = 75;   // a stop is projected onto the line only if it lies this close
 export const TRAIL_MIN_STOP_SPACING_METERS = 100; // two stops cannot share a position
 export const TRAIL_HIGHEST_MIN_PROMINENCE_METERS = 150;
 export const TRAIL_STOP_EDGE_METERS = 50;         // no stop at the very start or end
 /** F6b D12: every ETA from this model needs a committed passing validation for the same model version (fail closed). */
-export const TRAIL_TIMING_VALIDATED: boolean = TRAIL_DURATION_VALIDATED;
+export const TRAIL_TIMING_VALIDATED: boolean = DURATION_VALIDATION_RECORD.verdict === 'validated'
+  && DURATION_VALIDATION_RECORD.modelId === TRAIL_MODEL.id && DURATION_VALIDATION_RECORD.modelVersion === TRAIL_MODEL.version;
 
 export type TrailDirection = 'one-way' | 'return-same-way';
 export const TrailDirectionSchema = z.enum(['one-way', 'return-same-way']);
@@ -47,14 +48,11 @@ export const TrailStopSchema = z.strictObject({
 export type TrailStop = z.infer<typeof TrailStopSchema>;
 
 // --- timing --------------------------------------------------------------------------------------------------------
-/** DIN 33466 time of a stretch in hours, UNcalibrated and unrounded. Used only as the weight that splits a whole-trip total. */
-export const dinHours = (distanceMeters: number, ascentMeters: number, descentMeters: number) => {
-  const horizontal = distanceMeters / 1000 / 4, vertical = ascentMeters / 300 + descentMeters / 500;
-  return Math.max(horizontal, vertical) + Math.min(horizontal, vertical) / 2;
-};
 /** One whole trip (rounded to 5 minutes, at least 5): exactly the figure the validation compares to published times. */
 export const tripSeconds = (distanceMeters: number, ascentMeters: number, descentMeters: number) =>
-  provisionalDurationSeconds(distanceMeters, ascentMeters, descentMeters);
+  additiveDurationSeconds(distanceMeters, ascentMeters, descentMeters);
+/** Weight of a leg when the whole-trip total is split over legs: its own additive minutes. */
+export const legWeight = additiveMinutes;
 
 type Profile = readonly (readonly [number, number])[];
 /** Measured height at a position along the line (linear between profile samples); null without a profile. */
@@ -166,7 +164,7 @@ export type TrailPlanResult = {ok: true; plan: TrailPlan} | {ok: false; issue: T
 /**
  * Builds the selected-route snapshot of a catalogue trail. Waypoints: start, stops in line order (the automatic summit is a
  * zero-break stop), the turn-around/end, and for a return trip the start again. Legs split the line by distance; the one whole-trip
- * time is computed once and allocated to legs in proportion to each leg's own DIN time, so moving a stop never changes the total.
+ * time is computed once and allocated to legs in proportion to each leg's own additive time, so moving a stop never changes the total.
  */
 export function buildCatalogueTrailRoute(input: TrailPlanInput): TrailPlanResult {
   const copy = input.copy;
@@ -203,7 +201,7 @@ export function buildCatalogueTrailRoute(input: TrailPlanInput): TrailPlanResult
   if (timed) {
     const up = copy.ascentMeters!, down = copy.descentMeters!, profile = copy.profile!;
     const outLegs = outAlong.length - 1;
-    const weigh = (a: number, b: number, reverse: boolean) => { const c = climbBetween(profile, Math.min(a, b), Math.max(a, b)); return dinHours(Math.abs(b - a), reverse ? c.descent : c.ascent, reverse ? c.ascent : c.descent); };
+    const weigh = (a: number, b: number, reverse: boolean) => { const c = climbBetween(profile, Math.min(a, b), Math.max(a, b)); return legWeight(Math.abs(b - a), reverse ? c.descent : c.ascent, reverse ? c.ascent : c.descent); };
     const out = allocateSeconds(tripSeconds(total, up, down), Array.from({length: outLegs}, (_, i) => weigh(outAlong[i]!, outAlong[i + 1]!, false)));
     legSeconds = back ? [...out, tripSeconds(total, down, up)] : out;
   }
@@ -222,7 +220,7 @@ export function buildCatalogueTrailRoute(input: TrailPlanInput): TrailPlanResult
   const catalogue = {routeId: copy.id, catalogueVersion: copy.catalogueVersion, relationVersion: copy.version, contentHash: copy.contentHash, direction: input.direction};
   const durationModel = timed ? TRAIL_MODEL : null;
   const fingerprint = fingerprintOf({o: 'catalogue-osm', c: [copy.id, copy.catalogueVersion, copy.contentHash], d: input.direction,
-    m: durationModel ? [durationModel.id, durationModel.version, durationModel.calibration] : null,
+    m: durationModel ? [durationModel.id, durationModel.version, durationModel.minutesPerKm, durationModel.minutesPerAscent100, durationModel.minutesPerDescent100] : null,
     w: waypoints.map(point => [point.latitude, point.longitude]), l: legMeters.map((meters, i) => [meters, legSeconds[i]])});
   const parsed = SelectedRouteSnapshotSchema.safeParse({
     fingerprint, geometryOrigin: 'catalogue-osm', publishedRouteId: null, matchStatus: 'not_verified', waypoints,

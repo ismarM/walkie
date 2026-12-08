@@ -1,0 +1,172 @@
+[
+ {
+  "id": "osm-r18224735",
+  "name": "Tuškov grič – Blegoš",
+  "timeMinutes": 135,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "startsAt": "A",
+  "statedLengthKm": null,
+  "statedAscentM": 381,
+  "source": {
+   "name": "hribi.net (hike.uno mirror)",
+   "url": "https://www.hike.uno/hiking_tour/tuskov_gric_koca_na_blegosu_via_crni_vrh/21/177/2571"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Tuškov Grič 1010 m to Koča na Blegošu 1391 m via Črni vrh (matches endpoint b elevation 1391); page ascent 381 m vs measured 503; same-ish route, not the 1562 m summit"
+ },
+ {
+  "id": "osm-r20965303",
+  "name": "Bistrica ob Sotli – Grad Kunšperk",
+  "timeMinutes": 60,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "startsAt": "A",
+  "statedLengthKm": null,
+  "statedAscentM": 226,
+  "source": {
+   "name": "hribi.net (hike.uno mirror)",
+   "url": "https://www.hike.uno/hiking_tour/bistrica_ob_sotli_castle_kunsperk_pot_ljubezni/25/4018/9759"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Bistrica ob Sotli 200 m to Kunšperk castle ruins 426 m (Pot ljubezni); same places"
+ },
+ {
+  "id": "osm-r17954044",
+  "name": "Mače – Srednji vrh",
+  "timeMinutes": 220,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "startsAt": "A",
+  "statedLengthKm": null,
+  "statedAscentM": 1267,
+  "source": {
+   "name": "hribi.net (hike.uno mirror)",
+   "url": "https://www.hike.uno/hiking_tour/mace_srednji_vrh_macenska_pot_and_via_dolga_njiva/3/244/2376"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Mače 586 m to Srednji vrh 1853 m via Mačenska pot and Dolga njiva; stated total 3 h 40 (legs sum to same); other variants exist (Kozjek/Cjanovca) not used"
+ },
+ {
+  "id": "osm-r18107384",
+  "name": "Stahovica – Kamniški vrh",
+  "timeMinutes": 120,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "startsAt": "A",
+  "statedLengthKm": null,
+  "statedAscentM": 816,
+  "source": {
+   "name": "hribi.net (hike.uno mirror)",
+   "url": "https://www.hike.uno/hiking_tour/stahovica_kamniski_vrh/3/351/2464"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Page titled 'circular path' (Stahovica 443 m, summit 1259 m), 2 h; ascent 816 matches measured 810 so time is probably the ascent only but page does not say; doubtful"
+ },
+ {
+  "id": "osm-r2940088",
+  "name": "Koča v Grohotu – Durce",
+  "timeMinutes": 85,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "startsAt": "A",
+  "statedLengthKm": null,
+  "statedAscentM": null,
+  "source": {
+   "name": "hribi.net (hike.uno mirror)",
+   "url": "https://www.hike.uno/hiking_tour/bukovnik_velika_raduha_via_durce/3/148/1196"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Single leg 'planina Grohot - Durce 1:25' (hut 1460 m to Durce 1910 m) inside the Bukovnik-Velika Raduha route; leg time, not a standalone page; doubtful"
+ },
+ {
+  "id": "osm-r19862341",
+  "name": "Ljubno – Sv. Primož",
+  "timeMinutes": 60,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "startsAt": "A",
+  "statedLengthKm": null,
+  "statedAscentM": 460,
+  "source": {
+   "name": "Visit Savinjska (official regional tourism)",
+   "url": "https://visitsavinjska.com/en/mountain-trail-on-st-primoz"
+  },
+  "retrieved": "2026-12-08",
+  "note": "'TIME: 2 hours (1 hour one way), 10 km', altitude difference 460 m; Ljubno TIC to church of St. Primož 880 m; stated 10 km likely round trip/unclear so length not recorded"
+ },
+ {
+  "id": "osm-r19862341",
+  "name": "Ljubno – Sv. Primož",
+  "timeMinutes": 60,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "startsAt": "A",
+  "statedLengthKm": null,
+  "statedAscentM": 415,
+  "source": {
+   "name": "hribi.net (hike.uno mirror)",
+   "url": "https://www.hike.uno/hiking_tour/ljubno_ob_savinji_sveti_primoz_above_ljubno/3/617/3389"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Ljubno 468 m to Sv. Primož 883 m, about 1 h one way, 415 m gain; different start point (cemetery path) from tourism page"
+ },
+ {
+  "id": "osm-r17593980",
+  "name": "Frankolovo – Črešnjice – Stolpnik",
+  "timeMinutes": 150,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "startsAt": "A",
+  "statedLengthKm": null,
+  "statedAscentM": 641,
+  "source": {
+   "name": "hribi.net (hike.uno mirror)",
+   "url": "https://hike.uno/hiking_tour/frankolovo_stolpnik/11/883/8951"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Stated total 2 h 30 via Črešnjice (legs 1:05 + 1:25 shown on page); Frankolovo 371 m vs OSM start 314 m; Stolpnik 1012 m"
+ },
+ {
+  "id": "osm-r17489102",
+  "name": "Loška Koritnica – Zavetišče pod Špičkom",
+  "timeMinutes": 295,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "startsAt": "A",
+  "statedLengthKm": null,
+  "statedAscentM": 1337,
+  "source": {
+   "name": "hribi.net (hike.uno mirror)",
+   "url": "https://www.hike.uno/hiking_tour/loska_koritnica_zavetisce_pod_spickom/1/210/2300"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Loška Koritnica 727 m to hut 2064 m; stated total 4 h 55 (legs sum to same); route crosses Škrbina Za gradom 2277 m, i.e. final descent, consistent with measured descent"
+ },
+ {
+  "id": "osm-r15949568",
+  "name": "Nežina pot (Sopota – Kum)",
+  "timeMinutes": 120,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "startsAt": "A",
+  "statedLengthKm": null,
+  "statedAscentM": 676,
+  "source": {
+   "name": "hribi.net (hike.uno mirror)",
+   "url": "https://www.hike.uno/hiking_tour/sopota_kum_nezina_pot/25/192/8128"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Sopota 544 m to Kum 1220 m along Nežina pot; same trail"
+ }
+]

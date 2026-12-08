@@ -24,10 +24,12 @@ export const CatalogueSourceSchema = z.strictObject({
   relationVersion: z.number().int().positive(), contentHash: z.string().regex(/^[0-9a-f]{28}$/),
   direction: z.enum(['one-way', 'return-same-way']),
 });
-/** Which timing model produced the leg durations. `ors` is the provider estimate; the Walkie model is DIN 33466 x calibration (F6b §7). */
+/** Which timing model produced the leg durations. `ors` is the provider estimate; the Walkie models are `walkie-din33466` (v1, failed validation, kept so older payloads parse) and `walkie-additive` (v2, F6b §7). */
 export const DurationModelSchema = z.discriminatedUnion('id', [
   z.strictObject({id: z.literal('ors')}),
   z.strictObject({id: z.literal('walkie-din33466'), version: z.number().int().positive(), calibration: z.number().positive().max(2)}),
+  z.strictObject({id: z.literal('walkie-additive'), version: z.number().int().positive(), minutesPerKm: z.number().positive().max(60),
+    minutesPerAscent100: z.number().positive().max(60), minutesPerDescent100: z.number().nonnegative().max(60)}),
 ]);
 export type DurationModel = z.infer<typeof DurationModelSchema>;
 export const SelectedRouteSnapshotSchema = z.strictObject({

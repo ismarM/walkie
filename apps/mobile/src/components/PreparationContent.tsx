@@ -56,7 +56,7 @@ export function PreparationDetails({route, weather}: {route: SelectedRouteSnapsh
     <Text style={typography.caption}>{CHECKLIST_DISCLAIMER}</Text>
     <Text style={typography.caption}>Priprava uporablja točno izbrano pot (točke, odseke, postanke in odmore), čas odhoda in urne napovedi ob prihodih. Pot se pri tem ne izračuna znova. Umetna inteligenca se ne uporablja.</Text>
     <Text style={typography.caption}>{route.stats.statsSource === 'catalogue-geometry'
-      ? route.durationModel ? 'Ocena trajanja: izračun iz dolžine, vzpona in spusta poti iz kataloga (DIN 33466, prilagojen z neodvisnim preverjanjem), prilagojena izbranemu tempu. Približno; ne upošteva razmer, tehničnih odsekov ali tvoje kondicije.'
+      ? route.durationModel ? 'Ocena trajanja: izračun iz dolžine, vzpona in spusta izmerjene poti (12 min/km, 12 min na 100 m vzpona, 5 min na 100 m spusta), prilagojen izbranemu tempu. Približno: pri preverjanju na 91 poteh je bila ocena v 8 od 10 primerov znotraj ±25 % objavljenih slovenskih časov, v povprečju je nekoliko počasnejša (okoli +5 %). Preverjanje temelji večinoma na enem viru objavljenih časov. Ne upošteva razmer, tehničnih odsekov ali tvoje kondicije.'
         : 'Ocena trajanja za to pot ni na voljo, zato je ne prikazujemo.'
       : `Ocena trajanja: ${route.stats.statsSource === 'ors' ? 'ocena poti openrouteservice' : 'izračun iz GPX'}, prilagojena izbranemu tempu (približno, ni preverjena).`}</Text>
     {weather && weather.status !== 'unavailable' && <Text style={typography.caption}>Napoved: Open-Meteo, urne vrednosti ob prihodih na točke; pridobljeno {weather.retrievedAt.slice(0, 16).replace('T', ' ')} UTC.</Text>}

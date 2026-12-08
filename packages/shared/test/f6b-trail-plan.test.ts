@@ -3,10 +3,10 @@ import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
-import { SelectedRouteSnapshotSchema, TRAIL_DURATION_VALIDATED, TRAIL_MODEL, TRAIL_TIME_ZONE, TRAIL_TIMING_VALIDATED, allocateSeconds, buildCatalogueTrailRoute,
-  climbBetween, computeSchedule, dinHours, highestPoint, projectOntoTrail, stopCapacity, tripSeconds, trailCopyOf, type CatalogueTrailCopy, type TrailStop,
-  DURATION_VALIDATION_RECORD, evaluateDurationModel, type ReferenceRoute, type RouteDetail } from '../src';
-import { provisionalDurationSeconds } from '../src/route-catalogue/classify';
+import { SelectedRouteSnapshotSchema, TRAIL_DURATION_VALIDATED, TRAIL_MODEL, TRAIL_TIME_ZONE, TRAIL_TIMING_VALIDATED, allocateSeconds, buildCatalogueTrailRoute, legWeight,
+  climbBetween, computeSchedule, highestPoint, projectOntoTrail, stopCapacity, tripSeconds, trailCopyOf, type CatalogueTrailCopy, type TrailStop,
+  DURATION_VALIDATION_RECORD, DURATION_VALIDATION_HISTORY, evaluateDurationModel, type ReferenceRoute, type RouteDetail } from '../src';
+import { additiveDurationSeconds } from '../src/route-catalogue/classify';
 
 const release = join(__dirname, '../../../catalogue/v1/2026-12-06.2');
 const detail = (id: string) => JSON.parse(readFileSync(join(release, 'routes', `${id}.json`), 'utf8')) as RouteDetail;
@@ -23,18 +23,19 @@ function synthetic(overrides: Partial<CatalogueTrailCopy> = {}): CatalogueTrailC
 }
 const ok = (result: ReturnType<typeof buildCatalogueTrailRoute>) => { assert.equal(result.ok, true, JSON.stringify(result)); return (result as Extract<typeof result, {ok: true}>).plan; };
 
-describe('F6b duration model (walkie-din33466 v1)', () => {
-  it('equals the validated formula: DIN 33466 x 0.75, 5-minute steps', () => {
-    // 10 km, 600 up, 200 down: h = 2.5; v = 2 + 0.4 = 2.4; max + min/2 = 3.7 h; x 0.75 = 2.775 h = 9990 s -> 9900 s (165 min)
-    assert.equal(dinHours(10000, 600, 200), 3.7);
-    assert.equal(tripSeconds(10000, 600, 200), 9900);
-    assert.equal(TRAIL_MODEL.calibration, 0.75);
-    assert.equal(tripSeconds(10000, 600, 200), provisionalDurationSeconds(10000, 600, 200));
+describe('F6b duration model (walkie-additive v2)', () => {
+  it('equals the validated formula: 12 min/km + 12 min per 100 m up + 5 min per 100 m down, 5-minute steps', () => {
+    // 10 km, 600 up, 200 down: 120 + 72 + 10 = 202 min -> 200 min
+    assert.equal(legWeight(10000, 600, 200), 202);
+    assert.equal(tripSeconds(10000, 600, 200), 12000);
+    assert.deepEqual(TRAIL_MODEL, {id: 'walkie-additive', version: 2, minutesPerKm: 12, minutesPerAscent100: 12, minutesPerDescent100: 5});
+    assert.equal(tripSeconds(10000, 600, 200), additiveDurationSeconds(10000, 600, 200));
   });
-  it('has fixtures for flat, climb and descent', () => {
-    assert.equal(tripSeconds(8000, 0, 0), 5400);       // 2 h x 0.75 = 1.5 h
-    assert.equal(tripSeconds(2000, 900, 0), 8700);     // v = 3 h dominates: 3 + 0.25 = 3.25 h x 0.75 = 2.4375 h = 8775 s -> 8700
-    assert.equal(tripSeconds(2000, 0, 1000), 6000);    // v = 2 h: 2 + 0.25 = 2.25 h x 0.75 = 6075 s -> 6000
+  it('has fixtures for flat, climb and descent, and the sum of leg weights is the whole-trip weight', () => {
+    assert.equal(tripSeconds(8000, 0, 0), 5700);       // 96 min -> 95 min
+    assert.equal(tripSeconds(2000, 900, 0), 7800);     // 24 + 108 = 132 min -> 130 min
+    assert.equal(tripSeconds(2000, 0, 1000), 4500);    // 24 + 50 = 74 min -> 75 min
+    assert.equal(legWeight(4000, 300, 0) + legWeight(6000, 300, 200), legWeight(10000, 600, 200));   // additive: splitting never changes the total weight
   });
   it('allocates the whole-trip total over legs exactly and proportionally', () => {
     assert.deepEqual(allocateSeconds(1000, [1, 1, 2]), [250, 250, 500]);
@@ -64,7 +65,7 @@ describe('F6b trail snapshot (AC1–AC3)', () => {
     assert.equal(route.catalogue?.direction, 'one-way');
     assert.ok(route.waypoints.every(point => point.timeZone === TRAIL_TIME_ZONE));
     assert.equal(route.legs.reduce((a, leg) => a + leg.distanceMeters, 0), 10000);
-    assert.equal(route.stats.providerDurationSeconds, 9900);
+    assert.equal(route.stats.providerDurationSeconds, 12000);
     assert.ok(SelectedRouteSnapshotSchema.safeParse(route).success);
   });
   it('puts the automatic highest point in only when it is clearly above both ends and no stop is there', () => {
@@ -81,12 +82,12 @@ describe('F6b trail snapshot (AC1–AC3)', () => {
   it('keeps the total independent of where stops are placed (AC3)', () => {
     const totals = [[], [stop(2000)], [stop(7000)], [stop(1500), stop(3000), stop(8000)]].map(stops =>
       ok(buildCatalogueTrailRoute({copy, direction: 'one-way', stops, validated: true})).route.stats.providerDurationSeconds);
-    assert.ok(totals.every(total => total === 9900), String(totals));
+    assert.ok(totals.every(total => total === 12000), String(totals));
     // and every variant is a valid schedule that ends exactly one total later (+ breaks)
     const route = ok(buildCatalogueTrailRoute({copy, direction: 'one-way', stops: [stop(2000)], validated: true})).route;
     const schedule = computeSchedule(route, {departureDateTime: '2026-07-04T08:00:00+02:00', pace: 'standard'});
     assert.equal(schedule.status, 'available');
-    if (schedule.status === 'available') assert.equal(schedule.totals.adjustedWalkingSeconds, 9900);
+    if (schedule.status === 'available') assert.equal(schedule.totals.adjustedWalkingSeconds, 12000);
   });
   it('is deterministic and its fingerprint follows origin, content, direction, model and stops, not time or pace', () => {
     const a = ok(buildCatalogueTrailRoute({copy, direction: 'one-way', stops: [stop(2000)], validated: true})).route;
@@ -186,14 +187,32 @@ describe('F6b validation record is fail-closed (AC4)', () => {
     assert.equal(DURATION_VALIDATION_RECORD.modelId, TRAIL_MODEL.id);
     assert.equal(DURATION_VALIDATION_RECORD.modelVersion, TRAIL_MODEL.version);
   });
-  it('ETAs are on only when the committed record says validated AND the committed reference data re-evaluates to validated', () => {
-    const file = JSON.parse(readFileSync(join(__dirname, '../../../data/catalogue/validation/duration-reference.json'), 'utf8')) as {routes: ReferenceRoute[]};
-    const verdict = evaluateDurationModel(file.routes).verdict;
-    assert.equal(DURATION_VALIDATION_RECORD.verdict, verdict, 'record is stale: run npm run catalogue:validate-duration -- --write');
-    const text = readFileSync(join(__dirname, '../../../data/catalogue/validation/duration-reference.json'), 'utf8');
+  const reference = (name: string) => { const text = readFileSync(join(__dirname, '../../../data/catalogue/validation', name), 'utf8'); return {text, routes: (JSON.parse(text) as {routes: ReferenceRoute[]}).routes}; };
+  it('ETAs are on only when the committed record says validated AND its reference file re-evaluates to validated for exactly this model', () => {
+    const {text, routes} = reference(DURATION_VALIDATION_RECORD.referenceFile);
+    const verdict = evaluateDurationModel(routes, TRAIL_MODEL.id).verdict;
+    assert.equal(DURATION_VALIDATION_RECORD.verdict, verdict, 'record is stale: run npm run catalogue:validate-duration -- --fresh --model walkie-additive --write');
     assert.equal(DURATION_VALIDATION_RECORD.referenceSha256, createHash('sha256').update(text).digest('hex'), 'reference data changed after the verdict was recorded');
-    assert.equal(DURATION_VALIDATION_RECORD.routes, file.routes.length);
+    assert.equal(DURATION_VALIDATION_RECORD.routes, routes.length);
+    assert.equal(TRAIL_TIMING_VALIDATED, verdict === 'validated');
     assert.equal(TRAIL_DURATION_VALIDATED, verdict === 'validated');
-    assert.equal(TRAIL_TIMING_VALIDATED, TRAIL_DURATION_VALIDATED);
+  });
+  it('the earlier failed verdict (v1 on the development set) is still reproducible from its committed data', () => {
+    for (const entry of DURATION_VALIDATION_HISTORY) {
+      const {text, routes} = reference(entry.referenceFile);
+      assert.equal(evaluateDurationModel(routes, entry.modelId).verdict, entry.verdict);
+      assert.equal(createHash('sha256').update(text).digest('hex'), entry.referenceSha256);
+      assert.equal(routes.length, entry.routes);
+    }
+  });
+  it('the fresh set is disjoint from the development set (no route validated on what it was fitted on)', () => {
+    const development = new Set(reference('duration-reference.json').routes.map(r => r.id));
+    const overlap = reference('duration-reference-fresh.json').routes.filter(r => development.has(r.id));
+    assert.deepEqual(overlap.map(r => r.id), []);
+  });
+  it('a validated record for another model version never switches timing on', () => {
+    assert.equal(DURATION_VALIDATION_RECORD.modelId, TRAIL_MODEL.id);
+    const plan = buildCatalogueTrailRoute({copy: synthetic(), direction: 'one-way', stops: [], validated: false});
+    assert.equal(plan.ok && plan.plan.timing.available, false);
   });
 });

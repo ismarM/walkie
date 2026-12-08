@@ -159,8 +159,6 @@ export function TrailPlanScreen({session, routeId, active = true, onBack, onChan
 
     <View style={styles.body}>
       <Text style={styles.note}>{t.lineNote}</Text>
-      {session.devPreview && <View testID="trail-dev-banner" style={styles.hold}><Icon name="flask-outline" size={20} color={colors.amber} />
-        <Text style={[styles.holdText, {flex: 1, fontWeight: '800'}]}>{t.devPreviewBanner}</Text></View>}
       {holdBlock}
       {needsHoldAck ? <Button title={t.holdAck} icon="check" onPress={session.acknowledgeHold} /> : <>
         {withdrawn && draft.saved && <View testID="trail-withdrawn"><InlineStatus kind="info" message={t.withdrawn} /></View>}
@@ -224,9 +222,8 @@ export function TrailPlanScreen({session, routeId, active = true, onBack, onChan
 
         {noElevation && <View testID="trail-no-elevation"><InlineStatus kind="info" message={`${t.noElevationTitle}. ${t.noElevationBody}`} /></View>}
         {!noElevation && !session.validated && <View testID="trail-no-timing"><InlineStatus kind="info" message={`${t.noTimingTitle}. ${t.noTimingBody}`} /></View>}
-        {__DEV__ && !noElevation && <View style={styles.card}><View style={styles.row}>
-          <Switch accessibilityLabel={t.devPreviewTitle} value={session.devPreview} onValueChange={session.setDevPreview} />
-          <View style={{flex: 1}}><Text style={typography.body}>{t.devPreviewTitle}</Text><Text style={typography.caption}>{t.devPreviewBody}</Text></View></View></View>}
+
+        {!noElevation && session.validated && <View testID="trail-accuracy"><InlineStatus kind="info" message={`${t.accuracyTitle}. ${t.accuracyBody}`} /></View>}
 
         {session.route && <PreparationPanel key={session.route.fingerprint} route={session.route} schedule={session.schedule} active={active} />}
 

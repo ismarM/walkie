@@ -126,7 +126,7 @@ Preliminary readout, **not a validation** (n = 16, gentle n = 5, dominated by on
 Neither model clearly wins and the sample cannot separate them: v2's gentle result is driven by three rows (Bresternica – Žavcarjev vrh +80 %, whose page's start point is doubtful; Dravograd – Šteharski vrh +22 %; Mislinja – Završe +29 %), v1's alpine result by long, steep routes. **The earlier hypothesis (additive models fix the gentle bias) is not confirmed by this data**; it is not refuted either.
 Reproduce: `npm run catalogue:validate-duration -- --fresh --model walkie-additive` (and `walkie-din33466`). `--write` refuses anything but v1 on the development set.
 
-**What would unblock a verdict (needs a decision, none is done):** (a) own field recordings, (b) PZS signpost times with written permission, (c) a catalogue release with more routes that have well-documented published times (data pipeline, a separate approval),
+**(Round 2 conclusion; round 3 below changed the outcome.) What would unblock a verdict:** (a) own field recordings, (b) PZS signpost times with written permission, (c) a catalogue release with more routes that have well-documented published times (data pipeline, a separate approval),
 or (d) a second, independent human check of published times for popular routes. Until one of these gives ≥ 30 fresh routes in ≥ 2 source families, no model can be validated.
 
 ## 6c. Round 3: routes beyond the catalogue (protocol fixed before any time was looked up)
@@ -144,6 +144,50 @@ or (d) a second, independent human check of published times for popular routes. 
 2. **Only the frozen v2 is eligible.** v1 already failed its own gate, so a lucky pass on a second set would be a repeated test; it is reported for information only.
 3. The acceptance criteria are unchanged (≥ 30 routes, ≥ 10 per terrain class, ≥ 2 source families, median ±5 %, ≥ 80 % within ±25 %, each class within ±15 %). No parameter of v2 changes after the fresh data is seen. A fail means v2 stays off and any v3 needs a third set.
 4. Reported as well, not gating: errors per terrain and per source family, the largest outliers with their provenance, a bootstrap interval of the median, and the same readout without any hribi.net mirror.
+
+### 6c.1 Result of round 3 (2026-12-08)
+
+**Data.** 10 agents searched 160 sampled pool routes (112 chunk rows in `ext-*.json`, of which 104 usable files rows) plus the 16 catalogue routes of round 2. 114 rows → **91 routes** after the fixed match rules (33 gentle, 58 alpine), 16 rows excluded with reasons in `duration-reference-fresh.json`
+(7 stated-ascent mismatches, 5 sources stating neither length nor ascent, 2 other variants, 1 unknown direction, 1 summed time). Provenance per row: source name, exact URL, retrieval date, licence ("facts only, no text or data reproduced"), identity note, cross-checks (7 routes have a second source).
+Sources: hribi.net and its mirrors (hike.uno) 80 routes, plus visitsavinjska.com, sloveniahiking.rocks (2 each), visitmojstrana.si, visitpolhovgradec.si, lepote-slovenije.si, rtvslo.si, visitljubljana.com, ich-geh-wandern.de and maPZS (1 each).
+Not used: computed or auto-estimated times (iso-maps, Komoot), leg sums, pages that copy another. Duplicates: lines overlapping a catalogue route are excluded by geometry; a test asserts the fresh set shares no route id with the development set.
+
+**Gate on the pre-registered set (frozen v2, unchanged parameters): `validated`.**
+
+| Criterion | Limit | v2 result |
+|---|---|---|
+| Routes / gentle / alpine / source names | ≥ 30 / ≥ 10 / ≥ 10 / ≥ 2 | 91 / 33 / 58 / 10 |
+| Median signed error | within ±5 % | **+4.8 %** |
+| Within ±25 % | ≥ 80 % | 83.5 % |
+| Gentle / alpine median | within ±15 % | +8.3 % / +1.4 % |
+
+**What the margin looks like (descriptive, not gating; `scripts/catalogue/analyse-duration-validation.ts`, seeded bootstrap):**
+
+| | n | Median | 95 % interval of the median | Within ±15 % | Within ±25 % | Median abs. error |
+|---|---|---|---|---|---|---|
+| v2, all | 91 | +4.8 % | 0 … +10 % | 58 % | 84 % | 11.1 % |
+| v2, gentle | 33 | +8.3 % | 0 … +18.6 % | 58 % | 82 % | 11.1 % |
+| v2, alpine | 58 | +1.4 % | −3.7 … +9.2 % | 59 % | 85 % | 11.5 % |
+| v2, hribi.net family | 80 | +5.9 % | 0 … +11.1 % | 58 % | 85 % | 11.1 % |
+| v2, other sources | 11 | +2.8 % | −11.1 … +30 % | 64 % | 73 % | 12.5 % |
+| v2, < 3 km / 3–8 km / > 8 km | 23 / 58 / 10 | 0 % / +7.9 % / +10.3 % | | 65 / 59 / 40 % | 87 / 83 / 80 % | 8.3 / 11.1 / 18.7 % |
+| v1 (information only), all | 91 | −3.8 % | −7.1 … 0 % | 66 % | 89 % | 10.5 % |
+| v1, gentle / alpine | 33 / 58 | −8.3 % / 0.0 % | | | | |
+
+Largest v2 outliers: Bresternica – Žavcarjev vrh +80 % (the page's start is doubtful), Šentjur – Rifnik +67 %, Ljubno – Sv. Primož +50 %, Oplotnica – Brinjeva gora −44 %, Nemilje – Sv. Mohor +44 %, Suhadolnik – Kokrska Kočna −33 %.
+
+**Fragility, stated plainly.**
+1. The median passes by 0.2 percentage points and its interval reaches +10 %: the pass is real under the pre-registered rule but **not comfortable**.
+2. On the 75 new pool routes alone the same v2 gives +5.6 % and would **fail** the median limit; the 16 catalogue routes lift it under. On the 58 rows without a doubt flag it is 0.0 % and passes. v1 passes on all 91 (−3.8 %) although it failed the development set (−5.1 %): both models bracket the truth, v1 about 4 % short, v2 about 5 % long.
+3. 80 of 91 routes come from one site family; the 11 routes from other sources are too few to judge them separately (the interval is −11 … +30 %).
+4. v2 is systematically slow on gentle terrain (+8 %), i.e. cautious: for planning a day and daylight an overestimate is the safer side, but it is still a bias.
+5. Published times are authors' own, rounded, and may or may not include breaks; the sources do not say.
+
+**Decision.** The rule was fixed before any time was looked up (§6c) and v2 satisfies it, so v2 is **recorded as validated** (`duration-validation-record.ts`: `walkie-additive` v2, 91 routes, SHA-256 of the reference file; a test recomputes it) and automatic ETAs, weather along the trail and time-based packing rules are enabled for catalogue trails.
+The thresholds were not weakened and v2's parameters were not touched after seeing the fresh data. Because the margin is thin, the app states the accuracy in the trail workspace ("v 8 od 10 primerov znotraj ±25 %, v povprečju okoli +5 % počasnejša, preverjanje večinoma iz enega vira"), labels all times "≈" and keeps the existing "Približna ocena" disclosure.
+Switching ETAs off again is a one-line record change (`--write` with a failing set, or edit the verdict) and the UI already has the fail-closed state (tested).
+
+**What would make this solid (recommended, none done):** a further ≥ 30 routes from sources other than hribi.net (PZS signpost times with permission, tourism boards, own recordings), after which the same gate is re-run on the union; and a v3 only on a third, untouched set.
 
 ## 7. Limitations
 

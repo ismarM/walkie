@@ -21,12 +21,11 @@ export function stopFromKeyPoint(point: CatalogueTrailCopy['keyPoints'][number])
     breakMinutes: KEY_POINT_BREAK[point.kind] ?? defaultBreakMinutes('viewpoint'), source: 'key-point'};
 }
 
-export function useTrailPlan() {
+/** `timingValidated` defaults to the committed validation record; tests pass false to exercise the fail-closed state. */
+export function useTrailPlan(timingValidated: boolean = TRAIL_TIMING_VALIDATED) {
   const schedule = usePlanSchedule(usePlanSeed());
   const [draft, setDraft] = useState<TrailDraft | null>(null);
-  // Development builds only: previews the timeline of a model that has NOT passed validation, under a banner. Never available in release builds.
-  const [devPreview, setDevPreview] = useState(false);
-  const validated = TRAIL_TIMING_VALIDATED || (__DEV__ && devPreview);
+  const validated = timingValidated;
   const result = useMemo(() => draft === null ? null : buildCatalogueTrailRoute({copy: draft.copy, direction: draft.direction, stops: draft.stops,
     includeHighest: draft.includeHighest, turnAroundBreakMinutes: draft.turnAroundBreakMinutes, validated}), [draft, validated]);
   const plan = result?.ok ? result.plan : null;
@@ -42,7 +41,7 @@ export function useTrailPlan() {
     setDraft(candidate); return null;
   }
   return {
-    draft, result, plan, route: plan?.route ?? null, schedule, validated, devPreview, setDevPreview, capacity: draft && result ? stopCapacity(draft.direction, plan?.summit != null) : 0,
+    draft, result, plan, route: plan?.route ?? null, schedule, validated, capacity: draft && result ? stopCapacity(draft.direction, plan?.summit != null) : 0,
     /** Opens a catalogue route as a NEW plan (replaces the current draft). */
     start: (copy: CatalogueTrailCopy) => {
       schedule.reset();

@@ -521,7 +521,7 @@ Full contract: [F5_SMART_PREPARATION.md](product/F5_SMART_PREPARATION.md) §4. S
 - **F6b additive snapshot fields** (forecast stays at `schemaVersion: 2`; deploy the API before the app): `route.geometryOrigin` may be `'catalogue-osm'`
   (a catalogue trail's own line; always `matchStatus: 'not_verified'`, `stats.statsSource: 'catalogue-geometry'`), with a required
   `route.catalogue: {routeId, catalogueVersion, relationVersion, contentHash, direction}` and an optional `route.durationModel`
-  (`{id:'ors'}` or `{id:'walkie-din33466', version, calibration}`; `null`/absent when leg durations are `null`). Durations need a named model;
+  (`{id:'ors'}`, `{id:'walkie-additive', version, minutesPerKm, minutesPerAscent100, minutesPerDescent100}` (the validated v2) or the retired `{id:'walkie-din33466', version, calibration}` (v1, parse-only); `null`/absent when leg durations are `null`). Durations need a named model;
   catalogue routes never carry `ors`; other origins never carry `catalogue` or the Walkie model. Snapshots without these fields parse as before.
   The endpoint still never calls a router. Saved plans on a catalogue line are a separate payload shape (`geometrySource: 'catalogue-trail'`) in the same
   plans collection; the ORS `SavedPlan` parser rejects it, so builds that predate F6b show "Nepodprta različica načrta".

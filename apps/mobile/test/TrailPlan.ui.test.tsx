@@ -47,8 +47,8 @@ function fakeClient(getRoute?: (id: string) => Promise<RouteResult>): CatalogueC
 }
 
 // One shared trail session above both screens, as in App.tsx.
-function Harness({client, routeId, uid = 'trail-user'}: {client: CatalogueClient; routeId: string; uid?: string}) {
-  const trail = useTrailPlan();
+function Harness({client, routeId, uid = 'trail-user', validated}: {client: CatalogueClient; routeId: string; uid?: string; validated?: boolean}) {
+  const trail = useTrailPlan(validated);
   const planning = usePlanningSession();
   const [screen, setScreen] = useState<'plan' | 'saved'>('plan');
   const [id, setId] = useState(routeId);
@@ -58,7 +58,7 @@ function Harness({client, routeId, uid = 'trail-user'}: {client: CatalogueClient
       : <SavedPlansScreen session={planning} onOpen={() => undefined} trailSession={trail} onOpenTrail={next => { setId(next); setScreen('plan'); }} />}
   </CatalogueProvider></PackingProgressProvider></PlansStoreProvider>;
 }
-const mount = (client: CatalogueClient, routeId: string, uid?: string) => render(<SafeAreaProvider initialMetrics={metrics}><Harness client={client} routeId={routeId} {...(uid ? {uid} : {})} /></SafeAreaProvider>);
+const mount = (client: CatalogueClient, routeId: string, uid?: string, validated?: boolean) => render(<SafeAreaProvider initialMetrics={metrics}><Harness client={client} routeId={routeId} {...(uid ? {uid} : {})} {...(validated !== undefined ? {validated} : {})} /></SafeAreaProvider>);
 
 test('F6b Details: "Načrtuj pohod" is offered on a catalogue route and calls onPlan', async () => {
   const onPlan = jest.fn();
@@ -67,19 +67,30 @@ test('F6b Details: "Načrtuj pohod" is offered on a catalogue route and calls on
   expect(onPlan).toHaveBeenCalledTimes(1);
 });
 
-test('F6b: opens the catalogue route, labels it unreviewed, and shows NO time while the model is not validated (AC5, AC8)', async () => {
+test('F6b: opens the catalogue route, labels it unreviewed, and (model validated) offers time with its uncertainty stated (AC5, AC8)', async () => {
   await mount(fakeClient(), hut.id);
   await waitFor(() => expect(screen.getByTestId('trail-status-chip')).toBeTruthy());
   expect(screen.getAllByText('Nepregledano').length).toBeGreaterThan(0);
   expect(screen.getByText(/Pot iz kataloga · Nepregledano/)).toBeTruthy();
-  expect(screen.getByTestId('trail-no-timing')).toBeTruthy();
-  expect(screen.queryByTestId('schedule-timeline')).toBeNull();
-  expect(screen.queryByTestId('schedule-headline')).toBeNull();
-  expect(screen.queryByText(/prihod ≈/)).toBeNull();
+  expect(screen.queryByTestId('trail-no-timing')).toBeNull();
   expect(screen.queryByText(/preverjena trasa/i)).toBeNull();
   expect(screen.getByTestId('preparation-panel')).toBeTruthy();
-  expect(screen.getByText('Čas poti za to pot ni na voljo.')).toBeTruthy();   // the existing preparation card, with its packing list
+  expect(screen.getByText('Nastavi uro odhoda')).toBeTruthy();
+  expect(screen.getByText('Približna ocena')).toBeTruthy();   // the existing "not a guarantee" disclosure
+  expect(screen.getByTestId('trail-accuracy')).toBeTruthy();   // the measured accuracy is stated up front, not hidden in a disclosure
+  expect(screen.getByText(/8 od 10 primerov/)).toBeTruthy();
+  expect(screen.getByText(/večinoma na enem viru/)).toBeTruthy();
+});
+
+test('F6b fail-closed: when the validation record does not say validated there is NO time, timeline, forecast or manual entry (AC5)', async () => {
+  await mount(fakeClient(), hut.id, undefined, false);
+  await waitFor(() => expect(screen.getByTestId('trail-no-timing')).toBeTruthy());
+  expect(screen.queryByTestId('schedule-timeline')).toBeNull();
+  expect(screen.queryByText('Nastavi uro odhoda')).toBeNull();
+  expect(screen.queryByText(/prihod ≈/)).toBeNull();
+  expect(screen.getByText('Čas poti za to pot ni na voljo.')).toBeTruthy();   // the packing list is still there
   expect(screen.getByText(/Seznam je sestavljen|Previdni predlogi/)).toBeTruthy();
+  expect(screen.queryByLabelText(/trajanje|Trajanje/)).toBeNull();            // no duration input anywhere
 });
 
 test('F6b: key points become stops, the limit and the offline-capable list are shown, and a stop can be removed', async () => {
@@ -151,21 +162,9 @@ test('F6b: save, find in Moje poti, reopen from the stored copy with the catalog
   expect(screen.getByRole('button', {name: 'Shrani spremembe'})).toBeTruthy();
 });
 
-test('F6b dev preview: the unvalidated timeline appears only behind an explicit development switch, under a banner (AC5 in release builds)', async () => {
-  await mount(fakeClient(), hut.id);
-  await waitFor(() => expect(screen.getByLabelText('Razvojni predogled časa (NI POTRJEN)')).toBeTruthy());
-  expect(screen.queryByTestId('trail-dev-banner')).toBeNull();
-  await fireEvent(screen.getByLabelText('Razvojni predogled časa (NI POTRJEN)'), 'valueChange', true);
-  await waitFor(() => expect(screen.getByTestId('trail-dev-banner')).toBeTruthy());
-  expect(screen.queryByTestId('trail-no-timing')).toBeNull();
-  expect(screen.getByText(/NEPOTRJENA OCENA ČASA/)).toBeTruthy();
-});
-
-test('F6b dev preview: with a departure the catalogue plan gets a timeline with ETAs, the summit and the return, and no routing request is made (AC6)', async () => {
+test('F6b: with a departure the catalogue plan gets a timeline with ETAs, the summit and the return, and no routing request is made (AC6)', async () => {
   const fetchSpy = jest.spyOn(global, 'fetch').mockRejectedValue(new Error('no network in this test'));
   await mount(fakeClient(), hut.id);
-  await waitFor(() => expect(screen.getByLabelText('Razvojni predogled časa (NI POTRJEN)')).toBeTruthy());
-  await fireEvent(screen.getByLabelText('Razvojni predogled časa (NI POTRJEN)'), 'valueChange', true);
   await fireEvent.press(await screen.findByText('Nastavi uro odhoda'));
   await fireEvent.changeText(screen.getByLabelText('Datum odhoda'), '2099-07-04');
   await fireEvent.changeText(screen.getByLabelText('Ura odhoda'), '08:00');
@@ -230,12 +229,11 @@ function mockNetwork(options: {poiStatus?: number} = {}) {
 beforeEach(() => { process.env.EXPO_PUBLIC_API_URL = 'https://dev.test'; });
 afterEach(() => { delete process.env.EXPO_PUBLIC_API_URL; });
 
-test('F6b D13: the workspace shows sunrise and sunset at the start without any walking-time estimate', async () => {
+test('F6b D13: the workspace shows sunrise and sunset at the start, also when no time estimate is available', async () => {
   mockNetwork();
   await mount(fakeClient(), hut.id);
   await waitFor(() => expect(screen.getByTestId('trail-daylight-line')).toBeTruthy());
   expect(screen.getByText('Sončni vzhod 07:19 · zahod 16:19')).toBeTruthy();
-  expect(screen.getByTestId('trail-no-timing')).toBeTruthy();
 });
 
 test('F6b §9: POI discovery lists points within 75 m of the line, adds one as a stop, and shows the OSM attribution', async () => {

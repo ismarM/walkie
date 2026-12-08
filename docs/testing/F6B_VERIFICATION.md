@@ -6,9 +6,10 @@ Status: **implemented on a draft PR, not merged. Awaiting the user's iPhone revi
 
 | Command | Result |
 |---|---|
-| `npm run verify` (grpc, trails, `catalogue:check`, typecheck, dev-tooling, all workspace tests, API build) | pass: tooling 43, API 116, mobile unit 98, mobile UI 235, shared 242 |
+| `npm run verify` (grpc, trails, `catalogue:check`, typecheck, dev-tooling, all workspace tests, API build) | pass: tooling 43, API 116, mobile unit 98, mobile UI 235, shared 245 |
 | `npm run catalogue:validate-duration` | exits 1 on purpose: verdict **failed** (v1), recorded in the fail-closed record |
-| `npm run catalogue:validate-duration -- --fresh --model walkie-additive` | `insufficient-data` (16 fresh routes; needs 30); v2 not wired in |
+| `npm run catalogue:validate-duration -- --fresh --model walkie-additive` | exit 0: **validated** (91 routes); recorded in the fail-closed record |
+| `npm run catalogue:validate-duration` (v1, development set) | exit 1: failed (history) |
 | `npm run test:rules` | not run: no Firestore field or rule changed (the plan is a new JSON payload inside the existing record bound) |
 
 ## What changed
@@ -39,21 +40,21 @@ Status: **implemented on a draft PR, not merged. Awaiting the user's iPhone revi
 ## iPhone steps (EAS development build, `npm run device`)
 
 1. Home → Raziskuj → open any route → Details. Below the chips there is **Načrtuj pohod**. Open it.
-2. The screen shows "Nepregledano" and "Pot iz kataloga". It says the time is not available yet and why. There is no arrival time, no weather timeline. The clothing/packing list is there.
+2. The screen shows "Nepregledano" and "Pot iz kataloga", then **Ocena časa je približna** with the measured accuracy ("8 od 10 primerov znotraj ±25 %, okoli +5 % počasnejša, večinoma en vir"). Under it: the packing list, "Nastavi uro odhoda" and the "Približna ocena" disclosure.
+2a. Set a departure (date within 6 days, time): a timeline with "prihod ≈" at each stop, the automatic "Najvišja točka" and (with a connection) hourly weather per point appear; packing advice reacts to the times and temperatures. All times carry "≈". There is no field to type a duration anywhere.
 2b. Under the stops, tap **Poišči koče in vodne vire ob poti**: points from OpenStreetMap within 75 m of the line are listed with "© OpenStreetMap contributors"; adding one gives a stop with the F4 break (hut 15 min). In aeroplane mode the button reports the failure and the key points still work.
 2c. **Dnevna svetloba na začetku** shows "Sončni vzhod … · zahod …" for today and the next 6 days (online only; offline it says so). It works although there is no time estimate.
 3. Add a stop from "Dodaj postanek" (key points such as a hut or saddle), remove it, try "Tja in nazaj" on a non-loop route (distance doubles, turn-around break appears). A loop route offers no return.
 4. Open a route with a warning (road-heavy or very difficult): you must tap "Razumem, vseeno načrtujem" first.
 5. Save ("Shrani pohod"), open Moje poti: the plan is listed as "Pot iz kataloga · Nepregledano". Turn on aeroplane mode and reopen it: it works from its stored copy.
 6. "Spremeni potek" asks for confirmation and opens Create with the trail's start, stops and end as an ORS draft.
-7. **Development builds only:** switch on "Razvojni predogled časa (NI POTRJEN)". A red-labelled banner appears and the departure/timeline UI works so you can judge the ETA experience; the numbers are NOT validated. Release builds cannot show this switch.
+7. Try "Tja in nazaj" with a departure: outbound and return ETAs, the turn-around break, and a longer total. Move a stop: the total stays the same, the legs shift.
 8. Existing flows (Planner, Create, favourites, the four editorial routes, saved ORS plans) behave as before.
 
 Individual iPhone cases are not marked as passed here; they need the user's confirmation.
 
 ## Known limitations
 
-- No ETAs, weather along the route or time-based packing advice for catalogue trails until a model passes validation (blocker; see the validation report).
-- Round 2 of validation: `insufficient-data` (16 fresh routes, 15 from one source family; the gate needs 30 in ≥ 2 families). The v2 additive candidate is frozen but not wired in. See the validation report §6b.
+- The time model passed the pre-registered gate on 91 routes with a **thin margin** (median +4.8 % against ±5 %; 80 of 91 routes from one source family; on the 75 new pool routes alone the median is +5.6 %). The app states its accuracy; see the validation report §6c.1.
 - D7: measured elevation is sent for catalogue-trail waypoints, but there is no forecast to see it while ETAs are off (covered by an API test and a live spike, not on the device).
 - The 40 reference routes come from 2 areas; most references are hribi.net (and mirrors); overlap with the 57 itineraries used to fit 0.75 cannot be excluded because that list was not kept.

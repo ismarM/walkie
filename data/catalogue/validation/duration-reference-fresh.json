@@ -18,6 +18,42 @@
  ],
  "routes": [
   {
+   "id": "osm-r10121169",
+   "routeName": "Mozirska koča – Dom na Smrekovcu",
+   "terrain": "gentle",
+   "distanceMeters": 5196,
+   "ascentMeters": 267,
+   "descentMeters": 278,
+   "referenceSeconds": 6900,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/mozirska_koca_na_golteh_dom_na_smrekovcu/3/484/1890",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Mozirska koča na Golteh (1356 m) to Dom na Smrekovcu (1375 m) via Kal saddle and Atelsko sedlo, 1 h 55 min. Page lists net gain 19 m but cumulative difference 300 m (used). A search snippet showed 1 h 45 min on another mirror page; not verified, so 115 recorded. Direction assumed from geography (Golte south, Smrekovec north).",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r10152282",
+   "routeName": "Šmihel – Mozirska koča",
+   "terrain": "alpine",
+   "distanceMeters": 5057,
+   "ascentMeters": 634,
+   "descentMeters": 0,
+   "referenceSeconds": 7800,
+   "source": {
+    "name": "visitsavinjska.com",
+    "url": "https://visitsavinjska.com/smihels-trail/?lang=en",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Šmihel's trail from school in Šmihel (762 m) to Mozirska koča (1360 m), 2 h 10 min; start 762 vs pool 717 m, ascent 598 vs 634 m - slight start difference.",
+   "crossChecks": []
+  },
+  {
    "id": "osm-r10303484",
    "routeName": "Dravograd – Šteharski vrh",
    "terrain": "gentle",
@@ -33,6 +69,60 @@
    "independentOfFit": true,
    "includesStops": "unknown",
    "note": "Start Dravograd lake (356 m) via Dobrova and Sveti Križ to Šteharski vrh (1018 m); page states ascent 662 m (difference 675 m), no length. Ascent consistent with catalogue 676 m; start point Dravograd lake not guaranteed identical to the catalogue start.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r12539294",
+   "routeName": "Čreta – Dom na Farbanci",
+   "terrain": "gentle",
+   "distanceMeters": 2493,
+   "ascentMeters": 210,
+   "descentMeters": 0,
+   "referenceSeconds": 3600,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/dom_planincev_farbanca_dom_na_creti/3/818/919",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": false,
+   "note": "Page route is Dom planincev Farbanca (702 m) to Dom na Čreti (870 m), walking time 1 h, stated for the upward direction b to a. Page end 870 m vs OSM endpoint a 922 m, so end point is likely but not certain the same.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r13406351",
+   "routeName": "Zaka – Šport hotel Pokljuka",
+   "terrain": "gentle",
+   "distanceMeters": 13565,
+   "ascentMeters": 928,
+   "descentMeters": 140,
+   "referenceSeconds": 20700,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/bled_velika_zaka_zgornji_goreljek_pokljuka/1/2774/7581",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Bled (Velika Zaka) 480 m to Zgornji Goreljek 1260 m; matches endpoints 480/1263 m. Page states total 5 h 45 min (also lists leg times). Ascent stated as 780 m height difference vs measured 928 m ascent.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r14098736",
+   "routeName": "Makole – Formila",
+   "terrain": "gentle",
+   "distanceMeters": 6649,
+   "ascentMeters": 466,
+   "descentMeters": 87,
+   "referenceSeconds": 7200,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/makole_formila_na_bocu/11/2366/8680",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Makole (255 m) to Formila na Boču (624 m) past Sveti Urban and near Kisovec summit; 2 h. Conditions May 2022. Stated gain 369 m, difference 400 m (measured ascent 466 m).",
    "crossChecks": []
   },
   {
@@ -59,6 +149,24 @@
    ]
   },
   {
+   "id": "osm-r15949568",
+   "routeName": "Nežina pot (Sopota – Kum)",
+   "terrain": "alpine",
+   "distanceMeters": 4771,
+   "ascentMeters": 674,
+   "descentMeters": 0,
+   "referenceSeconds": 7200,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/sopota_kum_nezina_pot/25/192/8128",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Sopota 544 m to Kum 1220 m along Nežina pot; same trail",
+   "crossChecks": []
+  },
+  {
    "id": "osm-r16034721",
    "routeName": "Pri Rupah – Debela peč",
    "terrain": "alpine",
@@ -77,6 +185,155 @@
    "crossChecks": []
   },
   {
+   "id": "osm-r16114976",
+   "routeName": "Dom pod Storžičem – Škarjev rob – Storžič",
+   "terrain": "alpine",
+   "distanceMeters": 3539,
+   "ascentMeters": 1010,
+   "descentMeters": 0,
+   "referenceSeconds": 11100,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/dom_pod_storzicem_storzic_via_skarjev_rob/3/85/229",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": false,
+   "note": "Dom pod Storžičem (1123 m) to Storžič (2132 m) via Škarjev rob, 3 h 5 min on page. A commenter notes a sign at the parking lot says 4 h.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r16271740",
+   "routeName": "Prtovč – Povden – Ratitovec",
+   "terrain": "alpine",
+   "distanceMeters": 3458,
+   "ascentMeters": 627,
+   "descentMeters": 0,
+   "referenceSeconds": 5700,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/prtovc_gladki_vrh_ratitovec_via_povden/21/1308/2203",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Prtovč (1011 m) to Gladki vrh (1667 m) via Po(v)den saddle, 1 h 35 min, ascent direction (our b to a, so startsAt B). Stated gain 656 m (route a to b is a descent).",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r16276643",
+   "routeName": "Pod Krnico – Košutnikov turn (zah. pot)",
+   "terrain": "alpine",
+   "distanceMeters": 3507,
+   "ascentMeters": 850,
+   "descentMeters": 0,
+   "referenceSeconds": 8100,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/pod_krnico_koschutnikturm_kosutnikov_turn_western_way/11/331/461",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Western way, difficult marked; Pod Krnico 1250 m to 2133 m. Assumed the OSM route is the western way (not stated); ascent 883 vs 850 m.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r16277129",
+   "routeName": "Pl. Pungrat – Škrbina – Kladivo",
+   "terrain": "alpine",
+   "distanceMeters": 2318,
+   "ascentMeters": 644,
+   "descentMeters": 0,
+   "referenceSeconds": 8100,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/planina_pungrat_veliko_kladivo/11/344/1637",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": false,
+   "note": "Planina Pungrat (1447 m) to Veliko Kladivo (2094 m), page total 2 h 15 min (Škrbina 1:10 + 1:05 listed on page). Same route via Škrbina.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r16301964",
+   "routeName": "Kot – Staničev dom",
+   "terrain": "alpine",
+   "distanceMeters": 5592,
+   "ascentMeters": 1370,
+   "descentMeters": 0,
+   "referenceSeconds": 15000,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/the_kot_valley_dom_valentina_stanica/1/203/252",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Dolina Kot (950 m) to Dom Valentina Staniča (2332 m), 4 h 10 min. Our route ends at Begunjska vratca (2321 m) a few minutes from the hut; small endpoint doubt. Stated ascent 1382 m.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r16387248",
+   "routeName": "Slavkov dom – Sv. Katarina",
+   "terrain": "gentle",
+   "distanceMeters": 4066,
+   "ascentMeters": 343,
+   "descentMeters": 10,
+   "referenceSeconds": 5400,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/slavkom_dom_na_golem_brdu_sveta_katarina_topol/5/1661/3617",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Slavkov dom (396 m) to Sveta Katarina Topol (738 m), ascent 342 vs 343 m. Pool end near Rog; page's church is Topol church, possible different church (same name) - doubt.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r16387425",
+   "routeName": "Preska – Sv. Jakob",
+   "terrain": "gentle",
+   "distanceMeters": 7015,
+   "ascentMeters": 499,
+   "descentMeters": 11,
+   "referenceSeconds": 7200,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/preska_sveti_jakob/5/119/2831",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": false,
+   "note": "Preska (332 m) to church of St. Jakob via Studenčice and Tehovec, 2 h on the fetched page (a search snippet of the same page showed 1 h 45 min; fetched 2 h used). Same endpoints; the page may be updated.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r16391180",
+   "routeName": "Briše – Sv. Lovrenc",
+   "terrain": "alpine",
+   "distanceMeters": 2444,
+   "ascentMeters": 429,
+   "descentMeters": 0,
+   "referenceSeconds": 5400,
+   "source": {
+    "name": "visitpolhovgradec.si",
+    "url": "https://visitpolhovgradec.si/hiking/polhograjska-gora-lovrenc",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Tourism page: circular route via Briše (Pri Bitencu, Praproče, pass, summit 824 m), 1 h 30 at moderate pace, grade medium and relatively steep. Described as circular; may be a different path than the OSM line. Doubtful.",
+   "crossChecks": [
+    {
+     "source": "https://www.hike.uno/hiking_tour/brise_polhograjska_gora_sveti_lovrenc_steep_path/5/264/3402",
+     "minutes": 90
+    }
+   ]
+  },
+  {
    "id": "osm-r16468845",
    "routeName": "Gozdec – Dom Petra Skalarja – Prestreljenik",
    "terrain": "alpine",
@@ -92,6 +349,119 @@
    "independentOfFit": true,
    "includesStops": "unknown",
    "note": "Gozdec 1075 m to Prestreljenik 2499 m via old Kanin hut and Dom Petra Skalarja; 5 h 45 min one way, ascent 1424 m (catalogue 1488). No length stated.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r16470283",
+   "routeName": "Gornji Grad – Sv. Florjan",
+   "terrain": "alpine",
+   "distanceMeters": 1683,
+   "ascentMeters": 303,
+   "descentMeters": 0,
+   "referenceSeconds": 3600,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/gornji_grad_sveti_florjan_above_gornji_grad_steep_path/3/1451/2449",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Gornji Grad (436 m) to Sv. Florjan (743 m), 'steep path' variant; a commenter says normal stroll ~30 min; OSM line may be the gentle variant.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r16470284",
+   "routeName": "Gornji Grad – Borovnica – Dom na Menini",
+   "terrain": "alpine",
+   "distanceMeters": 5285,
+   "ascentMeters": 1018,
+   "descentMeters": 0,
+   "referenceSeconds": 10800,
+   "source": {
+    "name": "lepote-slovenije.si",
+    "url": "https://www.lepote-slovenije.si/menina-planina/",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Gornji Grad via Borovnica to Dom na Menini planini: '3 ure', height difference 1017 m. Identical 1017 m as hribi.net, so possibly copied; independence doubtful. OSM end is Špic 1454 m, hut is 1453 m.",
+   "crossChecks": [
+    {
+     "source": "https://www.hike.uno/hiking_tour/gornji_grad_dom_na_menini_planini_via_borovnica/3/193/658",
+     "minutes": 180
+    }
+   ]
+  },
+  {
+   "id": "osm-r16551743",
+   "routeName": "Kočna – Pl. Obranca",
+   "terrain": "alpine",
+   "distanceMeters": 1937,
+   "ascentMeters": 380,
+   "descentMeters": 22,
+   "referenceSeconds": 3600,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/kocna__planina_obranica_od_spomenika/1/1254/2894",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Kočna 660 m (a 669 m near Žerjavec/Kavče) to Planina Obranica 1035 m via memorial stone; ascent 375 vs measured 380. Variant via Baba (75 min) not used.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r16666186",
+   "routeName": "Lovska koča – Gozdnik",
+   "terrain": "alpine",
+   "distanceMeters": 1659,
+   "ascentMeters": 432,
+   "descentMeters": 0,
+   "referenceSeconds": 4200,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/hunting_cottage_gozdnik_gozdnik/25/856/1517",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Lovska koča pod Gozdnikom (651 m) to Gozdnik summit (1090 m); same elevations as the route. A commenter says it takes longer when overgrown.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r16676701",
+   "routeName": "Renke – Ostrež",
+   "terrain": "alpine",
+   "distanceMeters": 3401,
+   "ascentMeters": 612,
+   "descentMeters": 0,
+   "referenceSeconds": 5400,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/renke_ostrez/25/1753/3195",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Renke (254 m) to Ostrež (856 m), same place names; page lists no length.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r1675080",
+   "routeName": "Lovrenc na Pohorju – Lovrenška jezera",
+   "terrain": "gentle",
+   "distanceMeters": 10718,
+   "ascentMeters": 1069,
+   "descentMeters": 10,
+   "referenceSeconds": 12900,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/lovrenc_na_pohorju_lovrenska_jezera/4/514/4912",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": false,
+   "note": "Lovrenc na Pohorju (493 m) to Lovrenška jezera (1520 m), 3 h 35 min as listed (commenter reports 3 h 50 up, 2 h 40 down). Same endpoints.",
    "crossChecks": []
   },
   {
@@ -131,6 +501,209 @@
    "crossChecks": []
   },
   {
+   "id": "osm-r17463100",
+   "routeName": "Kanonir – Kozji vrh",
+   "terrain": "alpine",
+   "distanceMeters": 4410,
+   "ascentMeters": 890,
+   "descentMeters": 0,
+   "referenceSeconds": 9000,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/kanonir_kozji_vrh/3/281/401",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Kanonir (725 m) to Kozji vrh (1628 m); ascent 903 vs 890 m.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r17489102",
+   "routeName": "Loška Koritnica – Zavetišče pod Špičkom",
+   "terrain": "alpine",
+   "distanceMeters": 6274,
+   "ascentMeters": 1571,
+   "descentMeters": 229,
+   "referenceSeconds": 17700,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/loska_koritnica_zavetisce_pod_spickom/1/210/2300",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Loška Koritnica 727 m to hut 2064 m; stated total 4 h 55 (legs sum to same); route crosses Škrbina Za gradom 2277 m, i.e. final descent, consistent with measured descent",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r17593980",
+   "routeName": "Frankolovo – Črešnjice – Stolpnik",
+   "terrain": "alpine",
+   "distanceMeters": 5715,
+   "ascentMeters": 682,
+   "descentMeters": 0,
+   "referenceSeconds": 9000,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://hike.uno/hiking_tour/frankolovo_stolpnik/11/883/8951",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Stated total 2 h 30 via Črešnjice (legs 1:05 + 1:25 shown on page); Frankolovo 371 m vs OSM start 314 m; Stolpnik 1012 m",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r17646614",
+   "routeName": "Povodje – Rašica",
+   "terrain": "gentle",
+   "distanceMeters": 3788,
+   "ascentMeters": 314,
+   "descentMeters": 0,
+   "referenceSeconds": 5400,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/povodje_rasica_vrh_staneta_kosca/5/123/3101",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Povodje (316 m, fish farm) to Rašica lookout tower (641 m); same start and end as OSM endpoints. Time 1 h 30 min.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r17799693",
+   "routeName": "Slatna – Koča na Dobrči",
+   "terrain": "alpine",
+   "distanceMeters": 3656,
+   "ascentMeters": 828,
+   "descentMeters": 0,
+   "referenceSeconds": 9000,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/slatna_koca_na_dobrci/3/130/2919",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Same start Slatna 640 m and end Koča na Dobrči 1478 m, one way, ascent 838 m. Mirror of hribi.net.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r17812498",
+   "routeName": "Suhadolnik – Kokrska Kočna",
+   "terrain": "alpine",
+   "distanceMeters": 5212,
+   "ascentMeters": 1629,
+   "descentMeters": 31,
+   "referenceSeconds": 23400,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://hike.uno/hiking_tour/suhadolnik_kokrska_kocna_on_southwest_ridge/3/31/6154",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Southwest ridge route, pathless/very difficult; ascent 1619 m matches measured 1629 m. A commenter reports about 5 h at normal pace (not used).",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r17916126",
+   "routeName": "Trnovec – Gonte – Tošč",
+   "terrain": "alpine",
+   "distanceMeters": 4420,
+   "ascentMeters": 538,
+   "descentMeters": 0,
+   "referenceSeconds": 5700,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://hike.uno/hiking_tour/trnovec_tosc/5/122/4374",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Trnovec (521 m) to Tošč (1021 m) via Gonte farm; headline 1 h 35 min; ascent 500 vs 538 m.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r17929457",
+   "routeName": "Sora – Osolnik",
+   "terrain": "alpine",
+   "distanceMeters": 4065,
+   "ascentMeters": 524,
+   "descentMeters": 21,
+   "referenceSeconds": 5700,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/sora_osolnik_on_footpath/5/188/6736",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": false,
+   "note": "Sora (360 m) to Osolnik (858 m, church of St. Mohor and Fortunatus), footpath variant from parking at the start. The separate by-road variant (1 h 40 min) not used.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r17950823",
+   "routeName": "Mače – Kališče – Storžič",
+   "terrain": "alpine",
+   "distanceMeters": 7222,
+   "ascentMeters": 1543,
+   "descentMeters": 10,
+   "referenceSeconds": 14400,
+   "source": {
+    "name": "rtvslo.si",
+    "url": "https://www.rtvslo.si/zabava-in-slog/ture-avanture/kraljestvo-storzica-izkusene-planince-vabi-tudi-pozimi/276533",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Winter-oriented article: 'približno štiri ure zmerne hoje' from Mače (600 m) via Dom na Kališču, 'dobrih 1500 višinskih metrov'. Winter conditions may be slower; approximate.",
+   "crossChecks": [
+    {
+     "source": "https://hike.uno/hiking_tour/mace_storzic/3/85/992",
+     "minutes": 240
+    }
+   ]
+  },
+  {
+   "id": "osm-r17954044",
+   "routeName": "Mače – Srednji vrh",
+   "terrain": "alpine",
+   "distanceMeters": 5313,
+   "ascentMeters": 1256,
+   "descentMeters": 0,
+   "referenceSeconds": 13200,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/mace_srednji_vrh_macenska_pot_and_via_dolga_njiva/3/244/2376",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Mače 586 m to Srednji vrh 1853 m via Mačenska pot and Dolga njiva; stated total 3 h 40 (legs sum to same); other variants exist (Kozjek/Cjanovca) not used",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r18005582",
+   "routeName": "Draga – Luknja – Preval",
+   "terrain": "alpine",
+   "distanceMeters": 3024,
+   "ascentMeters": 609,
+   "descentMeters": 0,
+   "referenceSeconds": 5400,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/dom_v_dragi_koca_na_prevalu_via_luknja/11/294/2076",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Dom v Dragi (689 m) to Koča na Prevalu (1311 m) via Luknja; ascent 622 vs 609 m.",
+   "crossChecks": []
+  },
+  {
    "id": "osm-r18040911",
    "routeName": "Ribčev Laz – Rodica",
    "terrain": "alpine",
@@ -167,6 +740,132 @@
    "crossChecks": []
   },
   {
+   "id": "osm-r18106722",
+   "routeName": "Stahovica – Sv. Primož – Domžalski dom",
+   "terrain": "alpine",
+   "distanceMeters": 8091,
+   "ascentMeters": 1172,
+   "descentMeters": 75,
+   "referenceSeconds": 11400,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/stahovica_domzalski_dom_na_mali_planini/3/170/2512",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Stahovica (430 m) to Domžalski dom (1534 m); page says route passes Sv. Primož only as a 5 min side trip, so identity with OSM via-Sv. Primož line is doubtful.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r18107384",
+   "routeName": "Stahovica – Kamniški vrh",
+   "terrain": "alpine",
+   "distanceMeters": 4534,
+   "ascentMeters": 810,
+   "descentMeters": 0,
+   "referenceSeconds": 7200,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/stahovica_kamniski_vrh/3/351/2464",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Page titled 'circular path' (Stahovica 443 m, summit 1259 m), 2 h; ascent 816 matches measured 810 so time is probably the ascent only but page does not say; doubtful",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r18177287",
+   "routeName": "Šentvid – Toško Čelo",
+   "terrain": "gentle",
+   "distanceMeters": 4734,
+   "ascentMeters": 281,
+   "descentMeters": 20,
+   "referenceSeconds": 6300,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/ljubljana_sentvid_tosko_celo/5/128/3124",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Ljubljana (Šentvid) 314 m to hunting lodge Toško Čelo 590 m; matches endpoints (319/580 m) and ascent 281 m.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r18224735",
+   "routeName": "Tuškov grič – Blegoš",
+   "terrain": "gentle",
+   "distanceMeters": 6064,
+   "ascentMeters": 503,
+   "descentMeters": 127,
+   "referenceSeconds": 8100,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/tuskov_gric_koca_na_blegosu_via_crni_vrh/21/177/2571",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Tuškov Grič 1010 m to Koča na Blegošu 1391 m via Črni vrh (matches endpoint b elevation 1391); page ascent 381 m vs measured 503; same-ish route, not the 1562 m summit",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r18224986",
+   "routeName": "Poljane – Lubnik",
+   "terrain": "gentle",
+   "distanceMeters": 11283,
+   "ascentMeters": 795,
+   "descentMeters": 179,
+   "referenceSeconds": 13500,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://hike.uno/hiking_tour/poljane_nad_skofjo_loko_lubnik_via_gabrska_gora/21/135/6630",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Poljane nad Škofjo Loko (385 m) via Gabrška gora/Vrhovčevo to Lubnik (1025 m); page total 3:45 (legs 1:20+1:00+1:25 listed, total is stated). Via-points vs OSM line unverified; no length.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r18225769",
+   "routeName": "Praprotno – Lubnik",
+   "terrain": "gentle",
+   "distanceMeters": 6371,
+   "ascentMeters": 625,
+   "descentMeters": 0,
+   "referenceSeconds": 8100,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/praprotno_lubnik/21/135/3593",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Praprotno (390 m) to Lubnik (1025 m); ascent 635 m matches OSM 625.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r18253424",
+   "routeName": "Volog – Goli vrh",
+   "terrain": "alpine",
+   "distanceMeters": 5927,
+   "ascentMeters": 1045,
+   "descentMeters": 0,
+   "referenceSeconds": 9000,
+   "source": {
+    "name": "sloveniahiking.rocks",
+    "url": "https://sloveniahiking.rocks/hikes/golivrh_savnice/",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Author: Volog to Goli vrh 2 h 30 min up (return 1 h 45 min), height difference 1020 m; start at last farm in Volog.",
+   "crossChecks": []
+  },
+  {
    "id": "osm-r18286248",
    "routeName": "Oplotnica – Brinjeva gora (gozdna)",
    "terrain": "alpine",
@@ -182,6 +881,42 @@
    "independentOfFit": true,
    "includesStops": "unknown",
    "note": "Page is 'Oplotnica - Brinjeva gora (on forest path)', start Oplotnica 371 m, ascent 245 m matches catalogue 248 m; no length stated. Page text mentions the route passes a church before the summit viewpoint; verify length vs catalogue 1.8 km (the description seems longer than 1.8 km).",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r18531623",
+   "routeName": "Rakovica – Sv. Jošt",
+   "terrain": "alpine",
+   "distanceMeters": 2483,
+   "ascentMeters": 463,
+   "descentMeters": 0,
+   "referenceSeconds": 4800,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/rakovica_sveti_jost_above_kranj/21/186/3042",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Rakovica (370 m) to Sveti Jošt (845 m), up direction. Page also lists 1 h 20 min on kamzavikend.si (not fetched, may copy).",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r18542496",
+   "routeName": "Nemilje – Sv. Mohor",
+   "terrain": "gentle",
+   "distanceMeters": 4686,
+   "ascentMeters": 460,
+   "descentMeters": 23,
+   "referenceSeconds": 4800,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/nemilje_sveti_mohor_zabrekve/21/1686/3038",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": false,
+   "note": "Nemilje (510 m) to Sveti Mohor (Zabrekve), direct variant, 1 h 20 min. Variant via Prevoje (1 h 35 min) not used.",
    "crossChecks": []
   },
   {
@@ -203,6 +938,114 @@
    "crossChecks": []
   },
   {
+   "id": "osm-r18785224",
+   "routeName": "Zg. Košnica – V. Slomnik",
+   "terrain": "alpine",
+   "distanceMeters": 1535,
+   "ascentMeters": 246,
+   "descentMeters": 0,
+   "referenceSeconds": 2400,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/kosnica_veliki_slomnik/25/871/1543",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Košnica (349 m) to Veliki Slomnik (609 m); start elevation matches OSM 347 m, ascent 260 vs 246.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r18799780",
+   "routeName": "Tremerje – Vipota",
+   "terrain": "alpine",
+   "distanceMeters": 2677,
+   "ascentMeters": 281,
+   "descentMeters": 0,
+   "referenceSeconds": 3600,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/tremerje_vipota/25/2277/4702",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Tremerje 242 m to Vipota summit 532 m, ascent 290 m. Mirror of hribi.net.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r18822906",
+   "routeName": "Rim. Toplice – Borovo – Kopitnik",
+   "terrain": "alpine",
+   "distanceMeters": 3678,
+   "ascentMeters": 648,
+   "descentMeters": 10,
+   "referenceSeconds": 7500,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/rimske_toplice_kopitnik_via_borovo_and_lukovski_preval/25/788/9044",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Rimske Toplice 213 m via Borovo, Lukovški preval, Stražnik to Kopitnik 910 m. Same places; ascent stated 697 vs measured 648; ends at summit (OSM endpoint is Kopitnik stamp 862 m). Doubt: page ends at Kopitnik peak, not stamp.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r18849464",
+   "routeName": "Rim. Toplice – Ogeški p. – Koča na Kopitniku",
+   "terrain": "alpine",
+   "distanceMeters": 3793,
+   "ascentMeters": 626,
+   "descentMeters": 0,
+   "referenceSeconds": 6000,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/rimske_toplice_koca_na_kopitniku_via_ogeski_potok/25/789/3825",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Rimske Toplice (213 m) via Ogeški potok to Koča na Kopitniku (865 m); matches endpoints (231/861 m). Stated ascent 652 vs measured 626 m.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r18856114",
+   "routeName": "Radeče – Nebeška gora",
+   "terrain": "gentle",
+   "distanceMeters": 7959,
+   "ascentMeters": 767,
+   "descentMeters": 21,
+   "referenceSeconds": 9900,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/radece_nebeska_gora/25/1117/9758",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Start Radeče 198 m via Stari grad, Jelovo, Vrhe, Čimerno to Nebeška gora summit 958 m; matches endpoints (a 200 m). Length not stated. Mirror of hribi.net.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r18955918",
+   "routeName": "Tržič – Lom – Dom pod Storžičem",
+   "terrain": "gentle",
+   "distanceMeters": 7754,
+   "ascentMeters": 608,
+   "descentMeters": 0,
+   "referenceSeconds": 8100,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/trzic_slap_dom_pod_storzicem/3/190/6879",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Starts at Tržič (Slap, 540 m) vs OSM 512 m, via Lom and Grahovše to the hut (1123 m); 30+30+75 min as stated total. Start slightly different, ascent 583 vs 608.",
+   "crossChecks": []
+  },
+  {
    "id": "osm-r18966414",
    "routeName": "Vršič – Zav. pod Špičkom – Jalovec",
    "terrain": "alpine",
@@ -221,6 +1064,24 @@
    "crossChecks": []
   },
   {
+   "id": "osm-r19147229",
+   "routeName": "Pl. Ravne – Zelene trate – Veliki vrh",
+   "terrain": "alpine",
+   "distanceMeters": 4169,
+   "ascentMeters": 608,
+   "descentMeters": 0,
+   "referenceSeconds": 8100,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://hike.uno/hiking_tour/planina_ravne_veliki_vrh_veza_via_zelene_trate/3/438/1241",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Planina Ravne (1500 m) via Zelene trate to Veliki vrh (Veža, 2110 m). Partial segment times on page do not sum to total.",
+   "crossChecks": []
+  },
+  {
    "id": "osm-r19400080",
    "routeName": "Pl. Kuhinja – Pl. Leskovca",
    "terrain": "alpine",
@@ -236,6 +1097,60 @@
    "independentOfFit": true,
    "includesStops": "unknown",
    "note": "Planina Kuhinja 991 m to Planina Leskovca 1230 m by road/track, 40 min, ascent 239 m (catalogue 231); no length stated.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r19402766",
+   "routeName": "Kambreško – Globočak",
+   "terrain": "alpine",
+   "distanceMeters": 1951,
+   "ascentMeters": 281,
+   "descentMeters": 11,
+   "referenceSeconds": 3000,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/kambresko_globocak/26/1774/3232",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Kambresko 538 m to Globocak 809 m. Visit Kanal page found only gives a 1h30 circular route Kambresko-Globocak-Srednje (3.6 km), not used as it is a different loop.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r19445722",
+   "routeName": "Tinčkova koča – Roblekov dom",
+   "terrain": "alpine",
+   "distanceMeters": 1945,
+   "ascentMeters": 574,
+   "descentMeters": 0,
+   "referenceSeconds": 6300,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/tinckova_koca_roblekov_dom_na_begunjscici/11/195/2253",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": false,
+   "note": "Tinčkova koča (1070 m) to Roblekov dom na Begunjščici, direct route from the hut parking, 1 h 45 min; the Poljška planina variant not used.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r19446059",
+   "routeName": "Tinčkova koča – Poljška pl.",
+   "terrain": "gentle",
+   "distanceMeters": 2296,
+   "ascentMeters": 212,
+   "descentMeters": 85,
+   "referenceSeconds": 3600,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/tinckova_koca_tomceva_koca_na_poljski_planini/11/194/3990",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Tinčkova koča to Tomčeva koča na Poljški planini, about 1 h. Page elevations 1015 m / 1180 m, difference 200 m; measured ascent 212 m.",
    "crossChecks": []
   },
   {
@@ -275,6 +1190,137 @@
    "crossChecks": []
   },
   {
+   "id": "osm-r19482905",
+   "routeName": "Jesenovec – Prtovč",
+   "terrain": "alpine",
+   "distanceMeters": 2792,
+   "ascentMeters": 526,
+   "descentMeters": 0,
+   "referenceSeconds": 5400,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/jesenovec_prtovc/21/1472/2484",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Jesenovec (485 m) to Prtovč (1011 m); ascent 526 m equals OSM.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r19526456",
+   "routeName": "Šentjur – Rifnik",
+   "terrain": "gentle",
+   "distanceMeters": 3122,
+   "ascentMeters": 299,
+   "descentMeters": 0,
+   "referenceSeconds": 2700,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/sentjur_rifnik/25/875/1550",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Šentjur (280 m) to Rifnik (568 m), one way; ascent 288 m vs OSM 299. Another hike.uno page gives 30 min for an older variant (not used).",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r19526640",
+   "routeName": "Šentjur – Resevna (po cesti)",
+   "terrain": "gentle",
+   "distanceMeters": 5367,
+   "ascentMeters": 363,
+   "descentMeters": 0,
+   "referenceSeconds": 5400,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/sentjur_resevna/25/874/1547",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Šentjur (280 m) to Resevna (650 m); described as mostly roads and tracks, consistent with 'po cesti'. Other hike.uno variants (gentle/steep path, 1:30-1:35) not used.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r19719709",
+   "routeName": "Sv. Lenart – V. Rogatec",
+   "terrain": "alpine",
+   "distanceMeters": 2545,
+   "ascentMeters": 642,
+   "descentMeters": 11,
+   "referenceSeconds": 6600,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/sveti_lenart_rogatec_via_zg_speh/3/906/1588",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Sveti Lenart (910 m) to Rogatec (1557 m) via Zg. Špeh; endpoints match, via-variant not confirmed to equal OSM line.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r19724853",
+   "routeName": "Sv. Lenart – Zg. Špeh – V. Rogatec",
+   "terrain": "alpine",
+   "distanceMeters": 2646,
+   "ascentMeters": 615,
+   "descentMeters": 0,
+   "referenceSeconds": 6600,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/sveti_lenart_rogatec_via_zg_speh/3/906/1588",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Same places: Sveti Lenart (910 m) via Zg. Špeh to Rogatec 1557 m; up direction. Page says partly demanding marked path.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r19853313",
+   "routeName": "Prebold – Žvajga – Dom pod Reško pl.",
+   "terrain": "gentle",
+   "distanceMeters": 7294,
+   "ascentMeters": 420,
+   "descentMeters": 37,
+   "referenceSeconds": 9000,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/prebold_dom_pod_resko_planino_past_zvajga/25/852/10129",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Prebold (281 m) via Žvajge to Dom pod Reško planino (664 m); same via-point. Page also lists 450 m elevation difference; no length.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r19862341",
+   "routeName": "Ljubno – Sv. Primož",
+   "terrain": "alpine",
+   "distanceMeters": 2874,
+   "ascentMeters": 461,
+   "descentMeters": 0,
+   "referenceSeconds": 3600,
+   "source": {
+    "name": "visitsavinjska.com",
+    "url": "https://visitsavinjska.com/en/mountain-trail-on-st-primoz",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "'TIME: 2 hours (1 hour one way), 10 km', altitude difference 460 m; Ljubno TIC to church of St. Primož 880 m; stated 10 km likely round trip/unclear so length not recorded",
+   "crossChecks": [
+    {
+     "source": "https://www.hike.uno/hiking_tour/ljubno_ob_savinji_sveti_primoz_above_ljubno/3/617/3389",
+     "minutes": 60
+    }
+   ]
+  },
+  {
    "id": "osm-r20377684",
    "routeName": "Mislinja – Završe",
    "terrain": "gentle",
@@ -290,6 +1336,340 @@
    "independentOfFit": true,
    "includesStops": "unknown",
    "note": "Mislinja (598 m) to Sveti Vid church in Završe (808 m), 1 h 10 min; no length stated. Endpoint is the Sv. Vid church; other Završe churches (Sv. Rupert) are a separate listing, so some endpoint doubt.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r20446045",
+   "routeName": "Zagorje – Čemšeniška pl.",
+   "terrain": "gentle",
+   "distanceMeters": 9839,
+   "ascentMeters": 928,
+   "descentMeters": 59,
+   "referenceSeconds": 13800,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/zagorje_ob_savi_koca_na_cemseniski_planini/25/762/10112",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Zagorje ob Savi (250 m) to Koča na Čemšeniški planini (1120 m), 3 h 50 min via Ržiše and Razbor; stated gain 870 m, difference 960 m. Hut assumed same as Dom dr. Franca Goloba (1121 m).",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r20751423",
+   "routeName": "Dom na Boču – Boč (senčna pot)",
+   "terrain": "alpine",
+   "distanceMeters": 1558,
+   "ascentMeters": 300,
+   "descentMeters": 0,
+   "referenceSeconds": 3600,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/dom_na_bocu_boc_sencna_pot/11/543/8952",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Dom na Boču (658 m) to Boč summit (978 m) via Senčna pot; up direction.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r20965303",
+   "routeName": "Bistrica ob Sotli – Grad Kunšperk",
+   "terrain": "gentle",
+   "distanceMeters": 3240,
+   "ascentMeters": 210,
+   "descentMeters": 22,
+   "referenceSeconds": 3600,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/bistrica_ob_sotli_castle_kunsperk_pot_ljubezni/25/4018/9759",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Bistrica ob Sotli 200 m to Kunšperk castle ruins 426 m (Pot ljubezni); same places",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r21094747",
+   "routeName": "Braslovče – Dom na Čreti",
+   "terrain": "gentle",
+   "distanceMeters": 9665,
+   "ascentMeters": 700,
+   "descentMeters": 116,
+   "referenceSeconds": 10800,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/braslovsko_jezero_dom_na_creti/3/818/3778",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "DOUBT: starts at Braslovško jezero (300 m), not exactly Braslovče village (303 m) but close; ends Dom na Čreti 870 m. Distance not stated; OSM is 9.7 km.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r21111383",
+   "routeName": "Vojnik – Sv. Tomaž",
+   "terrain": "gentle",
+   "distanceMeters": 3073,
+   "ascentMeters": 189,
+   "descentMeters": 32,
+   "referenceSeconds": 3600,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/vojnik_sveti_tomaz_above_vojnik/11/3202/7595",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Vojnik (286 m) via St. Florian and Way of the Cross to Sv. Tomaž (444 m), marked. A different 'direct way' page (30 min, unmarked) not used.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r21125152",
+   "routeName": "Ponikva – Sv. Uršula",
+   "terrain": "gentle",
+   "distanceMeters": 5305,
+   "ascentMeters": 204,
+   "descentMeters": 32,
+   "referenceSeconds": 5400,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://hike.uno/hiking_tour/ponikva_hotunje_sveta_ursula_above_dramlje/11/2321/4795",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Ponikva/Hotunje (275 m) to Sveta Uršula (464 m), same start elevation as pool; length 5.1 vs 5.3 km.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r21151759",
+   "routeName": "Pilštanj – Bredič",
+   "terrain": "gentle",
+   "distanceMeters": 4682,
+   "ascentMeters": 395,
+   "descentMeters": 80,
+   "referenceSeconds": 5100,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/stari_trg_pilstanj_bredic/25/4455/10927",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Stari trg (Pilštanj) 299 m to Bredič; headline time 1 h 25 min (page also lists 1:00 + 0:25 legs). Start 299 vs pool 375 m, ascent 393 vs 395 m.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r21157372",
+   "routeName": "Laško – Sv. Lovrenc – Pl. Javornik",
+   "terrain": "alpine",
+   "distanceMeters": 3635,
+   "ascentMeters": 666,
+   "descentMeters": 57,
+   "referenceSeconds": 9900,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/lasko_krnicarjeva_koca_na_planini_javornik/3/528/996",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Laško to Krničarjeva koča on Planina Javornik (1390 m) via Dom na Lovrencu and Sv. Lovrenc. Page lists 2 h 45 min; segment times sum to 2:45. Endpoint is the hut, about 20 m above OSM endpoint.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r21169994",
+   "routeName": "Sora – Sv. Jakob",
+   "terrain": "gentle",
+   "distanceMeters": 5139,
+   "ascentMeters": 465,
+   "descentMeters": 0,
+   "referenceSeconds": 6300,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/sora_sveti_jakob/5/119/2833",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Sora 342 m to Sveti Jakob 806 m, ascent 464 m matches measured 465 m.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r21239441",
+   "routeName": "Trebija – Ermanovec – Koča na Ermanovcu",
+   "terrain": "gentle",
+   "distanceMeters": 6456,
+   "ascentMeters": 585,
+   "descentMeters": 45,
+   "referenceSeconds": 9000,
+   "source": {
+    "name": "sloveniahiking.rocks",
+    "url": "https://sloveniahiking.rocks/en/hikes/ermanovec/trebija",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Start Trebija 46.0959,14.1004; top 968 m; 'average time 2.5 h'. End point not explicitly named on page (peak coordinates 46.1015,14.0632 near hut). Distance not given; stops inclusion not stated.",
+   "crossChecks": [
+    {
+     "source": "https://hike.uno/hiking_tour/trebija_koca_na_ermanovcu_via_ermanovec/21/547/4412",
+     "minutes": 135
+    }
+   ]
+  },
+  {
+   "id": "osm-r21242405",
+   "routeName": "Cerkno – Porezen",
+   "terrain": "alpine",
+   "distanceMeters": 7311,
+   "ascentMeters": 1341,
+   "descentMeters": 46,
+   "referenceSeconds": 13500,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/cerkno_porezen_steep_path/21/209/4949",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Cerkno (325 m) to Porezen summit (1630 m), steep path via Poče; page states 3 h 45 min (legs 1:15 + 2:30). Variant name 'steep path' vs a separate 'gentle path' listing; steep one chosen as it matches measured 7.3 km / 1341 m ascent.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r21252070",
+   "routeName": "Poče – Porezen",
+   "terrain": "alpine",
+   "distanceMeters": 4533,
+   "ascentMeters": 962,
+   "descentMeters": 0,
+   "referenceSeconds": 9000,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/poce_porezen_steep_path/21/209/4958",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Poče (653 m) to Porezen (1630 m) steep path; ascent 977 vs OSM 962.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r21595916",
+   "routeName": "Tremerje – Šmohor",
+   "terrain": "alpine",
+   "distanceMeters": 5369,
+   "ascentMeters": 537,
+   "descentMeters": 10,
+   "referenceSeconds": 8100,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/tremerje_dom_na_smohorju/25/860/4823",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Tremerje (242 m) to Dom na Šmohorju (784 m), author bruny; ascent 542 m matches OSM 537.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r2316761",
+   "routeName": "Dom planincev – Klemenča jama",
+   "terrain": "alpine",
+   "distanceMeters": 1733,
+   "ascentMeters": 369,
+   "descentMeters": 0,
+   "referenceSeconds": 3900,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/dom_planincev_v_logarski_dolini_koca_na_klemenci_jami/3/619/1114",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Dom planincev v Logarski dolini (837 m) to Koča na Klemenči jami (1208 m); matches endpoints.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r2316763",
+   "routeName": "Kamniška Bistrica – Kamniško sedlo",
+   "terrain": "alpine",
+   "distanceMeters": 5373,
+   "ascentMeters": 1258,
+   "descentMeters": 0,
+   "referenceSeconds": 13500,
+   "source": {
+    "name": "visitljubljana.com",
+    "url": "https://www.visitljubljana.com/en/visitors/sights-and-activities/active-holidays/hiking-trails/kamnik-hut-on-kamnisko-sedlo-1864-m",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Duration 3:45, 5291 m, gain 1263 m; same time and gain as hribi.net, so possible copying/shared source; distance matches OSM 5373 m.",
+   "crossChecks": [
+    {
+     "source": "https://www.hike.uno/hiking_tour/dom_v_kamniski_bistrici_kamniska_koca_na_kamniskem_sedlu/3/95/43",
+     "minutes": 225
+    }
+   ]
+  },
+  {
+   "id": "osm-r2358554",
+   "routeName": "Robanov kot – Molička planina",
+   "terrain": "alpine",
+   "distanceMeters": 7674,
+   "ascentMeters": 1165,
+   "descentMeters": 31,
+   "referenceSeconds": 12600,
+   "source": {
+    "name": "hribi.net (and mirrors)",
+    "url": "https://www.hike.uno/hiking_tour/robanov_kot_chapel_on_molicka_planina/3/324/1827",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Robanov kot (650 m) to chapel on Molička planina; hike.uno lists 3 h 30 min (1:00 + 2:30 legs, page total) and altitude difference 1130 m; start elevation differs from OSM endpoint (613 m Rogovilc). Only hribi-family source found.",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r2700154",
+   "routeName": "Slovenska Bistrica – Bistriški vintgar – Močnik",
+   "terrain": "gentle",
+   "distanceMeters": 7900,
+   "ascentMeters": 489,
+   "descentMeters": 0,
+   "referenceSeconds": 7140,
+   "source": {
+    "name": "ich-geh-wandern.de",
+    "url": "https://www.ich-geh-wandern.de/wanderung-durch-die-bistrica-schlucht-bistriski-vintgar",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Start near Impol/Zgornja Bistrica, end Močnik. Page calls walk out and back, so 1:59 may be one-way or not; unclear whether author-measured. Doubtful (119 min for 489 m ascent over 8 km is fast).",
+   "crossChecks": []
+  },
+  {
+   "id": "osm-r2940089",
+   "routeName": "Koča v Grohotu – Raduha",
+   "terrain": "alpine",
+   "distanceMeters": 2226,
+   "ascentMeters": 618,
+   "descentMeters": 23,
+   "referenceSeconds": 6900,
+   "source": {
+    "name": "mapzs.pzs.si",
+    "url": "https://mapzs.pzs.si/poi/924",
+    "licence": "Facts only (a published duration); no text or data reproduced"
+   },
+   "independentOfFit": true,
+   "includesStops": "unknown",
+   "note": "Values (1 h 55 min, 2.31 km, 603 m ascent, 'Koca v Grohotu-Raduha') seen in a search-result excerpt of the maPZS entry; page itself rendered no content on fetch. Matches measured 2.23 km and 618 m.",
    "crossChecks": []
   },
   {
@@ -312,6 +1692,66 @@
   }
  ],
  "excluded": [
+  {
+   "id": "osm-r16507607",
+   "source": "https://www.tomazgorec.si/zavrsnica/",
+   "reason": "identity cannot be checked: the source states neither length nor ascent"
+  },
+  {
+   "id": "osm-r2940088",
+   "source": "https://www.hike.uno/hiking_tour/bukovnik_velika_raduha_via_durce/3/148/1196",
+   "reason": "identity cannot be checked: the source states neither length nor ascent"
+  },
+  {
+   "id": "osm-r17791732",
+   "source": "https://www.hike.uno/hiking_tour/valvasorjev_dom_pod_stolom_ajdna_easy_path/11/498/3519",
+   "reason": "identity cannot be checked: the source states neither length nor ascent"
+  },
+  {
+   "id": "osm-r21017223",
+   "source": "https://www.hike.uno/hiking_tour/stara_fuzina_koca_na_vojah/1/580/1007",
+   "reason": "stated ascent 90 m vs 153 m"
+  },
+  {
+   "id": "osm-r16341044",
+   "source": "https://www.visitljubljana.com/en/visitors/sights-and-activities/active-holidays/hiking-trails/polhograjska-grmada-route-from-polhov-gradec-through-ravnek-898-m/",
+   "reason": "direction of the published time unknown"
+  },
+  {
+   "id": "osm-r20736495",
+   "source": "https://www.hike.uno/hiking_tour/poljcane_cerkev_sv_treh_kraljev_v_jesovcu/4/4441/10882",
+   "reason": "stated ascent 59 m vs 173 m"
+  },
+  {
+   "id": "osm-r19146780",
+   "source": "https://www.hike.uno/hiking_tour/planina_podvezak_kocbekov_dom_na_korosici/3/199/237",
+   "reason": "stated ascent 308 m vs 469 m"
+  },
+  {
+   "id": "osm-r16271740",
+   "source": "https://siol.net/sportal/naj-planinska-koca/ratitovec-pohodniski-raj-za-vse-generacije-640819",
+   "reason": "identity cannot be checked: the source states neither length nor ascent"
+  },
+  {
+   "id": "osm-r22445501",
+   "source": "https://www.pdbb.si/oroznova-koca",
+   "reason": "identity cannot be checked: the source states neither length nor ascent"
+  },
+  {
+   "id": "osm-r13878517",
+   "source": "https://www.hike.uno/hiking_tour/cerovec_pod_bocem_dom_na_bocu/11/761/8962",
+   "reason": "stated ascent 383 m vs 557 m"
+  },
+  {
+   "id": "osm-r16546353",
+   "source": "https://hike.uno/hiking_tour/crnivec_lepenatka/3/349/6058",
+   "reason": "stated ascent 523 m vs 825 m"
+  },
+  {
+   "id": "osm-r21595916",
+   "source": "https://siol.net/sportal/naj-planinska-koca/lahka-in-sencna-pot-za-vroce-poletne-dni-do-doma-na-smohorju-695560",
+   "reason": "stated ascent 750 m vs 537 m"
+  },
   {
    "id": "osm-r18966414",
    "source": "https://summitpost.org/zavetisce-pod-spicko-refuge-route/156944",
