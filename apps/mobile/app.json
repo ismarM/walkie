@@ -17,7 +17,9 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Walkie uporablja tvojo lokacijo le, ko izbereš »Uporabi mojo lokacijo«, da nastaviš točko poti. Sledenja ni."
+          "locationWhenInUsePermission": "Walkie uporablja tvojo lokacijo za preizkus sledenja pohoda (F7-0) in za točko poti, ko izbereš »Uporabi mojo lokacijo«.",
+          "locationAlwaysAndWhenInUsePermission": "Walkie uporablja tvojo lokacijo za preizkus sledenja pohoda v ozadju (F7-0).",
+          "isIosBackgroundLocationEnabled": true
         }
       ]
     ],

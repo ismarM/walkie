@@ -434,7 +434,7 @@ Recommended answers first; each can be accepted, changed or declined.
 
 ## 17b. F7-0 outcome
 
-(To be added from the spike report, [F7_0_SPIKE](../testing/F7_0_SPIKE.md), before F7-1 starts.)
+The F7-0 tool, build and run instructions, device checklist and results table are in [F7_0_SPIKE](../testing/F7_0_SPIKE.md). The device results will be summarised here before F7-1 starts; until then §8.1, §8.2, §11 and R3 are hypotheses.
 
 ## 18. Out of scope (unchanged and explicit)
 
