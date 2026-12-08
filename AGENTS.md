@@ -91,7 +91,7 @@ A fresh worktree or a freshly pulled branch is NOT ready to run.
 - Do not expose private API credentials.
 - Respect location permissions.
 - Stop foreground GPS tracking when navigation ends.
-- Do not implement background tracking without an approved specification.
+- Background tracking only as specified and approved in `docs/product/F7_LIVE_GPS_NAVIGATION.md` (active hike only, never silent). Nothing else may track in the background.
 
 ## API Requirements
 
