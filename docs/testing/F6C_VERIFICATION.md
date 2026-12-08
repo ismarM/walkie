@@ -2,7 +2,7 @@
 
 ## Phase C4 — Home & Discover (2026-12-08)
 
-Spec: [F6C](../product/F6C_CATALOGUE_DISCOVERY.md) §24. Branch `feat/f6c-c4-home-discover` (draft PR on `main`; **not to be merged before the user's iPhone review**).
+Spec: [F6C](../product/F6C_CATALOGUE_DISCOVERY.md) §24. **Merged as PR #27 on the user's approval (2026-12-08), merge commit `47d8bda`.** The user approved the merge; no individual case of the [iPhone plan](F6C_C4_IPHONE.md) was reported, so none is recorded here as passed. Branch `feat/f6c-c4-home-discover`.
 iPhone steps: [F6C_C4_IPHONE.md](F6C_C4_IPHONE.md). C3 is merged (`8c89652`) and iPhone-approved. C5–C6 are not started. Nothing is deployed.
 
 ### What was verified
