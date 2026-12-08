@@ -13,6 +13,8 @@ type CardProps = {
   route: RouteSummary; onSelect: (id: string) => void; favorite: boolean; favoritesBusy: boolean; onToggleFavorite: (id: string) => void;
   /** F5P: why this route is suggested (sourced data only). */
   reason?: string | undefined;
+  /** "12 km od tebe" when Raziskuj is filtered by position. */
+  distanceLabel?: string | undefined;
 };
 
 function Heart({route, favorite, favoritesBusy, onToggleFavorite}: Pick<CardProps, 'route' | 'favorite' | 'favoritesBusy' | 'onToggleFavorite'>) {
@@ -53,7 +55,7 @@ export const RailCard = memo(function RailCard(props: CardProps) {
 
 /** A full-width result row for Raziskuj. */
 export const RouteRow = memo(function RouteRow(props: CardProps) {
-  const {route, onSelect, reason} = props;
+  const {route, onSelect, reason, distanceLabel} = props;
   const held = route.holds[0];
   return <View testID={`route-row-${route.id}`} style={[styles.row, elevation.card]}>
     <Pressable accessibilityRole="button" accessibilityLabel={`Podrobnosti: ${route.name}`}
@@ -63,7 +65,7 @@ export const RouteRow = memo(function RouteRow(props: CardProps) {
       <View style={styles.rowTrace}><RouteTrace overview={route.overview} width={84} height={84} /></View>
       <View style={styles.rowBody}>
         <Text style={styles.rowTitle} numberOfLines={2}>{route.name}</Text>
-        <Text style={styles.sub} numberOfLines={1}>{routeTitleLine(route)}</Text>
+        <Text style={styles.sub} numberOfLines={1}>{routeTitleLine(route)}{distanceLabel ? ` · ${distanceLabel}` : ''}</Text>
         <Figures route={route} />
         <View style={styles.badges}><DifficultyBadge difficulty={difficultyOf(route)} />
           <View style={styles.chipSoft}><Text style={styles.chipSoftText}>{UNREVIEWED_LABEL}</Text></View></View>

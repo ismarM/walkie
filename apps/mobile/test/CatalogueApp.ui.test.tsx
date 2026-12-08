@@ -136,3 +136,24 @@ test('C4 app: Home → Raziskuj (area preset) → filter → route Details → b
   await fireEvent.press(screen.getByRole('button', {name: 'Prikaži vse: Krožne poti'}));
   await waitFor(() => expect(screen.getByTestId('discover-count').props.children.join('')).toBe(`${index.routes.filter(r => r.loop && r.holds.length === 0).length} poti`));
 });
+
+test('C5 app: Raziskuj map: filter, open a pin\'s preview, go to Details and back to the same map and preview', async () => {
+  await render(<App />);
+  await waitFor(() => expect(screen.getByTestId('discover-entry')).toBeTruthy(), {timeout: 5000});
+  await fireEvent.press(screen.getByRole('button', {name: 'Odpri Raziskuj'}));
+  await waitFor(() => expect(screen.getByTestId('discover-count')).toBeTruthy(), {timeout: 5000});
+  await fireEvent.press(screen.getByRole('tab', {name: 'Zemljevid'}));
+  await waitFor(() => expect(screen.getByTestId('discover-map')).toBeTruthy());
+  await fireEvent.changeText(screen.getByLabelText('Išči po katalogu poti'), index.routes.filter(r => r.holds.length === 0)[0]!.name);
+  await fireEvent.press((await screen.findAllByTestId(/^map-pin-osm/))[0]!);
+  const preview = await screen.findByTestId('map-preview');
+  const name = within(preview).getAllByRole('button').find(b => /^Odpri podrobnosti: /.test(b.props.accessibilityLabel))!.props.accessibilityLabel.replace('Odpri podrobnosti: ', '') as string;
+  await fireEvent.press(within(preview).getByRole('button', {name: `Odpri podrobnosti: ${name}`}));
+  await waitFor(() => expect(screen.getByTestId('catalogue-details-scroll')).toBeTruthy(), {timeout: 5000});
+  expect(screen.getByRole('header', {name})).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', {name: 'Nazaj na prejšnji zaslon'}));
+  expect(screen.getByTestId('discover-map')).toBeTruthy();
+  expect(within(screen.getByTestId('map-preview')).getByText(name)).toBeTruthy();
+  expect(screen.getByLabelText('Išči po katalogu poti').props.value).toBe(index.routes.filter(r => r.holds.length === 0)[0]!.name);
+  expect(screen.getByRole('tab', {name: 'Domov'})).toBeSelected();
+});

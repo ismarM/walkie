@@ -1,8 +1,41 @@
 # F6C verification
 
+## Phase C5 — Map exploration (2026-12-08)
+
+Spec: [F6C](../product/F6C_CATALOGUE_DISCOVERY.md) §25. Branch `feat/f6c-c5-map-exploration` (draft PR on `main`; **not to be merged before the user's iPhone review**).
+iPhone steps: [F6C_C5_IPHONE.md](F6C_C5_IPHONE.md). C4 is merged (`47d8bda`) on the user's approval; **no individual iPhone case of C4 or C5 is recorded as passed.** C6 is not started. Nothing is deployed.
+
+### What was verified (Jest and unit tests only)
+
+| Behaviour | Evidence |
+|---|---|
+| Clustering: every route in exactly one marker at every zoom, merges when zoomed out, splits when zoomed in, one pin per route when close, viewport-limited, deterministic, region framing | `f6c-map-cluster.test.ts` (over the committed 118 routes) |
+| List ⇄ map keep one search/filter state and the same results | `DiscoverMap.ui.test.tsx` |
+| Map shows each browsable route exactly once; held routes absent unless searched, then with their caution | `DiscoverMap.ui.test.tsx` |
+| Cluster tap zooms and splits; pin tap previews (Nepregledano, difficulty, measured figures, no time, line drawn), heart saves, Details opens | `DiscoverMap.ui.test.tsx` |
+| Near me: no location call until the button is pressed; a fix filters by radius, sorts nearest, labels rows; radius change; denied, blocked, outside, timeout explained; chip removal restores | `DiscoverMap.ui.test.tsx`, `discover-data.test.ts` |
+| Offline: map from the device cache with the base-map note; an inactive screen releases the native map | `DiscoverMap.ui.test.tsx` |
+| Personalised: F5P reason in the preview | `DiscoverMap.ui.test.tsx` |
+| Real `App`: Home → Raziskuj → map → search → pin → Details → back to the same map and preview; Domov stays selected | `CatalogueApp.ui.test.tsx` |
+| All earlier behaviour | the full pre-existing suites pass |
+
+### Commands run and results (C5)
+
+| Command | Result |
+|---|---|
+| `npm run verify` | **exit 0**: grpc:check, trails:check, `catalogue:check ok — 124 files`, typecheck ×3, 43 tooling, 111 API, **98 mobile unit** (was 97), **219 mobile UI** (was 208), **212 shared** (was 207), API build |
+
+### Not verified (C5)
+
+- **Everything native**: the real `MapView`, marker rendering and tap handling, pinch-zoom smoothness with up to 118 markers, cluster feel, the iOS permission prompt, the user dot, memory with several maps in the stack. Jest mocks the map and the location module.
+- Apple Maps behaviour offline (Walkie does not cache tiles).
+- Whether the pin colours and the preview card are understandable and uncluttered.
+
+---
+
 ## Phase C4 — Home & Discover (2026-12-08)
 
-Spec: [F6C](../product/F6C_CATALOGUE_DISCOVERY.md) §24. Branch `feat/f6c-c4-home-discover` (draft PR on `main`; **not to be merged before the user's iPhone review**).
+Spec: [F6C](../product/F6C_CATALOGUE_DISCOVERY.md) §24. **Merged as PR #27 on the user's approval (2026-12-08), merge commit `47d8bda`.** The user approved the merge; no individual case of the [iPhone plan](F6C_C4_IPHONE.md) was reported, so none is recorded here as passed. Branch `feat/f6c-c4-home-discover`.
 iPhone steps: [F6C_C4_IPHONE.md](F6C_C4_IPHONE.md). C3 is merged (`8c89652`) and iPhone-approved. C5–C6 are not started. Nothing is deployed.
 
 ### What was verified

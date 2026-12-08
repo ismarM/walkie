@@ -20,7 +20,7 @@ export const LEVELS: {id: Level; label: string}[] = [
 export const DESTINATIONS: DestinationKind[] = ['peak', 'hut', 'lake', 'saddle', 'viewpoint', 'place', 'church'];
 export const SORTS: {id: CatalogueSort; label: string}[] = [
   {id: 'recommended', label: 'Priporočeno'}, {id: 'distance', label: 'Najkrajše'}, {id: 'distance-desc', label: 'Najdaljše'},
-  {id: 'ascent', label: 'Najmanj vzpona'}, {id: 'ascent-desc', label: 'Največ vzpona'}, {id: 'name', label: 'Ime A–Ž'},
+  {id: 'nearest', label: 'Najbližje meni'}, {id: 'ascent', label: 'Najmanj vzpona'}, {id: 'ascent-desc', label: 'Največ vzpona'}, {id: 'name', label: 'Ime A–Ž'},
 ];
 
 export type FilterState = {
@@ -28,9 +28,12 @@ export type FilterState = {
   loop: boolean; myRegion: boolean; showHeld: boolean; sort: CatalogueSort;
   /** Exact ranges that a Home collection opened Raziskuj with (they do not match the named bands). Cleared by choosing a band. */
   customLength?: Range; customAscent?: Range;
+  /** "Blizu mene": a one-off position fix taken on request (device only) and the radius around it. */
+  near?: {latitude: number; longitude: number}; nearKm: number;
 };
 type Range = {min?: number; max?: number};
-export const emptyFilters = (): FilterState => ({text: '', areas: [], levels: [], length: null, ascent: null, destinations: [], loop: false, myRegion: false, showHeld: false, sort: 'recommended'});
+export const NEAR_RADII_KM = [10, 25, 50] as const;
+export const emptyFilters = (): FilterState => ({text: '', areas: [], levels: [], length: null, ascent: null, destinations: [], loop: false, myRegion: false, showHeld: false, sort: 'recommended', nearKm: 25});
 
 export function toggle<T>(list: readonly T[], value: T): T[] { return list.includes(value) ? list.filter(item => item !== value) : [...list, value]; }
 
@@ -47,8 +50,9 @@ export function toQuery(state: FilterState, answers: Pick<HikerAnswers, 'homeReg
     ...(state.destinations.length ? {destinations: state.destinations} : {}),
     ...(state.loop ? {loop: true} : {}),
     ...(state.myRegion && region ? {regions: [region]} : {}),
+    ...(state.near ? {near: {...state.near, radiusMeters: state.nearKm * 1000}} : {}),
     includeHeld: state.showHeld || state.text.trim().length > 0,
-    sort: state.sort === 'recommended' && state.text.trim() ? 'relevance' : state.sort,
+    sort: state.sort === 'nearest' && !state.near ? 'recommended' : state.sort === 'recommended' && state.text.trim() ? 'relevance' : state.sort,
   };
 }
 
@@ -64,6 +68,7 @@ export function activeChips(state: FilterState): Chip[] {
   if (state.customAscent) chips.push({key: 'custom-ascent', label: `vzpon ${rangeLabel(state.customAscent, 'm', 1)}`, clear: s => { const {customAscent: _drop, ...rest} = s; return rest; }});
   for (const kind of state.destinations) chips.push({key: `dest:${kind}`, label: `cilj: ${DESTINATION_LABEL[kind]}`, clear: s => ({...s, destinations: s.destinations.filter(k => k !== kind)})});
   if (state.loop) chips.push({key: 'loop', label: 'krožne poti', clear: s => ({...s, loop: false})});
+  if (state.near) chips.push({key: 'near', label: `blizu mene · ${state.nearKm} km`, clear: s => { const {near: _n, ...rest} = s; return {...rest, sort: s.sort === 'nearest' ? 'recommended' : s.sort}; }});
   if (state.myRegion) chips.push({key: 'region', label: 'v moji regiji', clear: s => ({...s, myRegion: false})});
   if (state.showHeld) chips.push({key: 'held', label: 'tudi poti, ki čakajo na pregled', clear: s => ({...s, showHeld: false})});
   return chips;

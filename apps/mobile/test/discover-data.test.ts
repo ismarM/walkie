@@ -86,3 +86,18 @@ test('F6C C4 navigation: Raziskuj accepts only a known area, collection and a sh
   assert.deepEqual(readDestination({name: 'discover', params: {area: 'karavanke', collection: 'loops', query: 'bled'}}), {name: 'discover', params: {area: 'karavanke', collection: 'loops', query: 'bled'}});
   for (const bad of [{area: 'mars'}, {collection: 'best'}, {query: 'x'.repeat(81)}, {query: 5}, {other: 1}, 'x']) assert.throws(() => readDestination({name: 'discover', params: bad}), JSON.stringify(bad));
 });
+
+test('F6C C5 near me: the position becomes a radius filter with a removable chip, never a stored value; nearest sort needs a position', () => {
+  const state: FilterState = {...emptyFilters(), near: {latitude: 46.37, longitude: 14.11}, nearKm: 10, sort: 'nearest'};
+  const q = toQuery(state, none);
+  assert.deepEqual(q.near, {latitude: 46.37, longitude: 14.11, radiusMeters: 10000});
+  assert.equal(q.sort, 'nearest');
+  const chips = activeChips(state);
+  assert.deepEqual(chips.map(c => c.label), ['blizu mene · 10 km']);
+  const cleared = chips[0]!.clear(state);
+  assert.equal(cleared.near, undefined);
+  assert.equal(cleared.sort, 'recommended', 'removing the position removes the nearest sort');
+  assert.equal(toQuery({...emptyFilters(), sort: 'nearest'}, none).sort, 'recommended', 'no position, no nearest sort');
+  const result = queryCatalogue(routes, toQuery(state, none));
+  assert.ok(result.routes.length > 0 && result.routes.length < routes.length);
+});

@@ -1,6 +1,6 @@
 # F6C — Catalogue Expansion & Discovery
 
-Status: **rev. 5 (2026-12-08). C0–C3 merged (#23, #24, #25, #26 = `8c89652`); C3 passed the user's iPhone testing. C4 (Home & Discover) IMPLEMENTED on a draft PR awaiting iPhone review (§24); C5–C6 are not started.** (rev. 4 text follows.) **rev. 4 (2026-12-07). C0 research DONE and merged (#23). C1 (data pipeline) and its approved follow-ups verified on draft PR #24. C2 (static distribution) IMPLEMENTED on a draft PR, not merged. C3–C6 are not started.**
+Status: **rev. 5 (2026-12-08). C0–C3 merged (#23, #24, #25, #26 = `8c89652`); C3 passed the user's iPhone testing. C4 (Home & Discover) merged (#27 = `47d8bda`, on the user's approval; individual iPhone cases not recorded). C5 (map exploration) IMPLEMENTED on a draft PR awaiting iPhone review (§25); C6 is not started.** (rev. 4 text follows.) **rev. 4 (2026-12-07). C0 research DONE and merged (#23). C1 (data pipeline) and its approved follow-ups verified on draft PR #24. C2 (static distribution) IMPLEMENTED on a draft PR, not merged. C3–C6 are not started.**
 The decisions in §17 need the user's approval before C1. Rev. 2 adds the C0 findings (§19) and changes the catalogue
 delivery recommendation: **versioned static files filtered on the device** replace the server-side query API (§7–§8).
 Evidence: [F6C source study](../testing/F6C_SOURCE_STUDY.md).
@@ -637,8 +637,8 @@ Each phase is its own checkpoint with `npm run verify` and a verification record
 | **C1 — Catalogue pipeline** — **implemented (draft PR), §21** | Shared schemas, `build-catalogue`, checks, dedup, tagging, templates, register, pilot batch (1–2 areas) with sampled review, editorial adapter | Dataset v1 (pilot), tests | Batch review signed |
 | **C2 — Catalogue delivery** — **implemented (draft PR), §22** | Versioned static files, `--check`, size budget, static serving from the dev API, shared search/filter/rank functions, contract docs. gRPC unchanged. | Files + `API_CONTRACT.md` | `verify` |
 | **C3 — Mobile data layer** — **merged `8c89652`, iPhone-approved, §23** | Client, cache, seed, migration of Home, Details, favourites, saved plans and onboarding off `homeRoutes`. **No visual change.** | Regression-equal app on the new data path | iPhone checkpoint |
-| **C4 — Discovery UX** — **implemented (draft PR), §24** | New Home sections, Raziskuj with search and filters, Details/3D for `checked` routes, terrain cards | Designed screens | iPhone design review |
-| **C5 — Map and nearby** | Map exploration, markers, clustering, nearby section | | iPhone checkpoint |
+| **C4 — Discovery UX** — **merged `47d8bda`, §24** | New Home sections, Raziskuj with search and filters, Details/3D for `checked` routes, terrain cards | Designed screens | iPhone design review |
+| **C5 — Map and nearby** — **implemented (draft PR), §25** | Map exploration, markers, clustering, nearby section | | iPhone checkpoint |
 | **C6 — Growth** | Remaining area batches, photos for a curated subset, a documented release process | Dataset releases | Batch reviews |
 
 Proposed PR structure: C0 docs PR; C1 + C2 one PR (data + API, no app change); C3 one PR; C4 + C5 one PR, or two if
@@ -909,6 +909,39 @@ walking times or route information; no generative AI, no social features, no C5 
 
 ### 24.3 Decisions requiring approval after C4
 
-1. iPhone review of C4 ([test plan](../testing/F6C_C4_IPHONE.md)): density of Home, filter panel clarity, which collections to keep.
+1. ~~iPhone review of C4~~: the user approved the merge (2026-12-08) without reporting individual cases; density of Home, filter-panel clarity and the choice of collections remain open to feedback.
 2. Whether to start C5 (map exploration, markers, nearby) next.
 3. Hosting (DC18), the named reviewer for the held routes and samples, and the independent walking-time reference set remain open.
+
+
+## 25. C5 implementation record — map exploration (2026-12-08)
+
+User decisions (2026-12-08): C4 merged (#27, `47d8bda`) on the user's approval; individual iPhone cases are not recorded as passed. C5 goal: an interactive map of the catalogue
+with marker clustering and smooth performance, list/map switching in Raziskuj that preserves filters and search, route preview and Details from the map, an optional "Near me" using
+foreground location only when requested, personalised discovery with clear difficulty/verification labels, proper offline behaviour from the cached catalogue; held routes stay out
+of normal recommendations; no invented data; existing map infrastructure used where practical. Do not merge C5 before iPhone review; do not start C6.
+
+### 25.1 What C5 adds
+
+| Area | Implementation |
+|---|---|
+| Clustering | `packages/shared/.../map-cluster.ts`: `clusterPoints` (grid sized as 14 % of the visible region, a margin outside the view, no clustering below 0.045° of latitude, deterministic), `regionForPoints`, `SLOVENIA_REGION`. No dependency |
+| Map | `DiscoverMap` on `react-native-maps` (the Planner/Details map stack): one pin per route at its start, coloured by tagged difficulty (grey = not rated), clusters with counts that zoom in on tap, a selected pin enlarges and draws the route's own line (the overview), a ring marks routes matching the F5P profile, framing follows the result set (not the user's panning) |
+| Preview | Bottom card: name, area, measured distance/ascent, difficulty badge, **Nepregledano**, F5P reason, heart, "Podrobnosti"; held routes (shown only when searched or requested) carry their caution |
+| List ⇄ map | One `FilterState` and one result set for both views (`Seznam | Zemljevid`); the map frame and selected pin survive a visit to Details; the Domov tab stays selected |
+| Near me | `Blizu mene` calls the existing `currentPoint()` (one foreground fix, only on the tap; never stored or sent). Result: a radius filter (10/25/50 km), a removable chip, the sort "Najbližje meni", "n km od tebe" on rows, the user's dot on the map. Denied, blocked, services off, timeout and outside-Slovenia answers are explained; Settings link when blocked |
+| Offline | The map works from the cached catalogue; from the device cache it says the base map may be unavailable (Apple Maps tiles are not cached by Walkie) while pins, previews and filters keep working |
+| Native map budget | The Raziskuj map renders only while its screen is active, so it never shares the screen with Details or 3D maps |
+| Tests | `f6c-map-cluster.test.ts` (5), `DiscoverMap.ui.test.tsx` (10), a real-`App` map flow, near-me unit test; earlier suites unchanged |
+
+### 25.2 Not in C5 (deliberate)
+
+- Offline map tiles, route-following GPS navigation (F7/F8), saved plans or the planner for catalogue routes, photos, walking times, a drawn search-area "search here" button.
+- The user's position is not used for ranking; "Near me" is an explicit filter.
+- The preview draws the simplified overview (≤ 48 points); the full measured line is in Details.
+
+### 25.3 Decisions requiring approval after C5
+
+1. iPhone review of C5 ([test plan](../testing/F6C_C5_IPHONE.md)): cluster feel, pin colours, preview card size.
+2. Whether to start C6 (more areas: Karavanke, Kamniško-Savinjske Alpe, rest of Pohorje; photos for a curated subset; release process).
+3. Still open: hosting (DC18), a named reviewer for the held routes and samples, the independent walking-time reference set.
