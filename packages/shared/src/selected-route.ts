@@ -10,7 +10,8 @@ import { TimeZoneIdSchema } from './time-zone';
 // (ORS now, verified GPX in F6). Published catalogue facts are never merged into it.
 export const MAX_ROUTE_WAYPOINTS = MAX_VIA_POINTS + 2;
 
-export const SnapshotWaypointSchema = GeoPointSchema.extend({timeZone: TimeZoneIdSchema.nullable()}).strict();
+/** `elevationMeters` (F6b D7): the measured height of a catalogue-trail waypoint. When present the forecast asks Open-Meteo for that height instead of its coarse grid-cell height (Krn: 1143 m grid vs 2244 m measured = ~4.5 °C). Absent for ORS routes. */
+export const SnapshotWaypointSchema = GeoPointSchema.extend({timeZone: TimeZoneIdSchema.nullable(), elevationMeters: z.number().finite().min(-100).max(3000).optional()}).strict();
 export const SnapshotStopSchema = z.strictObject({
   waypointIndex: z.number().int().min(1).max(MAX_VIA_POINTS),
   label: z.string().trim().min(1).max(100),
@@ -18,9 +19,22 @@ export const SnapshotStopSchema = z.strictObject({
   source: z.enum(['user', 'openstreetmap']),
   category: PoiCategorySchema.optional(),
 });
+export const CatalogueSourceSchema = z.strictObject({
+  routeId: z.string().regex(/^[a-z0-9-]{1,64}$/), catalogueVersion: z.string().regex(/^\d{4}-\d{2}-\d{2}\.\d+$/),
+  relationVersion: z.number().int().positive(), contentHash: z.string().regex(/^[0-9a-f]{28}$/),
+  direction: z.enum(['one-way', 'return-same-way']),
+});
+/** Which timing model produced the leg durations. `ors` is the provider estimate; the Walkie models are `walkie-din33466` (v1, failed validation, kept so older payloads parse) and `walkie-additive` (v2, F6b §7). */
+export const DurationModelSchema = z.discriminatedUnion('id', [
+  z.strictObject({id: z.literal('ors')}),
+  z.strictObject({id: z.literal('walkie-din33466'), version: z.number().int().positive(), calibration: z.number().positive().max(2)}),
+  z.strictObject({id: z.literal('walkie-additive'), version: z.number().int().positive(), minutesPerKm: z.number().positive().max(60),
+    minutesPerAscent100: z.number().positive().max(60), minutesPerDescent100: z.number().nonnegative().max(60)}),
+]);
+export type DurationModel = z.infer<typeof DurationModelSchema>;
 export const SelectedRouteSnapshotSchema = z.strictObject({
   fingerprint: z.string().regex(FINGERPRINT_PATTERN),
-  geometryOrigin: z.enum(['ors', 'verified-gpx']),
+  geometryOrigin: z.enum(['ors', 'verified-gpx', 'catalogue-osm']),
   publishedRouteId: z.string().max(100).nullable(),
   matchStatus: z.enum(['not_applicable', 'not_verified', 'verified']),
   waypoints: z.array(SnapshotWaypointSchema).min(2).max(MAX_ROUTE_WAYPOINTS),
@@ -31,8 +45,11 @@ export const SelectedRouteSnapshotSchema = z.strictObject({
     distanceMeters: z.number().finite().nonnegative(),
     elevationGainMeters: z.number().finite().nonnegative().nullable(),
     providerDurationSeconds: z.number().finite().nonnegative().nullable(),
-    statsSource: z.enum(['ors', 'gpx-geometry']),
+    statsSource: z.enum(['ors', 'gpx-geometry', 'catalogue-geometry']),
   }),
+  // F6b: where a catalogue trail came from, and which model produced its leg durations (both optional, so F5/F6 snapshots still parse).
+  catalogue: CatalogueSourceSchema.optional(),
+  durationModel: DurationModelSchema.nullable().optional(),
   stops: z.array(SnapshotStopSchema).max(MAX_VIA_POINTS),
 }).superRefine((route, ctx) => {
   const issue = (path: string, message: string) => ctx.addIssue({code: 'custom', path: [path], message});
@@ -47,6 +64,17 @@ export const SelectedRouteSnapshotSchema = z.strictObject({
   } else if (route.stats.providerDurationSeconds !== null) issue('stats', 'Duration needs a duration for every leg.');
   if (route.geometryOrigin === 'ors' && route.stats.statsSource !== 'ors') issue('stats', 'ORS geometry carries ORS statistics.');
   if (route.geometryOrigin === 'verified-gpx' && route.stats.statsSource !== 'gpx-geometry') issue('stats', 'GPX geometry carries GPX-derived statistics.');
+  if (route.geometryOrigin === 'catalogue-osm') {
+    if (route.stats.statsSource !== 'catalogue-geometry') issue('stats', 'Catalogue geometry carries catalogue-derived statistics.');
+    if (!route.catalogue) issue('catalogue', 'A catalogue route names its catalogue source.');
+    if (route.matchStatus !== 'not_verified') issue('matchStatus', 'A catalogue route is never verified.');
+    if (route.durationModel?.id === 'ors') issue('durationModel', 'A catalogue route has no ORS estimate.');
+    if (route.durationModel == null && durations.some(value => value !== null)) issue('durationModel', 'Durations need the model that produced them.');
+  } else {
+    if (route.stats.statsSource === 'catalogue-geometry') issue('stats', 'Only catalogue routes carry catalogue statistics.');
+    if (route.catalogue) issue('catalogue', 'Only catalogue routes carry a catalogue source.');
+    if (route.durationModel && route.durationModel.id !== 'ors') issue('durationModel', 'Only catalogue routes use the Walkie model.');
+  }
   if (route.matchStatus === 'verified' && route.geometryOrigin !== 'verified-gpx') issue('matchStatus', 'Only verified GPX can be verified.');
   const indices = route.stops.map(stop => stop.waypointIndex);
   if (new Set(indices).size !== indices.length || indices.some(index => index < 1 || index > route.waypoints.length - 2)) issue('stops', 'Stops sit once on intermediate waypoints.');

@@ -8,6 +8,7 @@ import { createRouter, RoutingError } from './routing/ors';
 import { createWeather, createPois } from './enrichment';
 import { createPoiDiscovery } from './poi-discovery';
 import { ForecastError } from './forecast/errors';
+import { createDaylightService } from './forecast/daylight';
 import { createForecastService } from './forecast/service';
 import { createScheduleWeather, type ScheduleWeatherProvider } from './forecast/weather';
 import { createPlaceSearch, PlacesRequestError, type PlaceSearch } from './places/service';
@@ -16,7 +17,7 @@ import { createTimeZoneResolver, resolveWaypointZones, type TimeZoneResolver } f
 export function createApp(route = createRouter(), weather = createWeather(), pois = createPois(),
   forecastOptions: {clock?: () => Date} = {}, discoverPois = createPoiDiscovery(),
   scheduleWeather: ScheduleWeatherProvider = createScheduleWeather(), resolveZone: TimeZoneResolver = createTimeZoneResolver(), searchPlaces: PlaceSearch = createPlaceSearch(),
-  placesPerMinute = 60) {
+  placesPerMinute = 60, daylight: ReturnType<typeof createDaylightService> = createDaylightService(fetch, forecastOptions.clock)) {
   const app = express();
   app.disable('x-powered-by');
   // Correlate device requests with the backend without logging locations or bodies.
@@ -40,6 +41,8 @@ export function createApp(route = createRouter(), weather = createWeather(), poi
   app.post('/api/hikes/forecast', express.json({limit: '16kb'}), async (req, res) => {
     res.json(await forecast(req.body));
   });
+  // F6b D13: sunrise/sunset at a trail start (no walking-time model needed).
+  app.post('/api/hikes/daylight', express.json({limit: '1kb'}), async (req, res) => { res.json(await daylight(req.body)); });
   // F4: on-demand POI discovery along a calculated line. Own body limit for dense
   // geometry (≤3993 vertices); provider failures are reported as coverage, never 5xx.
   app.post('/api/hikes/pois', express.json({limit: '192kb'}), async (req, res) => {

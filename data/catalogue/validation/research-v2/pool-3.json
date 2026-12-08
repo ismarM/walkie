@@ -1,0 +1,130 @@
+[
+ {
+  "id": "osm-r13504476",
+  "name": "Stara Fužina – Koča pri Triglavskih jezerih/Dvonjo jezero",
+  "distanceMeters": 22871,
+  "ascentMeters": 1344,
+  "descentMeters": 198,
+  "loop": false
+ },
+ {
+  "id": "osm-r16034721",
+  "name": "Pri Rupah – Debela peč",
+  "distanceMeters": 4388,
+  "ascentMeters": 655,
+  "descentMeters": 0,
+  "loop": false
+ },
+ {
+  "id": "osm-r16551745",
+  "name": "Kočna – Planski vrh – Špica",
+  "distanceMeters": 4262,
+  "ascentMeters": 616,
+  "descentMeters": 83,
+  "loop": false
+ },
+ {
+  "id": "osm-r1671439",
+  "name": "Koča Planinc – Kaštivniško sedlo",
+  "distanceMeters": 1605,
+  "ascentMeters": 162,
+  "descentMeters": 0,
+  "loop": false
+ },
+ {
+  "id": "osm-r17565043",
+  "name": "Krožna pot na grad",
+  "distanceMeters": 2412,
+  "ascentMeters": 99,
+  "descentMeters": 104,
+  "loop": true
+ },
+ {
+  "id": "osm-r17958966",
+  "name": "Uskovnica – Pl. Konjščica – Srenjski preval",
+  "distanceMeters": 5404,
+  "ascentMeters": 776,
+  "descentMeters": 0,
+  "loop": false
+ },
+ {
+  "id": "osm-r18040911",
+  "name": "Ribčev Laz – Rodica",
+  "distanceMeters": 9117,
+  "ascentMeters": 1463,
+  "descentMeters": 37,
+  "loop": false
+ },
+ {
+  "id": "osm-r18045560",
+  "name": "Poljubinske Ravne – Kobilja glava",
+  "distanceMeters": 3927,
+  "ascentMeters": 780,
+  "descentMeters": 0,
+  "loop": false
+ },
+ {
+  "id": "osm-r1865850",
+  "name": "Pohodna pot Kebelj – Trije Kralji",
+  "distanceMeters": 4427,
+  "ascentMeters": 458,
+  "descentMeters": 0,
+  "loop": false
+ },
+ {
+  "id": "osm-r19118754",
+  "name": "Čez Spodnje Danje",
+  "distanceMeters": 2155,
+  "ascentMeters": 56,
+  "descentMeters": 127,
+  "loop": false
+ },
+ {
+  "id": "osm-r19351986",
+  "name": "Žabče – Pl. Lom – Koča na pl. Razor",
+  "distanceMeters": 11641,
+  "ascentMeters": 1061,
+  "descentMeters": 37,
+  "loop": false
+ },
+ {
+  "id": "osm-r1946773",
+  "name": "Slemen – Žavcarjev vrh",
+  "distanceMeters": 6195,
+  "ascentMeters": 642,
+  "descentMeters": 24,
+  "loop": false
+ },
+ {
+  "id": "osm-r20377684",
+  "name": "Mislinja – Završe",
+  "distanceMeters": 4731,
+  "ascentMeters": 249,
+  "descentMeters": 42,
+  "loop": false
+ },
+ {
+  "id": "osm-r2098922",
+  "name": "Pekre – Pečke",
+  "distanceMeters": 5801,
+  "ascentMeters": 386,
+  "descentMeters": 43,
+  "loop": false
+ },
+ {
+  "id": "osm-r2181301",
+  "name": "Razgledni stolp – Glažuta",
+  "distanceMeters": 3701,
+  "ascentMeters": 118,
+  "descentMeters": 0,
+  "loop": false
+ },
+ {
+  "id": "osm-r8312370",
+  "name": "Mariborska koča – Ciglenica",
+  "distanceMeters": 1562,
+  "ascentMeters": 75,
+  "descentMeters": 0,
+  "loop": false
+ }
+]

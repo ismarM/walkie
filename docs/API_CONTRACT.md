@@ -518,6 +518,15 @@ Full contract: [F5_SMART_PREPARATION.md](product/F5_SMART_PREPARATION.md) §4. S
   `{departureDateTime: ISO-with-offset | null, pace: 'relaxed'|'standard'|'brisk'|null}`.
   `weather` is hourly per waypoint at the estimated arrival (`available | partial | unavailable`) with
   sunrise/sunset, retrieval time and a 0…+6 day horizon per point in its own zone; never zero-filled.
+- **F6b additive snapshot fields** (forecast stays at `schemaVersion: 2`; deploy the API before the app): `route.geometryOrigin` may be `'catalogue-osm'`
+  (a catalogue trail's own line; always `matchStatus: 'not_verified'`, `stats.statsSource: 'catalogue-geometry'`), with a required
+  `route.catalogue: {routeId, catalogueVersion, relationVersion, contentHash, direction}` and an optional `route.durationModel`
+  (`{id:'ors'}`, `{id:'walkie-additive', version, minutesPerKm, minutesPerAscent100, minutesPerDescent100}` (the validated v2) or the retired `{id:'walkie-din33466', version, calibration}` (v1, parse-only); `null`/absent when leg durations are `null`). Durations need a named model;
+  catalogue routes never carry `ors`; other origins never carry `catalogue` or the Walkie model. Snapshots without these fields parse as before.
+  The endpoint still never calls a router. Saved plans on a catalogue line are a separate payload shape (`geometrySource: 'catalogue-trail'`) in the same
+  plans collection; the ORS `SavedPlan` parser rejects it, so builds that predate F6b show "Nepodprta različica načrta".
+- **F6b additions (additive):** `route.waypoints[i].elevationMeters` (optional, −100…3000, catalogue trails only): when present the forecast sends it to Open-Meteo as `elevation`, otherwise Open-Meteo's coarse grid height is used (unchanged for ORS routes).
+  `POST /api/hikes/daylight` `{latitude, longitude, date}` (Slovenia bounds, date within today…+6 in Europe/Ljubljana) → `{date, timeZone:'Europe/Ljubljana', sunrise, sunset, retrievedAt, source:'open-meteo'}`; `400 INVALID_REQUEST`, `503 FORECAST_UNAVAILABLE` (no provider value, no answer). It needs no walking-time model.
 - `POST /api/hikes/preparation` is now `schemaVersion: 2`: the same request plus `preferences`, the same
   forecast fields plus `source`, `suggestions` (summary, equipment, tips, weatherConsiderations, stopNotes,
   warnings, limitations — no coordinates or route fields) and `noticeCodes`. Explicit tap only; mock or

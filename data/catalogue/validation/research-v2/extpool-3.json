@@ -1,0 +1,354 @@
+[
+ {
+  "id": "osm-r21152240",
+  "name": "Žamerk – Klake",
+  "ref": null,
+  "operator": "PD Atomske toplice Podčetrtek",
+  "distanceMeters": 8405,
+  "ascentMeters": 333,
+  "descentMeters": 226,
+  "loop": false,
+  "a": {
+   "latitude": 46.14906,
+   "longitude": 15.501157,
+   "elevationMeters": 296,
+   "near": "Žamerk"
+  },
+  "b": {
+   "latitude": 46.104829,
+   "longitude": 15.539186,
+   "elevationMeters": 404,
+   "near": "Klake"
+  }
+ },
+ {
+  "id": "osm-r20306232",
+  "name": "Žiri – Jarčja Dolina – Mrzlik",
+  "ref": null,
+  "operator": "PD Žiri",
+  "distanceMeters": 6269,
+  "ascentMeters": 491,
+  "descentMeters": 20,
+  "loop": false,
+  "a": {
+   "latitude": 46.047052,
+   "longitude": 14.109667,
+   "elevationMeters": 482,
+   "near": "Žiri"
+  },
+  "b": {
+   "latitude": 46.063152,
+   "longitude": 14.05505,
+   "elevationMeters": 955,
+   "near": "Mrzlik"
+  }
+ },
+ {
+  "id": "osm-r18187361",
+  "name": "Tivoli – Rožnik – Mostec",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 5385,
+  "ascentMeters": 137,
+  "descentMeters": 124,
+  "loop": false,
+  "a": {
+   "latitude": 46.053739,
+   "longitude": 14.497264,
+   "elevationMeters": 299,
+   "near": "Tičistan"
+  },
+  "b": {
+   "latitude": 46.064122,
+   "longitude": 14.474331,
+   "elevationMeters": 310,
+   "near": "Mali Rakovnik"
+  }
+ },
+ {
+  "id": "osm-r19718826",
+  "name": "Luče – Zg. Špeh",
+  "ref": null,
+  "operator": "PD Luče",
+  "distanceMeters": 6233,
+  "ascentMeters": 664,
+  "descentMeters": 24,
+  "loop": false,
+  "a": {
+   "latitude": 46.354409,
+   "longitude": 14.744116,
+   "elevationMeters": 525,
+   "near": "Luče"
+  },
+  "b": {
+   "latitude": 46.320051,
+   "longitude": 14.753104,
+   "elevationMeters": 1168,
+   "near": "Zgornji Špeh"
+  }
+ },
+ {
+  "id": "osm-r21169511",
+  "name": "Preska – Žlebe",
+  "ref": null,
+  "operator": "PD Medvode",
+  "distanceMeters": 3839,
+  "ascentMeters": 121,
+  "descentMeters": 12,
+  "loop": false,
+  "a": {
+   "latitude": 46.137719,
+   "longitude": 14.414979,
+   "elevationMeters": 314,
+   "near": "Medvode"
+  },
+  "b": {
+   "latitude": 46.113515,
+   "longitude": 14.393424,
+   "elevationMeters": 422,
+   "near": "Kaščogled"
+  }
+ },
+ {
+  "id": "osm-r2962581",
+  "name": "Rimski vrelec – Poštarski dom",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 3745,
+  "ascentMeters": 323,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.51397,
+   "longitude": 14.98508,
+   "elevationMeters": 478,
+   "near": null
+  },
+  "b": {
+   "latitude": 46.496138,
+   "longitude": 15.012651,
+   "elevationMeters": 804,
+   "near": null
+  }
+ },
+ {
+  "id": "osm-r21531999",
+  "name": "Ljubno – Rajhovka – Ljubno",
+  "ref": null,
+  "operator": "PD Ljubno ob Savinji",
+  "distanceMeters": 3849,
+  "ascentMeters": 381,
+  "descentMeters": 376,
+  "loop": true,
+  "a": {
+   "latitude": 46.339128,
+   "longitude": 14.831664,
+   "elevationMeters": 413,
+   "near": "Ljubno ob Savinji"
+  },
+  "b": {
+   "latitude": 46.339128,
+   "longitude": 14.831664,
+   "elevationMeters": 413,
+   "near": "Ljubno ob Savinji"
+  }
+ },
+ {
+  "id": "osm-r17646614",
+  "name": "Povodje – Rašica",
+  "ref": null,
+  "operator": "PD Rašica",
+  "distanceMeters": 3788,
+  "ascentMeters": 314,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.138297,
+   "longitude": 14.479179,
+   "elevationMeters": 316,
+   "near": "Ribogojnica"
+  },
+  "b": {
+   "latitude": 46.139707,
+   "longitude": 14.512095,
+   "elevationMeters": 639,
+   "near": "Razgledni stolp na Rašici"
+  }
+ },
+ {
+  "id": "osm-r21242405",
+  "name": "Cerkno – Porezen",
+  "ref": null,
+  "operator": "PD Cerkno",
+  "distanceMeters": 7311,
+  "ascentMeters": 1341,
+  "descentMeters": 46,
+  "loop": false,
+  "a": {
+   "latitude": 46.128939,
+   "longitude": 13.989143,
+   "elevationMeters": 323,
+   "near": "Cerkno"
+  },
+  "b": {
+   "latitude": 46.177164,
+   "longitude": 13.974302,
+   "elevationMeters": 1629,
+   "near": "Porezen"
+  }
+ },
+ {
+  "id": "osm-r19452639",
+  "name": "Pl. Pokljuka – Pl. Klek – Blejska koča",
+  "ref": null,
+  "operator": "PD Bled",
+  "distanceMeters": 11040,
+  "ascentMeters": 975,
+  "descentMeters": 201,
+  "loop": false,
+  "a": {
+   "latitude": 46.378491,
+   "longitude": 14.028432,
+   "elevationMeters": 865,
+   "near": "Figovec"
+  },
+  "b": {
+   "latitude": 46.375712,
+   "longitude": 13.929108,
+   "elevationMeters": 1631,
+   "near": "Lipansko sedlo"
+  }
+ },
+ {
+  "id": "osm-r13406351",
+  "name": "Zaka – Šport hotel Pokljuka",
+  "ref": null,
+  "operator": "PD Bled",
+  "distanceMeters": 13565,
+  "ascentMeters": 928,
+  "descentMeters": 140,
+  "loop": false,
+  "a": {
+   "latitude": 46.362645,
+   "longitude": 14.081667,
+   "elevationMeters": 480,
+   "near": "Ojstrica"
+  },
+  "b": {
+   "latitude": 46.338614,
+   "longitude": 13.961797,
+   "elevationMeters": 1263,
+   "near": "Zgornji Goreljek"
+  }
+ },
+ {
+  "id": "osm-r2316777",
+  "name": "Okrešelj – Savinjsko sedlo",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 2176,
+  "ascentMeters": 497,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.369588,
+   "longitude": 14.587682,
+   "elevationMeters": 1390,
+   "near": "Zaspani hriber"
+  },
+  "b": {
+   "latitude": 46.373877,
+   "longitude": 14.567931,
+   "elevationMeters": 1895,
+   "near": "Savinjsko sedlo"
+  }
+ },
+ {
+  "id": "osm-r16491644",
+  "name": "Krma – Staničev dom",
+  "ref": null,
+  "operator": "PD Javornik-Koroška Bela",
+  "distanceMeters": 11814,
+  "ascentMeters": 1494,
+  "descentMeters": 37,
+  "loop": false,
+  "a": {
+   "latitude": 46.400596,
+   "longitude": 13.923557,
+   "elevationMeters": 869,
+   "near": null
+  },
+  "b": {
+   "latitude": 46.38722,
+   "longitude": 13.860064,
+   "elevationMeters": 2321,
+   "near": "Begunjska vratca"
+  }
+ },
+ {
+  "id": "osm-r18849464",
+  "name": "Rim. Toplice – Ogeški p. – Koča na Kopitniku",
+  "ref": null,
+  "operator": "PD Rimske Toplice",
+  "distanceMeters": 3793,
+  "ascentMeters": 626,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.120596,
+   "longitude": 15.201005,
+   "elevationMeters": 231,
+   "near": "Rimske Toplice"
+  },
+  "b": {
+   "latitude": 46.113987,
+   "longitude": 15.172824,
+   "elevationMeters": 861,
+   "near": "Golobinjek"
+  }
+ },
+ {
+  "id": "osm-r18177287",
+  "name": "Šentvid – Toško Čelo",
+  "ref": null,
+  "operator": "PD Rašica",
+  "distanceMeters": 4734,
+  "ascentMeters": 281,
+  "descentMeters": 20,
+  "loop": false,
+  "a": {
+   "latitude": 46.096005,
+   "longitude": 14.465188,
+   "elevationMeters": 319,
+   "near": "Šentvid"
+  },
+  "b": {
+   "latitude": 46.084543,
+   "longitude": 14.420875,
+   "elevationMeters": 580,
+   "near": "Peštota"
+  }
+ },
+ {
+  "id": "osm-r2316785",
+  "name": "Škarje – Kamniško sedlo",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 3951,
+  "ascentMeters": 279,
+  "descentMeters": 535,
+  "loop": false,
+  "a": {
+   "latitude": 46.361765,
+   "longitude": 14.629251,
+   "elevationMeters": 2129,
+   "near": "Škarje"
+  },
+  "b": {
+   "latitude": 46.359069,
+   "longitude": 14.597557,
+   "elevationMeters": 1861,
+   "near": "Kamniško sedlo"
+  }
+ }
+]

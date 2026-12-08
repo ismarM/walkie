@@ -30,7 +30,7 @@ async function bounded<T>(operation: (signal: AbortSignal) => Promise<T>, timeou
 }
 
 export function createScheduleWeather(fetcher: typeof fetch = fetch, clock = () => new Date(), timeout = 8000) {
-  return async (schedule: HikeSchedule, coordinates: {latitude: number; longitude: number}[]): Promise<ScheduleWeather> => {
+  return async (schedule: HikeSchedule, coordinates: {latitude: number; longitude: number; elevationMeters?: number | undefined}[]): Promise<ScheduleWeather> => {
     const now = clock();
     const targets = schedule.points.map(point => {
       const atIso = point.index === 0 ? point.departure : point.arrival!;
@@ -46,6 +46,7 @@ export function createScheduleWeather(fetcher: typeof fetch = fetch, clock = () 
           const point = coordinates[target.index]!;
           const url = new URL('https://api.open-meteo.com/v1/forecast');
           url.search = new URLSearchParams({latitude: String(point.latitude), longitude: String(point.longitude),
+            ...(point.elevationMeters !== undefined ? {elevation: String(point.elevationMeters)} : {}),
             hourly: 'temperature_2m,precipitation_probability,wind_speed_10m', daily: 'sunrise,sunset', timezone: target.zone,
             temperature_unit: 'celsius', wind_speed_unit: 'kmh', start_date: target.date, end_date: addCalendarDays(target.date, 1)}).toString();
           const response = await fetcher(url, {signal});

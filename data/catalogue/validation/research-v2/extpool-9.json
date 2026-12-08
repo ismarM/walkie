@@ -1,0 +1,354 @@
+[
+ {
+  "id": "osm-r21595916",
+  "name": "Tremerje – Šmohor",
+  "ref": null,
+  "operator": "PD Laško",
+  "distanceMeters": 5369,
+  "ascentMeters": 537,
+  "descentMeters": 10,
+  "loop": false,
+  "a": {
+   "latitude": 46.202118,
+   "longitude": 15.236266,
+   "elevationMeters": 235,
+   "near": "Tremerje"
+  },
+  "b": {
+   "latitude": 46.181836,
+   "longitude": 15.188164,
+   "elevationMeters": 764,
+   "near": "Tolsto"
+  }
+ },
+ {
+  "id": "osm-r18225769",
+  "name": "Praprotno – Lubnik",
+  "ref": null,
+  "operator": "PD Škofja Loka",
+  "distanceMeters": 6371,
+  "ascentMeters": 625,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.195319,
+   "longitude": 14.264929,
+   "elevationMeters": 383,
+   "near": "Praprotno"
+  },
+  "b": {
+   "latitude": 46.171037,
+   "longitude": 14.260961,
+   "elevationMeters": 1017,
+   "near": "Lubnik"
+  }
+ },
+ {
+  "id": "osm-r19526456",
+  "name": "Šentjur – Rifnik",
+  "ref": null,
+  "operator": "PD Šentjur pri Celju",
+  "distanceMeters": 3122,
+  "ascentMeters": 299,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.214355,
+   "longitude": 15.393941,
+   "elevationMeters": 257,
+   "near": "Šentjur"
+  },
+  "b": {
+   "latitude": 46.198241,
+   "longitude": 15.406932,
+   "elevationMeters": 564,
+   "near": "Rifnik"
+  }
+ },
+ {
+  "id": "osm-r18220187",
+  "name": "Črni kal – Blegoš – Koča na Blegošu",
+  "ref": null,
+  "operator": "PD Škofja Loka",
+  "distanceMeters": 2157,
+  "ascentMeters": 457,
+  "descentMeters": 164,
+  "loop": false,
+  "a": {
+   "latitude": 46.17243,
+   "longitude": 14.12431,
+   "elevationMeters": 1103,
+   "near": "Črni kal"
+  },
+  "b": {
+   "latitude": 46.166588,
+   "longitude": 14.105439,
+   "elevationMeters": 1391,
+   "near": "Rebulovica"
+  }
+ },
+ {
+  "id": "osm-r18850255",
+  "name": "Radeče – Veliko Kozje",
+  "ref": null,
+  "operator": "PD Radeče",
+  "distanceMeters": 6281,
+  "ascentMeters": 767,
+  "descentMeters": 17,
+  "loop": false,
+  "a": {
+   "latitude": 46.064098,
+   "longitude": 15.191498,
+   "elevationMeters": 198,
+   "near": "Obrežje"
+  },
+  "b": {
+   "latitude": 46.087683,
+   "longitude": 15.217346,
+   "elevationMeters": 935,
+   "near": "Veliko Kozje (žig)"
+  }
+ },
+ {
+  "id": "osm-r18955918",
+  "name": "Tržič – Lom – Dom pod Storžičem",
+  "ref": null,
+  "operator": "PD Tržič",
+  "distanceMeters": 7754,
+  "ascentMeters": 608,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.362112,
+   "longitude": 14.308402,
+   "elevationMeters": 512,
+   "near": "Tržič"
+  },
+  "b": {
+   "latitude": 46.359203,
+   "longitude": 14.390064,
+   "elevationMeters": 1118,
+   "near": "Planina Jesenje"
+  }
+ },
+ {
+  "id": "osm-r18785224",
+  "name": "Zg. Košnica – V. Slomnik",
+  "ref": null,
+  "operator": "PD Grmada Celje",
+  "distanceMeters": 1535,
+  "ascentMeters": 246,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.209938,
+   "longitude": 15.218092,
+   "elevationMeters": 347,
+   "near": null
+  },
+  "b": {
+   "latitude": 46.203423,
+   "longitude": 15.211899,
+   "elevationMeters": 605,
+   "near": "Veliki Slomnik"
+  }
+ },
+ {
+  "id": "osm-r17950823",
+  "name": "Mače – Kališče – Storžič",
+  "ref": null,
+  "operator": "PD Kranj",
+  "distanceMeters": 7222,
+  "ascentMeters": 1543,
+  "descentMeters": 10,
+  "loop": false,
+  "a": {
+   "latitude": 46.313106,
+   "longitude": 14.418468,
+   "elevationMeters": 585,
+   "near": "Mače"
+  },
+  "b": {
+   "latitude": 46.350232,
+   "longitude": 14.404761,
+   "elevationMeters": 2130,
+   "near": "Storžič"
+  }
+ },
+ {
+  "id": "osm-r1658444",
+  "name": "Topla – Dom na Peci",
+  "ref": null,
+  "operator": "PD Mežica",
+  "distanceMeters": 4057,
+  "ascentMeters": 633,
+  "descentMeters": 29,
+  "loop": false,
+  "a": {
+   "latitude": 46.485843,
+   "longitude": 14.764356,
+   "elevationMeters": 1073,
+   "near": "Končnik"
+  },
+  "b": {
+   "latitude": 46.491076,
+   "longitude": 14.793924,
+   "elevationMeters": 1673,
+   "near": "Mala Peca"
+  }
+ },
+ {
+  "id": "osm-r21252070",
+  "name": "Poče – Porezen",
+  "ref": null,
+  "operator": "PD Cerkno",
+  "distanceMeters": 4533,
+  "ascentMeters": 962,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.153763,
+   "longitude": 13.984189,
+   "elevationMeters": 654,
+   "near": "Poče"
+  },
+  "b": {
+   "latitude": 46.177164,
+   "longitude": 13.974302,
+   "elevationMeters": 1629,
+   "near": "Porezen"
+  }
+ },
+ {
+  "id": "osm-r2316763",
+  "name": "Kamniška Bistrica – Kamniško sedlo",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 5373,
+  "ascentMeters": 1258,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.327203,
+   "longitude": 14.589569,
+   "elevationMeters": 594,
+   "near": "Izvir Kamniške Bistrice"
+  },
+  "b": {
+   "latitude": 46.359069,
+   "longitude": 14.597557,
+   "elevationMeters": 1861,
+   "near": "Kamniško sedlo"
+  }
+ },
+ {
+  "id": "osm-r18116644",
+  "name": "Krivčevo – Dom na Kisovcu",
+  "ref": null,
+  "operator": "PD Domžale",
+  "distanceMeters": 4308,
+  "ascentMeters": 633,
+  "descentMeters": 21,
+  "loop": false,
+  "a": {
+   "latitude": 46.263624,
+   "longitude": 14.671072,
+   "elevationMeters": 637,
+   "near": "Krivčevo"
+  },
+  "b": {
+   "latitude": 46.273558,
+   "longitude": 14.65805,
+   "elevationMeters": 1244,
+   "near": "Pirčeva planina"
+  }
+ },
+ {
+  "id": "osm-r20130103",
+  "name": "Sava – Tirna – Dom na Zasavski Sv. gori",
+  "ref": null,
+  "operator": "PD Zagorje ob Savi",
+  "distanceMeters": 6231,
+  "ascentMeters": 585,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.089806,
+   "longitude": 14.90047,
+   "elevationMeters": 237,
+   "near": null
+  },
+  "b": {
+   "latitude": 46.127804,
+   "longitude": 14.896971,
+   "elevationMeters": 822,
+   "near": "Zasavska Sveta gora"
+  }
+ },
+ {
+  "id": "osm-r17573549",
+  "name": "Sl. Konjice – Stolpnik",
+  "ref": null,
+  "operator": "PD Slovenske Konjice",
+  "distanceMeters": 4697,
+  "ascentMeters": 636,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.336307,
+   "longitude": 15.414986,
+   "elevationMeters": 367,
+   "near": "Pristava"
+  },
+  "b": {
+   "latitude": 46.334511,
+   "longitude": 15.368148,
+   "elevationMeters": 1005,
+   "near": "Stolpnik"
+  }
+ },
+ {
+  "id": "osm-r20306436",
+  "name": "Žiri – Goli Vrh",
+  "ref": null,
+  "operator": "PD Žiri",
+  "distanceMeters": 7901,
+  "ascentMeters": 505,
+  "descentMeters": 167,
+  "loop": false,
+  "a": {
+   "latitude": 46.047052,
+   "longitude": 14.109667,
+   "elevationMeters": 482,
+   "near": "Žiri"
+  },
+  "b": {
+   "latitude": 46.043367,
+   "longitude": 14.187394,
+   "elevationMeters": 813,
+   "near": "Goli Vrh"
+  }
+ },
+ {
+  "id": "osm-r19482905",
+  "name": "Jesenovec – Prtovč",
+  "ref": null,
+  "operator": "PD Za Selško dolino Železniki",
+  "distanceMeters": 2792,
+  "ascentMeters": 526,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.210006,
+   "longitude": 14.126414,
+   "elevationMeters": 484,
+   "near": null
+  },
+  "b": {
+   "latitude": 46.228028,
+   "longitude": 14.112892,
+   "elevationMeters": 1012,
+   "near": "Prtovč"
+  }
+ }
+]

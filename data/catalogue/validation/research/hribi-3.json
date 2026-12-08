@@ -1,0 +1,178 @@
+[
+ {
+  "id": "osm-r13497732",
+  "name": "Hst. Stara Fužina – Koča pri Triglavskih jezerih",
+  "timeMinutes": 300,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 1085,
+  "source": {
+   "name": "hribi.net (data mirrored on hike.uno)",
+   "url": "https://www.hiking-trail.net/hiking_trip/stara_fuzina_koca_pri_triglavskih_jezerih_via_vogar_and_stapce/1/133/111"
+  },
+  "retrieved": "2026-12-08",
+  "note": "WEAK: page is the route via Vogar and Štapce; no length stated, cannot confirm it matches the 19.3 km relation. Same endpoints, ascent 1085 m. Fetched via hike.uno mirror text; hiking-trail.net URL returned 404 on direct fetch, hike.uno equivalent used (https://www.hike.uno/hiking_tour/stara_fuzina_koca_pri_triglavskih_jezerih_via_vogar_and_stapce/1/133/111)."
+ },
+ {
+  "id": "osm-r1698649",
+  "name": "Vitanje – Rogla",
+  "timeMinutes": 240,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 1055,
+  "source": {
+   "name": "hribi.net (data mirrored on hike.uno)",
+   "url": "https://hike.uno/hiking_tour/vitanje_rogla/4/512/4986"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Same endpoints (Rogla lookout tower end); no length stated. Ascent 1055 m."
+ },
+ {
+  "id": "osm-r1671436",
+  "name": "Mislinja – Rogla",
+  "timeMinutes": 255,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 919,
+  "source": {
+   "name": "hribi.net (data mirrored on hike.uno)",
+   "url": "https://www.hike.uno/hiking_tour/mislinja_rogla_via_tolsti_vrh/4/512/6228"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Page is variant via Tolsti Vrh; no length stated; moderately weak as the OSM route may differ. Ascent 919 m."
+ },
+ {
+  "id": "osm-r1668230",
+  "name": "Vuzenica – Kremžarjev vrh",
+  "timeMinutes": 230,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 822,
+  "source": {
+   "name": "hribi.net (data mirrored on hike.uno)",
+   "url": "https://www.hike.uno/hiking_tour/vuzenica_kremzarjev_vrh/4/753/9177"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Same endpoints; no length stated on page (iso-maps lists 11.69 km, matches). Legs 1:25 + 2:25 per search snippet."
+ },
+ {
+  "id": "osm-r18047079",
+  "name": "Drežnica – Krn (južna)",
+  "timeMinutes": 285,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 1691,
+  "source": {
+   "name": "hribi.net (data mirrored on hike.uno)",
+   "url": "https://www.hike.uno/hiking_tour/dreznica_krn_south_way/1/150/1247"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Southern path to Krn summit; no length stated. Page ascent 1691 m (published as such). A Siol.net snippet mentioned about 5 h but was not fetched, so not used."
+ },
+ {
+  "id": "osm-r17497340",
+  "name": "Kupljenik – Babji zob",
+  "timeMinutes": 90,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 486,
+  "source": {
+   "name": "hribi.net (data mirrored on hike.uno)",
+   "url": "https://www.hike.uno/hiking_tour/kupljenik_babji_zob/21/523/895"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Same endpoints; no length stated."
+ },
+ {
+  "id": "osm-r16302183",
+  "name": "Mojstrana – Vrtaško Sleme",
+  "timeMinutes": 255,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 1402,
+  "source": {
+   "name": "hribi.net (data mirrored on hike.uno)",
+   "url": "https://www.hike.uno/hiking_tour/mojstrana_sleme/1/332/462"
+  },
+  "retrieved": "2026-12-08",
+  "note": "WEAK: page destination is Sleme (2077 m) via Vrtaška planina (2:00 + 2:15); given relation is only 6.1 km and no length is stated on the page, so the 6.1 km may be a partial route."
+ },
+ {
+  "id": "osm-r16021850",
+  "name": "Pišnica – Kačji graben – Špik",
+  "timeMinutes": 280,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 1602,
+  "source": {
+   "name": "hribi.net (data mirrored on hike.uno)",
+   "url": "https://www.hike.uno/hiking_tour/pisnica_spik_via_kacji_graben/1/43/207"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Same itinerary via Kačji graben; no length stated. (Search snippet cited a 4 h 45 min variant; fetched page says 4 h 40 min.)"
+ },
+ {
+  "id": "osm-r19118862",
+  "name": "Soriška peč – Kačji rob",
+  "timeMinutes": 150,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 345,
+  "source": {
+   "name": "hribi.net (data mirrored on hike.uno)",
+   "url": "https://www.hike.uno/hiking_tour/soriska_pec_kacji_rob_ovharn/21/1925/8276"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Same endpoints; no length stated. Time looks long for 3.3 km but is as published."
+ },
+ {
+  "id": "osm-r17865581",
+  "name": "Pl. Razor – Vrh nad Škrbino",
+  "timeMinutes": 135,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": null,
+  "source": {
+   "name": "hribi.net (data mirrored on hike.uno)",
+   "url": "https://www.hike.uno/hiking_tour/tolminske_ravne_vrh_nad_skrbino_on_steep_and_direct_path/1/698/6164"
+  },
+  "retrieved": "2026-12-08",
+  "note": "WEAK: this is a per-leg time (Planina Razor to Vrh nad Škrbino) on a page for a longer route from Tolminske Ravne, direct path; no length stated."
+ },
+ {
+  "id": "osm-r2122851",
+  "name": "Rogla – Lovrenška jezera",
+  "timeMinutes": 85,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 46,
+  "source": {
+   "name": "hribi.net (data mirrored on hike.uno)",
+   "url": "https://www.hike.uno/hiking_tour/rogla_hotel_planja_lovrenska_jezera/4/514/874"
+  },
+  "retrieved": "2026-12-08",
+  "note": "WEAK: page is Rogla (Hotel Planja) – Lovrenška jezera, eastern path, ascent 46 m; no length stated, cannot confirm it is the 7.0 km relation."
+ }
+]

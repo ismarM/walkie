@@ -1,0 +1,354 @@
+[
+ {
+  "id": "osm-r2358554",
+  "name": "Robanov kot – Molička planina",
+  "ref": null,
+  "operator": "Planinska zveza Slovenije",
+  "distanceMeters": 7674,
+  "ascentMeters": 1165,
+  "descentMeters": 31,
+  "loop": false,
+  "a": {
+   "latitude": 46.397308,
+   "longitude": 14.707037,
+   "elevationMeters": 613,
+   "near": "Rogovilc"
+  },
+  "b": {
+   "latitude": 46.358674,
+   "longitude": 14.658583,
+   "elevationMeters": 1752,
+   "near": "Molička planina"
+  }
+ },
+ {
+  "id": "osm-r16676701",
+  "name": "Renke – Ostrež",
+  "ref": null,
+  "operator": "PD Litija",
+  "distanceMeters": 3401,
+  "ascentMeters": 612,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.093208,
+   "longitude": 14.951006,
+   "elevationMeters": 231,
+   "near": "Renke"
+  },
+  "b": {
+   "latitude": 46.082686,
+   "longitude": 14.973222,
+   "elevationMeters": 842,
+   "near": "Ostrež"
+  }
+ },
+ {
+  "id": "osm-r21223522",
+  "name": "Črna – Podpeca",
+  "ref": null,
+  "operator": "PD Mežica",
+  "distanceMeters": 5651,
+  "ascentMeters": 307,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.470412,
+   "longitude": 14.849907,
+   "elevationMeters": 576,
+   "near": "Črna na Koroškem"
+  },
+  "b": {
+   "latitude": 46.494283,
+   "longitude": 14.826307,
+   "elevationMeters": 893,
+   "near": "Podpeca"
+  }
+ },
+ {
+  "id": "osm-r2067374",
+  "name": "Zgornja Polskava – Kočno – Šmartno",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 7490,
+  "ascentMeters": 480,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.426632,
+   "longitude": 15.611425,
+   "elevationMeters": 293,
+   "near": "Zgornja Polskava"
+  },
+  "b": {
+   "latitude": 46.444725,
+   "longitude": 15.539879,
+   "elevationMeters": 778,
+   "near": "Šmartno na Pohorju"
+  }
+ },
+ {
+  "id": "osm-r19679674",
+  "name": "Gorenja vas – Marijino Celje",
+  "ref": null,
+  "operator": "PD Valentin Stanič Kanal",
+  "distanceMeters": 3116,
+  "ascentMeters": 534,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.083725,
+   "longitude": 13.629529,
+   "elevationMeters": 135,
+   "near": "Gorenja vas"
+  },
+  "b": {
+   "latitude": 46.093954,
+   "longitude": 13.612005,
+   "elevationMeters": 674,
+   "near": "Lig"
+  }
+ },
+ {
+  "id": "osm-r2316761",
+  "name": "Dom planincev – Klemenča jama",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 1733,
+  "ascentMeters": 369,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.383267,
+   "longitude": 14.621858,
+   "elevationMeters": 834,
+   "near": null
+  },
+  "b": {
+   "latitude": 46.378166,
+   "longitude": 14.633886,
+   "elevationMeters": 1210,
+   "near": "Klemenča jama"
+  }
+ },
+ {
+  "id": "osm-r19853313",
+  "name": "Prebold – Žvajga – Dom pod Reško pl.",
+  "ref": null,
+  "operator": "PD Prebold",
+  "distanceMeters": 7294,
+  "ascentMeters": 420,
+  "descentMeters": 37,
+  "loop": false,
+  "a": {
+   "latitude": 46.236595,
+   "longitude": 15.091749,
+   "elevationMeters": 282,
+   "near": "Prebold"
+  },
+  "b": {
+   "latitude": 46.206437,
+   "longitude": 15.064045,
+   "elevationMeters": 667,
+   "near": "Dom pod Reško planino"
+  }
+ },
+ {
+  "id": "osm-r19719709",
+  "name": "Sv. Lenart – V. Rogatec",
+  "ref": null,
+  "operator": "PD Gornji Grad",
+  "distanceMeters": 2545,
+  "ascentMeters": 642,
+  "descentMeters": 11,
+  "loop": false,
+  "a": {
+   "latitude": 46.312858,
+   "longitude": 14.754868,
+   "elevationMeters": 901,
+   "near": "Ugovški vrh"
+  },
+  "b": {
+   "latitude": 46.319795,
+   "longitude": 14.741039,
+   "elevationMeters": 1557,
+   "near": "Veliki Rogatec"
+  }
+ },
+ {
+  "id": "osm-r20594212",
+  "name": "Kranjski Rak – Gojška pl.",
+  "ref": null,
+  "operator": "PD Domžale",
+  "distanceMeters": 2444,
+  "ascentMeters": 389,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.283006,
+   "longitude": 14.688468,
+   "elevationMeters": 1029,
+   "near": "Volovljek"
+  },
+  "b": {
+   "latitude": 46.287594,
+   "longitude": 14.66745,
+   "elevationMeters": 1418,
+   "near": "Gojška planina"
+  }
+ },
+ {
+  "id": "osm-r16470283",
+  "name": "Gornji Grad – Sv. Florjan",
+  "ref": null,
+  "operator": "PD Gornji Grad",
+  "distanceMeters": 1683,
+  "ascentMeters": 303,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.294919,
+   "longitude": 14.806376,
+   "elevationMeters": 436,
+   "near": "Gornji Grad"
+  },
+  "b": {
+   "latitude": 46.291239,
+   "longitude": 14.818394,
+   "elevationMeters": 741,
+   "near": "Sv. Florjan"
+  }
+ },
+ {
+  "id": "osm-r16415056",
+  "name": "Staro selo – Bivak Hlek",
+  "ref": null,
+  "operator": "PD Kobarid",
+  "distanceMeters": 5298,
+  "ascentMeters": 976,
+  "descentMeters": 11,
+  "loop": false,
+  "a": {
+   "latitude": 46.246552,
+   "longitude": 13.530711,
+   "elevationMeters": 252,
+   "near": "Staro selo"
+  },
+  "b": {
+   "latitude": 46.266791,
+   "longitude": 13.515349,
+   "elevationMeters": 1222,
+   "near": null
+  }
+ },
+ {
+  "id": "osm-r2316783",
+  "name": "Turski žleb – Cojzova koča (čez Sleme)",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 4466,
+  "ascentMeters": 201,
+  "descentMeters": 516,
+  "loop": false,
+  "a": {
+   "latitude": 46.363121,
+   "longitude": 14.571758,
+   "elevationMeters": 2116,
+   "near": "Mala Rinka"
+  },
+  "b": {
+   "latitude": 46.344294,
+   "longitude": 14.547025,
+   "elevationMeters": 1799,
+   "near": "Kokrsko sedlo"
+  }
+ },
+ {
+  "id": "osm-r17619376",
+  "name": "Hudičev boršt – Kališče",
+  "ref": null,
+  "operator": "PD Preddvor",
+  "distanceMeters": 2727,
+  "ascentMeters": 278,
+  "descentMeters": 76,
+  "loop": false,
+  "a": {
+   "latitude": 46.328511,
+   "longitude": 14.441211,
+   "elevationMeters": 1324,
+   "near": "Pod Zaplato"
+  },
+  "b": {
+   "latitude": 46.33713,
+   "longitude": 14.416882,
+   "elevationMeters": 1534,
+   "near": "Spodnje Kališče"
+  }
+ },
+ {
+  "id": "osm-r19526640",
+  "name": "Šentjur – Resevna (po cesti)",
+  "ref": null,
+  "operator": "PD Šentjur pri Celju",
+  "distanceMeters": 5367,
+  "ascentMeters": 363,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.210855,
+   "longitude": 15.393033,
+   "elevationMeters": 258,
+   "near": null
+  },
+  "b": {
+   "latitude": 46.193863,
+   "longitude": 15.367866,
+   "elevationMeters": 629,
+   "near": "Resevna"
+  }
+ },
+ {
+  "id": "osm-r18106722",
+  "name": "Stahovica – Sv. Primož – Domžalski dom",
+  "ref": null,
+  "operator": "PD Domžale",
+  "distanceMeters": 8091,
+  "ascentMeters": 1172,
+  "descentMeters": 75,
+  "loop": false,
+  "a": {
+   "latitude": 46.267593,
+   "longitude": 14.603414,
+   "elevationMeters": 438,
+   "near": "Stahovica"
+  },
+  "b": {
+   "latitude": 46.289084,
+   "longitude": 14.656388,
+   "elevationMeters": 1536,
+   "near": "Mali Vršič"
+  }
+ },
+ {
+  "id": "osm-r18224986",
+  "name": "Poljane – Lubnik",
+  "ref": null,
+  "operator": "PD Škofja Loka",
+  "distanceMeters": 11283,
+  "ascentMeters": 795,
+  "descentMeters": 179,
+  "loop": false,
+  "a": {
+   "latitude": 46.122228,
+   "longitude": 14.185237,
+   "elevationMeters": 389,
+   "near": "Poljane nad Škofjo Loko"
+  },
+  "b": {
+   "latitude": 46.171037,
+   "longitude": 14.260961,
+   "elevationMeters": 1017,
+   "near": "Lubnik"
+  }
+ }
+]

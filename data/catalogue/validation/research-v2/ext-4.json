@@ -1,0 +1,155 @@
+[
+ {
+  "id": "osm-r12539294",
+  "name": "Čreta – Dom na Farbanci",
+  "timeMinutes": 60,
+  "timeMinutesMax": null,
+  "includesStops": false,
+  "direction": "start-to-end",
+  "startsAt": "B",
+  "statedLengthKm": null,
+  "statedAscentM": 168,
+  "source": {
+   "name": "hike.uno (hribi.net mirror)",
+   "url": "https://www.hike.uno/hiking_tour/dom_planincev_farbanca_dom_na_creti/3/818/919"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Page route is Dom planincev Farbanca (702 m) to Dom na Čreti (870 m), walking time 1 h, stated for the upward direction b to a. Page end 870 m vs OSM endpoint a 922 m, so end point is likely but not certain the same."
+ },
+ {
+  "id": "osm-r16387425",
+  "name": "Preska – Sv. Jakob",
+  "timeMinutes": 120,
+  "timeMinutesMax": null,
+  "includesStops": false,
+  "direction": "start-to-end",
+  "startsAt": "A",
+  "statedLengthKm": null,
+  "statedAscentM": 474,
+  "source": {
+   "name": "hike.uno (hribi.net mirror)",
+   "url": "https://www.hike.uno/hiking_tour/preska_sveti_jakob/5/119/2831"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Preska (332 m) to church of St. Jakob via Studenčice and Tehovec, 2 h on the fetched page (a search snippet of the same page showed 1 h 45 min; fetched 2 h used). Same endpoints; the page may be updated."
+ },
+ {
+  "id": "osm-r16277129",
+  "name": "Pl. Pungrat – Škrbina – Kladivo",
+  "timeMinutes": 135,
+  "timeMinutesMax": null,
+  "includesStops": false,
+  "direction": "start-to-end",
+  "startsAt": "A",
+  "statedLengthKm": null,
+  "statedAscentM": 647,
+  "source": {
+   "name": "hike.uno (hribi.net mirror)",
+   "url": "https://www.hike.uno/hiking_tour/planina_pungrat_veliko_kladivo/11/344/1637"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Planina Pungrat (1447 m) to Veliko Kladivo (2094 m), page total 2 h 15 min (Škrbina 1:10 + 1:05 listed on page). Same route via Škrbina."
+ },
+ {
+  "id": "osm-r20736495",
+  "name": "Poljčane – Sv. trije kralji",
+  "timeMinutes": 135,
+  "timeMinutesMax": null,
+  "includesStops": false,
+  "direction": "start-to-end",
+  "startsAt": "A",
+  "statedLengthKm": null,
+  "statedAscentM": 59,
+  "source": {
+   "name": "hike.uno (hribi.net mirror)",
+   "url": "https://www.hike.uno/hiking_tour/poljcane_cerkev_sv_treh_kraljev_v_jesovcu/4/4441/10882"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Poljčane (261 m) to church of Sv. Trije kralji in Ješovec (320 m), marked trail. Stated ascent 59 m is much lower than OSM measured 173 m; identity probable, not certain."
+ },
+ {
+  "id": "osm-r17929457",
+  "name": "Sora – Osolnik",
+  "timeMinutes": 95,
+  "timeMinutesMax": null,
+  "includesStops": false,
+  "direction": "start-to-end",
+  "startsAt": "A",
+  "statedLengthKm": null,
+  "statedAscentM": 498,
+  "source": {
+   "name": "hike.uno (hribi.net mirror)",
+   "url": "https://www.hike.uno/hiking_tour/sora_osolnik_on_footpath/5/188/6736"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Sora (360 m) to Osolnik (858 m, church of St. Mohor and Fortunatus), footpath variant from parking at the start. The separate by-road variant (1 h 40 min) not used."
+ },
+ {
+  "id": "osm-r1675080",
+  "name": "Lovrenc na Pohorju – Lovrenška jezera",
+  "timeMinutes": 215,
+  "timeMinutesMax": null,
+  "includesStops": false,
+  "direction": "start-to-end",
+  "startsAt": "A",
+  "statedLengthKm": null,
+  "statedAscentM": 1027,
+  "source": {
+   "name": "hike.uno (hribi.net mirror)",
+   "url": "https://www.hike.uno/hiking_tour/lovrenc_na_pohorju_lovrenska_jezera/4/514/4912"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Lovrenc na Pohorju (493 m) to Lovrenška jezera (1520 m), 3 h 35 min as listed (commenter reports 3 h 50 up, 2 h 40 down). Same endpoints."
+ },
+ {
+  "id": "osm-r16114976",
+  "name": "Dom pod Storžičem – Škarjev rob – Storžič",
+  "timeMinutes": 185,
+  "timeMinutesMax": null,
+  "includesStops": false,
+  "direction": "start-to-end",
+  "startsAt": "A",
+  "statedLengthKm": null,
+  "statedAscentM": 1009,
+  "source": {
+   "name": "hike.uno (hribi.net mirror)",
+   "url": "https://www.hike.uno/hiking_tour/dom_pod_storzicem_storzic_via_skarjev_rob/3/85/229"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Dom pod Storžičem (1123 m) to Storžič (2132 m) via Škarjev rob, 3 h 5 min on page. A commenter notes a sign at the parking lot says 4 h."
+ },
+ {
+  "id": "osm-r18542496",
+  "name": "Nemilje – Sv. Mohor",
+  "timeMinutes": 80,
+  "timeMinutesMax": null,
+  "includesStops": false,
+  "direction": "start-to-end",
+  "startsAt": "A",
+  "statedLengthKm": null,
+  "statedAscentM": 442,
+  "source": {
+   "name": "hike.uno (hribi.net mirror)",
+   "url": "https://www.hike.uno/hiking_tour/nemilje_sveti_mohor_zabrekve/21/1686/3038"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Nemilje (510 m) to Sveti Mohor (Zabrekve), direct variant, 1 h 20 min. Variant via Prevoje (1 h 35 min) not used."
+ },
+ {
+  "id": "osm-r19445722",
+  "name": "Tinčkova koča – Roblekov dom",
+  "timeMinutes": 105,
+  "timeMinutesMax": null,
+  "includesStops": false,
+  "direction": "start-to-end",
+  "startsAt": "A",
+  "statedLengthKm": null,
+  "statedAscentM": 587,
+  "source": {
+   "name": "hike.uno (hribi.net mirror)",
+   "url": "https://www.hike.uno/hiking_tour/tinckova_koca_roblekov_dom_na_begunjscici/11/195/2253"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Tinčkova koča (1070 m) to Roblekov dom na Begunjščici, direct route from the hut parking, 1 h 45 min; the Poljška planina variant not used."
+ }
+]

@@ -1,0 +1,162 @@
+[
+ {
+  "id": "osm-r1698628",
+  "name": "Oplotnica – Trije kralji",
+  "timeMinutes": 165,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 811,
+  "source": {
+   "name": "hribi.net (via hike.uno mirror)",
+   "url": "https://www.hike.uno/hiking_tour/oplotnica_sveti_trije_kralji/4/917/8637"
+  },
+  "retrieved": "2026-12-08",
+  "note": "hribi.net: Oplotnica to Sveti Trije kralji, 2h45; page states no length, so the +-20% check could not be made (given 7.4 km looks plausible). Stops not stated."
+ },
+ {
+  "id": "osm-r2067493",
+  "name": "Šmartno – Ruška koča",
+  "timeMinutes": 165,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 466,
+  "source": {
+   "name": "hribi.net (via hike.uno mirror)",
+   "url": "https://www.hike.uno/hiking_tour/smartno_na_pohorju_ruska_koca_na_arehu_via_bojtina/4/842/8452"
+  },
+  "retrieved": "2026-12-08",
+  "note": "WEAK: hribi.net Smartno na Pohorju to Ruska koca na Arehu via Bojtina, 2h45, ascent 466 m; no length stated; may be a different path variant than the 7.8 km OSM route."
+ },
+ {
+  "id": "osm-r1879456",
+  "name": "Fram – Areh",
+  "timeMinutes": 240,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 919,
+  "source": {
+   "name": "hribi.net (via hike.uno mirror)",
+   "url": "https://www.hike.uno/hiking_tour/fram_ruska_koca_na_arehu/4/842/8561"
+  },
+  "retrieved": "2026-12-08",
+  "note": "hribi.net: Fram to Ruska koca na Arehu (Sveti Areh), 4h; no length stated, so the length check could not be made."
+ },
+ {
+  "id": "osm-r19474233",
+  "name": "Bohinjska Bistrica – Pl. za Črno goro – Črna prst",
+  "timeMinutes": 240,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 1314,
+  "source": {
+   "name": "hribi.net (via hike.uno mirror)",
+   "url": "https://www.hike.uno/hiking_tour/bohinjska_bistrica_crna_prst_via_planina_za_crno_goro/1/87/6524"
+  },
+  "retrieved": "2026-12-08",
+  "note": "WEAK: hribi.net same via-point and endpoints, 4h, ascent 1314 m; no length stated, and the given 7.8 km looks short for 1314 m of ascent, so the OSM geometry may be partial."
+ },
+ {
+  "id": "osm-r19439310",
+  "name": "Trenta – Trebiščina – Prehodavci",
+  "timeMinutes": 255,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 1451,
+  "source": {
+   "name": "hribi.net (via hike.uno mirror)",
+   "url": "https://www.hike.uno/hiking_tour/trenta_zasavska_koca_na_prehodavcih/1/175/1304"
+  },
+  "retrieved": "2026-12-08",
+  "note": "WEAK: hribi.net Trenta to Zasavska koca na Prehodavci (via Lepoc, Trebiscina), 4h15 to the hut; Prehodavci pass is about 10 min earlier per another listing, not recorded. No length stated."
+ },
+ {
+  "id": "osm-r19915734",
+  "name": "Zreče – Bork – Golek",
+  "timeMinutes": 90,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 374,
+  "source": {
+   "name": "hribi.net (via hike.uno mirror)",
+   "url": "https://www.hike.uno/hiking_tour/zrece_terme_zrece_golek_via_bork/4/3578/8711"
+  },
+  "retrieved": "2026-12-08",
+  "note": "hribi.net: Zreče (Terme Zreče) to Golek via Bork, 1h30; no length stated."
+ },
+ {
+  "id": "osm-r20395032",
+  "name": "Zreče – Golek",
+  "timeMinutes": 85,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 374,
+  "source": {
+   "name": "hribi.net (via hike.uno mirror)",
+   "url": "https://hike.uno/hiking_tour/zrece_terme_zrece_golek/4/3578/8709"
+  },
+  "retrieved": "2026-12-08",
+  "note": "hribi.net: Zreče (Terme Zreče) to Golek, 1h25; no length stated. Same corridor as the Bork variant, may be a slightly different path."
+ },
+ {
+  "id": "osm-r15713414",
+  "name": "Kal-Koritnica – Svinjak",
+  "timeMinutes": 195,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 1193,
+  "source": {
+   "name": "hribi.net (via hike.uno mirror)",
+   "url": "https://www.hike.uno/hiking_tour/kal-koritnica_svinjak/1/419/588"
+  },
+  "retrieved": "2026-12-08",
+  "note": "hribi.net: Kal-Koritnica to Svinjak, 3h15; no length stated (given 3.7 km)."
+ },
+ {
+  "id": "osm-r15713414",
+  "name": "Kal-Koritnica – Svinjak",
+  "timeMinutes": 150,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": null,
+  "source": {
+   "name": "Soča Valley tourist board event page",
+   "url": "https://www.soca-valley.com/en/soca-valley/events/2018080911250529"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Event page says the trailhead sign reads Svinjak 2h30 (sign time, not a described itinerary); same start/summit. Weak because it is a sign quoted in an event listing; no length given."
+ },
+ {
+  "id": "osm-r19357728",
+  "name": "Gozdna učna pot Kozlov rob",
+  "timeMinutes": 30,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 211,
+  "source": {
+   "name": "hribi.net (via hike.uno mirror)",
+   "url": "https://www.hike.uno/hiking_tour/tolmin_kozlov_rob_learning_trail/1/1757/3202"
+  },
+  "retrieved": "2026-12-08",
+  "note": "WEAK: hribi.net Tolmin to Kozlov rob via the learning trail, 30 min, ascent 211 m; no length stated (iso-maps lists about 1.76 km, not recorded). Start Tolmin may differ from the OSM start."
+ }
+]

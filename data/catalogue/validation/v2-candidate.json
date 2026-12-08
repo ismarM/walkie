@@ -1,0 +1,30 @@
+{
+ "development": {
+  "routes": 40,
+  "referenceFile": "duration-reference.json (the 40 development routes; NOT a validation)"
+ },
+ "family": "additive",
+ "frozen": {
+  "a": 12,
+  "b": 12,
+  "c": 5
+ },
+ "minutesPerKm": 12,
+ "impliedFlatSpeedKmh": 5,
+ "ascentMetersPerHour": 500,
+ "descentMetersPerHour": 1200,
+ "fitOnAll40": {
+  "median": 0.00016000000000003945,
+  "within25": 0.825,
+  "medianAbs": 0.07637844611528827,
+  "gentle": 0.007713725490196072,
+  "alpine": -0.0013266666666666219
+ },
+ "leaveOneOut": {
+  "median": 0.00016000000000003945,
+  "within25": 0.825,
+  "medianAbs": 0.08998000000000006,
+  "gentle": 0.007713725490196072,
+  "alpine": -0.0013266666666666219
+ }
+}

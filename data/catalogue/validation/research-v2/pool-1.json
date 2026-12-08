@@ -1,0 +1,130 @@
+[
+ {
+  "id": "osm-r11330923",
+  "name": "Juliana Trail Stage 6",
+  "distanceMeters": 2918,
+  "ascentMeters": 11,
+  "descentMeters": 53,
+  "loop": false
+ },
+ {
+  "id": "osm-r15638296",
+  "name": "Pot kurirjev in vezistov NOV Slovenije (Dom na Pesku – Rogla)",
+  "distanceMeters": 2365,
+  "ascentMeters": 130,
+  "descentMeters": 31,
+  "loop": false
+ },
+ {
+  "id": "osm-r16465224",
+  "name": "Bovec – Krnica – Prestreljenik",
+  "distanceMeters": 8774,
+  "ascentMeters": 1943,
+  "descentMeters": 0,
+  "loop": false
+ },
+ {
+  "id": "osm-r1668233",
+  "name": "Koča Planinc – Slovenjegraško sedlo",
+  "distanceMeters": 2695,
+  "ascentMeters": 95,
+  "descentMeters": 100,
+  "loop": false
+ },
+ {
+  "id": "osm-r1698630",
+  "name": "Oplotnica – Črno jezero",
+  "distanceMeters": 9323,
+  "ascentMeters": 893,
+  "descentMeters": 55,
+  "loop": false
+ },
+ {
+  "id": "osm-r17865580",
+  "name": "Pl. Razor – Škrbina – Vrh nad Škrbino",
+  "distanceMeters": 3970,
+  "ascentMeters": 732,
+  "descentMeters": 10,
+  "loop": false
+ },
+ {
+  "id": "osm-r17982801",
+  "name": "Pl. Blato – Štapce – Triglavska jezera",
+  "distanceMeters": 7579,
+  "ascentMeters": 743,
+  "descentMeters": 213,
+  "loop": false
+ },
+ {
+  "id": "osm-r18042042",
+  "name": "Rut – Rodica",
+  "distanceMeters": 8217,
+  "ascentMeters": 1267,
+  "descentMeters": 0,
+  "loop": false
+ },
+ {
+  "id": "osm-r18581066",
+  "name": "Učna pot Mrzli studenec",
+  "distanceMeters": 3546,
+  "ascentMeters": 34,
+  "descentMeters": 30,
+  "loop": true
+ },
+ {
+  "id": "osm-r19117492",
+  "name": "Rovtarica – Soriška pl. (Razglednik)",
+  "distanceMeters": 16919,
+  "ascentMeters": 373,
+  "descentMeters": 235,
+  "loop": false
+ },
+ {
+  "id": "osm-r19324914",
+  "name": "Pl. Dedno polje – Pl. v Lazu",
+  "distanceMeters": 2601,
+  "ascentMeters": 65,
+  "descentMeters": 84,
+  "loop": false
+ },
+ {
+  "id": "osm-r19399885",
+  "name": "Vas Krn – Krn",
+  "distanceMeters": 7139,
+  "ascentMeters": 1370,
+  "descentMeters": 0,
+  "loop": false
+ },
+ {
+  "id": "osm-r19482556",
+  "name": "Prtovč – Lov. koča Na Toli – Kosmati vrh",
+  "distanceMeters": 4371,
+  "ascentMeters": 613,
+  "descentMeters": 0,
+  "loop": false
+ },
+ {
+  "id": "osm-r2067561",
+  "name": "Močnik – Trije kralji",
+  "distanceMeters": 3478,
+  "ascentMeters": 376,
+  "descentMeters": 0,
+  "loop": false
+ },
+ {
+  "id": "osm-r2122850",
+  "name": "Pesek – Rogla",
+  "distanceMeters": 2196,
+  "ascentMeters": 130,
+  "descentMeters": 32,
+  "loop": false
+ },
+ {
+  "id": "osm-r5434990",
+  "name": "Grebenska pot",
+  "distanceMeters": 1875,
+  "ascentMeters": 650,
+  "descentMeters": 0,
+  "loop": false
+ }
+]

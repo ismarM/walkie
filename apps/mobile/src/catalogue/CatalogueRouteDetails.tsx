@@ -10,8 +10,8 @@ import { useCatalogue } from './CatalogueProvider';
 // The states are explicit: loading, needs a connection, no longer in the catalogue, failed.
 type State = {kind: 'loading'} | {kind: 'ready'; result: RouteResult} | {kind: 'error'; code: string};
 
-export function CatalogueRouteDetails({routeId, active = true, onBack, onView3D, onLoaded}: {
-  routeId: string; active?: boolean; onBack: () => void; onView3D: () => void; onLoaded?: (result: RouteResult) => void;
+export function CatalogueRouteDetails({routeId, active = true, onBack, onView3D, onPlan, onLoaded}: {
+  routeId: string; active?: boolean; onBack: () => void; onView3D: () => void; onPlan?: () => void; onLoaded?: (result: RouteResult) => void;
 }) {
   const catalogue = useCatalogue();
   const [state, setState] = useState<State>({kind: 'loading'});
@@ -27,7 +27,7 @@ export function CatalogueRouteDetails({routeId, active = true, onBack, onView3D,
     return () => { live = false; };
   }, [routeId, attempt, ready]);
   if (state.kind === 'ready') return <CatalogueRouteDetailsScreen detail={state.result.detail} source={state.result.source} outdated={state.result.outdated}
-    active={active} onBack={onBack} onView3D={onView3D} />;
+    active={active} onBack={onBack} onView3D={onView3D} {...(onPlan ? {onPlan} : {})} />;
   const gone = state.kind === 'error' && state.code === 'NOT_FOUND';
   const needsConnection = state.kind === 'error' && (state.code === 'NEEDS_CONNECTION' || state.code === 'NETWORK' || state.code === 'TIMEOUT');
   return <View testID="catalogue-details-state" style={styles.root}>

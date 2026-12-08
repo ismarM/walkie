@@ -43,6 +43,19 @@ export function provisionalDurationSeconds(distanceMeters: number, ascentMeters:
   return Math.max(300, Math.round(hours * 3600 / 300) * 300);
 }
 
+/**
+ * v2 (F6b-0b, `walkie-additive`): additive Naismith/swisstopo-type model, parameters frozen on the 40 development routes before any fresh data was
+ * collected (data/catalogue/validation/v2-candidate.json): 12 min per km, 12 min per 100 m of ascent, 5 min per 100 m of descent, rounded to 5 min.
+ * Used by the app only while the committed validation record says `validated` for exactly this model version (fail closed).
+ */
+export const ADDITIVE_V2 = {minutesPerKm: 12, minutesPerAscent100: 12, minutesPerDescent100: 5} as const;
+/** Unrounded additive time of a stretch in minutes (the weight that splits a whole-trip total over legs). */
+export const additiveMinutes = (distanceMeters: number, ascentMeters: number, descentMeters: number) =>
+  ADDITIVE_V2.minutesPerKm * distanceMeters / 1000 + ADDITIVE_V2.minutesPerAscent100 * ascentMeters / 100 + ADDITIVE_V2.minutesPerDescent100 * descentMeters / 100;
+export function additiveDurationSeconds(distanceMeters: number, ascentMeters: number, descentMeters: number): number {
+  return Math.max(300, Math.round(additiveMinutes(distanceMeters, ascentMeters, descentMeters) / 5) * 300);
+}
+
 // --- C11 display name ---------------------------------------------------------------------------------------------
 const CODE_NAME = /^[A-Za-z]{0,4}[ -]?\d{1,3}[a-z]?$/;
 const tidy = (text: string) => text.replace(/\s+/g, ' ').replace(/\s-\s/g, ' – ').trim();

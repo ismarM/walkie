@@ -1,0 +1,178 @@
+[
+ {
+  "id": "osm-r16667332",
+  "name": "Vršič – Slemenova špica",
+  "timeMinutes": 75,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 300,
+  "source": {
+   "name": "hribi.net (English mirror hike.uno)",
+   "url": "https://www.hike.uno/hiking_tour/vrsic_slemenova_spica/1/240/348"
+  },
+  "retrieved": "2026-12-08",
+  "note": "hribi.net-family page; no length stated; section times Vršič-Vratca-Čez Sleme-Slatnica-summit."
+ },
+ {
+  "id": "osm-r16298576",
+  "name": "Vršič – Razor",
+  "timeMinutes": 330,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 990,
+  "source": {
+   "name": "hribi.net (English mirror hike.uno)",
+   "url": "https://www.hike.uno/hiking_tour/vrsic_razor/1/9/179"
+  },
+  "retrieved": "2026-12-08",
+  "note": "WEAK: no length stated; route via Tičarjev dom, Sovna glava, Kranjska planina, Sedlo Planja; may differ from OSM route. Very difficult climbing route."
+ },
+ {
+  "id": "osm-r16446372",
+  "name": "Kluže – Rombon",
+  "timeMinutes": 300,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": null,
+  "source": {
+   "name": "hribi.net (English mirror hike.uno)",
+   "url": "https://www.hike.uno/hiking_tour/trdnjava_kluze_rombon/1/414/1179"
+  },
+  "retrieved": "2026-12-08",
+  "note": "WEAK: no length stated; height difference 1683 m (not ascent); 525 m to 2208 m."
+ },
+ {
+  "id": "osm-r16053420",
+  "name": "Pišnica – Koča v Krnici – Špik",
+  "timeMinutes": 330,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 1622,
+  "source": {
+   "name": "hribi.net (English mirror hike.uno)",
+   "url": "https://hike.uno/hiking_tour/pisnica_spik_via_koca_v_krnici/1/43/4608"
+  },
+  "retrieved": "2026-12-08",
+  "note": "WEAK on length: page route data has no km; only a user comment says 11 km (about +20% vs 9.2). Not recorded as stated length."
+ },
+ {
+  "id": "osm-r14168843",
+  "name": "Zlatorogova pravljična pot",
+  "timeMinutes": 60,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "loop",
+  "statedLengthKm": 2.0,
+  "statedAscentM": null,
+  "source": {
+   "name": "Bohinj tourism (bohinj.si)",
+   "url": "https://www.bohinj.si/en/dozivetja/zlatorog-fairy-trail/"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Self-guided about 1 h (page: 'an hour or a whole day'); guided group tour about 180 min. Circular, 2 km. Stops not specified."
+ },
+ {
+  "id": "osm-r19474522",
+  "name": "Bohinjska Bistrica – Soriška pl.",
+  "timeMinutes": 150,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 776,
+  "source": {
+   "name": "hribi.net (English mirror hike.uno)",
+   "url": "https://www.hike.uno/hiking_tour/bohinjska_bistrica_koca_na_soriski_planini/1/204/6865"
+  },
+  "retrieved": "2026-12-08",
+  "note": "No length stated; ends at Koča na Soriški planini (1306 m); conditions dated 2018."
+ },
+ {
+  "id": "osm-r20377588",
+  "name": "Mislinja – Črepič – Fričev vrh",
+  "timeMinutes": 95,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 283,
+  "source": {
+   "name": "hribi.net (English mirror hike.uno)",
+   "url": "https://www.hike.uno/hiking_tour/mislinja_fricev_vrh_via_crepic/1/1654/2954"
+  },
+  "retrieved": "2026-12-08",
+  "note": "No length stated; via Črepič."
+ },
+ {
+  "id": "osm-r1796122",
+  "name": "Zreče – Ančka – Golek",
+  "timeMinutes": 95,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 374,
+  "source": {
+   "name": "hribi.net (English mirror hike.uno)",
+   "url": "https://www.hike.uno/hiking_tour/zrece_terme_zrece_golek_via_tourist_farm_ancka/4/3578/8721"
+  },
+  "retrieved": "2026-12-08",
+  "note": "WEAK: page start is Terme Zreče (395 m), via tourist farm Ančka; no length stated."
+ },
+ {
+  "id": "osm-r1735854",
+  "name": "Škratova pot",
+  "timeMinutes": 60,
+  "timeMinutesMax": 120,
+  "includesStops": "unknown",
+  "direction": "loop",
+  "statedLengthKm": 4.0,
+  "statedAscentM": null,
+  "source": {
+   "name": "Družinski izleti (druzinski-izleti.si)",
+   "url": "https://www.druzinski-izleti.si/en/regions/drava-statistical-region/the-dwarfs-learning-trail.html"
+  },
+  "retrieved": "2026-12-08",
+  "note": "WEAK: range 1-2 h for 4 km (given 3.7 km, within 20%); page does not say loop (end altitude differs from start); start Planja hotel parking."
+ },
+ {
+  "id": "osm-r1946771",
+  "name": "Jelovec – Žavcarjev vrh",
+  "timeMinutes": 145,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 633,
+  "source": {
+   "name": "hribi.net (English mirror hike.uno)",
+   "url": "https://hike.uno/hiking_tour/jelovec_zavcarjev_vrh/162/1202/8342"
+  },
+  "retrieved": "2026-12-08",
+  "note": "No length stated; Jelovec 282 m to 915 m."
+ },
+ {
+  "id": "osm-r19337725",
+  "name": "Dom na Paškem Kozjaku – Basališče",
+  "timeMinutes": 120,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "statedLengthKm": null,
+  "statedAscentM": 312,
+  "source": {
+   "name": "hribi.net (English mirror hike.uno)",
+   "url": "https://hike.uno/hiking_tour/dom_na_paskem_kozjaku_basalisce_paski_kozjak/11/742/1339"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Route length not stated in route data; a user comment mentions 9 km round trip (not recorded as stated length)."
+ }
+]

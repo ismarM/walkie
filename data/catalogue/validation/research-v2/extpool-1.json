@@ -1,0 +1,354 @@
+[
+ {
+  "id": "osm-r17954516",
+  "name": "Pl. Javornik – Kališče",
+  "ref": null,
+  "operator": "PD Kranj",
+  "distanceMeters": 3516,
+  "ascentMeters": 241,
+  "descentMeters": 72,
+  "loop": false,
+  "a": {
+   "latitude": 46.344073,
+   "longitude": 14.388917,
+   "elevationMeters": 1383,
+   "near": "Planina Javornik"
+  },
+  "b": {
+   "latitude": 46.33713,
+   "longitude": 14.416882,
+   "elevationMeters": 1534,
+   "near": "Spodnje Kališče"
+  }
+ },
+ {
+  "id": "osm-r18224735",
+  "name": "Tuškov grič – Blegoš",
+  "ref": null,
+  "operator": "PD Škofja Loka",
+  "distanceMeters": 6064,
+  "ascentMeters": 503,
+  "descentMeters": 127,
+  "loop": false,
+  "a": {
+   "latitude": 46.171326,
+   "longitude": 14.042378,
+   "elevationMeters": 1011,
+   "near": "Tuškov grič"
+  },
+  "b": {
+   "latitude": 46.166588,
+   "longitude": 14.105439,
+   "elevationMeters": 1391,
+   "near": "Rebulovica"
+  }
+ },
+ {
+  "id": "osm-r20965303",
+  "name": "Bistrica ob Sotli – Grad Kunšperk",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 3240,
+  "ascentMeters": 210,
+  "descentMeters": 22,
+  "loop": false,
+  "a": {
+   "latitude": 46.057374,
+   "longitude": 15.663229,
+   "elevationMeters": 213,
+   "near": "Bistrica ob Sotli"
+  },
+  "b": {
+   "latitude": 46.057047,
+   "longitude": 15.693624,
+   "elevationMeters": 413,
+   "near": null
+  }
+ },
+ {
+  "id": "osm-r17954044",
+  "name": "Mače – Srednji vrh",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 5313,
+  "ascentMeters": 1256,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.313106,
+   "longitude": 14.418468,
+   "elevationMeters": 585,
+   "near": "Mače"
+  },
+  "b": {
+   "latitude": 46.339434,
+   "longitude": 14.439212,
+   "elevationMeters": 1853,
+   "near": "Srednji vrh"
+  }
+ },
+ {
+  "id": "osm-r18107384",
+  "name": "Stahovica – Kamniški vrh",
+  "ref": null,
+  "operator": "PD Kamnik",
+  "distanceMeters": 4534,
+  "ascentMeters": 810,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.267352,
+   "longitude": 14.602239,
+   "elevationMeters": 441,
+   "near": "Stahovica"
+  },
+  "b": {
+   "latitude": 46.287918,
+   "longitude": 14.579814,
+   "elevationMeters": 1262,
+   "near": "Kamniški vrh"
+  }
+ },
+ {
+  "id": "osm-r2940088",
+  "name": "Koča v Grohotu – Durce",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 1845,
+  "ascentMeters": 446,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.423201,
+   "longitude": 14.743353,
+   "elevationMeters": 1460,
+   "near": "Planina Grohat"
+  },
+  "b": {
+   "latitude": 46.414941,
+   "longitude": 14.7487,
+   "elevationMeters": 1909,
+   "near": "Durce"
+  }
+ },
+ {
+  "id": "osm-r19862341",
+  "name": "Ljubno – Sv. Primož",
+  "ref": null,
+  "operator": "PD Ljubno ob Savinji",
+  "distanceMeters": 2874,
+  "ascentMeters": 461,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.342377,
+   "longitude": 14.833337,
+   "elevationMeters": 422,
+   "near": "Ljubno ob Savinji"
+  },
+  "b": {
+   "latitude": 46.363109,
+   "longitude": 14.820995,
+   "elevationMeters": 884,
+   "near": null
+  }
+ },
+ {
+  "id": "osm-r2316760",
+  "name": "Cojzova koča – Skuta",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 4116,
+  "ascentMeters": 793,
+  "descentMeters": 74,
+  "loop": false,
+  "a": {
+   "latitude": 46.344294,
+   "longitude": 14.547025,
+   "elevationMeters": 1799,
+   "near": "Kokrsko sedlo"
+  },
+  "b": {
+   "latitude": 46.363262,
+   "longitude": 14.557747,
+   "elevationMeters": 2530,
+   "near": "Skuta"
+  }
+ },
+ {
+  "id": "osm-r11249300",
+  "name": "Ljubno – Ljubenske Rastke",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 5110,
+  "ascentMeters": 123,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.342377,
+   "longitude": 14.833337,
+   "elevationMeters": 422,
+   "near": "Ljubno ob Savinji"
+  },
+  "b": {
+   "latitude": 46.385229,
+   "longitude": 14.846481,
+   "elevationMeters": 549,
+   "near": "Ljubenske Rastke"
+  }
+ },
+ {
+  "id": "osm-r17593980",
+  "name": "Frankolovo – Črešnjice – Stolpnik",
+  "ref": null,
+  "operator": "PD Vojnik",
+  "distanceMeters": 5715,
+  "ascentMeters": 682,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.329486,
+   "longitude": 15.316308,
+   "elevationMeters": 314,
+   "near": "Frankolovo"
+  },
+  "b": {
+   "latitude": 46.334511,
+   "longitude": 15.368148,
+   "elevationMeters": 1005,
+   "near": "Stolpnik"
+  }
+ },
+ {
+  "id": "osm-r21024362",
+  "name": "Spodnji Kraj – Komatevra – Brsna lesa",
+  "ref": null,
+  "operator": "PD Jezersko",
+  "distanceMeters": 8248,
+  "ascentMeters": 773,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.389277,
+   "longitude": 14.482047,
+   "elevationMeters": 757,
+   "near": null
+  },
+  "b": {
+   "latitude": 46.419312,
+   "longitude": 14.437946,
+   "elevationMeters": 1522,
+   "near": "Brsna lesa"
+  }
+ },
+ {
+  "id": "osm-r18106487",
+  "name": "Ambrož – Pl. Osredek",
+  "ref": null,
+  "operator": "PD Komenda",
+  "distanceMeters": 3422,
+  "ascentMeters": 201,
+  "descentMeters": 183,
+  "loop": false,
+  "a": {
+   "latitude": 46.274633,
+   "longitude": 14.530864,
+   "elevationMeters": 1089,
+   "near": "Ambrož pod Krvavcem"
+  },
+  "b": {
+   "latitude": 46.289584,
+   "longitude": 14.560063,
+   "elevationMeters": 1100,
+   "near": "Planina Osredek"
+  }
+ },
+ {
+  "id": "osm-r21122117",
+  "name": "Vojnik – Sv. Kunigunda",
+  "ref": null,
+  "operator": "PD Vojnik",
+  "distanceMeters": 10807,
+  "ascentMeters": 525,
+  "descentMeters": 230,
+  "loop": false,
+  "a": {
+   "latitude": 46.292086,
+   "longitude": 15.302079,
+   "elevationMeters": 265,
+   "near": "Vojnik"
+  },
+  "b": {
+   "latitude": 46.2985,
+   "longitude": 15.217607,
+   "elevationMeters": 569,
+   "near": "Gora"
+  }
+ },
+ {
+  "id": "osm-r17489102",
+  "name": "Loška Koritnica – Zavetišče pod Špičkom",
+  "ref": null,
+  "operator": "PD Bovec",
+  "distanceMeters": 6274,
+  "ascentMeters": 1571,
+  "descentMeters": 229,
+  "loop": false,
+  "a": {
+   "latitude": 46.414657,
+   "longitude": 13.62952,
+   "elevationMeters": 729,
+   "near": null
+  },
+  "b": {
+   "latitude": 46.410124,
+   "longitude": 13.677727,
+   "elevationMeters": 2072,
+   "near": "Špiček"
+  }
+ },
+ {
+  "id": "osm-r22448539",
+  "name": "Kalarsko brdo – Huda stopnja",
+  "ref": null,
+  "operator": "PD Podbrdo",
+  "distanceMeters": 12083,
+  "ascentMeters": 660,
+  "descentMeters": 414,
+  "loop": false,
+  "a": {
+   "latitude": 46.218015,
+   "longitude": 13.949202,
+   "elevationMeters": 988,
+   "near": "Kalarsko brdo"
+  },
+  "b": {
+   "latitude": 46.22008,
+   "longitude": 13.85515,
+   "elevationMeters": 1237,
+   "near": "Špičasta kupa (Jehlc)"
+  }
+ },
+ {
+  "id": "osm-r15949568",
+  "name": "Nežina pot (Sopota – Kum)",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 4771,
+  "ascentMeters": 674,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.064121,
+   "longitude": 15.056577,
+   "elevationMeters": 533,
+   "near": "Podlešovje"
+  },
+  "b": {
+   "latitude": 46.087603,
+   "longitude": 15.072442,
+   "elevationMeters": 1214,
+   "near": "Kum"
+  }
+ }
+]

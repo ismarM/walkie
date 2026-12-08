@@ -1,0 +1,206 @@
+[
+ {
+  "id": "osm-r21595916",
+  "name": "Tremerje – Šmohor",
+  "timeMinutes": 135,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "startsAt": "A",
+  "statedLengthKm": null,
+  "statedAscentM": 542,
+  "source": {
+   "name": "hribi.net mirror (hike.uno)",
+   "url": "https://www.hike.uno/hiking_tour/tremerje_dom_na_smohorju/25/860/4823"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Tremerje (242 m) to Dom na Šmohorju (784 m), author bruny; ascent 542 m matches OSM 537."
+ },
+ {
+  "id": "osm-r21595916",
+  "name": "Tremerje – Šmohor",
+  "timeMinutes": 120,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "startsAt": "A",
+  "statedLengthKm": null,
+  "statedAscentM": 750,
+  "source": {
+   "name": "Siol.net (Matej Podgoršek, 3 Jul 2026)",
+   "url": "https://siol.net/sportal/naj-planinska-koca/lahka-in-sencna-pot-za-vroce-poletne-dni-do-doma-na-smohorju-695560"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Tremerje to Šmohor hut via Mali Slomnik ridge, 'dve uri'; stated height difference 750 m is much larger than OSM 537 m, so identity is only moderate."
+ },
+ {
+  "id": "osm-r18225769",
+  "name": "Praprotno – Lubnik",
+  "timeMinutes": 135,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "startsAt": "A",
+  "statedLengthKm": null,
+  "statedAscentM": 635,
+  "source": {
+   "name": "hribi.net mirror (hike.uno)",
+   "url": "https://www.hike.uno/hiking_tour/praprotno_lubnik/21/135/3593"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Praprotno (390 m) to Lubnik (1025 m); ascent 635 m matches OSM 625."
+ },
+ {
+  "id": "osm-r19526456",
+  "name": "Šentjur – Rifnik",
+  "timeMinutes": 45,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "startsAt": "A",
+  "statedLengthKm": null,
+  "statedAscentM": 288,
+  "source": {
+   "name": "hribi.net mirror (hike.uno)",
+   "url": "https://www.hike.uno/hiking_tour/sentjur_rifnik/25/875/1550"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Šentjur (280 m) to Rifnik (568 m), one way; ascent 288 m vs OSM 299. Another hike.uno page gives 30 min for an older variant (not used)."
+ },
+ {
+  "id": "osm-r18955918",
+  "name": "Tržič – Lom – Dom pod Storžičem",
+  "timeMinutes": 135,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "startsAt": "A",
+  "statedLengthKm": null,
+  "statedAscentM": 583,
+  "source": {
+   "name": "hribi.net mirror (hike.uno)",
+   "url": "https://www.hike.uno/hiking_tour/trzic_slap_dom_pod_storzicem/3/190/6879"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Starts at Tržič (Slap, 540 m) vs OSM 512 m, via Lom and Grahovše to the hut (1123 m); 30+30+75 min as stated total. Start slightly different, ascent 583 vs 608."
+ },
+ {
+  "id": "osm-r18785224",
+  "name": "Zg. Košnica – V. Slomnik",
+  "timeMinutes": 40,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "startsAt": "A",
+  "statedLengthKm": null,
+  "statedAscentM": 260,
+  "source": {
+   "name": "hribi.net mirror (hike.uno)",
+   "url": "https://www.hike.uno/hiking_tour/kosnica_veliki_slomnik/25/871/1543"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Košnica (349 m) to Veliki Slomnik (609 m); start elevation matches OSM 347 m, ascent 260 vs 246."
+ },
+ {
+  "id": "osm-r17950823",
+  "name": "Mače – Kališče – Storžič",
+  "timeMinutes": 240,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "startsAt": "A",
+  "statedLengthKm": null,
+  "statedAscentM": 1546,
+  "source": {
+   "name": "hribi.net mirror (hike.uno)",
+   "url": "https://hike.uno/hiking_tour/mace_storzic/3/85/992"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Mače (586 m) via Dom na Kališču to Storžič (2132 m); ascent 1546 m matches OSM 1543. Segment times listed on page sum to about 4 h."
+ },
+ {
+  "id": "osm-r17950823",
+  "name": "Mače – Kališče – Storžič",
+  "timeMinutes": 240,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "startsAt": "A",
+  "statedLengthKm": null,
+  "statedAscentM": 1500,
+  "source": {
+   "name": "RTV Slovenija MMC (A. S., 10 Feb 2012)",
+   "url": "https://www.rtvslo.si/zabava-in-slog/ture-avanture/kraljestvo-storzica-izkusene-planince-vabi-tudi-pozimi/276533"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Winter-oriented article: 'približno štiri ure zmerne hoje' from Mače (600 m) via Dom na Kališču, 'dobrih 1500 višinskih metrov'. Winter conditions may be slower; approximate."
+ },
+ {
+  "id": "osm-r21252070",
+  "name": "Poče – Porezen",
+  "timeMinutes": 150,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "startsAt": "A",
+  "statedLengthKm": null,
+  "statedAscentM": 977,
+  "source": {
+   "name": "hribi.net mirror (hike.uno)",
+   "url": "https://www.hike.uno/hiking_tour/poce_porezen_steep_path/21/209/4958"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Poče (653 m) to Porezen (1630 m) steep path; ascent 977 vs OSM 962."
+ },
+ {
+  "id": "osm-r2316763",
+  "name": "Kamniška Bistrica – Kamniško sedlo",
+  "timeMinutes": 225,
+  "timeMinutesMax": null,
+  "includesStops": false,
+  "direction": "start-to-end",
+  "startsAt": "A",
+  "statedLengthKm": null,
+  "statedAscentM": 1263,
+  "source": {
+   "name": "hribi.net mirror (hike.uno)",
+   "url": "https://www.hike.uno/hiking_tour/dom_v_kamniski_bistrici_kamniska_koca_na_kamniskem_sedlu/3/95/43"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Dom v Kamniški Bistrici (601 m) to Kamniška koča (1864 m); page says average hiker, dry conditions, excludes breaks. Start 7 m above OSM start."
+ },
+ {
+  "id": "osm-r2316763",
+  "name": "Kamniška Bistrica – Kamniško sedlo",
+  "timeMinutes": 225,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "startsAt": "A",
+  "statedLengthKm": 5.3,
+  "statedAscentM": 1263,
+  "source": {
+   "name": "Visit Ljubljana (Ljubljana Tourism)",
+   "url": "https://www.visitljubljana.com/en/visitors/sights-and-activities/active-holidays/hiking-trails/kamnik-hut-on-kamnisko-sedlo-1864-m"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Duration 3:45, 5291 m, gain 1263 m; same time and gain as hribi.net, so possible copying/shared source; distance matches OSM 5373 m."
+ },
+ {
+  "id": "osm-r19482905",
+  "name": "Jesenovec – Prtovč",
+  "timeMinutes": 90,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "startsAt": "A",
+  "statedLengthKm": null,
+  "statedAscentM": 526,
+  "source": {
+   "name": "hribi.net mirror (hike.uno)",
+   "url": "https://www.hike.uno/hiking_tour/jesenovec_prtovc/21/1472/2484"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Jesenovec (485 m) to Prtovč (1011 m); ascent 526 m equals OSM."
+ }
+]

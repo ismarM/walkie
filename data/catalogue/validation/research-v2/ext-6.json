@@ -1,0 +1,155 @@
+[
+ {
+  "id": "osm-r2358554",
+  "name": "Robanov kot – Molička planina",
+  "timeMinutes": 210,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "startsAt": "A",
+  "statedLengthKm": null,
+  "statedAscentM": 1130,
+  "source": {
+   "name": "hribi.net mirror (hike.uno)",
+   "url": "https://www.hike.uno/hiking_tour/robanov_kot_chapel_on_molicka_planina/3/324/1827"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Robanov kot (650 m) to chapel on Molička planina; hike.uno lists 3 h 30 min (1:00 + 2:30 legs, page total) and altitude difference 1130 m; start elevation differs from OSM endpoint (613 m Rogovilc). Only hribi-family source found."
+ },
+ {
+  "id": "osm-r16676701",
+  "name": "Renke – Ostrež",
+  "timeMinutes": 90,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "startsAt": "A",
+  "statedLengthKm": null,
+  "statedAscentM": 602,
+  "source": {
+   "name": "hribi.net mirror (hike.uno)",
+   "url": "https://www.hike.uno/hiking_tour/renke_ostrez/25/1753/3195"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Renke (254 m) to Ostrež (856 m), same place names; page lists no length."
+ },
+ {
+  "id": "osm-r2316761",
+  "name": "Dom planincev – Klemenča jama",
+  "timeMinutes": 65,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "startsAt": "A",
+  "statedLengthKm": null,
+  "statedAscentM": 371,
+  "source": {
+   "name": "hribi.net mirror (hike.uno)",
+   "url": "https://www.hike.uno/hiking_tour/dom_planincev_v_logarski_dolini_koca_na_klemenci_jami/3/619/1114"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Dom planincev v Logarski dolini (837 m) to Koča na Klemenči jami (1208 m); matches endpoints."
+ },
+ {
+  "id": "osm-r19853313",
+  "name": "Prebold – Žvajga – Dom pod Reško pl.",
+  "timeMinutes": 150,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "startsAt": "A",
+  "statedLengthKm": null,
+  "statedAscentM": 383,
+  "source": {
+   "name": "hribi.net mirror (hike.uno)",
+   "url": "https://www.hike.uno/hiking_tour/prebold_dom_pod_resko_planino_past_zvajga/25/852/10129"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Prebold (281 m) via Žvajge to Dom pod Reško planino (664 m); same via-point. Page also lists 450 m elevation difference; no length."
+ },
+ {
+  "id": "osm-r19719709",
+  "name": "Sv. Lenart – V. Rogatec",
+  "timeMinutes": 110,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "startsAt": "A",
+  "statedLengthKm": null,
+  "statedAscentM": 647,
+  "source": {
+   "name": "hribi.net mirror (hike.uno)",
+   "url": "https://www.hike.uno/hiking_tour/sveti_lenart_rogatec_via_zg_speh/3/906/1588"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Sveti Lenart (910 m) to Rogatec (1557 m) via Zg. Špeh; endpoints match, via-variant not confirmed to equal OSM line."
+ },
+ {
+  "id": "osm-r16470283",
+  "name": "Gornji Grad – Sv. Florjan",
+  "timeMinutes": 60,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "startsAt": "A",
+  "statedLengthKm": null,
+  "statedAscentM": 307,
+  "source": {
+   "name": "hribi.net mirror (hike.uno)",
+   "url": "https://www.hike.uno/hiking_tour/gornji_grad_sveti_florjan_above_gornji_grad_steep_path/3/1451/2449"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Gornji Grad (436 m) to Sv. Florjan (743 m), 'steep path' variant; a commenter says normal stroll ~30 min; OSM line may be the gentle variant."
+ },
+ {
+  "id": "osm-r19526640",
+  "name": "Šentjur – Resevna (po cesti)",
+  "timeMinutes": 90,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "startsAt": "A",
+  "statedLengthKm": null,
+  "statedAscentM": 370,
+  "source": {
+   "name": "hribi.net mirror (hike.uno)",
+   "url": "https://www.hike.uno/hiking_tour/sentjur_resevna/25/874/1547"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Šentjur (280 m) to Resevna (650 m); described as mostly roads and tracks, consistent with 'po cesti'. Other hike.uno variants (gentle/steep path, 1:30-1:35) not used."
+ },
+ {
+  "id": "osm-r18106722",
+  "name": "Stahovica – Sv. Primož – Domžalski dom",
+  "timeMinutes": 190,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "startsAt": "A",
+  "statedLengthKm": null,
+  "statedAscentM": 1104,
+  "source": {
+   "name": "hribi.net mirror (hike.uno)",
+   "url": "https://www.hike.uno/hiking_tour/stahovica_domzalski_dom_na_mali_planini/3/170/2512"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Stahovica (430 m) to Domžalski dom (1534 m); page says route passes Sv. Primož only as a 5 min side trip, so identity with OSM via-Sv. Primož line is doubtful."
+ },
+ {
+  "id": "osm-r18224986",
+  "name": "Poljane – Lubnik",
+  "timeMinutes": 225,
+  "timeMinutesMax": null,
+  "includesStops": "unknown",
+  "direction": "start-to-end",
+  "startsAt": "A",
+  "statedLengthKm": null,
+  "statedAscentM": 640,
+  "source": {
+   "name": "hribi.net mirror (hike.uno)",
+   "url": "https://hike.uno/hiking_tour/poljane_nad_skofjo_loko_lubnik_via_gabrska_gora/21/135/6630"
+  },
+  "retrieved": "2026-12-08",
+  "note": "Poljane nad Škofjo Loko (385 m) via Gabrška gora/Vrhovčevo to Lubnik (1025 m); page total 3:45 (legs 1:20+1:00+1:25 listed, total is stated). Via-points vs OSM line unverified; no length."
+ }
+]

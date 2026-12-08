@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import request from 'supertest';
 import { ApiErrorSchema, ForecastResponseSchema, computeSchedule } from '@walkie/shared';
 import { createApp } from '../src/app';
+import { createDaylightService } from '../src/forecast/daylight';
 import { createScheduleWeather, withinHorizon } from '../src/forecast/weather';
 import { createTimeZoneResolver, resolveWaypointZones } from '../src/timezone/resolver';
 import { LJ, now, snapshot, weatherStub } from './fixtures-f5';
@@ -149,4 +150,74 @@ test('F5R D5: the forecast rate limit (30 per minute) answers FORECAST_RATE_LIMI
   assert.equal(limited.headers['retry-after'], '60');
   t += 60001;
   await request(h.app).post('/api/hikes/forecast').send(forecastBody()).expect(200);
+});
+
+// F6b: a catalogue trail is just another selected-route snapshot. The endpoint makes no routing call for it, resolves its zones itself,
+// binds the forecast to its fingerprint, and rejects inconsistent snapshots.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { buildCatalogueTrailRoute, trailCopyOf, type RouteDetail } from '@walkie/shared';
+const catalogueSnapshot = (validated: boolean, direction: 'one-way' | 'return-same-way' = 'one-way') => {
+  const root = join(__dirname, '../../../catalogue/v1');
+  const version = JSON.parse(readFileSync(join(root, 'manifest.json'), 'utf8')).catalogueVersion as string;
+  const detail = JSON.parse(readFileSync(join(root, version, 'routes', 'osm-r16667332.json'), 'utf8')) as RouteDetail;
+  const built = buildCatalogueTrailRoute({copy: trailCopyOf(detail, version, '2026-12-08T10:00:00.000Z'), direction, stops: [], validated});
+  if (!built.ok) throw new Error(built.issue);
+  return built.plan.route;
+};
+test('F6b forecast accepts a catalogue-trail snapshot, never routes, and binds the answer to its fingerprint', async () => {
+  const h = harness();
+  const route = catalogueSnapshot(true);
+  const response = await request(h.app).post('/api/hikes/forecast').send(forecastBody({route})).expect(200);
+  const body = ForecastResponseSchema.parse(response.body);
+  assert.equal(body.routeFingerprint, route.fingerprint);
+  assert.equal(body.schedule.status, 'available');
+  assert.deepEqual(new Set(body.waypointTimeZones), new Set([LJ]));
+  assert.ok(h.weather.calls.length === 1);
+});
+test('F6b forecast for a catalogue trail without a validated model has no schedule and no weather call (no timing, no guess)', async () => {
+  const h = harness();
+  const body = ForecastResponseSchema.parse((await request(h.app).post('/api/hikes/forecast').send(forecastBody({route: catalogueSnapshot(false)})).expect(200)).body);
+  assert.deepEqual(body.schedule, {status: 'unavailable', reason: 'no_timing_model'});
+  assert.equal(h.weather.calls.length, 0);
+});
+test('F6b forecast rejects inconsistent catalogue snapshots with 400 and still accepts the old ORS snapshot', async () => {
+  const h = harness();
+  const good = catalogueSnapshot(true);
+  for (const route of [{...good, matchStatus: 'verified'}, {...good, durationModel: {id: 'ors'}}, {...good, catalogue: undefined}, {...good, stats: {...good.stats, statsSource: 'ors'}}]) {
+    await request(h.app).post('/api/hikes/forecast').send(forecastBody({route})).expect(400);
+  }
+  await request(h.app).post('/api/hikes/forecast').send(forecastBody()).expect(200);
+});
+
+test('F6b D7: a waypoint with a measured elevation asks Open-Meteo for that height; ORS waypoints without one send no elevation', async () => {
+  const schedule = computeSchedule(snapshot(), {departureDateTime: '2027-07-10T08:00:00+02:00', pace: null});
+  if (schedule.status !== 'available') throw new Error('schedule');
+  const urls: URL[] = [];
+  const times = Array.from({length: 48}, (_, i) => `2027-07-${i < 24 ? '10' : '11'}T${String(i % 24).padStart(2, '0')}:00`);
+  const provider = createScheduleWeather((async (url: URL) => {
+    urls.push(url);
+    return Response.json({hourly: {time: times, temperature_2m: times.map(() => 5), precipitation_probability: times.map(() => 0), wind_speed_10m: times.map(() => 1)},
+      daily: {time: ['2027-07-10', '2027-07-11'], sunrise: ['2027-07-10T05:10', '2027-07-11T05:11'], sunset: ['2027-07-10T20:50', '2027-07-11T20:49']}});
+  }) as never, () => now);
+  const points = snapshot().waypoints.map((point, i) => i === 1 ? {...point, elevationMeters: 2244} : point);
+  await provider(schedule, points);
+  assert.equal(urls.length, 3);
+  assert.deepEqual(urls.map(url => url.searchParams.get('elevation')), [null, '2244', null]);
+});
+
+test('F6b D13: daylight endpoint returns sunrise/sunset in Europe/Ljubljana, validates input, and never invents a value', async () => {
+  const calls: URL[] = [];
+  const good = (async (url: URL) => { calls.push(url); return Response.json({daily: {time: ['2027-07-10'], sunrise: ['2027-07-10T05:10'], sunset: ['2027-07-10T20:50']}}); }) as never;
+  const app = createApp(routerNeverCalled, undefined, undefined, {clock: () => now}, undefined, undefined, undefined, undefined, 60, createDaylightService(good, () => now));
+  const ok = await request(app).post('/api/hikes/daylight').send({latitude: 46.3, longitude: 13.8, date: '2027-07-10'}).expect(200);
+  assert.equal(ok.body.sunrise, '2027-07-10T05:10:00+02:00'); assert.equal(ok.body.sunset, '2027-07-10T20:50:00+02:00'); assert.equal(ok.body.timeZone, 'Europe/Ljubljana');
+  assert.equal(calls[0]!.searchParams.get('timezone'), 'Europe/Ljubljana');
+  for (const bad of [{latitude: 10, longitude: 13.8, date: '2027-07-10'}, {latitude: 46.3, longitude: 13.8, date: '2027-12-30'}, {latitude: 46.3, longitude: 13.8, date: '2027-07-10', x: 1}]) {
+    assert.equal(ApiErrorSchema.parse((await request(app).post('/api/hikes/daylight').send(bad).expect(400)).body).error.code, 'INVALID_REQUEST');
+  }
+  const broken = (response: () => Response) => createApp(routerNeverCalled, undefined, undefined, {clock: () => now}, undefined, undefined, undefined, undefined, 60,
+    createDaylightService((async () => response()) as never, () => now));
+  await request(broken(() => new Response('x', {status: 500}))).post('/api/hikes/daylight').send({latitude: 46.3, longitude: 13.8, date: '2027-07-10'}).expect(503);
+  await request(broken(() => Response.json({daily: {time: ['2027-07-10'], sunrise: [null], sunset: [null]}}))).post('/api/hikes/daylight').send({latitude: 46.3, longitude: 13.8, date: '2027-07-10'}).expect(503);
 });

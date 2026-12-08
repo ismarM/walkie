@@ -29,7 +29,8 @@
     "trails:check": "tsx scripts/build-trails.ts --check",
     "catalogue:build": "tsx scripts/build-catalogue.ts build",
     "catalogue:check": "tsx scripts/build-catalogue.ts check",
-    "catalogue:validate-duration": "tsx scripts/validate-duration.ts"
+    "catalogue:validate-duration": "tsx scripts/validate-duration.ts",
+    "catalogue:validate-duration:v2": "tsx scripts/validate-duration.ts --fresh --model walkie-additive"
   },
   "devDependencies": {
     "@bufbuild/buf": "1.75.0",

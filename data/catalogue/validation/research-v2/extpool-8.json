@@ -1,0 +1,354 @@
+[
+ {
+  "id": "osm-r21121650",
+  "name": "Hrastenšek – Sv. Tomaž",
+  "ref": null,
+  "operator": "PD Vojnik",
+  "distanceMeters": 5356,
+  "ascentMeters": 140,
+  "descentMeters": 162,
+  "loop": false,
+  "a": {
+   "latitude": 46.294012,
+   "longitude": 15.376111,
+   "elevationMeters": 457,
+   "near": "Hrastenška gora"
+  },
+  "b": {
+   "latitude": 46.291758,
+   "longitude": 15.326044,
+   "elevationMeters": 431,
+   "near": "Tomažev hrib"
+  }
+ },
+ {
+  "id": "osm-r2700154",
+  "name": "Slovenska Bistrica – Bistriški vintgar – Močnik",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 7900,
+  "ascentMeters": 489,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.399444,
+   "longitude": 15.550043,
+   "elevationMeters": 306,
+   "near": "Zgornja Bistrica"
+  },
+  "b": {
+   "latitude": 46.444765,
+   "longitude": 15.495428,
+   "elevationMeters": 803,
+   "near": "Močnik"
+  }
+ },
+ {
+  "id": "osm-r13878515",
+  "name": "Rogaška Slatina – Ravnocerje",
+  "ref": null,
+  "operator": "PD Vrelec-Rogaška",
+  "distanceMeters": 7900,
+  "ascentMeters": 394,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.231639,
+   "longitude": 15.638144,
+   "elevationMeters": 225,
+   "near": "Rogaška Slatina"
+  },
+  "b": {
+   "latitude": 46.273157,
+   "longitude": 15.664624,
+   "elevationMeters": 629,
+   "near": "Ravnocerje"
+  }
+ },
+ {
+  "id": "osm-r18177120",
+  "name": "Črnuče – Zg. Dobeno",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 5539,
+  "ascentMeters": 264,
+  "descentMeters": 32,
+  "loop": false,
+  "a": {
+   "latitude": 46.103977,
+   "longitude": 14.535024,
+   "elevationMeters": 298,
+   "near": "Črnuče"
+  },
+  "b": {
+   "latitude": 46.137905,
+   "longitude": 14.526274,
+   "elevationMeters": 526,
+   "near": "Dobeno"
+  }
+ },
+ {
+  "id": "osm-r18856114",
+  "name": "Radeče – Nebeška gora",
+  "ref": null,
+  "operator": "PD Radeče",
+  "distanceMeters": 7959,
+  "ascentMeters": 767,
+  "descentMeters": 21,
+  "loop": false,
+  "a": {
+   "latitude": 46.068052,
+   "longitude": 15.182779,
+   "elevationMeters": 200,
+   "near": "Stari grad"
+  },
+  "b": {
+   "latitude": 46.082791,
+   "longitude": 15.106549,
+   "elevationMeters": 955,
+   "near": "Nebeška gora"
+  }
+ },
+ {
+  "id": "osm-r16391180",
+  "name": "Briše – Sv. Lovrenc",
+  "ref": null,
+  "operator": "PD Blagajana",
+  "distanceMeters": 2444,
+  "ascentMeters": 429,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.058318,
+   "longitude": 14.302972,
+   "elevationMeters": 379,
+   "near": "Briše pri Polhovem Gradcu"
+  },
+  "b": {
+   "latitude": 46.07076,
+   "longitude": 14.298785,
+   "elevationMeters": 820,
+   "near": "Polhograjska gora"
+  }
+ },
+ {
+  "id": "osm-r18822906",
+  "name": "Rim. Toplice – Borovo – Kopitnik",
+  "ref": null,
+  "operator": "PD Rimske Toplice",
+  "distanceMeters": 3678,
+  "ascentMeters": 648,
+  "descentMeters": 10,
+  "loop": false,
+  "a": {
+   "latitude": 46.120596,
+   "longitude": 15.201005,
+   "elevationMeters": 231,
+   "near": "Rimske Toplice"
+  },
+  "b": {
+   "latitude": 46.108651,
+   "longitude": 15.182881,
+   "elevationMeters": 862,
+   "near": "Kopitnik (žig)"
+  }
+ },
+ {
+  "id": "osm-r3179147",
+  "name": "Smučarska koča – Uršlja (čez Kozji hrbet)",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 5118,
+  "ascentMeters": 919,
+  "descentMeters": 0,
+  "loop": false,
+  "a": {
+   "latitude": 46.506846,
+   "longitude": 14.955187,
+   "elevationMeters": 763,
+   "near": null
+  },
+  "b": {
+   "latitude": 46.484437,
+   "longitude": 14.9652,
+   "elevationMeters": 1678,
+   "near": "Uršlja gora"
+  }
+ },
+ {
+  "id": "osm-r2316767",
+  "name": "Korošica – Kamniško sedlo",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 1714,
+  "ascentMeters": 11,
+  "descentMeters": 315,
+  "loop": false,
+  "a": {
+   "latitude": 46.354426,
+   "longitude": 14.610631,
+   "elevationMeters": 2181,
+   "near": "Planjava - Zahodni vrh"
+  },
+  "b": {
+   "latitude": 46.359069,
+   "longitude": 14.597557,
+   "elevationMeters": 1861,
+   "near": "Kamniško sedlo"
+  }
+ },
+ {
+  "id": "osm-r3177096",
+  "name": "Ravne – Smučarska koča",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 3237,
+  "ascentMeters": 0,
+  "descentMeters": 329,
+  "loop": false,
+  "a": {
+   "latitude": 46.506846,
+   "longitude": 14.955187,
+   "elevationMeters": 763,
+   "near": null
+  },
+  "b": {
+   "latitude": 46.531001,
+   "longitude": 14.966741,
+   "elevationMeters": 433,
+   "near": null
+  }
+ },
+ {
+  "id": "osm-r21239441",
+  "name": "Trebija – Ermanovec – Koča na Ermanovcu",
+  "ref": null,
+  "operator": "PD Sovodenj",
+  "distanceMeters": 6456,
+  "ascentMeters": 585,
+  "descentMeters": 45,
+  "loop": false,
+  "a": {
+   "latitude": 46.096047,
+   "longitude": 14.100717,
+   "elevationMeters": 430,
+   "near": "Trebija"
+  },
+  "b": {
+   "latitude": 46.109324,
+   "longitude": 14.05288,
+   "elevationMeters": 968,
+   "near": "Štor"
+  }
+ },
+ {
+  "id": "osm-r20122746",
+  "name": "Zavodnje – Lomek",
+  "ref": null,
+  "operator": "PD Šoštanj",
+  "distanceMeters": 7323,
+  "ascentMeters": 414,
+  "descentMeters": 179,
+  "loop": false,
+  "a": {
+   "latitude": 46.424571,
+   "longitude": 15.016982,
+   "elevationMeters": 637,
+   "near": "Zavodnje"
+  },
+  "b": {
+   "latitude": 46.410283,
+   "longitude": 14.982318,
+   "elevationMeters": 880,
+   "near": "Lomek"
+  }
+ },
+ {
+  "id": "osm-r19321539",
+  "name": "Potočka zijalka – Obel kamen – Olševa",
+  "ref": null,
+  "operator": "PD Solčava",
+  "distanceMeters": 1959,
+  "ascentMeters": 292,
+  "descentMeters": 55,
+  "loop": false,
+  "a": {
+   "latitude": 46.449325,
+   "longitude": 14.669082,
+   "elevationMeters": 1672,
+   "near": "Obel kamen - Uschowa"
+  },
+  "b": {
+   "latitude": 46.449582,
+   "longitude": 14.685625,
+   "elevationMeters": 1925,
+   "near": "Govca (Olševa)"
+  }
+ },
+ {
+  "id": "osm-r20168335",
+  "name": "Bele Vode – Kriška gora",
+  "ref": null,
+  "operator": null,
+  "distanceMeters": 1671,
+  "ascentMeters": 236,
+  "descentMeters": 34,
+  "loop": false,
+  "a": {
+   "latitude": 46.410966,
+   "longitude": 14.953619,
+   "elevationMeters": 840,
+   "near": "Bele Vode"
+  },
+  "b": {
+   "latitude": 46.403144,
+   "longitude": 14.949636,
+   "elevationMeters": 1045,
+   "near": "Kriška gora (Sv. Križ)"
+  }
+ },
+ {
+  "id": "osm-r16551743",
+  "name": "Kočna – Pl. Obranca",
+  "ref": null,
+  "operator": "PD Javornik-Koroška Bela",
+  "distanceMeters": 1937,
+  "ascentMeters": 380,
+  "descentMeters": 22,
+  "loop": false,
+  "a": {
+   "latitude": 46.418597,
+   "longitude": 14.083757,
+   "elevationMeters": 669,
+   "near": "Žerjavec (Kavče)"
+  },
+  "b": {
+   "latitude": 46.41247,
+   "longitude": 14.06609,
+   "elevationMeters": 1036,
+   "near": "Obranca"
+  }
+ },
+ {
+  "id": "osm-r20363966",
+  "name": "Andraž – Gora Oljka",
+  "ref": null,
+  "operator": "ŠD Andraž",
+  "distanceMeters": 3685,
+  "ascentMeters": 400,
+  "descentMeters": 31,
+  "loop": false,
+  "a": {
+   "latitude": 46.320129,
+   "longitude": 15.088517,
+   "elevationMeters": 355,
+   "near": null
+  },
+  "b": {
+   "latitude": 46.32575,
+   "longitude": 15.058559,
+   "elevationMeters": 723,
+   "near": "Gora Oljka"
+  }
+ }
+]
