@@ -136,7 +136,7 @@ function Walkie() {
             onSelectCatalogue={routeId => open({name: 'routeDetails', params: {routeId, source: 'catalogue'}})} />
         </ScreenHost>
         {discoverVisited && <ScreenHost testID="discover-screen" active={screen === 'discover'}>
-          <DiscoverScreen preset={discoverPreset.current} presetKey={String(discoverOpened)} onBack={() => open({name: 'home', params: undefined})}
+          <DiscoverScreen active={screen === 'discover'} preset={discoverPreset.current} presetKey={String(discoverOpened)} onBack={() => open({name: 'home', params: undefined})}
             onSelectCatalogue={routeId => open({name: 'routeDetails', params: {routeId, source: 'catalogue'}})} />
         </ScreenHost>}
         {catalogueVisited && <ScreenHost testID="catalogue-screen" active={screen === 'catalogue'}>

@@ -12,6 +12,8 @@ import { CatalogueProvider } from '../src/catalogue/CatalogueProvider';
 import { DiscoverScreen } from '../src/screens/DiscoverScreen';
 import type { DiscoverPreset } from '../src/catalogue/discover-filters';
 
+jest.mock('react-native-maps', () => { const {View} = require('react-native'); return {__esModule: true, default: View, Marker: View, Polyline: View}; });
+
 const ROOT = join(__dirname, '../../../catalogue/v1');
 const version = JSON.parse(readFileSync(join(ROOT, 'manifest.json'), 'utf8')).catalogueVersion as string;
 const index = CatalogueIndexSchema.parse(JSON.parse(readFileSync(join(ROOT, version, 'index.json'), 'utf8')));
