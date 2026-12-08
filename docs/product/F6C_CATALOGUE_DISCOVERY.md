@@ -1,6 +1,6 @@
 # F6C — Catalogue Expansion & Discovery
 
-Status: **rev. 5 (2026-12-08). C0–C3 merged (#23, #24, #25, #26 = `8c89652`); C3 passed the user's iPhone testing. C4 (Home & Discover) merged (#27 = `47d8bda`, on the user's approval; individual iPhone cases not recorded). C5 (map exploration) IMPLEMENTED on a draft PR awaiting iPhone review (§25); C6 is not started.** (rev. 4 text follows.) **rev. 4 (2026-12-07). C0 research DONE and merged (#23). C1 (data pipeline) and its approved follow-ups verified on draft PR #24. C2 (static distribution) IMPLEMENTED on a draft PR, not merged. C3–C6 are not started.**
+Status: **rev. 5 (2026-12-08). C0–C3 merged (#23, #24, #25, #26 = `8c89652`); C3 passed the user's iPhone testing. C4 (Home & Discover) merged (#27 = `47d8bda`, on the user's approval; individual iPhone cases not recorded). C5 (map exploration) merged (#28 = `5ecde0e`) after the user's iPhone review; C6 is not started. F6b is specified separately ([F6B spec](F6B_CATALOGUE_TRAIL_PLANNING.md)), not implemented.** (rev. 4 text follows.) **rev. 4 (2026-12-07). C0 research DONE and merged (#23). C1 (data pipeline) and its approved follow-ups verified on draft PR #24. C2 (static distribution) IMPLEMENTED on a draft PR, not merged. C3–C6 are not started.**
 The decisions in §17 need the user's approval before C1. Rev. 2 adds the C0 findings (§19) and changes the catalogue
 delivery recommendation: **versioned static files filtered on the device** replace the server-side query API (§7–§8).
 Evidence: [F6C source study](../testing/F6C_SOURCE_STUDY.md).
@@ -638,7 +638,7 @@ Each phase is its own checkpoint with `npm run verify` and a verification record
 | **C2 — Catalogue delivery** — **implemented (draft PR), §22** | Versioned static files, `--check`, size budget, static serving from the dev API, shared search/filter/rank functions, contract docs. gRPC unchanged. | Files + `API_CONTRACT.md` | `verify` |
 | **C3 — Mobile data layer** — **merged `8c89652`, iPhone-approved, §23** | Client, cache, seed, migration of Home, Details, favourites, saved plans and onboarding off `homeRoutes`. **No visual change.** | Regression-equal app on the new data path | iPhone checkpoint |
 | **C4 — Discovery UX** — **merged `47d8bda`, §24** | New Home sections, Raziskuj with search and filters, Details/3D for `checked` routes, terrain cards | Designed screens | iPhone design review |
-| **C5 — Map and nearby** — **implemented (draft PR), §25** | Map exploration, markers, clustering, nearby section | | iPhone checkpoint |
+| **C5 — Map and nearby** — **merged `5ecde0e`, §25** | Map exploration, markers, clustering, nearby section | | iPhone checkpoint |
 | **C6 — Growth** | Remaining area batches, photos for a curated subset, a documented release process | Dataset releases | Batch reviews |
 
 Proposed PR structure: C0 docs PR; C1 + C2 one PR (data + API, no app change); C3 one PR; C4 + C5 one PR, or two if
@@ -942,6 +942,6 @@ of normal recommendations; no invented data; existing map infrastructure used wh
 
 ### 25.3 Decisions requiring approval after C5
 
-1. iPhone review of C5 ([test plan](../testing/F6C_C5_IPHONE.md)): cluster feel, pin colours, preview card size.
+1. ~~iPhone review of C5~~: the user reported it works as expected on the iPhone (2026-12-08).
 2. Whether to start C6 (more areas: Karavanke, Kamniško-Savinjske Alpe, rest of Pohorje; photos for a curated subset; release process).
 3. Still open: hosting (DC18), a named reviewer for the held routes and samples, the independent walking-time reference set.
