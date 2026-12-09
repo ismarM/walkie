@@ -107,7 +107,7 @@ NavLine = {
 Input `Fix {t, lat, lon, accuracyM|null, altitudeM|null, altitudeAccuracyM|null, speedMps|null, courseDeg|null}` from the location source. Rules (constants in one table, §6.4):
 - **Reject** fixes with missing/negative accuracy, accuracy > 100 m for any use, non-finite values, timestamp not after the previous accepted fix, or a speed that implies > 15 m/s (not a hiking speed) or a jump > 3×accuracy+50 m within 2 s (teleport).
 - Classify the rest: `good` (≤ 20 m), `fair` (20–50 m), `poor` (50–100 m). `poor` fixes are shown (dashed accuracy circle) but never used for progress, distance or off-route verdicts.
-- **Track distance** (recorded track, used only for the summary and F9 later): sum of segment lengths between accepted fixes, ignoring segments shorter than `max(3 m, 1·accuracy)` (F7-1: 0.5 let a ±4 m wander at 15 m accuracy add 400 m in 6 minutes; the 1× factor costs nothing on a straight walk and is covered by a regression test), so standing still with wandering fixes adds nothing. Gaps (pause, GPS loss > 60 s, interruption) are *marked*, never bridged with invented distance.
+- **Track distance** (recorded track, used only for the summary and F9 later): sum of segment lengths between accepted fixes, counting only movement between smoothed positions (mean of 3 fixes) at least `max(3 m, 2·accuracy)` apart and none while the device reports it is standing (F7-1: the original 0.5× rule let realistic noise add ≈ 3 km in 20 minutes of standing; see F7_1_DOMAIN.md), so standing still with wandering fixes adds nothing. Gaps (pause, GPS loss > 60 s, interruption) are *marked*, never bridged with invented distance.
 - **Breadcrumb** kept for persistence: a point at least every 15 m or 30 s, capped (§9.2).
 
 ### 5.3 Progress and map matching (`matcher.ts`)
@@ -181,8 +181,8 @@ All thresholds live in one exported constants object with the rationale next to 
 | `BACKTRACK_CONFIRM_M` | 50 over ≥ 3 fixes | real turn-back vs jitter |
 | `ARRIVAL_M` | 40 (and ≥ 90 % progress for loops) | finish prompt |
 | `STALE_RESTORE_HOURS` | 12 | restore asks to finish instead of resuming |
-| `TRACK_ACCURACY_FACTOR` | 1 | track segments below `max(3 m, accuracy)` add no distance (F7-1, was 0.5) |
-| `AT_STOP_M` | 25 | at a stop its planned break is not added again to the ETA (F7-1) |
+| `TRACK_ACCURACY_FACTOR` | 2 | smoothed track segments below `max(3 m, 2·accuracy)` add no distance (F7-1, was 0.5) |
+| `AT_STOP_M` | 10 | a stop is reached from 10 m before it; its planned break is then no longer ahead (F7-1) |
 | `JUMP_CONFIRM_FIXES` / `REBASELINE_FIXES` | 3 / 3 | shortcut or wrong-first-fix needs agreeing fixes (F7-1) |
 
 ## 7. ETA and progress figures
