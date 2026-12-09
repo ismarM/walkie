@@ -1,7 +1,7 @@
 import { savedScheduleFields } from '../plan-schedule';
 import { useEffect, useState } from 'react';
 import { Alert, ScrollView, Text, TextInput } from 'react-native';
-import { SavedPlanSchema, SavedTrailPlanSchema, formatHikingDistance, type SavedPlan, type SavedTrailPlan } from '@walkie/shared';
+import { SavedPlanSchema, SavedTrailPlanSchema, formatHikingDistance, hikeSourceFromStored, type HikeSource, type SavedPlan, type SavedTrailPlan, type StoredPlan } from '@walkie/shared';
 import type { TrailPlanSession } from '../trail/use-trail-plan';
 import { useOptionalHikerProfile } from '../profile/HikerProfileProvider';
 import { Button } from '../components/ui';
@@ -10,11 +10,14 @@ import type { RouteDraftSession } from '../use-route-draft';
 import { createStrings, stopStrings } from '../strings';
 import { usePlansStore } from './PlansStoreProvider';
 import { usePackingProgress } from '../packing-progress';
-export function SavedPlansScreen({session, onOpen, createSession, onOpenCreate, trailSession, onOpenTrail}: {session:PlanningSession; onOpen:()=>void;
+const startSource = (stored: StoredPlan): HikeSource | null => { try { return hikeSourceFromStored(stored, Date.now()); } catch { return null; } };
+export function SavedPlansScreen({session, onOpen, createSession, onOpenCreate, trailSession, onOpenTrail, onStartHike, onOpenHistory}: {session:PlanningSession; onOpen:()=>void;
   // F3: Create plans reopen in "Ustvari svojo pot"; absent props keep the F2 behaviour.
   createSession?: RouteDraftSession; onOpenCreate?: () => void;
   // F6b: plans on the line of a catalogue trail reopen in "Načrt pohoda" from their own stored copy.
-  trailSession?: TrailPlanSession; onOpenTrail?: (routeId: string) => void}) {
+  trailSession?: TrailPlanSession; onOpenTrail?: (routeId: string) => void;
+  // F7: start a hike directly from a saved plan of either kind. The plan's own stored line is used; nothing is recalculated.
+  onStartHike?: (source: HikeSource | null) => void; onOpenHistory?: () => void}) {
   const store = usePlansStore();
   const experience = useOptionalHikerProfile()?.profile?.experience ?? null;
   const packing = usePackingProgress();
@@ -71,11 +74,13 @@ export function SavedPlansScreen({session, onOpen, createSession, onOpenCreate, 
       <Text>{plan.name} · v{plan.revision}</Text>
       <Text>Pot iz kataloga · Nepregledano · {plan.trail.name} · {formatHikingDistance(plan.trail.distanceMeters)}{plan.direction === 'return-same-way' ? ' · tja in nazaj' : ''}{plan.stops.length ? ` · postankov: ${plan.stops.length}` : ''}. Črta poti je shranjena v načrtu. Shranjeno {plan.lastModified.slice(0,10)}.</Text>
       {trailSession && onOpenTrail && <Button title={`Odpri pohod: ${plan.name}`} onPress={() => {trailSession.restore(plan, experience); onOpenTrail(plan.routeId);}} />}
+      {onStartHike && <Button title={`Začni pohod: ${plan.name}`} icon="play" onPress={() => onStartHike(startSource({kind: 'catalogue-trail', plan}))} />}
       <Button title={`Izbriši: ${plan.name}`} disabled={store.busy} onPress={() => Alert.alert('Izbrišem načrt?', plan.name, [{text:'Prekliči',style:'cancel'}, {text:'Izbriši',style:'destructive',onPress:() => {void store.write(plan.id, '', true).then(() => {packing?.remove(plan.id);}).catch(() => setError('Brisanje ni uspelo. Poskusi znova.'));}}])} />
     </ScrollView>;
   }
   return <ScrollView contentContainerStyle={{padding:24,gap:16}}><Text accessibilityRole="header" style={{fontSize:28}}>Moje poti</Text>
     <Text>{store.status}</Text>
+    {onOpenHistory && <Button title="Moji pohodi" variant="secondary" icon="history" onPress={onOpenHistory} />}
     {onOpenCreate && createSession && <Button title={createStrings.entry} variant="secondary" onPress={onOpenCreate} />}<Button title="Poskusi sinhronizirati" disabled={!store.ready || store.busy} onPress={() => void store.sync()} />
     <TextInput accessibilityLabel="Ime načrta" value={name} maxLength={100} onChangeText={setName} style={{padding:12,borderWidth:1}} />
     <Button title="Shrani nov načrt" onPress={() => {setEditing(null); setName('Moj pohod');}} />
@@ -94,6 +99,7 @@ export function SavedPlansScreen({session, onOpen, createSession, onOpenCreate, 
       return <ScrollView key={plan.id} contentContainerStyle={{gap:8,paddingVertical:12}}><Text>{plan.name} · {plan.request.date} · v{plan.revision}</Text>
         <Text>{plan.editor === 'create' ? `Ustvari svojo pot · ${plan.orderedWaypoints.length} točk · ${plan.plannedStops.length ? `${stopStrings.stopsInPlan(plan.plannedStops.length)} · ` : ''}` : ''}Izračun ORS · shranjeni rezultati z dne {plan.lastModified.slice(0,10)}. Vreme se ne osveži samodejno.</Text>
         <Button title={`Odpri / uredi: ${plan.name}`} onPress={() => open(plan)} />
+        {onStartHike && <Button title={`Začni pohod: ${plan.name}`} icon="play" onPress={() => onStartHike(startSource({kind: 'ors', plan}))} />}
         <Button title={`Izbriši: ${plan.name}`} disabled={store.busy} onPress={() => Alert.alert('Izbrišem načrt?', plan.name, [{text:'Prekliči',style:'cancel'}, {text:'Izbriši',style:'destructive',onPress:() => {void store.write(plan.id, '', true).then(() => {packing?.remove(plan.id); if (editing?.id === plan.id) setEditing(null);}).catch(() => setError('Brisanje ni uspelo. Poskusi znova.'));}}])} />
       </ScrollView>;
     })}

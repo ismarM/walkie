@@ -1,11 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { HIKE, lonLat as _unused, pointOnLine, type Fix, type HikeSource } from '@walkie/shared';
+import { HIKE, buildNavLine, pointOnLine, type Fix, type HikeSource } from '@walkie/shared';
 import { HikeController } from '../src/hike/hike-controller';
 import { createHikeStore, memoryHikeFiles } from '../src/hike/hike-store';
 import type { AccessResult, LocationSource } from '../src/hike/location-source';
-import { buildNavLine } from '@walkie/shared';
-void _unused;
 
 const LAT0 = 46.05, LON0 = 14.5, MLAT = 111194.9, MLON = MLAT * Math.cos(LAT0 * Math.PI / 180);
 const xy = (x: number, y: number) => [LON0 + x / MLON, LAT0 + y / MLAT] as const;

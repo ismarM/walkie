@@ -4,6 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CatalogueError, MAX_TRAIL_PLAN_PAYLOAD_CHARS, SavedTrailPlanSchema, formatHikingDistance, formatSlovenianNumber, poiLineOf, returnOffered, stopFromPoi, trailCopyOf,
   type RouteResult, type SavedTrailPlan, type TrailStop } from '@walkie/shared';
 import { areaName, difficultyOf, HOLD_TEXT, UNREVIEWED_EXPLANATION, UNREVIEWED_LABEL } from '../catalogue/catalogue-format';
+import { sourceFromTrailSession } from '../hike/start-sources';
+import type { HikeSource } from '@walkie/shared';
 import { useCatalogue } from '../catalogue/CatalogueProvider';
 import { DifficultyBadge } from '../components/DifficultyBadge';
 import { Button, Disclosure, Icon, InlineStatus } from '../components/ui';
@@ -24,8 +26,10 @@ type Loaded = {kind: 'loading'} | {kind: 'ready'} | {kind: 'error'; code: string
 
 // F6b: plan, prepare for and save a hike on the actual line of a catalogue trail. A form and a result, not a map editor:
 // direction, optional stops, then the existing preparation (packing, and - only after the model passed validation - time and weather).
-export function TrailPlanScreen({session, routeId, active = true, onBack, onChangeRoute, onShowSaved}: {
+export function TrailPlanScreen({session, routeId, active = true, onBack, onChangeRoute, onShowSaved, onStartHike}: {
   session: TrailPlanSession; routeId: string; active?: boolean; onBack: () => void; onChangeRoute: () => void; onShowSaved: () => void;
+  // F7: plan -> prepare -> start. The hike keeps its own copy of this plan; saving first is not required.
+  onStartHike?: (source: HikeSource | null) => void;
 }) {
   const catalogue = useCatalogue();
   const store = usePlansStore();
@@ -226,6 +230,8 @@ export function TrailPlanScreen({session, routeId, active = true, onBack, onChan
         {!noElevation && session.validated && <View testID="trail-accuracy"><InlineStatus kind="info" message={`${t.accuracyTitle}. ${t.accuracyBody}`} /></View>}
 
         {session.route && <PreparationPanel key={session.route.fingerprint} route={session.route} schedule={session.schedule} active={active} />}
+
+        {onStartHike && plan && <Button title="Začni pohod" icon="play" onPress={() => onStartHike(sourceFromTrailSession(session))} />}
 
         <View style={styles.card} testID="trail-save">
           <Text accessibilityRole="header" style={typography.heading}>{t.saveTitle}</Text>

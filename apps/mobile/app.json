@@ -17,7 +17,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Walkie uporablja tvojo lokacijo le, ko izbereš »Uporabi mojo lokacijo«, da nastaviš točko poti. Sledenja ni."
+          "locationWhenInUsePermission": "Walkie uporablja tvojo lokacijo, ko izbereš »Uporabi mojo lokacijo« in med pohodom, ki ga začneš sam, da prikaže tvoj položaj na poti. Lokacija ostane na telefonu, v ozadju se ne spremlja."
         }
       ]
     ],

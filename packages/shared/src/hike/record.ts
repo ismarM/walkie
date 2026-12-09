@@ -22,10 +22,10 @@ export const NavLineSchema = z.strictObject({
   turnaroundAlongMeters: num.nullable(), loop: z.boolean(), ascentTotalMeters: num.nullable(),
 }).refine(l => l.coordinates.length === l.cumulative.length, 'One distance per vertex');
 const HikeStateSchema = z.strictObject({
-  lifecycle: z.enum(['idle', 'active', 'paused', 'finished']), startedAt: num.nullable(), finishedAt: num.nullable(),
+  lifecycle: z.enum(['idle', 'active', 'paused', 'finished']), startedAt: num.nullable(), finishedAt: num.nullable(), activeSince: num.nullable(),
   pauses: z.array(z.strictObject({from: num, to: num.nullable()})).max(5000),
-  filter: z.strictObject({last: FixSchema.nullable(), trackAnchor: FixSchema.nullable(), trackMeters: num.nonnegative(), movingSeconds: num.nonnegative(),
-    gaps: z.array(GapSchema).max(10_000), jumpRun: z.array(FixSchema).max(10),
+  filter: z.strictObject({last: FixSchema.nullable(), smooth: z.strictObject({recent: z.array(z.strictObject({latitude: lat, longitude: lon})).max(3), anchor: z.strictObject({latitude: lat, longitude: lon}).nullable(), lastMovedT: num.nullable()}), trackMeters: num.nonnegative(), movingSeconds: num.nonnegative(),
+    gaps: z.array(GapSchema).max(10_000), jumpRun: z.array(FixSchema).max(10), staleRun: z.array(FixSchema).max(10),
     rejected: z.strictObject({invalid: int, no_accuracy: int, too_inaccurate: int, stale_time: int, jump: int, teleport: int})}),
   matcher: z.strictObject({currentAlong: num.nullable(), furthestAlong: num, anchorT: num.nullable(), relocate: z.boolean(),
     backtrack: z.strictObject({count: int, along: num}).nullable(), jump: z.strictObject({count: int, along: num}).nullable(),
