@@ -12,6 +12,8 @@ export const hikeStrings = {
     'Preverite vreme in razmere, vzemite zemljevid in povejte nekomu, kam greste. Walkie ne zagotavlja varnosti na poti.',
     'V sili pokličite 112.',
   ],
+  unreviewed: 'Pot iz kataloga ni pregledana; črta je lahko nepopolna in se razlikuje od poti na terenu.',
+  listError: 'Seznama pohodov ni mogoče prebrati.',
   battery: 'Naj bo telefon napolnjen; GPS in zaslon porabljata baterijo.',
   foregroundNote: 'Sledenje deluje, ko je Walkie odprt. Ko se zaslon izklopi ali odprete drugo aplikacijo, se sledenje ustavi; pri vrnitvi v Walkie se vrzel zabeleži.',
   offlineNote: 'Pohod deluje tudi brez povezave. Zemljevid brez povezave ni na voljo; črta poti ostane vidna.',
@@ -25,7 +27,7 @@ export const hikeStrings = {
   planFigures: (meters: number, seconds: number | null) => `${formatHikingDistance(meters)}${seconds !== null ? ` · ${formatHikingDuration(seconds)} (ocena)` : ''}`,
   noTiming: 'Za ta načrt ni časovne ocene, zato ni prikazan predviden prihod.',
   // active
-  walked: 'Prehojeno', remaining: 'Preostalo', arrival: 'Prihod', walkingTime: 'Čas hoje',
+  walked: 'Prehojeno, približno', remaining: 'Preostalo, približno', arrival: 'Prihod', walkingTime: 'Čas hoje',
   approx: (text: string) => `približno ${text}`, ratherOn: (clock: string) => `približno ob ${clock}`,
   drift: (seconds: number) => Math.abs(seconds) < 120 ? 'Približno po načrtu.' : seconds > 0 ? `Približno ${formatHikingDuration(seconds)} za načrtom.` : `Približno ${formatHikingDuration(-seconds)} pred načrtom.`,
   etaBasis: 'Ocena temelji na načrtu, ne na vaši hitrosti.',

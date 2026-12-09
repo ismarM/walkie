@@ -5,7 +5,8 @@ import type { HikeFiles } from './hike-files';
 // another account never sees or restores them; sign-out leaves them for the same account only.
 const SAFE_UID = /^[A-Za-z0-9_-]{1,128}$/;
 const activeName = (uid: string) => { if (!SAFE_UID.test(uid)) throw new Error('Invalid account id.'); return `hike-active-${uid}.json`; };
-const finishedPrefix = (uid: string) => { if (!SAFE_UID.test(uid)) throw new Error('Invalid account id.'); return `hike-finished-${uid}-`; };
+// '.' cannot occur in an account id or a hike id, so one account's prefix can never match another's files.
+const finishedPrefix = (uid: string) => { if (!SAFE_UID.test(uid)) throw new Error('Invalid account id.'); return `hike-finished-${uid}.`; };
 const finishedName = (uid: string, id: string) => `${finishedPrefix(uid)}${id}.json`;
 
 export type LoadedActive = {kind: 'none'} | {kind: 'found'; record: ActiveHike} | {kind: 'unreadable'; reason: ParseFailure};

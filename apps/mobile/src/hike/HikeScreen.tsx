@@ -18,12 +18,12 @@ export function HikeScreen({active, onBack}: {active: boolean; onBack: () => voi
   if (s.phase === 'finished' && s.finished) return <SummaryView hike={s.finished} />;
   if (s.phase === 'restorable' && s.source) return <RestoreView />;
   if ((s.phase === 'running' || s.phase === 'paused') && s.source) return <ActiveView active={active} onBack={onBack} />;
-  if (pending) return <StartView source={pending} onBack={onBack} />;
+  if (pending) return <StartView source={pending} onBack={onBack} active={active} />;
   return <View style={styles.empty} testID="hike-empty"><Text style={typography.body}>{t.noHike}</Text>{s.recoveryProblem && <InlineStatus kind="error" message={t.unreadable} />}<Button title={t.back} variant="secondary" onPress={onBack} /></View>;
 }
 
 // --- start sheet ------------------------------------------------------------------------------------------------------------
-function StartView({source, onBack}: {source: HikeSource; onBack: () => void}) {
+function StartView({source, onBack, active}: {source: HikeSource; onBack: () => void; active: boolean}) {
   const {controller, clearPending, snapshot: s} = useHike();
   const insets = useSafeAreaInsets();
   const [busy, setBusy] = useState(false);
@@ -42,7 +42,8 @@ function StartView({source, onBack}: {source: HikeSource; onBack: () => void}) {
       <Text style={styles.sub}>{t.planFigures(source.line.lengthMeters, source.plannedElapsedSeconds)}</Text>
     </ForestHeader>
     <View style={styles.body}>
-      <View style={styles.preview}><HikeMapPreview source={source} /></View>
+      <View style={styles.preview}>{active && <HikeMapPreview source={source} />}</View>
+      {source.plan.kind === 'catalogue-trail' && <InlineStatus kind="info" message={t.unreviewed} />}
       {source.points === null && <InlineStatus kind="info" message={t.noTiming} />}
       <DaylightCard latitude={first[1]} longitude={first[0]} />
       <Card style={styles.before} >

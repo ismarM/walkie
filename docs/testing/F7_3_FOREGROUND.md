@@ -40,6 +40,12 @@ iOS suspends the app when the screen locks or another app opens, so tracking sto
 
 Record: iPhone model/iOS, plan used, what each step showed, any false or missing warning (with approximate distance), battery % at start/end of the walk.
 
+## Independent review (PR #35) and what it changed
+
+Found and fixed with regression tests: tracking staying silently dead after permission was granted again; a failed finish leaving a "running" zombie; a save racing the finish/discard write resurrecting the active record; finishing a restored hike counting hours of dead time; "Nadaljuj" then "Zavrži" bricking the next start (epoch checks after every await); off-route warning count lost on restart; unsaved plans getting a fabricated plan id; the history list error reusing the wrong copy; the start-sheet map mounting while hidden; account file-prefix collisions (`.` separator); "Pot ni pregledana" now shown on the start sheet for catalogue plans; walked/remaining labelled "približno".
+
+Not done (documented): the "Prihod velja za <date>" note and a "Shrani načrt" offer on the start sheet; the save-error banner has the lowest priority; no tick runs in the restore card.
+
 ## Known limits
 
 - Foreground only (see above); no offline map tiles (F8); catalogue holds/unreviewed notices are shown by the plan screen, not repeated on the start sheet.

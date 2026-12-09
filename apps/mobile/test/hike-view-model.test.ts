@@ -55,7 +55,7 @@ describe('F7 banner priority: one banner at a time', () => {
   });
   it('a start far from the plan is a neutral note, not an off-route verdict', () => {
     const far: HikeState = {...initialHike(), lifecycle: 'active', startedAt: 1, activeSince: 1, lastUsableT: 99_000, lastClass: 'good', lastDistanceToLineM: 2300};
-    const b = pickBanner(snapshot({}, far)); assert.ok(b && b.kind === 'far' && /2,3 km/.test(b.text.replace('.', ',').replace(',,', ',')) || b?.kind === 'far');
+    const b = pickBanner(snapshot({}, far)); assert.ok(b && b.kind === 'far'); assert.match(b.text, /2,3 km/);
   });
 });
 describe('F7 chips and figures never invent values', () => {

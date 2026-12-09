@@ -7,6 +7,8 @@ import type { TrailPlanSession } from '../trail/use-trail-plan';
 
 // F7: where a hike can start from. Each helper reuses the existing plan builders (same validation as saving) and never recalculates a
 // route, requests ORS or reads the catalogue: the hike copies the plan's own geometry. Unsaved plans may be started.
+// An unsaved plan has no stored id: the hike must not point at a plan that does not exist.
+const unsaved = (source: HikeSource | null): HikeSource | null => source && {...source, plan: {...source.plan, planId: null}};
 const guard = (build: () => HikeSource | null) => { try { return build(); } catch { return null; } };
 
 export const sourceFromTrailSession = (session: TrailPlanSession, now = Date.now()): HikeSource | null => guard(() => {
@@ -18,7 +20,7 @@ export const sourceFromTrailSession = (session: TrailPlanSession, now = Date.now
 
 export const sourceFromCreateDraft = (draft: RouteDraft, schedule: PlanScheduleState, name: string, now = Date.now()): HikeSource | null => guard(() => {
   const plan = toSavedPlan(draft, name, 'copy', new Date(now), () => `hike-plan-${now}`, schedule);
-  return plan ? hikeSourceFromStored({kind: 'ors', plan}, now) : null;
+  return plan ? unsaved(hikeSourceFromStored({kind: 'ors', plan}, now)) : null;
 });
 
 export const sourceFromPlanner = (session: Pick<PlanningSession, 'plan' | 'plannedHike' | 'selectedRoute' | 'schedule'>, name: string, now = Date.now()): HikeSource | null => guard(() => {
@@ -26,5 +28,5 @@ export const sourceFromPlanner = (session: Pick<PlanningSession, 'plan' | 'plann
   const parsed = SavedPlanSchema.safeParse({id: `hike-plan-${now}`, name, routeId: session.selectedRoute?.id ?? null, geometrySource: 'openrouteservice',
     orderedWaypoints: [session.plannedHike.start, session.plannedHike.end], plannedStops: [], revision: 1, lastModified: new Date(now).toISOString(),
     request: session.plannedHike, results: session.plan, ...savedScheduleFields(session.schedule.state, {results: session.plan})});
-  return parsed.success ? hikeSourceFromStored({kind: 'ors', plan: {...parsed.data, id: parsed.data.id}}, now) : null;
+  return parsed.success ? unsaved(hikeSourceFromStored({kind: 'ors', plan: parsed.data}, now)) : null;
 });

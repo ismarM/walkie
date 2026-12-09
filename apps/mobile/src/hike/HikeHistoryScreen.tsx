@@ -26,7 +26,7 @@ export function HikeHistoryScreen({active, onBack}: {active: boolean; onBack: ()
   return <ScrollView style={{flex: 1, backgroundColor: colors.canvas}} contentContainerStyle={{paddingBottom: insets.bottom + spacing.xxl}} testID="hike-history">
     <ForestHeader style={styles.header}><Text style={styles.title} accessibilityRole="header">{t.historyTitle}</Text><Text style={styles.sub}>{t.historyNote}</Text></ForestHeader>
     <View style={styles.body}>
-      {error && <InlineStatus kind="error" message={t.unreadable} />}
+      {error && <InlineStatus kind="error" message={t.listError} />}
       {hikes !== null && hikes.length === 0 && <Text style={typography.body}>{t.historyEmpty}</Text>}
       {hikes?.map(hike => <Card key={hike.id}><View testID={`hike-record-${hike.id}`} style={{gap: spacing.sm}}>
         <Text accessibilityRole="header" style={typography.heading}>{hike.plan.name}</Text>

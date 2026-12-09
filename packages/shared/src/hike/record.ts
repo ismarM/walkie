@@ -46,11 +46,11 @@ export const ActiveHikeSchema = z.strictObject({
   v: z.literal(HIKE_RECORD_VERSION), id: IdSchema, uid: z.string().min(1).max(128),
   savedAt: num, plan: PlanRefSchema, line: NavLineSchema, alongs: z.array(num).max(12), points: z.array(PointSchema).max(12).nullable(),
   plannedElapsedSeconds: num.nullable(), plannedWalkingSeconds: num.nullable(),
-  acknowledgedSafetyAt: num.nullable(), engine: HikeStateSchema,
+  acknowledgedSafetyAt: num.nullable(), offRouteWarnings: int.nonnegative(), engine: HikeStateSchema,
 });
 export type ActiveHike = {v: 1; id: string; uid: string; savedAt: number; plan: HikePlanRef; line: NavLine; alongs: number[];
   points: {walkingSecondsFromPrevious: number; breakMinutes: number; label?: string | null | undefined}[] | null;
-  plannedElapsedSeconds: number | null; plannedWalkingSeconds: number | null; acknowledgedSafetyAt: number | null; engine: HikeState};
+  plannedElapsedSeconds: number | null; plannedWalkingSeconds: number | null; acknowledgedSafetyAt: number | null; offRouteWarnings: number; engine: HikeState};
 
 export type ParseFailure = 'too_large' | 'corrupt' | 'version';
 export function parseActiveHike(text: string): {ok: true; record: ActiveHike} | {ok: false; reason: ParseFailure} {

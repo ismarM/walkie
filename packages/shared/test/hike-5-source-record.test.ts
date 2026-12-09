@@ -68,7 +68,7 @@ describe('F7-3 persisted records', () => {
   const line = straight();
   const record = (state = run(line, [started(), ...asEvents(walk(line, {from: 0, to: 400, accuracy: 8, sd: 3, seed: 5}))]).state): ActiveHike => ({v: 1, id: 'hike-1', uid: 'u1', savedAt: T0, plan: {kind: 'ors', planId: null, name: 'Test'},
     line, alongs: [0, line.lengthMeters], points: [{walkingSecondsFromPrevious: 0, breakMinutes: 0, label: null}, {walkingSecondsFromPrevious: 2500, breakMinutes: 0, label: null}],
-    plannedElapsedSeconds: 2500, plannedWalkingSeconds: 2500, acknowledgedSafetyAt: T0, engine: state});
+    plannedElapsedSeconds: 2500, plannedWalkingSeconds: 2500, acknowledgedSafetyAt: T0, offRouteWarnings: 2, engine: state});
   it('round trips an active hike exactly, and resumes deterministically from the restored state', () => {
     const r = record(), parsed = parseActiveHike(serializeActiveHike(r));
     assert.ok(parsed.ok); assert.deepEqual(parsed.ok && parsed.record, JSON.parse(JSON.stringify(r)));

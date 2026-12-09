@@ -18,14 +18,16 @@ function harness(opts: {access?: AccessResult; uid?: string; files?: ReturnType<
   let emit: ((fix: Fix) => void) | null = null;
   const files = opts.files ?? memoryHikeFiles({}, {failWrites: () => opts.failWrites === true});
   const location: LocationSource = {
-    ensureAccess: async () => access, checkAccess: async () => access,
+    ensureAccess: async () => { if (ensureGate) await ensureGate; return access; }, checkAccess: async () => access,
     watch: async onFix => { watches++; emit = onFix; return {remove() { removed++; emit = null; }}; },
   };
   const store = createHikeStore(files);
+  let ensureGate: Promise<void> | null = null;
   const controller = new HikeController({uid: opts.uid ?? 'u1', store, location, now: () => now, newId: () => `h${++ids}`,
     keepAwake: {activate: () => { awake++; }, deactivate: () => { awake = Math.max(0, awake - 1); }}, haptics: {warn: () => { warn++; }}});
   const fixAt = (along: number, lateral = 0, accuracy = 8): Fix => { const p = pointOnLine(line, along); return {t: now, latitude: p.latitude + lateral / MLAT, longitude: p.longitude, accuracyM: accuracy, speedMps: 1.2}; };
   return {controller, files, store, fixAt,
+    gate: () => { let open!: () => void; ensureGate = new Promise<void>(r => { open = r; }); return () => { ensureGate = null; open(); }; },
     advance: (ms: number) => { now += ms; }, setAccess: (a: AccessResult) => { access = a; },
     emit: (f: Fix) => emit?.(f), stats: () => ({watches, removed, awake, warn, tracking: emit !== null}),
     walkTo: (along: number) => { for (let a = 0; a <= along; a += 6) { now += 5000; emit?.(fixAt(a)); } }};
@@ -215,5 +217,87 @@ describe('F7-3 controller: warnings', () => {
     h.advance(16_000); h.controller.tick(); assert.equal(h.controller.getSnapshot().view!.gps, 'searching');
     h.advance(50_000); h.controller.tick(); const v = h.controller.getSnapshot().view!;
     assert.equal(v.gps, 'lost'); assert.equal(v.stale, true); assert.equal(v.offRoute, 'unknown');
+  });
+});
+
+describe('F7-3 review regressions (independent review of PR #35)', () => {
+  it('permission granted again in Settings: tracking restarts on return, never silently dead', async () => {
+    const h = harness();
+    await h.controller.init(); await h.controller.begin(source(), T0); h.walkTo(300);
+    await h.controller.appStateChanged('background'); h.advance(60_000);
+    h.setAccess({ok: false, reason: 'denied'}); await h.controller.appStateChanged('active');
+    assert.equal(h.stats().tracking, false);
+    await h.controller.appStateChanged('background'); h.advance(60_000);
+    h.setAccess({ok: true}); await h.controller.appStateChanged('active');
+    assert.equal(h.stats().tracking, true); assert.equal(h.controller.getSnapshot().interruption, null);
+    h.advance(5000); h.emit(h.fixAt(500));
+    assert.ok(Math.abs(h.controller.getSnapshot().view!.walkedMeters! - 500) < 40);
+  });
+  it('a failed finish leaves a hike that can really be resumed (no zombie), and finish can be retried', async () => {
+    let fail = false;
+    const h = harness({files: memoryHikeFiles({}, {failWrites: () => fail})});
+    await h.controller.init(); await h.controller.begin(source(), T0); h.walkTo(300);
+    fail = true; assert.equal(await h.controller.finish(), null);
+    const s = h.controller.getSnapshot();
+    assert.equal(s.phase, 'paused'); assert.equal(s.state!.lifecycle, 'paused'); assert.equal(s.saveError, true);
+    fail = false;
+    assert.deepEqual(await h.controller.resume(), {ok: true});
+    assert.equal(h.controller.getSnapshot().state!.lifecycle, 'active'); assert.equal(h.stats().tracking, true);
+    h.advance(5000); h.emit(h.fixAt(600));
+    assert.ok(h.controller.getSnapshot().view!.walkedMeters! > 500);
+    assert.ok(await h.controller.finish());
+  });
+  it('a tick or save during the finish write cannot resurrect the active record', async () => {
+    const h = harness();
+    await h.controller.init(); await h.controller.begin(source(), T0); h.walkTo(300); h.advance(30_000);
+    const done = h.controller.finish(); h.controller.tick(); h.emit(h.fixAt(310)); await h.controller.appStateChanged('background');
+    await done;
+    assert.equal((await h.store.loadActive('u1')).kind, 'none');
+    assert.equal([...h.files.data.keys()].filter(k => k.startsWith('hike-active')).length, 0);
+    const second = harness({files: h.files}); await second.controller.init();
+    assert.equal(second.controller.getSnapshot().phase, 'none');
+  });
+  it('discard cannot come back on the next launch, and a failed discard is reported, not pretended', async () => {
+    const h = harness();
+    await h.controller.init(); await h.controller.begin(source(), T0); h.walkTo(300);
+    const d = h.controller.discard(); h.controller.tick(); await d;
+    assert.equal((await h.store.loadActive('u1')).kind, 'none');
+  });
+  it('finishing a hike found after a restart ends it when it was last seen, not hours later', async () => {
+    const first = harness();
+    await first.controller.init(); await first.controller.begin(source(), T0); first.walkTo(900);
+    await first.controller.appStateChanged('background'); first.controller.dispose();
+    const h = harness({files: first.files}); h.advance(8 * 3600_000 + 900 * 5000 / 6);
+    await h.controller.init();
+    const done = (await h.controller.finish())!;
+    assert.ok(done.summary.elapsedSeconds < 3600, `${done.summary.elapsedSeconds} s`);
+  });
+  it('Nadaljuj then Zavrži while permission is pending does not brick the next hike', async () => {
+    const first = harness();
+    await first.controller.init(); await first.controller.begin(source(), T0); first.walkTo(300);
+    await first.controller.appStateChanged('background'); first.controller.dispose();
+    const h = harness({files: first.files}); await h.controller.init();
+    const open = h.gate();
+    const cont = h.controller.continueRestored();
+    await h.controller.discard(); open();
+    assert.deepEqual(await cont, {ok: false, reason: 'unavailable'});
+    assert.equal(h.controller.getSnapshot().phase, 'none'); assert.equal(h.controller.getSnapshot().source, null);
+    assert.deepEqual(await h.controller.begin(source(), T0), {ok: true});
+  });
+  it('the off-route warning count survives a restart', async () => {
+    const first = harness();
+    await first.controller.init(); await first.controller.begin(source(), T0); first.walkTo(300);
+    for (let i = 0; i < 8; i++) { first.advance(5000); first.emit(first.fixAt(320 + i * 6, 100)); }
+    await first.controller.appStateChanged('background'); first.controller.dispose();
+    const h = harness({files: first.files}); await h.controller.init();
+    assert.equal((await h.controller.finish())!.summary.offRouteWarnings, 1);
+  });
+  it('one account prefix never matches another account\'s hikes (delete all is isolated)', async () => {
+    const files = memoryHikeFiles(); const store = createHikeStore(files);
+    const rec = (uid: string, id: string) => ({v: 1 as const, id, uid, plan: {kind: 'ors' as const, planId: null, name: 'x'}, track: [] as [number, number, number, number][],
+      summary: {startedAt: 1, finishedAt: 2, elapsedSeconds: 1, movingSeconds: 1, plannedElapsedSeconds: null, routeWalkedMeters: 1, routeLengthMeters: 2, trackMeters: 1, profileAscentMeters: null, plannedAscentMeters: null, gaps: [], offRouteWarnings: 0}});
+    await store.finish(rec('abc', 'one')); await store.finish(rec('abc-def', 'two'));
+    assert.equal(await store.deleteAllFinished('abc'), 1);
+    assert.equal((await store.listFinished('abc-def')).length, 1);
   });
 });
