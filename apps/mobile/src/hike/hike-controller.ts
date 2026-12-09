@@ -1,0 +1,279 @@
+import { HIKE, initialHike, stepHike, summarize, timelineOfSource, viewOf, type ActiveHike, type Fix, type FinishedHike, type HikeEvent, type HikeNotice, type HikeSource, type HikeState,
+  type HikeView, type PlanTimeline } from '@walkie/shared';
+import type { HikeStore } from './hike-store';
+import type { AccessResult, FixSubscription, LocationSource } from './location-source';
+
+/**
+ * F7-3 foreground hike controller: the one owner of an active hike. It lives above navigation (like the planning sessions), so leaving
+ * the hike screen never stops, pauses or disposes a hike. It never starts tracking without an explicit call (`begin`, `resume`,
+ * `continueRestored`); a restored record is only *offered*. Foreground only: when iOS suspends the app, tracking stops and a gap is recorded.
+ */
+export type Interruption = 'permission' | 'services_off' | 'location_error' | null;
+export type RecoveryProblem = 'corrupt' | 'version' | 'too_large' | null;
+export type HikePhase = 'none' | 'restorable' | 'running' | 'paused' | 'finished';
+export type HikeSnapshot = {
+  phase: HikePhase;
+  ready: boolean;
+  source: HikeSource | null;
+  state: HikeState | null;
+  view: HikeView | null;
+  /** True while a location subscription exists. Never true in `paused`, `finished` or `restorable`. */
+  tracking: boolean;
+  interruption: Interruption;
+  /** Fix accuracy is consistently > 500 m: iOS "Precise Location" is probably off. */
+  reducedAccuracy: boolean;
+  /** The latest saved record could not be written (tracking continues in memory). */
+  saveError: boolean;
+  recoveryProblem: RecoveryProblem;
+  /** Restore offers "finish" instead of "continue" when the last fix is older than STALE_RESTORE_HOURS. */
+  restoreStale: boolean;
+  keepAwake: boolean;
+  /** One transient notice for the UI (an off-route haptic was due, tracking was interrupted while in the background, ...). */
+  lastNotice: HikeNotice | null;
+  backgroundGap: {fromT: number; toT: number} | null;
+  finished: FinishedHike | null;
+  now: number;
+};
+export type Haptics = {warn(): void};
+export type KeepAwake = {activate(): void; deactivate(): void};
+export type ControllerDeps = {
+  uid: string; store: HikeStore; location: LocationSource; now: () => number; keepAwake: KeepAwake; haptics: Haptics; newId: () => string;
+};
+const SAVE_EVERY_MS = 15_000, SAVE_EVERY_CRUMBS = 10, BACKGROUND_GAP_MS = 20_000;
+
+export class HikeController {
+  private snap: HikeSnapshot;
+  private listeners = new Set<() => void>();
+  private source: HikeSource | null = null;
+  private timeline: PlanTimeline | null = null;
+  private state: HikeState = initialHike();
+  private id: string | null = null;
+  private acknowledgedSafetyAt: number | null = null;
+  private subscription: FixSubscription | null = null;
+  private watching = false;
+  private lastSavedAt = 0; private lastSavedCrumbs = 0;
+  private offRouteWarnings = 0;
+  private reducedFixes = 0;
+  private backgroundedAt: number | null = null;
+  private disposed = false;
+
+  constructor(private deps: ControllerDeps) {
+    this.snap = this.makeSnapshot({phase: 'none', ready: false});
+  }
+
+  // --- external store (useSyncExternalStore) ----------------------------------------------------------------------------
+  subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
+  getSnapshot = () => this.snap;
+  private extra: Partial<HikeSnapshot> = {};
+  private publish(patch: Partial<HikeSnapshot> = {}) {
+    this.extra = {...this.extra, ...patch};
+    this.snap = this.makeSnapshot(this.extra);
+    for (const listener of [...this.listeners]) listener();
+  }
+  private makeSnapshot(extra: Partial<HikeSnapshot>): HikeSnapshot {
+    const now = this.deps.now();
+    const phase: HikePhase = extra.phase ?? 'none';
+    const live = this.source !== null && phase !== 'none';
+    const state = live ? this.state : null;
+    const view = live && this.source && state && phase !== 'restorable' ? viewOf(this.source.line, state, this.timeline, now) : null;
+    return {phase, ready: extra.ready ?? false, source: live ? this.source : null, state, view, tracking: this.subscription !== null,
+      interruption: extra.interruption ?? null, reducedAccuracy: extra.reducedAccuracy ?? false, saveError: extra.saveError ?? false,
+      recoveryProblem: extra.recoveryProblem ?? null, restoreStale: extra.restoreStale ?? false, keepAwake: extra.keepAwake ?? true,
+      lastNotice: extra.lastNotice ?? null, backgroundGap: extra.backgroundGap ?? null, finished: extra.finished ?? null, now};
+  }
+
+  // --- startup ----------------------------------------------------------------------------------------------------------
+  /** Loads the saved record (if any) and offers it. It never starts tracking. */
+  async init(): Promise<void> {
+    try {
+      const loaded = await this.deps.store.loadActive(this.deps.uid);
+      if (loaded.kind === 'found') {
+        const r = loaded.record;
+        this.adopt(r);
+        const last = r.engine.lastUsableT ?? r.engine.lastShown?.t ?? r.savedAt;
+        const stale = this.deps.now() - last > HIKE.STALE_RESTORE_HOURS * 3600_000;
+        this.publish({ready: true, phase: 'restorable', restoreStale: stale, recoveryProblem: null});
+      } else this.publish({ready: true, phase: 'none', recoveryProblem: loaded.kind === 'unreadable' ? loaded.reason : null});
+    } catch { this.publish({ready: true, phase: 'none', recoveryProblem: 'corrupt'}); }
+  }
+  private adopt(r: ActiveHike) {
+    this.id = r.id; this.state = r.engine; this.acknowledgedSafetyAt = r.acknowledgedSafetyAt;
+    this.source = {plan: r.plan, line: r.line, alongs: r.alongs, points: r.points, plannedElapsedSeconds: r.plannedElapsedSeconds, plannedWalkingSeconds: r.plannedWalkingSeconds, ascentMeters: r.line.ascentTotalMeters};
+    this.timeline = timelineOfSource(this.source);
+    this.offRouteWarnings = 0;
+  }
+
+  // --- user actions -----------------------------------------------------------------------------------------------------
+  /** Starts a hike. Only after the safety card was accepted and location access exists. */
+  async begin(source: HikeSource, safetyAcceptedAt: number): Promise<AccessResult> {
+    if (this.snap.phase === 'running' || this.snap.phase === 'paused' || this.snap.phase === 'restorable') return {ok: false, reason: 'unavailable'};
+    const access = await this.deps.location.ensureAccess();
+    if (!access.ok) return access;
+    this.source = source; this.timeline = timelineOfSource(source); this.id = this.deps.newId(); this.acknowledgedSafetyAt = safetyAcceptedAt;
+    this.state = stepHike(source.line, initialHike(), {type: 'start', t: this.deps.now()}).state;
+    this.offRouteWarnings = 0; this.reducedFixes = 0; this.lastSavedAt = 0;
+    this.publish({phase: 'running', interruption: null, reducedAccuracy: false, saveError: false, finished: null, lastNotice: null, backgroundGap: null, recoveryProblem: null, restoreStale: false});
+    await this.save(true);
+    await this.startWatching();
+    return {ok: true};
+  }
+  async pause(): Promise<void> {
+    if (this.snap.phase !== 'running') return;
+    this.stopWatching();                                   // pause stops the GPS entirely (spec §4)
+    this.dispatch({type: 'pause', t: this.deps.now()});
+    this.publish({phase: 'paused', interruption: null});
+    await this.save(true);
+  }
+  async resume(): Promise<AccessResult> {
+    if (this.snap.phase !== 'paused') return {ok: false, reason: 'unavailable'};
+    const access = await this.deps.location.ensureAccess();
+    if (!access.ok) { this.publish({interruption: access.reason === 'services_off' ? 'services_off' : 'permission'}); return access; }
+    this.dispatch({type: 'resume', t: this.deps.now()});
+    this.publish({phase: 'running', interruption: null, reducedAccuracy: false});
+    await this.save(true);
+    await this.startWatching();
+    return {ok: true};
+  }
+  /** "Nadaljuj" on the restore card: permission is re-checked, the gap is marked, the next fix is matched globally. */
+  async continueRestored(): Promise<AccessResult> {
+    if (this.snap.phase !== 'restorable' || this.snap.restoreStale) return {ok: false, reason: 'unavailable'};
+    const wasPaused = this.state.lifecycle === 'paused';
+    if (wasPaused) { this.publish({phase: 'paused'}); return {ok: true}; }          // stays paused until the user resumes
+    const access = await this.deps.location.ensureAccess();
+    if (!access.ok) return access;
+    this.dispatch({type: 'restore', t: this.deps.now()});
+    this.publish({phase: 'running', interruption: null, restoreStale: false});
+    await this.save(true);
+    await this.startWatching();
+    return {ok: true};
+  }
+  /** Re-checks access after the user fixed a permission/services interruption, then resumes the subscription. */
+  async retryTracking(): Promise<AccessResult> {
+    if (this.snap.phase !== 'running') return {ok: false, reason: 'unavailable'};
+    const access = await this.deps.location.ensureAccess();
+    if (!access.ok) return access;
+    this.stopWatching();
+    this.dispatch({type: 'restore', t: this.deps.now()});
+    this.publish({interruption: null, reducedAccuracy: false});
+    await this.startWatching();
+    return {ok: true};
+  }
+  async finish(): Promise<FinishedHike | null> {
+    if (!this.source || (this.snap.phase !== 'running' && this.snap.phase !== 'paused' && this.snap.phase !== 'restorable')) return null;
+    this.stopWatching();
+    const t = this.deps.now();
+    if (this.state.lifecycle === 'idle') return null;
+    this.dispatch({type: 'finish', t});
+    const summary = summarize(this.source.line, this.state, this.source.plannedElapsedSeconds, this.offRouteWarnings);
+    if (!summary || !this.id) return null;
+    const record: FinishedHike = {v: 1, id: this.id, uid: this.deps.uid, plan: this.source.plan, summary, track: this.state.breadcrumbs};
+    try { await this.deps.store.finish(record); } catch { this.publish({saveError: true, phase: 'paused'}); return null; }
+    this.deps.keepAwake.deactivate();
+    this.publish({phase: 'finished', finished: record, saveError: false});
+    return record;
+  }
+  /** Drops the active hike (after the UI's confirmation). */
+  async discard(): Promise<void> {
+    this.stopWatching();
+    await this.deps.store.clearActive(this.deps.uid).catch(() => undefined);
+    this.reset();
+  }
+  /** Closes the summary screen. */
+  closeSummary() { this.reset(); }
+  private reset() {
+    this.source = null; this.timeline = null; this.state = initialHike(); this.id = null;
+    this.deps.keepAwake.deactivate();
+    this.extra = {ready: true, keepAwake: this.extra.keepAwake ?? true};
+    this.publish({phase: 'none'});
+  }
+  setKeepAwake(on: boolean) {
+    if (this.subscription) { if (on) this.deps.keepAwake.activate(); else this.deps.keepAwake.deactivate(); }
+    this.publish({keepAwake: on});
+  }
+  acknowledgeOffRoute() { this.dispatch({type: 'acknowledge-off-route', t: this.deps.now()}); this.publish({}); }
+  dismissNotice() { this.publish({lastNotice: null}); }
+
+  // --- clock and lifecycle hooks (called by the provider) -------------------------------------------------------------
+  /** 1 Hz UI tick: GPS-lost detection and figures that depend on the clock. Does not touch the radio. */
+  tick() {
+    if (this.snap.phase === 'running') { this.dispatch({type: 'tick', t: this.deps.now()}); this.maybeSave(); }
+    if (this.snap.phase !== 'none') this.publish({});
+  }
+  /** Foreground-only honesty: leaving the app suspends tracking, so the record is saved now and the gap is explained on return. */
+  async appStateChanged(next: 'active' | 'inactive' | 'background') {
+    if (next === 'background') {
+      if (this.backgroundedAt === null) this.backgroundedAt = this.deps.now();
+      if (this.snap.phase === 'running' || this.snap.phase === 'paused') await this.save(true);
+      return;
+    }
+    if (next !== 'active') return;
+    const away = this.backgroundedAt === null ? 0 : this.deps.now() - this.backgroundedAt;
+    const from = this.backgroundedAt; this.backgroundedAt = null;
+    if (this.snap.phase !== 'running') return;
+    const access = await this.deps.location.checkAccess();
+    if (!access.ok) {
+      this.stopWatching();
+      this.publish({interruption: access.reason === 'services_off' ? 'services_off' : 'permission'});
+      return;
+    }
+    if (this.snap.interruption !== null) this.publish({interruption: null});
+    if (from !== null && away >= BACKGROUND_GAP_MS) {
+      // Tracking was suspended by iOS while the app was away: mark the gap and match the next fix globally.
+      this.dispatch({type: 'restore', t: this.deps.now()});
+      this.publish({backgroundGap: {fromT: from, toT: this.deps.now()}});
+    }
+  }
+  dismissBackgroundGap() { this.publish({backgroundGap: null}); }
+
+  dispose() { this.disposed = true; this.stopWatching(); this.listeners.clear(); }
+
+  // --- internals --------------------------------------------------------------------------------------------------------
+  private async startWatching() {
+    if (this.subscription || this.watching || !this.source) return;
+    this.watching = true;
+    try {
+      const sub = await this.deps.location.watch(fix => this.onFix(fix), () => this.publish({interruption: 'location_error'}));
+      if (this.disposed || (this.snap.phase !== 'running')) { sub.remove(); return; }   // paused/finished while the subscription was being created
+      this.subscription = sub;
+      if (this.snap.keepAwake) this.deps.keepAwake.activate();
+      this.publish({});
+    } finally { this.watching = false; }
+  }
+  private stopWatching() {
+    this.subscription?.remove(); this.subscription = null;
+    this.deps.keepAwake.deactivate();
+  }
+  private onFix(fix: Fix) {
+    if (this.snap.phase !== 'running') return;
+    this.dispatch({type: 'fix', fix});
+    this.maybeSave();
+    this.publish({});
+  }
+  private dispatch(event: HikeEvent) {
+    if (!this.source) return;
+    const r = stepHike(this.source.line, this.state, event);
+    this.state = r.state;
+    for (const notice of r.notices) {
+      if (notice.kind === 'off-route') {
+        if (notice.event.kind === 'enter') this.offRouteWarnings += 1;
+        if ((notice.event.kind === 'enter' || notice.event.kind === 'renotify') && notice.event.haptic) this.deps.haptics.warn();
+      }
+      if (notice.kind === 'rejected' && event.type === 'fix') {
+        if (notice.reason === 'too_inaccurate' && (event.fix.accuracyM ?? 0) > 500) { this.reducedFixes += 1; if (this.reducedFixes >= 3) this.extra = {...this.extra, reducedAccuracy: true}; }
+      } else if (notice.kind !== 'rejected') this.extra = {...this.extra, lastNotice: notice};
+    }
+    if (event.type === 'fix' && this.reducedFixes > 0 && !r.notices.some(n => n.kind === 'rejected')) { this.reducedFixes = 0; this.extra = {...this.extra, reducedAccuracy: false}; }
+  }
+  private maybeSave() {
+    const crumbs = this.state.breadcrumbs.length;
+    if (this.deps.now() - this.lastSavedAt >= SAVE_EVERY_MS || crumbs - this.lastSavedCrumbs >= SAVE_EVERY_CRUMBS) void this.save(false);
+  }
+  private async save(force: boolean): Promise<void> {
+    if (!this.source || !this.id || (!force && this.snap.phase !== 'running')) return;
+    this.lastSavedAt = this.deps.now(); this.lastSavedCrumbs = this.state.breadcrumbs.length;
+    const record: ActiveHike = {v: 1, id: this.id, uid: this.deps.uid, savedAt: this.lastSavedAt, plan: this.source.plan, line: this.source.line, alongs: this.source.alongs, points: this.source.points,
+      plannedElapsedSeconds: this.source.plannedElapsedSeconds, plannedWalkingSeconds: this.source.plannedWalkingSeconds, acknowledgedSafetyAt: this.acknowledgedSafetyAt, engine: this.state};
+    try { await this.deps.store.saveActive(record); if (this.extra.saveError) this.publish({saveError: false}); }
+    catch { if (!this.extra.saveError) this.publish({saveError: true}); }
+  }
+}
