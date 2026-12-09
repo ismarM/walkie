@@ -206,3 +206,40 @@ describe('F7-1 engine lifecycle: pause, resume, restore, finish', () => {
     assert.ok(Object.values(HIKE).every(v => typeof v === 'number'));
   });
 });
+
+describe('F7-1 review regressions: engine view, ETA stops, crumbs, ORS duplicates', () => {
+  it('a hike that has just started is "searching", not "lost"; GPS is lost only 60 s after tracking began without a fix', () => {
+    const line = straight();
+    const r = run(line, [started(T0)]);
+    assert.equal(viewOf(line, r.state, null, T0 + 1000).gps, 'searching');
+    assert.equal(viewOf(line, r.state, null, T0 + 59_000).gps, 'searching');
+    assert.equal(viewOf(line, r.state, null, T0 + 61_000).gps, 'lost');
+    assert.equal(viewOf(line, r.state, null, T0 + 1000).stale, false);
+  });
+  it('after pause and resume the kept position is shown (not stale) until the first new fix, and gps is "searching"', () => {
+    const line = straight(), fixes = walk(line, {from: 0, to: 300, accuracy: 6, sd: 1, seed: 1});
+    const t = fixes.at(-1)!.t;
+    const r = run(line, [started(), ...asEvents(fixes), {type: 'pause', t: t + 1000}, {type: 'resume', t: t + 600_000}]);
+    const v = viewOf(line, r.state, null, t + 605_000);
+    assert.equal(v.gps, 'searching'); assert.equal(v.stale, false); assert.ok(v.walkedMeters! > 250);
+  });
+  it('the planned break of a stop stays ahead until the walker is within 10 m of it (25 m ahead no longer drops it)', () => {
+    const p = planOf('one-way', [{along: 4000, minutes: 15}]);
+    const at = (along: number) => liveEta(p.timeline, {now: T0, along, movingSeconds: 0})!;
+    assert.ok(at(3975).remainingSeconds - at(3995).remainingSeconds > 14 * 60, 'the break leaves the remaining time only on reaching the stop');
+    assert.equal(at(3975).next!.label, 'P4000'); assert.equal(at(3995).next!.isEnd, true);
+  });
+  it('breadcrumbs are decimated at the cap, never grown without bound', () => {
+    const line = straight();
+    const crumbs = Array.from({length: 20_000}, (_, i) => [T0 + i * 1000, 46.05, 14.5 + i * 1e-7, 8] as [number, number, number, number]);
+    const state = {...run(line, [started(), ...asEvents(walk(line, {from: 0, to: 30, accuracy: 6, sd: 1, seed: 1}))]).state};
+    const big = {...state, breadcrumbs: crumbs, lastCrumbT: crumbs.at(-1)![0]};
+    const r = run(line, asEvents(walk(line, {from: 600, to: 640, accuracy: 6, sd: 1, seed: 2, t0: T0 + 30_000_000})), big);
+    assert.ok(r.state.breadcrumbs.length < 20_000 && r.state.breadcrumbs.length > 9_000, `${r.state.breadcrumbs.length}`);
+  });
+  it('ORS geometry with duplicate vertices keeps leg end positions correct (indexes refer to the raw geometry)', () => {
+    const raw = [lonLat(0, 0), lonLat(0, 0), lonLat(500, 0), lonLat(500, 0), lonLat(500, 0), lonLat(1000, 0)];
+    const s = navSourceFromOrs({coordinates: raw, distanceMeters: 1000, elevationGainMeters: null, legEndIndexes: [4, 5], stops: []})!;
+    assert.ok(Math.abs(s.alongs[1]! - 500) < 1, `${s.alongs[1]}`); assert.equal(s.line.coordinates.length, 3);
+  });
+});

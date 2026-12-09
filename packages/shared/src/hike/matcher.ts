@@ -57,9 +57,11 @@ function candidatesNear(line: NavLine, fix: Fix, radius: number, prior: number |
   }
   return groups.map(g => {
     const dmin = Math.min(...g.map(p => p.distanceMeters));
-    const ok = g.filter(p => p.distanceMeters <= dmin + Math.max(8, 0.5 * accuracy));
-    const pick = prior === null ? ok.reduce((b, p) => p.alongMeters < b.alongMeters ? p : b)
-      : ok.reduce((b, p) => forwardScore(p.alongMeters - prior) < forwardScore(b.alongMeters - prior) ? p : b);
+    // Without a prior (first fix of a hike) legs 15 m apart cannot be told apart by noise of that size: the hike starts at the start.
+    const ok = g.filter(p => p.distanceMeters <= dmin + (prior === null ? Math.max(15, accuracy) : Math.max(8, 0.5 * accuracy)));
+    const atStart = prior === null ? ok.filter(p => p.alongMeters <= START_ALONG_M) : [];
+    const pick = prior === null ? (atStart.length ? atStart : ok).reduce((b, p) => p.alongMeters < b.alongMeters ? p : b)
+      : ok.reduce((b, p) => forwardScore(p.alongMeters - prior) + 2 * p.distanceMeters < forwardScore(b.alongMeters - prior) + 2 * b.distanceMeters ? p : b);
     return {along: pick.alongMeters, d: pick.distanceMeters};
   });
 }
@@ -78,7 +80,7 @@ function relocateMatch(line: NavLine, state: MatcherState, fix: Fix): {state: Ma
       result: {status: 'matched', along: cur, distanceM: c.d, nearestAlong: nearest.alongMeters, relocated: true} as MatchResult};
   };
   const prior = state.currentAlong;
-  if (prior !== null) return accept(cands.reduce((b, c) => forwardScore(c.along - prior) < forwardScore(b.along - prior) ? c : b));
+  if (prior !== null) return accept(cands.reduce((b, c) => forwardScore(c.along - prior) + 2 * c.d < forwardScore(b.along - prior) + 2 * b.d ? c : b));
   if (cands.length === 1) return accept(cands[0]!);
   const atStart = cands.filter(c => c.along <= START_ALONG_M);
   if (atStart.length) return accept(atStart.reduce((b, c) => c.d < b.d ? c : b));
@@ -142,7 +144,11 @@ export function matchFix(line: NavLine, state: MatcherState, fix: Fix): {state: 
   }
   next.jump = null;
   const matched = chosen.along;
-  if (matched >= cur) {
+  // A device that reports it is standing still does not advance on position noise alone (F7-1 review: forward ratchet).
+  const standing = fix.speedMps !== undefined && fix.speedMps !== null && fix.speedMps >= 0 && fix.speedMps < HIKE.STATIONARY_SPEED_MPS;
+  if (matched >= cur && standing && matched - cur < Math.max(10, 2 * a)) {
+    next = {...next, anchorT: fix.t, backtrack: null};
+  } else if (matched >= cur) {
     next = {...next, currentAlong: matched, anchorT: fix.t, backtrack: null};
   } else if (cur - matched <= HIKE.BACKTRACK_M) {
     next = {...next, anchorT: fix.t, backtrack: null};
