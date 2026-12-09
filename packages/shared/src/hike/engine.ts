@@ -15,6 +15,8 @@ export type Lifecycle = 'idle' | 'active' | 'paused' | 'finished';
 export type HikeState = {
   lifecycle: Lifecycle;
   startedAt: number | null; finishedAt: number | null;
+  /** Start of the current tracking stretch (start, resume, restore): GPS is only "lost" 60 s after this when no fix has arrived yet. */
+  activeSince: number | null;
   pauses: {from: number; to: number | null}[];
   filter: FixFilterState; matcher: MatcherState; offRoute: OffRouteState;
   /** Last usable (good/fair) fix and its class; `lastShown` also includes poor fixes (drawn with an accuracy circle). */
@@ -30,7 +32,7 @@ export type HikeState = {
 export const MAX_CRUMBS = 20_000;
 export const CRUMB_MIN_M = 15, CRUMB_MIN_S = 30;
 
-export const initialHike = (): HikeState => ({lifecycle: 'idle', startedAt: null, finishedAt: null, pauses: [], filter: initialFilter(), matcher: initialMatcher(),
+export const initialHike = (): HikeState => ({lifecycle: 'idle', startedAt: null, finishedAt: null, activeSince: null, pauses: [], filter: initialFilter(), matcher: initialMatcher(),
   offRoute: initialOffRoute(), lastUsableT: null, lastClass: null, lastShown: null, lastMatchedAlong: null, breadcrumbs: [], lastCrumbT: null,
   arrivalPrompted: false, lastDistanceToLineM: null, lastMatchStatus: null, lastSpeedMps: null});
 
@@ -60,7 +62,7 @@ export function stepHike(line: NavLine, state: HikeState, event: HikeEvent): {st
   switch (event.type) {
     case 'start':
       if (state.lifecycle !== 'idle') return {state, notices};
-      return {state: {...initialHike(), lifecycle: 'active', startedAt: event.t}, notices};
+      return {state: {...initialHike(), lifecycle: 'active', startedAt: event.t, activeSince: event.t}, notices};
     case 'pause':
       if (state.lifecycle !== 'active') return {state, notices};
       return {state: {...state, lifecycle: 'paused', pauses: [...state.pauses, {from: event.t, to: null}], filter: markGap(state.filter, event.t, 'pause'),
@@ -68,12 +70,12 @@ export function stepHike(line: NavLine, state: HikeState, event: HikeEvent): {st
     case 'resume': {
       if (state.lifecycle !== 'paused') return {state, notices};
       const pauses = state.pauses.map((p, i) => i === state.pauses.length - 1 && p.to === null ? {...p, to: event.t} : p);
-      return {state: {...state, lifecycle: 'active', pauses, filter: resumeFilter(state.filter, event.t), matcher: requestRelocation(state.matcher),
+      return {state: {...state, lifecycle: 'active', activeSince: event.t, pauses, filter: resumeFilter(state.filter, event.t), matcher: requestRelocation(state.matcher),
         offRoute: {...initialOffRoute(), acknowledgedAt: state.offRoute.acknowledgedAt}, lastUsableT: null, lastClass: null, lastShown: null}, notices};
     }
     case 'restore': {
       if (state.lifecycle === 'idle' || state.lifecycle === 'finished') return {state, notices};
-      return {state: {...state, filter: resumeFilter(markGap(state.filter, event.t, 'interruption'), event.t), matcher: requestRelocation(state.matcher),
+      return {state: {...state, activeSince: event.t, filter: resumeFilter(markGap(state.filter, event.t, 'interruption'), event.t), matcher: requestRelocation(state.matcher),
         offRoute: initialOffRoute(), lastUsableT: null, lastClass: null, lastShown: null}, notices};
     }
     case 'finish': {
@@ -104,7 +106,7 @@ export function stepHike(line: NavLine, state: HikeState, event: HikeEvent): {st
       next.lastUsableT = fix.t; next.lastClass = cls;
       const m = matchFix(line, next.matcher, fix);
       next.matcher = m.state; next.lastMatchStatus = m.result.status; next.lastDistanceToLineM = m.result.distanceM;
-      if (m.result.relocated) notices.push({kind: 'relocated'});
+      if (m.result.relocated && state.matcher.currentAlong !== null) notices.push({kind: 'relocated'});
       if (m.result.status === 'ambiguous') notices.push({kind: 'ambiguous'});
       if (m.result.along !== null) next.lastMatchedAlong = m.result.along;
       if (m.result.distanceM !== null) {
@@ -145,9 +147,11 @@ export type HikeView = {
 
 export function viewOf(line: NavLine, state: HikeState, timeline: PlanTimeline | null, now: number): HikeView {
   const along = state.matcher.currentAlong;
-  const sinceUsable = state.lastUsableT === null ? Infinity : (now - state.lastUsableT) / 1000;
+  // Before the first usable fix of a stretch the reference is the moment tracking began: "searching" first, "lost" only after 60 s.
+  const reference = state.lastUsableT ?? state.activeSince ?? state.startedAt;
+  const sinceUsable = reference === null ? 0 : Math.max(0, (now - reference) / 1000);
   const active = state.lifecycle === 'active';
-  const gps: GpsStatus = !active ? 'none' : sinceUsable >= HIKE.GPS_LOST_S ? 'lost' : sinceUsable >= HIKE.GPS_STALE_S ? 'searching' : state.lastUsableT === null ? 'searching' : 'ok';
+  const gps: GpsStatus = !active ? 'none' : sinceUsable >= HIKE.GPS_LOST_S ? 'lost' : state.lastUsableT === null || sinceUsable >= HIKE.GPS_STALE_S ? 'searching' : 'ok';
   const stale = active && gps === 'lost' && along !== null;
   const end = state.finishedAt ?? now;
   const paused = state.pauses.reduce((s, p) => s + Math.max(0, (p.to ?? end) - p.from), 0);

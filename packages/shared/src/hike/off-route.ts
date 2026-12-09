@@ -59,7 +59,8 @@ export function stepOffRoute(state: OffRouteState, input: {t: number; distanceM:
   const base = s.acknowledgedAt;
   const waited = base !== null && s.lastNotifiedAt !== null && input.t - Math.max(base, s.lastNotifiedAt) >= HIKE.RENOTIFY_SECONDS * 1000;
   if (grew || waited) {
-    const resting = (input.speedMps ?? Infinity) < HIKE.RESTING_SPEED_MPS;
+    const known = input.speedMps !== undefined && input.speedMps !== null && input.speedMps >= 0;   // -1 means unknown on iOS
+    const resting = known && input.speedMps! < HIKE.RESTING_SPEED_MPS;
     return {state: {...s, lastNotifiedDistanceM: input.distanceM, lastNotifiedAt: input.t, acknowledgedAt: null}, event: {kind: 'renotify', distanceM: input.distanceM, haptic: !resting}};
   }
   return {state: s, event: null};

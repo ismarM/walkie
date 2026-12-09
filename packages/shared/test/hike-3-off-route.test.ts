@@ -63,6 +63,11 @@ describe('F7-1 off-route state machine', () => {
     const walking = stepOffRoute(entered, {t: T0 + 100_000, distanceM: 200, accuracyM: 8, speedMps: 1.1});
     assert.ok(walking.event && walking.event.kind === 'renotify' && walking.event.haptic === true);
   });
+  it('an unknown speed (-1 from iOS) is not resting: the renotify keeps its haptic', () => {
+    const entered = feed(Array.from({length: 5}, (_, i) => ({s: i * 8, d: 80}))).state;
+    const r = stepOffRoute(entered, {t: T0 + 100_000, distanceM: 200, accuracyM: 8, speedMps: -1});
+    assert.ok(r.event && r.event.kind === 'renotify' && r.event.haptic === true);
+  });
   it('enter carries a haptic; GPS lost (60 s without a usable fix) drops every verdict', () => {
     const entered = feed(Array.from({length: 5}, (_, i) => ({s: i * 8, d: 80}))).state;
     const t = tickOffRoute(entered, T0 + 32_000 + 59_000);

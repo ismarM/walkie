@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {describe, it} from 'node:test';
 import {HIKE, acceptFix, buildNavLine, classifyAccuracy, initialFilter, markGap, pointOnLine, resumeFilter, type Fix} from '../src';
-import {T0, lonLat, outAndBack, shifted, straight, walk} from './hike-fixtures';
+import {T0, lonLat, outAndBack, rng, shifted, straight, walk} from './hike-fixtures';
 
 const fix = (t: number, x: number, y: number, accuracyM: number | null = 10): Fix => { const [lon, lat] = lonLat(x, y); return {t, latitude: lat, longitude: lon, accuracyM}; };
 const feed = (fixes: Fix[]) => { let s = initialFilter(); const verdicts = fixes.map(f => { const r = acceptFix(s, f); s = r.state; return r.verdict; }); return {s, verdicts}; };
@@ -50,9 +50,10 @@ describe('F7-1 fix pipeline: accuracy filtering', () => {
     assert.deepEqual(reasons, ['no_accuracy', 'no_accuracy', 'too_inaccurate', 'invalid', 'invalid', 'invalid']);
   });
   it('accepts a poor fix but never counts it as track distance', () => {
-    const {s, verdicts} = feed([fix(T0, 0, 0, 10), fix(T0 + 5000, 10, 0, 80), fix(T0 + 10000, 20, 0, 10)]);
-    assert.deepEqual(verdicts.map(v => v.ok && v.cls), ['good', 'poor', 'good']);
-    assert.ok(Math.abs(s.trackMeters - 20) < 0.5, `track ${s.trackMeters}`);
+    const withPoor = feed([fix(T0, 0, 0, 5), fix(T0 + 5000, 20, 0, 80), fix(T0 + 10000, 60, 0, 5)]);
+    assert.deepEqual(withPoor.verdicts.map(v => v.ok && v.cls), ['good', 'poor', 'good']);
+    const without = feed([fix(T0, 0, 0, 5), fix(T0 + 10000, 60, 0, 5)]);
+    assert.ok(withPoor.s.trackMeters > 0 && withPoor.s.trackMeters === without.s.trackMeters, `poor fix changed the track: ${withPoor.s.trackMeters} vs ${without.s.trackMeters}`);
   });
   it('rejects a timestamp that is not after the previous accepted fix', () => {
     const {verdicts} = feed([fix(T0, 0, 0), fix(T0, 1, 0), fix(T0 - 1000, 1, 0)]);
@@ -77,10 +78,10 @@ describe('F7-1 fix pipeline: location jumps', () => {
     assert.deepEqual(verdicts.map(v => v.ok ? 'ok' : v.reason), ['ok', 'jump', 'jump', 'jump', 'ok']);
   });
   it('a long silence is a gap, not a jump, and its distance is not bridged', () => {
-    const {s, verdicts} = feed([fix(T0, 0, 0), fix(T0 + 5000, 10, 0), fix(T0 + 5000 + 300_000, 700, 0), fix(T0 + 305_000 + 5000, 710, 0)]);
+    const {s, verdicts} = feed([fix(T0, 0, 0, 3), fix(T0 + 5000, 20, 0, 3), fix(T0 + 5000 + 300_000, 700, 0, 3), fix(T0 + 305_000 + 5000, 720, 0, 3)]);
     assert.deepEqual(verdicts.map(v => v.ok), [true, true, true, true]);
     assert.equal(s.gaps.length, 1); assert.equal(s.gaps[0]!.reason, 'gps_lost');
-    assert.ok(Math.abs(s.trackMeters - 20) < 1, `10 + 10 m, not 700: ${s.trackMeters}`);
+    assert.ok(s.trackMeters > 5 && s.trackMeters < 45, `20 + 20 m at most, not 700: ${s.trackMeters}`);
   });
 });
 
@@ -97,11 +98,41 @@ describe('F7-1 fix pipeline: track distance', () => {
     assert.ok(s.movingSeconds > 2000);
   });
   it('a pause is a gap and the first fix after resume starts a new segment', () => {
-    let s = feed([fix(T0, 0, 0), fix(T0 + 5000, 10, 0)]).s;
-    s = resumeFilter(markGap(s, T0 + 6000, 'pause'), T0 + 600_000);
-    const r = acceptFix(s, fix(T0 + 601_000, 2000, 0));
+    let s = feed([fix(T0, 0, 0, 3), fix(T0 + 5000, 20, 0, 3), fix(T0 + 10000, 40, 0, 3)]).s;
+    const before = s.trackMeters;
+    s = resumeFilter(markGap(s, T0 + 11000, 'pause'), T0 + 600_000);
+    const r = acceptFix(s, fix(T0 + 601_000, 2000, 0, 3));
     assert.ok(r.verdict.ok, 'far from the paused position is fine after a resume');
-    assert.ok(Math.abs(r.state.trackMeters - 10) < 0.5);
+    assert.equal(r.state.trackMeters, before, 'the 2 km to the new place is not walked distance');
     assert.equal(r.state.gaps.at(-1)?.reason, 'pause');
+  });
+});
+
+describe('F7-1 review regressions (independent review of PR #33)', () => {
+  it('standing still with realistic Gaussian noise (accuracy 15, sd 10) adds almost nothing, with or without a reported speed', () => {
+    for (const speedMps of [undefined, 0, -1] as const) {
+      const g = rng(77);
+      const fixes: Fix[] = Array.from({length: 400}, (_, i) => { const [lon, lat] = lonLat(g.gauss() * 10, g.gauss() * 10); return {t: T0 + i * 3000, latitude: lat, longitude: lon, accuracyM: 15, ...(speedMps === undefined ? {} : {speedMps})}; });
+      const {s} = feed(fixes);
+      assert.ok(s.trackMeters < 150, `speed ${speedMps}: wander counted ${s.trackMeters} m in 20 minutes`);
+      assert.ok(s.movingSeconds < 300, `moving ${s.movingSeconds} s of 1200 s standing`);
+    }
+  });
+  it('walking slowly at fair accuracy still counts as moving time when the device reports a speed', () => {
+    const fixes = walk(straight(), {from: 0, to: 200, speed: 0.6, everyS: 3, accuracy: 45, sd: 15, seed: 5});
+    const {s} = feed(fixes);
+    const elapsed = (fixes.at(-1)!.t - fixes[0]!.t) / 1000;
+    assert.ok(s.movingSeconds > elapsed * 0.9, `moving ${s.movingSeconds} of ${elapsed}`);
+  });
+  it('a reported speed of -1 (unknown) is not "standing still"', () => {
+    const r = acceptFix(initialFilter(), {...fix(T0, 0, 0), speedMps: -1});
+    assert.ok(r.verdict.ok && r.verdict.fix.speedMps === null);
+  });
+  it('one fix with a future timestamp does not lock out the fixes after it', () => {
+    const fixes = walk(straight(), {from: 0, to: 300, accuracy: 6, sd: 1, seed: 3});
+    const bad = {...fixes[3]!, t: fixes[3]!.t + 3_600_000};
+    const {verdicts} = feed([...fixes.slice(0, 3), bad, ...fixes.slice(4)]);
+    const accepted = verdicts.slice(4).filter(v => v.ok).length;
+    assert.ok(accepted >= verdicts.length - 4 - 3, `only ${accepted} of ${verdicts.length - 4} later fixes accepted`);
   });
 });

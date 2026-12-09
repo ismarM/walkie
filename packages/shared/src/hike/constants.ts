@@ -15,7 +15,7 @@ export const HIKE = {
   /** This many mutually consistent rejected-as-jump fixes re-baseline the filter (the earlier fix was the wrong one). */
   REBASELINE_FIXES: 3,
   /** Track segments shorter than max(3 m, 1·accuracy) add no distance (standing still with wandering fixes). */
-  TRACK_MIN_SEGMENT_M: 3, TRACK_ACCURACY_FACTOR: 1,
+  TRACK_MIN_SEGMENT_M: 3, TRACK_ACCURACY_FACTOR: 2, SMOOTH_FIXES: 3, STATIONARY_SPEED_MPS: 0.3, STALE_REBASELINE_FIXES: 3,
   /** `near` d ≤ max(30, a); `off` d > max(50, 2a): line error, wide paths and simplification. */
   NEAR_BASE_M: 30, OFF_BASE_M: 50, OFF_ACCURACY_FACTOR: 2,
   OFF_MIN_FIXES: 4, OFF_MIN_SECONDS: 25, RECOVER_MIN_FIXES: 2, RECOVERED_SHOWN_S: 5,
@@ -37,8 +37,8 @@ export const HIKE = {
   /** Distinct passes of the line must be at least this far apart along it to be separate candidates. */
   PASS_SEPARATION_M: 120,
   ARRIVAL_M: 40, LOOP_ARRIVAL_PROGRESS: 0.9,
-  /** Standing at a stop: its planned break is not added to the remaining time. */
-  AT_STOP_M: 25,
+  /** A stop counts as reached from this far before it: its planned break is then no longer ahead (F7-1 review: 25 m dropped the break too early). */
+  AT_STOP_M: 10,
   STALE_RESTORE_HOURS: 12,
 } as const;
 export type FixClass = 'good' | 'fair' | 'poor';

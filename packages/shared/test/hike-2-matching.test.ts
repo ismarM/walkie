@@ -51,7 +51,25 @@ describe('F7-1 matching: switchbacks', () => {
     // push every fix 9 m north, i.e. toward the next parallel leg
     const nudged = fixes.map(f => shifted(f, 0, 9));
     const a = alongs(line, nudged);
-    a.forEach((v, i) => { const truth = i * 5; assert.ok(v === null || v <= truth + 150, `skipped legs at fix ${i}: ${v} vs ${truth}`); });
+    a.forEach((v, i) => { const truth = i * 5; assert.ok(v === null || Math.abs(v - truth) <= 60, `skipped legs at fix ${i}: ${v} vs ${truth}`); });
+  });
+});
+
+describe('F7-1 matching: first fix on switchbacks (review)', () => {
+  it('with no prior, noisy first fixes on parallel legs 15 m apart start at the start, not 250 m up', () => {
+    const line = switchbacks();
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const fixes = walk(line, {from: 0, to: 30, accuracy: 8, sd: 8, speed: 0.5, seed});
+      const a = alongs(line, fixes);
+      a.forEach((v, i) => assert.ok(v === null || v < 150, `seed ${seed} fix ${i}: ${v}`));
+    }
+  });
+  it('a stationary device does not creep forward on position noise', () => {
+    const line = straight();
+    const g = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => ({...walk(line, {from: 500, to: 500.1, accuracy: 15, sd: 0, seed: 1})[0]!, t: T0 + i * 5000, speedMps: 0}));
+    const noisy = g.map((f, i) => shifted(f, (i % 2 ? 1 : -1) * 9, 0));
+    const a = alongs(line, noisy);
+    assert.ok(Math.max(...a.map(v => v ?? 0)) - Math.min(...a.map(v => v ?? 9999)) < 25, `${a}`);
   });
 });
 

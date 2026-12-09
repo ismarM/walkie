@@ -16,7 +16,7 @@ export function buildTimeline(alongs: readonly number[], points: readonly Timeli
   if (alongs.some((a, i) => !Number.isFinite(a) || (i > 0 && a < alongs[i - 1]!))) return null;
   let walk = 0;
   const knots = points.map((p, i) => {
-    if (!(p.walkingSecondsFromPrevious >= 0) || !(p.breakMinutes >= 0)) return null;
+    if (!Number.isFinite(p.walkingSecondsFromPrevious) || p.walkingSecondsFromPrevious < 0 || !Number.isFinite(p.breakMinutes) || p.breakMinutes < 0) return null;
     walk += i === 0 ? 0 : p.walkingSecondsFromPrevious;
     return {alongMeters: alongs[i]!, walkSeconds: walk, breakSeconds: i === 0 || i === points.length - 1 ? 0 : p.breakMinutes * 60, label: p.label ?? null};
   });
@@ -41,7 +41,8 @@ export function plannedWalkingAt(tl: PlanTimeline, along: number): number {
 }
 
 /** A stop's planned break counts as still ahead only while the walker is not yet at it. */
-const breaksAhead = (tl: PlanTimeline, along: number) => tl.knots.reduce((s, k) => s + (k.alongMeters > along + HIKE.AT_STOP_M ? k.breakSeconds : 0), 0);
+const reached = (k: TimelineKnot, along: number) => along >= k.alongMeters - HIKE.AT_STOP_M;
+const breaksAhead = (tl: PlanTimeline, along: number) => tl.knots.reduce((s, k) => s + (reached(k, along) ? 0 : k.breakSeconds), 0);
 
 export type LiveEta = {
   /** Epoch ms: now + remaining planned walking + remaining planned breaks. Includes all delay so far. */
@@ -55,10 +56,10 @@ export function liveEta(tl: PlanTimeline | null, input: {now: number; along: num
   const along = input.along;
   const walkAt = plannedWalkingAt(tl, along);
   const remaining = Math.max(0, totalWalk(tl) - walkAt) + breaksAhead(tl, along);
-  const nextKnot = tl.knots.find((k, i) => i > 0 && k.alongMeters > along + HIKE.AT_STOP_M) ?? null;
+  const nextKnot = tl.knots.find((k, i) => i > 0 && !reached(k, along)) ?? null;
   let next: LiveEta['next'] = null;
   if (nextKnot) {
-    const between = tl.knots.filter(k => k.alongMeters > along + HIKE.AT_STOP_M && k.alongMeters < nextKnot.alongMeters).reduce((s, k) => s + k.breakSeconds, 0);
+    const between = tl.knots.filter(k => !reached(k, along) && k.alongMeters < nextKnot.alongMeters).reduce((s, k) => s + k.breakSeconds, 0);
     const seconds = Math.max(0, nextKnot.walkSeconds - walkAt) + between;
     next = {label: nextKnot.label, alongMeters: nextKnot.alongMeters, distanceMeters: Math.max(0, nextKnot.alongMeters - along), arriveAt: input.now + seconds * 1000, isEnd: nextKnot === tl.knots.at(-1)};
   }
