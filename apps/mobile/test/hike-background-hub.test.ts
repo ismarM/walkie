@@ -20,6 +20,15 @@ describe('F7-4/F7-6 JS gate', () => {
     assert.equal(isBackgroundGateOpen(undefined), false);
     for (const flag of ['0', 'true', '', ' 1', 'yes']) assert.equal(isBackgroundGateOpen(flag), false, flag);
   });
+  it('reads EXPO_PUBLIC_F7_BACKGROUND (and no other variable) by default', () => {
+    const before = {a: process.env.EXPO_PUBLIC_F7_BACKGROUND, b: process.env.WALKIE_F7_BACKGROUND};
+    try {
+      delete process.env.EXPO_PUBLIC_F7_BACKGROUND; process.env.WALKIE_F7_BACKGROUND = '1';
+      assert.equal(isBackgroundGateOpen(), false);
+      process.env.EXPO_PUBLIC_F7_BACKGROUND = '1';
+      assert.equal(isBackgroundGateOpen(), true);
+    } finally { for (const [k, v] of [['EXPO_PUBLIC_F7_BACKGROUND', before.a], ['WALKIE_F7_BACKGROUND', before.b]] as const) { if (v === undefined) delete process.env[k]; else process.env[k] = v; } }
+  });
 });
 
 describe('F7-4 hub: session marker and journal', () => {

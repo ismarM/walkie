@@ -22,14 +22,20 @@ describe('F7-4 native gate: UIBackgroundModes location only in an explicit backg
   it('the default build, a preview build and a production build never enable the iOS background location mode', () => {
     for (const flag of [undefined, '', '0', 'true', 'yes']) assert.equal(location(configWith(flag)).isIosBackgroundLocationEnabled, undefined, String(flag));
   });
-  it('WALKIE_F7_BACKGROUND=1 enables it, with a truthful permission text', () => {
-    const options = location(configWith('1'));
+  it('WALKIE_F7_BACKGROUND=1 in the development-background profile enables it, with a truthful permission text', () => {
+    const options = location(configWith('1', 'development-background'));
     assert.equal(options.isIosBackgroundLocationEnabled, true);
     assert.match(String(options.locationWhenInUsePermission), /sledenje v ozadju/);
   });
   it('a leaked flag is ignored in any EAS build that is not the development-background profile', () => {
     for (const profile of ['production', 'preview', 'development']) assert.equal(location(configWith('1', profile)).isIosBackgroundLocationEnabled, undefined, profile);
+    assert.equal(location(configWith('1', '')).isIosBackgroundLocationEnabled, undefined, 'a local/empty profile needs the explicit local opt-in too');
     assert.equal(location(configWith('1', 'development-background')).isIosBackgroundLocationEnabled, true);
+  });
+  it('a local non-EAS build gets the mode only with the explicit local opt-in (a stray .env value is not enough)', () => {
+    process.env.WALKIE_F7_BACKGROUND_LOCAL = '1';
+    try { assert.equal(location(configWith('1')).isIosBackgroundLocationEnabled, true); } finally { delete process.env.WALKIE_F7_BACKGROUND_LOCAL; }
+    assert.equal(location(configWith('1')).isIosBackgroundLocationEnabled, undefined);
   });
   it('no UIBackgroundModes is hard-coded anywhere in the static config', () => {
     assert.equal(JSON.stringify(appJson).includes('UIBackgroundModes'), false);
@@ -42,10 +48,10 @@ describe('F7-4 native gate: UIBackgroundModes location only in an explicit backg
     return (JSON.parse(out) as {ios: {infoPlist: Record<string, unknown>}}).ios.infoPlist;
   };
   it('Info.plist of a normal/production build has no background modes at all and only truthful, Slovenian location texts', () => {
-    for (const env of [{}, {EAS_BUILD_PROFILE: "production"}, {WALKIE_F7_BACKGROUND: "1", EAS_BUILD_PROFILE: "production"}] as Record<string, string>[]) {
+    for (const env of [{}, {EAS_BUILD_PROFILE: "production"}, {WALKIE_F7_BACKGROUND: "1", EAS_BUILD_PROFILE: "production"}, {WALKIE_F7_BACKGROUND: "1", EAS_BUILD_PROFILE: "preview"}, {WALKIE_F7_BACKGROUND: "1", EAS_BUILD_PROFILE: "development"}] as Record<string, string>[]) {
       const plist = introspect(env);
       assert.equal(plist.UIBackgroundModes, undefined, JSON.stringify(env));
-      assert.equal(plist.NSMotionUsageDescription, undefined);
+      assert.match(String(plist.NSMotionUsageDescription), /ne uporablja podatkov o gibanju/);
       assert.equal(plist.NSLocationTemporaryUsageDescriptionDictionary, undefined);
       for (const key of ['NSLocationWhenInUseUsageDescription', 'NSLocationAlwaysAndWhenInUseUsageDescription', 'NSLocationAlwaysUsageDescription'])
         assert.doesNotMatch(String(plist[key]), /\$\(PRODUCT_NAME\)|Allow /, key);
@@ -59,7 +65,7 @@ describe('F7-4 native gate: UIBackgroundModes location only in an explicit backg
   });
   it('the default permission texts never claim background tracking and never ask for "Always"', () => {
     const options = location(configWith(undefined));
-    assert.equal(options.motionUsagePermission, false); assert.equal(options.locationFullAccuracyPermission, false);
+    assert.match(String(options.motionUsagePermission), /ne uporablja podatkov o gibanju/); assert.equal(options.locationFullAccuracyPermission, false);
     assert.match(String(options.locationWhenInUsePermission), /v ozadju se ne spremlja/);
     assert.match(String(options.locationAlwaysAndWhenInUsePermission), /ne zahteva dovoljenja »Vedno«/);
     assert.equal(options.isAndroidBackgroundLocationEnabled, undefined);
