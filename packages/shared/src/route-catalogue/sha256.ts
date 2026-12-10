@@ -21,7 +21,11 @@ export function utf8Bytes(text: string): Uint8Array {
 }
 
 export function sha256Hex(text: string): string {
-  const bytes = utf8Bytes(text);
+  return sha256HexBytes(utf8Bytes(text));
+}
+
+/** SHA-256 of raw bytes (F8: tile integrity). Same implementation; tests compare it with `node:crypto`. */
+export function sha256HexBytes(bytes: Uint8Array): string {
   const bitLength = bytes.length * 8;
   const padded = new Uint8Array(((bytes.length + 9 + 63) >> 6) << 6);
   padded.set(bytes); padded[bytes.length] = 0x80;
