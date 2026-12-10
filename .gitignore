@@ -25,3 +25,4 @@ apps/mobile/ios/
 
 # F6C catalogue build tooling (raw OSM/DEM data lives outside the repository, in ~/.cache/walkie-catalogue)
 .venv-catalogue/
+apps/mobile/src/offline-spike/generated/
