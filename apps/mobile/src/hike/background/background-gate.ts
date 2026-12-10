@@ -1,12 +1,12 @@
 /**
- * F7-4 development gate. Background hike tracking is unverified on a physical iPhone (F7-0 has not been run), so it exists only when
- * ALL of these hold:
- *  - a development build (`__DEV__`), and
- *  - `EXPO_PUBLIC_F7_BACKGROUND=1` in the Metro/JS environment, and
- *  - the native build contains the background location mode (checked at runtime in `device-background.ts`; it is added only by
- *    building with `WALKIE_F7_BACKGROUND=1`, see `app.config.js` and the `development-background` EAS profile).
- * A normal build, a preview build and every production build therefore never offer, request or start it.
+ * Background hike tracking gate (F7-4, production-ready structure in F7-6). It is offered only when ALL of these hold:
+ *  - the JS bundle was built with `EXPO_PUBLIC_F7_BACKGROUND=1` (set only by an EAS profile that is approved for it; `production` is not),
+ *  - the native build contains the background location mode (`WALKIE_F7_BACKGROUND=1` and a profile in `BACKGROUND_PROFILES` of
+ *    `app.config.js`; checked at runtime in `device-background.ts`), and
+ *  - the user switches it on for that hike.
+ * Enabling it for the store build therefore needs two reviewed edits (`app.config.js` allowlist and the profile env in `eas.json`), never one
+ * leaked variable. Until that approval a normal, preview or production build cannot offer, request or start it.
  */
-export function isBackgroundGateOpen(env: {dev: boolean; flag: string | undefined} = {dev: typeof __DEV__ !== 'undefined' && __DEV__, flag: process.env.EXPO_PUBLIC_F7_BACKGROUND}): boolean {
-  return env.dev && env.flag === '1';
+export function isBackgroundGateOpen(flag: string | undefined = process.env.EXPO_PUBLIC_F7_BACKGROUND): boolean {
+  return flag === '1';
 }
