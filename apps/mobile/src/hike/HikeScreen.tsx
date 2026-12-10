@@ -27,11 +27,12 @@ function StartView({source, onBack, active}: {source: HikeSource; onBack: () => 
   const {controller, clearPending, snapshot: s} = useHike();
   const insets = useSafeAreaInsets();
   const [busy, setBusy] = useState(false);
+  const [background, setBackground] = useState(false);   // never on by default: the user's explicit choice for this hike
   const [problem, setProblem] = useState<Extract<AccessResult, {ok: false}>['reason'] | null>(null);
   const first = source.line.coordinates[0]!;
   async function begin() {
     setBusy(true);
-    const result = await controller.begin(source, Date.now());
+    const result = await controller.begin(source, Date.now(), {background: s.backgroundOffered && background});
     setBusy(false);
     if (result.ok) clearPending(); else setProblem(result.reason);
   }
@@ -50,9 +51,15 @@ function StartView({source, onBack, active}: {source: HikeSource; onBack: () => 
         <Text accessibilityRole="header" style={typography.heading}>{t.beforeTitle}</Text>
         {t.before.map(line => <View key={line} style={styles.row}><Icon name="information-outline" size={18} color={colors.amber} /><Text style={[typography.body, {flex: 1}]}>{line}</Text></View>)}
         <Text style={typography.caption}>{t.battery}</Text>
-        <Text style={typography.caption}>{t.foregroundNote}</Text>
+        {!(s.backgroundOffered && background) && <Text style={typography.caption}>{t.foregroundNote}</Text>}
         <Text style={typography.caption}>{t.offlineNote}</Text>
       </Card>
+      {s.backgroundOffered && <Card style={styles.before}>
+        <View style={styles.switchRow}><View style={{flex: 1}}><Text accessibilityRole="header" style={typography.heading}>{t.background.title}</Text></View>
+          <Switch value={background} onValueChange={setBackground} accessibilityLabel={t.background.title} testID="hike-background-switch" /></View>
+        <Text style={typography.caption}>{t.background.note}</Text>
+        <Text style={typography.caption}>{t.background.limits}</Text>
+      </Card>}
       {problem && <View testID="hike-start-problem" style={{gap: spacing.sm}}>
         <InlineStatus kind="error" message={t.permission[problem]} />
         {(problem === 'blocked' || problem === 'denied' || problem === 'services_off') && <Button title={problem === 'denied' ? t.retry : t.openSettings} variant="secondary" onPress={problem === 'denied' ? () => { void begin(); } : openSettings} />}
@@ -104,6 +111,8 @@ function ActiveView({active, onBack}: {active: boolean; onBack: () => void}) {
         <Figure label={t.remaining} value={figures!.remaining} testID="hike-remaining" />
         <Figure label={figures!.arrivalLabel} value={figures!.arrival ?? (view.alongMeters === null ? t.noPosition : formatHikingDuration(Math.max(60, Math.round(view.elapsedSeconds / 60) * 60)))} testID="hike-eta" />
       </View>
+      {s.trackingMode === 'background' && <Text style={typography.caption} testID="hike-background-on">{t.background.on}</Text>}
+      {s.backgroundFallback && <Text style={typography.caption} testID="hike-background-fallback">{t.background.fallback}</Text>}
       {figures!.staleNote && <Text style={typography.caption} testID="hike-stale">{figures!.staleNote}</Text>}
       {figures!.drift && <Text style={typography.caption} testID="hike-drift">{figures!.drift} {t.etaBasis}</Text>}
       {figures!.next && <Text style={typography.caption} testID="hike-next">{figures!.next}</Text>}
@@ -119,7 +128,7 @@ function ActiveView({active, onBack}: {active: boolean; onBack: () => void}) {
       {more && <View style={{gap: spacing.sm}} testID="hike-more">
         <View style={styles.switchRow}><View style={{flex: 1}}><Text style={typography.body}>{t.keepAwake}</Text><Text style={typography.caption}>{t.keepAwakeNote}</Text></View>
           <Switch value={s.keepAwake} onValueChange={on => controller.setKeepAwake(on)} accessibilityLabel={t.keepAwake} /></View>
-        <Text style={typography.caption}>{t.foregroundNote}</Text>
+        <Text style={typography.caption}>{s.trackingMode === 'background' ? t.background.limits : t.foregroundNote}</Text>
       </View>}
     </View>
   </View>;
@@ -171,6 +180,7 @@ export function RestoreCard({onOpen}: {onOpen?: () => void}) {
     <Badge label={t.inProgress} icon="walk" tone="amber" />
     <Text accessibilityRole="header" style={typography.heading}>{s.source.plan.name}</Text>
     <Text style={typography.caption}>{last === null ? '' : t.restoreSince(minutes)} {s.restoreStale ? t.restoreStale : t.restoreHint}</Text>
+    {s.backgroundWanted && <Text style={typography.caption} testID="hike-restore-background">{t.background.restoreOn}</Text>}
     {problem && <InlineStatus kind="error" message={problem} />}
     {!s.restoreStale && <Button title={t.continue} icon="play" onPress={() => { void controller.continueRestored().then((r: AccessResult) => { if (r.ok) onOpen?.(); else setProblem(t.permission[r.reason]); }); }} />}
     <Button title={t.finishRestored} variant="secondary" onPress={() => { void controller.finish().then(() => onOpen?.()); }} />

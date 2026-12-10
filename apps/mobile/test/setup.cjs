@@ -31,7 +31,7 @@ global.fetch = jest.fn(async () => { throw new Error('Network is disabled in UI 
 jest.mock('../src/hike/hike-files', () => {
   const data = new Map();
   return {nativeHikeFiles: {
-    read: async name => data.get(name) ?? null, write: async (name, text) => { data.set(name, text); }, remove: async name => { data.delete(name); },
+    read: async name => data.get(name) ?? null, write: async (name, text) => { data.set(name, text); }, append: async (name, text) => { data.set(name, (data.get(name) ?? '') + text); }, remove: async name => { data.delete(name); },
     rename: async (from, to) => { const v = data.get(from); if (v !== undefined) { data.delete(from); data.set(to, v); } }, list: async () => [...data.keys()],
   }};
 });

@@ -33,13 +33,17 @@ export function HikeProvider({uid, children, deps}: {uid: string; children: Reac
   useEffect(() => { void controller.init(); return () => controller.dispose(); }, [controller]);
   // The 1 Hz tick only refreshes figures and GPS-silence detection; it never touches the radio.
   const active = snapshot.phase === 'running' || snapshot.phase === 'paused';
+  const background = snapshot.trackingMode === 'background';
+  const [appActive, setAppActive] = useState(AppState.currentState !== 'background');
+  // Battery: a hike tracking in the background does not wake the JS thread every second for a UI nobody sees; GPS-silence detection still runs every 15 s.
+  const tickMs = background && !appActive ? 15_000 : 1000;
   useEffect(() => {
     if (!active) return;
-    const id = setInterval(() => controller.tick(), 1000);
+    const id = setInterval(() => controller.tick(), tickMs);
     return () => clearInterval(id);
-  }, [controller, active]);
+  }, [controller, active, tickMs]);
   useEffect(() => {
-    const sub = AppState.addEventListener('change', next => { void controller.appStateChanged(next === 'active' || next === 'background' ? next : 'inactive'); });
+    const sub = AppState.addEventListener('change', next => { setAppActive(next !== 'background'); void controller.appStateChanged(next === 'active' || next === 'background' ? next : 'inactive'); });
     return () => sub.remove();
   }, [controller]);
   const latest = useRef(snapshot); latest.current = snapshot;

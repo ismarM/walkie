@@ -58,6 +58,7 @@ export function memoryHikeFiles(initial: Record<string, string> = {}, options: {
   return {data,
     read: async name => data.get(name) ?? null,
     write: async (name, text) => { if (options.failWrites?.()) throw new Error('disk full'); data.set(name, text); },
+    append: async (name, text) => { data.set(name, (data.get(name) ?? '') + text); },
     remove: async name => { data.delete(name); },
     rename: async (from, to) => { const v = data.get(from); if (v !== undefined) { data.delete(from); data.set(to, v); } },
     list: async () => [...data.keys()],

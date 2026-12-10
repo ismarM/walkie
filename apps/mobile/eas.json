@@ -1,6 +1,7 @@
 {
   "build": {
     "development": {"developmentClient": true, "distribution": "internal"},
+    "development-background": {"extends": "development", "env": {"WALKIE_F7_BACKGROUND": "1"}},
     "preview": {"distribution": "internal"},
     "production": {}
   }
