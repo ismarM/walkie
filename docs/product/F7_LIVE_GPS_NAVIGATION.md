@@ -9,7 +9,7 @@ Baseline: `origin/main` @ `653c01c` (F6b merged).
 - **D2–D7, D9–D12 approved as recommended.** The off-route thresholds (§6.3, §6.4) are **initial values to validate outdoors**, not final.
 - AGENTS.md and the brief no longer exclude background tracking for F7 (this specification is the approval their text asks for).
 Builds on: [F6b catalogue trail planning](F6B_CATALOGUE_TRAIL_PLANNING.md), [F5 schedule and forecast](F5_SMART_PREPARATION.md), [F5R preparation](F5R_DETERMINISTIC_PREPARATION.md), [F4 stops](F4_POI_STOPS.md), [F2 saved plans](F2_SAVED_PLANS.md), [F5P design direction](F5P_ONBOARDING.md), [F5S location](LOCATION_SEARCH.md). Roadmap: [ROADMAP.md](ROADMAP.md).
-Constraints (user, 2026-12-08): reuse existing Walkie functionality; preserve ORS planning, catalogue routes, saved plans and preparation; native 2D map only (no 3D); no GPS claim of trail safety; F5P visual direction; no unrelated features.
+Constraints (user, 2026-12-08): reuse existing Walkie functionality; preserve ORS planning, catalogue routes, saved plans and preparation; native 2D map only (no 3D) **in F7; F8 amends this: offline interactive 3D with a 2D fallback becomes a map-layer requirement of the hike screen, see [F8 §4.3](F8_OFFLINE_MAPS.md); F7's engine, figures and recovery are unchanged**; no GPS claim of trail safety; F5P visual direction; no unrelated features.
 
 ## 0. Summary and the one conflict to resolve first
 
@@ -306,7 +306,7 @@ AGENTS.md rule 14: each dependency above is explained in its PR. EAS builds use 
 
 ## 12. UI and design (F5P direction)
 
-Full-bleed native map, one bottom card, two floating controls. Forest green, white rounded cards (`radii.card`), `typography.metric` for figures (tabular numerals), `elevation.floating` for controls. No 3D, no extra chrome.
+Full-bleed native map, one bottom card, two floating controls. Forest green, white rounded cards (`radii.card`), `typography.metric` for figures (tabular numerals), `elevation.floating` for controls. No 3D in F7 (F8 adds an optional 3D view, see [F8](F8_OFFLINE_MAPS.md)), no extra chrome.
 
 ```
 ┌──────────────────────────────┐
@@ -442,9 +442,9 @@ On 2026-12-10 the user reported having tested F7 on their iPhone, including back
 - F7-0 spike tool (PR #32, **closed as archived/unverified, not merged**; branch `spike/f7-0-gps-feasibility` preserved): its quantitative questions (fix rate per accuracy setting, battery %/h, relaunch after a kill) were never measured with the spike tool; the branch and F7-0 spike notes (on the preserved PR #32 branch `spike/f7-0-gps-feasibility`, docs/testing/F7_0_SPIKE.md) are preserved.
 - F7-1 domain logic: merged, PR #33 (`612b9d9`); [F7_1_DOMAIN.md](../testing/F7_1_DOMAIN.md).
 - F7-2/F7-3 foreground navigation, local recording and recovery: merged, PR #35 (`3eeea7a`); [F7_3_FOREGROUND.md](../testing/F7_3_FOREGROUND.md).
-- F7-4 background tracking: merged, PR #36 (`f58e6d5`), **still behind the development gate** (`WALKIE_F7_BACKGROUND` build + `EXPO_PUBLIC_F7_BACKGROUND`); production enablement is a separate step, see the production-readiness PR; [F7_4_BACKGROUND.md](../testing/F7_4_BACKGROUND.md).
-- F7-5 reliability hardening (automated fuzz/chaos/a11y tests, three fixed defects): merged, PR #37 (`1bd9683`);
-- F7-6 production readiness: merged, PR #38 (`a4099d3`); background tracking stays disabled in production (see the F7 production-readiness document); [F7_5_HARDENING.md](../testing/F7_5_HARDENING.md). No constant tuning without field data.
+- F7-4 background tracking: merged, PR #36 (`f58e6d5`), **still behind the development gate** (`WALKIE_F7_BACKGROUND` build + `EXPO_PUBLIC_F7_BACKGROUND`); production enablement is a separate step, see [F7_PRODUCTION_READINESS.md](../testing/F7_PRODUCTION_READINESS.md); [F7_4_BACKGROUND.md](../testing/F7_4_BACKGROUND.md).
+- F7-5 reliability hardening (automated fuzz/chaos/a11y tests, three fixed defects): merged, PR #37 (`1bd9683`); [F7_5_HARDENING.md](../testing/F7_5_HARDENING.md). No constant tuning without field data.
+- F7-6 production readiness: merged, PR #38 (`a4099d3`); background tracking stays disabled in production; [F7_PRODUCTION_READINESS.md](../testing/F7_PRODUCTION_READINESS.md).
 
 ## 17b. F7-0 outcome
 
@@ -452,7 +452,7 @@ No spike measurements exist. The user's overall iPhone approval of F7 (see §17c
 
 ## 18. Out of scope (unchanged and explicit)
 
-3D navigation, offline map tiles and packs (F8), history, statistics and sync (F9), SOS/emergency, voice or turn-by-turn guidance, automatic rerouting and "return to start" routing, dead reckoning, wrong-direction detection, auto-pause by speed, sharing/social, smartwatch, "Always" location, new backend endpoints or Firestore fields, changes to ORS planning, catalogue data or the F6b timing model.
+3D navigation and offline map tiles and packs (both now F8, see [F8](F8_OFFLINE_MAPS.md)), history, statistics and sync (F9), SOS/emergency, voice or turn-by-turn guidance, automatic rerouting and "return to start" routing, dead reckoning, wrong-direction detection, auto-pause by speed, sharing/social, smartwatch, "Always" location, new backend endpoints or Firestore fields, changes to ORS planning, catalogue data or the F6b timing model.
 
 ## 19. Documentation to update at implementation
 

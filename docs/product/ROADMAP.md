@@ -64,14 +64,12 @@ published figures stay apart. The Home and Route Details designs are preserved.
 
 ### F7 — Live GPS navigation (foreground)
 **Status 2026-12-10: merged (PRs #33 `612b9d9`, #35 `3eeea7a`, #36 `f58e6d5`, #37 `1bd9683`) after the user's overall iPhone approval; production-readiness PR #38 (`a4099d3`) merged. Background tracking stays OFF in production (development-background profile only) until the release requirements in [F7_PRODUCTION_READINESS.md](../testing/F7_PRODUCTION_READINESS.md) are met and the user approves.**
-Specification: [F7_LIVE_GPS_NAVIGATION.md](F7_LIVE_GPS_NAVIGATION.md) (approved rev. 2; phases F7-0…F7-5). The outline below predates it: background tracking of an active hike is now in scope (D1), verified first by the F7-0 device spike.
-Needs its own native GPS specification. Scope: explicit foreground permission, start, pause and end, position on the
+Specification: [F7_LIVE_GPS_NAVIGATION.md](F7_LIVE_GPS_NAVIGATION.md) (approved rev. 2; phases F7-0…F7-6, all merged). The outline below is the historical scope; background tracking of an active hike is in scope (D1) and development-gated in production. Scope: explicit foreground permission, start, pause and end, position on the
 planned or verified geometry, progress and remaining distance, ETA drift, an off-route indicator, accuracy display,
-and interruption recovery that never silently restarts tracking. Subscriptions stop when the hike ends. Background
-tracking stays excluded. Acceptance is a field test on a physical iPhone, plus Android if available.
+and interruption recovery that never silently restarts tracking. Subscriptions stop when the hike ends. Acceptance was a field test on a physical iPhone (overall approval 2026-12-10); Android was not tested.
 
 ### F8 — Offline maps and fully offline 3D navigation
-Specification: [F8_OFFLINE_MAPS.md](F8_OFFLINE_MAPS.md) (rev. 2, approved on merge as the planning baseline; **no F8 implementation has started**). **User requirement 2026-12-10: fully offline, interactive 3D hiking navigation, with an offline 2D fallback.** The architecture (3D/2D engines, terrain and imagery sources, distribution model) is **undecided until the F8-0 feasibility spike** on the user's iPhone. The offline map provider decision (deferred to F8 by the user) is part of that spike: licensed sources only, attribution, storage limits. The offline pack contains the
+Specification: [F8_OFFLINE_MAPS.md](F8_OFFLINE_MAPS.md) (rev. 2, merged as the planning baseline; its decisions D1–D12 remain open until F8-0; **no F8 implementation has started**). **User requirement 2026-12-10: fully offline, interactive 3D hiking navigation, with an offline 2D fallback.** The architecture (3D/2D engines, terrain and imagery sources, distribution model) is **undecided until the F8-0 feasibility spike** on the user's iPhone. The offline map provider decision (deferred to F8 by the user) is part of that spike: licensed sources only, attribution, storage limits. The offline pack contains the
 route geometry, elevation profile, stops, the last forecast with its timestamp, and the checklist. Defined no-signal
 behaviour, deferred sync on reconnect with no duplicates or cross-account data, battery and storage controls. A
 map export or screenshot is never presented as offline navigation.
