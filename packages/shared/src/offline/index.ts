@@ -10,3 +10,4 @@ export * from './attribution';
 export * from './staleness';
 export * from './view-mode';
 export * from './plan-input';
+export * from './journal';
