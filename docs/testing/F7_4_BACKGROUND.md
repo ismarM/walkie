@@ -17,7 +17,7 @@ Consequences designed in: tracking is started **in the foreground by the user**,
 
 Background tracking exists only when **all** hold:
 
-1. **Native**: the build was made with `WALKIE_F7_BACKGROUND=1` (EAS profile `development-background`). `app.config.js` then adds `isIosBackgroundLocationEnabled` (`UIBackgroundModes: location`) and a truthful permission text. Default, preview and production builds are unchanged and contain no background mode. Tested in `test/app-config-background.test.ts`.
+1. **Native**: the build was made with `WALKIE_F7_BACKGROUND=1` (EAS profile `development-background`). `app.config.js` then adds `isIosBackgroundLocationEnabled` (`UIBackgroundModes: location`) and a truthful permission text. Default, preview and production builds contain no background mode, and the flag is **ignored in any EAS build whose profile is not `development-background`** (a leaked variable cannot ship the mode). The `expo-task-manager` dependency is autolinked into every native build but is inert: it is only imported when the gate is open. Tested in `test/app-config-background.test.ts`.
 2. **JS**: `__DEV__` and `EXPO_PUBLIC_F7_BACKGROUND=1` (`background-gate.ts`). A release build never opens it. `index.ts` loads the task module only then, inside `try/catch`, so a build without the native `expo-task-manager` module still starts.
 3. **Runtime truth**: `Location.isBackgroundLocationAvailableAsync()` must be true (the native mode is really compiled in).
 
@@ -42,17 +42,20 @@ Even then it is **never silent**: the start sheet shows an "experimental, not ve
 | OS refuses / capability missing | foreground watch, keep-awake **on**, line "Sledenje v ozadju ni na voljo …"; no marker left behind |
 | Pause | marker closed, OS stopped, a fix still in flight is ignored; resume restarts and relocates |
 | Finish / discard | OS stopped, marker and journal removed, only after the track is safely written (a failed finish leaves a paused hike and **no** running OS task) |
-| Return to the app | tracking continued (a fix arrived while away) → nothing is shown. No fix arrived during ≥ 20 s away, or the OS task is gone → gap marked, global re-match, tracking restarted. **iOS not delivering is therefore visible in the data, never assumed.** |
+| Return to the app | OS task still registered → nothing is torn down and no gap is invented (a resting hiker gets no fixes through the 5 m filter, so silence alone is ambiguous). The engine's own rules still show "GPS signal je slab" after 60 s and record the gap in the track. OS task gone → gap marked, global re-match, tracking restarted. **If iOS stops delivering while the task stays registered, the data shows it (GPS lost, gap); the iPhone checklist must look for exactly that.** |
 | GPS loss | same engine rules (15 s searching, 60 s lost); the clock tick runs every 15 s while backgrounded (battery) and every 1 s in the foreground |
 | Permission revoked | detected on return (and iOS ends the app when permission changes while it runs): hike → interruption banner, OS stopped, resume after granting |
 | App killed (user swipe) | OS tracking is expected to end; next launch offers the restore card; the journal fixes recorded beyond the last save are replayed (counted off-route warnings, **no vibration**) |
-| App ended by the system while the OS task survived | the journal keeps recording; next launch replays it; the hike is only offered, never resumed silently |
+| App ended by the system while the OS task survived | the journal keeps recording; next launch replays it, and again on "Nadaljuj" (fixes recorded while only the restore card showed); the hike is only offered, never resumed silently. A restorable hike older than 12 h stops its OS task at startup (can only be finished) |
 | Another account signs in / sign-out | the old controller is disposed: OS stopped, marker removed; no other account inherits a session |
-| Orphans (record gone, marker or OS task left) | stopped and removed at the next start |
+| Orphans (record gone, marker or OS task left, stray journals) | stopped and removed at the next start; every journal except the active hike's is deleted |
+| Stale stop racing a new start | each start owns the session; a late `remove()` of an older one is a no-op, and the controller also waits for pending stops before starting |
 
 ## 5. Verification (automated)
 
-`npm run verify` and the jest suite. New tests: `hike-background-hub.test.ts` (12), `hike-background-controller.test.ts` (24: lifecycle, recovery, orphans, permission, GPS loss, accounts), `HikeBackground.ui.test.tsx` (6), `HikeBackgroundTask.ui.test.tsx` (4), `app-config-background.test.ts` (4). **None of this proves iOS behaviour.**
+`npm run verify` and the jest suite. New tests: `hike-background-hub.test.ts`, `hike-background-controller.test.ts` (lifecycle, recovery, orphans, permission, GPS loss, accounts, races), `HikeBackground.ui.test.tsx`, `HikeBackgroundTask.ui.test.tsx` (task entry, gate-closed/open entry point), `app-config-background.test.ts` (native gate, leaked flag). Several tests were mutation-checked (removing the generation guard, the replay on continue, the cursor ordering, the gates makes them fail).
+
+**Independent review** (fresh read-only agent): 4 important findings (stale async stop could kill a newer OS task; false gap/restart after a stationary rest; fixes recorded while the restore card showed were dropped; stray journals never swept), cursor one fix behind the saved engine, a leaked-flag hole in the native gate, over-firm copy, and several tests that passed for the wrong reason. All fixed with regression tests. **None of this proves iOS behaviour.**
 
 ## 6. Known limits and risks
 

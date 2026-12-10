@@ -178,7 +178,9 @@ describe('F7-4 controller: termination, recovery and orphans', () => {
     const b = p.controller();
     await b.c.init();
     assert.equal(b.stats().warn, 0);
-    assert.ok(b.c.getSnapshot().state!.offRoute.status === 'off' || b.c.getSnapshot().state!.lastDistanceToLineM! > 100);
+    assert.ok(b.c.getSnapshot().state!.lastDistanceToLineM! > 100);
+    const finished = await b.c.finish();
+    assert.ok(finished!.summary.offRouteWarnings >= 1, 'the replayed off-route episode is part of the history');
   });
   it('continuing a restored background hike starts the OS task again (marker first) and never before the user presses Nadaljuj', async () => {
     const p = phone(); const a = p.controller();
@@ -248,15 +250,16 @@ describe('F7-4 controller: lifecycle, permission and GPS loss in the background'
     await c.appStateChanged('active');
     assert.equal(c.getSnapshot().backgroundGap, null); assert.equal(p.os.starts, 1); assert.equal(c.getSnapshot().trackingMode, 'background');
   });
-  it('returning to the app: nothing arrived while away → the gap is marked and tracking restarted (iOS did not deliver)', async () => {
+  it('returning to the app after a quiet stretch (resting: the 5 m filter delivers nothing) does NOT tear tracking down or show a gap', async () => {
     const p = phone(); const {c} = p.controller();
     await c.init(); await c.begin(source(), T0, {background: true}); await p.osWalk(200);
     await c.appStateChanged('background');
-    p.clock.now += 120_000;                                                         // two silent minutes
+    p.clock.now += 20 * 60_000;                                                     // a 20 minute rest at a hut, phone in the pocket
     await c.appStateChanged('active');
     const s = c.getSnapshot();
-    assert.ok(s.backgroundGap && s.backgroundGap.toT - s.backgroundGap.fromT >= 120_000);
-    assert.equal(p.os.starts, 2); assert.equal(s.trackingMode, 'background');
+    assert.equal(s.backgroundGap, null); assert.equal(p.os.starts, 1); assert.equal(s.trackingMode, 'background'); assert.equal(s.interruption, null);
+    c.tick();
+    assert.equal(c.getSnapshot().view!.gps, 'lost', 'the engine still reports the silence honestly');
   });
   it('returning to the app: the OS task is gone → restarted, gap marked', async () => {
     const p = phone(); const {c} = p.controller();
@@ -287,17 +290,80 @@ describe('F7-4 controller: lifecycle, permission and GPS loss in the background'
     const p = phone(); const {c} = p.controller();
     await c.init(); await c.begin(source(), T0, {background: true}); await p.osWalk(200);
     p.clock.now += 90_000; c.tick();
-    assert.equal(c.getSnapshot().view!.gps, 'lost');
+    assert.equal(c.getSnapshot().trackingMode, 'background'); assert.equal(c.getSnapshot().view!.gps, 'lost');
     await p.osFix(215);                                                             // signal returns
     assert.notEqual(c.getSnapshot().view!.gps, 'lost');
   });
-  it('the record stores the choice and the cursor; the journal is not trusted over the engine for fixes already applied', async () => {
+  it('every saved record has a cursor that matches the engine state (never one fix behind)', async () => {
     const p = phone(); const a = p.controller();
-    await a.c.init(); await a.c.begin(source(), T0, {background: true}); await p.osWalk(300);
-    await a.c.appStateChanged('background'); await flush();
-    const record = JSON.parse(p.files.data.get('hike-active-u1.json')!);
-    assert.equal(record.background, true); assert.equal(typeof record.backgroundCursorT, 'number');
-    const b = p.controller(); await b.c.init();                                      // nothing arrived after the save: replay changes nothing
-    assert.ok(Math.abs(b.c.getSnapshot().state!.matcher.currentAlong! - a.c.getSnapshot().state!.matcher.currentAlong!) < 1);
+    await a.c.init(); await a.c.begin(source(), T0, {background: true});
+    for (let i = 0; i < 40; i++) {
+      p.clock.now += 5000; await p.osFix(i * 6);
+      const text = p.files.data.get('hike-active-u1.json')!; const r = JSON.parse(text);
+      if (r.engine.filter.last) assert.equal(r.backgroundCursorT, r.engine.filter.last.t, `save after fix ${i}`);
+    }
+    assert.equal(JSON.parse(p.files.data.get('hike-active-u1.json')!).background, true);
+  });
+});
+
+describe('F7-4 controller: races and recovery details (independent review)', () => {
+  it('pause then immediate resume (no waiting) leaves the OS task running and owned by the new session', async () => {
+    const p = phone(); const {c} = p.controller();
+    await c.init(); await c.begin(source(), T0, {background: true}); await p.osWalk(120);
+    await c.pause();                                                               // the stop is still in flight
+    p.clock.now += 1000;
+    await c.resume();
+    await flush(); await flush(); await flush();
+    assert.equal(c.getSnapshot().trackingMode, 'background');
+    assert.equal(p.os.running, true, 'a stale stop must not kill the new session');
+    assert.ok(p.files.data.has(SESSION_FILE));
+  });
+  it('a stale subscription removal (account switch / dispose racing a new controller) cannot stop the newer session', async () => {
+    const p = phone(); const a = p.controller();
+    await a.c.init(); await a.c.begin(source(), T0, {background: true});
+    a.c.dispose();                                                                 // removal queued, not awaited
+    const b = new HikeController({uid: 'u1', store: createHikeStore(p.files), now: () => p.clock.now, newId: () => 'hX', keepAwake: {activate() {}, deactivate() {}}, haptics: {warn() {}},
+      location: {ensureAccess: async () => ({ok: true}), checkAccess: async () => ({ok: true}), watch: async () => ({remove() {}}), background: p.background}});
+    await b.init();
+    await flush();
+    assert.equal(b.getSnapshot().phase, 'restorable');
+    await b.continueRestored(); await flush(); await flush();
+    assert.equal(p.os.running, true); assert.equal(b.getSnapshot().trackingMode, 'background');
+  });
+  it('fixes recorded by a surviving OS task while the restore card is showing are replayed when the user continues (no hole)', async () => {
+    const p = phone(); const a = p.controller();
+    await a.c.init(); await a.c.begin(source(), T0, {background: true}); await p.osWalk(300); await a.c.appStateChanged('background'); await flush();
+    const b = p.controller(); await b.c.init();
+    assert.equal(b.c.getSnapshot().phase, 'restorable'); assert.equal(p.os.running, true);
+    for (let i = 1; i <= 8; i++) { p.clock.now += 5000; await p.osFix(300 + i * 6); }   // recorded with no controller listening
+    assert.deepEqual(await b.c.continueRestored(), {ok: true});
+    assert.ok(b.c.getSnapshot().state!.matcher.currentAlong! > 335, `${b.c.getSnapshot().state!.matcher.currentAlong}`);
+    assert.equal(b.c.getSnapshot().keepAwake, false);
+  });
+  it('a stale (> 12 h) restorable background hike stops its OS task at startup, but keeps what was recorded', async () => {
+    const p = phone(); const a = p.controller();
+    await a.c.init(); await a.c.begin(source(), T0, {background: true}); await p.osWalk(300); await a.c.appStateChanged('background'); await flush();
+    p.clock.now += 13 * 3600_000;
+    const b = p.controller(); await b.c.init();
+    assert.equal(b.c.getSnapshot().restoreStale, true);
+    assert.equal(p.os.running, false); assert.equal(p.files.data.has(SESSION_FILE), false);
+    const finished = await b.c.finish();
+    assert.ok(finished && finished.track.length > 5);
+  });
+  it('stray journals (a failed clear, a kill) are swept at the next start; the active hike\'s journal is kept', async () => {
+    const p = phone(); const a = p.controller();
+    await a.c.init(); await a.c.begin(source(), T0, {background: true}); await p.osWalk(60); await a.c.appStateChanged('background'); await flush();
+    p.files.data.set(journalName('old1'), '{"t":1,"latitude":46,"longitude":14}\n'); p.files.data.set(journalName('old2'), 'x');
+    const b = p.controller(); await b.c.init();
+    assert.equal(p.files.data.has(journalName('old1')), false); assert.equal(p.files.data.has(journalName('old2')), false);
+    assert.equal(p.files.data.has(journalName('h1')), true);
+  });
+  it('a delivery that finishes appending after the session was closed does not resurrect the journal or reach the listener', async () => {
+    const p = phone(); const {c} = p.controller();
+    await c.init(); await c.begin(source(), T0, {background: true}); await p.osWalk(60);
+    const delivery = p.hub.deliver([p.fixAt(70)]);                                   // append in flight
+    await p.hub.close(); await p.hub.clear('h1');
+    await delivery;
+    assert.equal(p.files.data.has(journalName('h1')), false);
   });
 });

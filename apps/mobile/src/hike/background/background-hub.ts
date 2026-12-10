@@ -11,7 +11,8 @@ import type { HikeFiles } from '../hike-files';
  */
 export const SESSION_FILE = 'hike-bgsession.json';
 const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
-export const journalName = (hikeId: string) => { if (!SAFE_ID.test(hikeId)) throw new Error('Invalid hike id.'); return `hike-bgfixes-${hikeId}.jsonl`; };
+const JOURNAL_PREFIX = 'hike-bgfixes-';
+export const journalName = (hikeId: string) => { if (!SAFE_ID.test(hikeId)) throw new Error('Invalid hike id.'); return `${JOURNAL_PREFIX}${hikeId}.jsonl`; };
 export const MAX_JOURNAL_FIXES = 30_000;
 
 export type BackgroundSession = {v: 1; uid: string; hikeId: string; startedAt: number};
@@ -74,6 +75,11 @@ export function createBackgroundHub(deps: HubDeps) {
     setListener(next: HubListener | null) { listener = next; },
     /** Removes a hike's journal (finish, discard, orphan cleanup). */
     async clear(hikeId: string): Promise<void> { await queue(() => deps.files.remove(journalName(hikeId))); },
+    /** Deletes every journal except the active hike's (they hold GPS tracks that nothing owns any more). */
+    async sweep(keepHikeId: string | null): Promise<void> {
+      const keep = keepHikeId && SAFE_ID.test(keepHikeId) ? journalName(keepHikeId) : null;
+      for (const name of await deps.files.list()) if (name.startsWith(JOURNAL_PREFIX) && name !== keep) await queue(() => deps.files.remove(name)).catch(() => undefined);
+    },
     async session(): Promise<BackgroundSession | null> { sessionLoaded = false; return currentSession(); },
     /** Fixes the OS delivered after `afterT` (for restore). */
     async recovered(hikeId: string, afterT: number): Promise<Fix[]> { await chain.catch(() => undefined); return parseJournal(await deps.files.read(journalName(hikeId)).catch(() => null), afterT); },
@@ -84,6 +90,8 @@ export function createBackgroundHub(deps: HubDeps) {
       if (!active) { await deps.stopOs().catch(() => undefined); return; }       // orphan task: nobody owns it, so it must not keep tracking
       const lines = fixes.map(encode).join('');
       await queue(() => deps.files.append(journalName(active.hikeId), lines)).catch(() => undefined);   // a full disk must not stop live tracking
+      // The session ended or changed while appending (finish, discard, a newer hike): do not resurrect its journal or feed the new listener.
+      if (session?.hikeId !== active.hikeId) { await queue(() => deps.files.remove(journalName(active.hikeId))).catch(() => undefined); return; }
       listener?.onFixes(fixes);
     },
     fail(error: unknown) { listener?.onError(error); },

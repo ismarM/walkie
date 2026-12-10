@@ -123,6 +123,7 @@ export class HikeController {
         const last = r.engine.lastUsableT ?? r.engine.lastShown?.t ?? r.savedAt;
         const stale = this.deps.now() - last > HIKE.STALE_RESTORE_HOURS * 3600_000;
         this.publish({ready: true, backgroundOffered: offered, phase: 'restorable', restoreStale: stale, recoveryProblem: null});
+        if (stale && bg && this.wantBackground) { await this.save(true); await bg.reconcile(null).catch(() => undefined); }   // a stale hike can only be finished: its OS task must not keep recording
       } else this.publish({ready: true, backgroundOffered: offered, phase: 'none', recoveryProblem: loaded.kind === 'unreadable' ? loaded.reason : null});
     } catch { this.isReady = true; this.publish({ready: true, phase: 'none', recoveryProblem: 'corrupt'}); }
   }
@@ -169,6 +170,7 @@ export class HikeController {
     this.dispatch({type: 'resume', t: this.deps.now()});
     this.publish({phase: 'running', interruption: null, reducedAccuracy: false});
     await this.save(true);
+    await this.settleStops();
     await this.startWatching();
     return {ok: true};
   }
@@ -181,9 +183,11 @@ export class HikeController {
     const access = await this.deps.location.ensureAccess();
     if (epoch !== this.epoch || this.snap.phase !== 'restorable' || !this.source) return {ok: false, reason: 'unavailable'};
     if (!access.ok) return access;
+    await this.replayJournal();                            // fixes a surviving OS task recorded while only the restore card was showing
     this.dispatch({type: 'restore', t: this.deps.now()});
-    this.publish({phase: 'running', interruption: null, restoreStale: false});
+    this.publish({phase: 'running', interruption: null, restoreStale: false, keepAwake: !this.wantBackground});
     await this.save(true);
+    await this.settleStops();
     await this.startWatching();
     return {ok: true};
   }
@@ -194,7 +198,7 @@ export class HikeController {
     const access = await this.deps.location.ensureAccess();
     if (epoch !== this.epoch || this.snap.phase !== 'running' || !this.source) return {ok: false, reason: 'unavailable'};
     if (!access.ok) return access;
-    this.stopWatching();
+    this.stopWatching(); await this.settleStops();
     this.dispatch({type: 'restore', t: this.deps.now()});
     this.publish({interruption: null, reducedAccuracy: false});
     await this.startWatching();
@@ -277,19 +281,19 @@ export class HikeController {
     }
     if (this.snap.interruption !== null || !this.subscription) {
       // Access is back (e.g. granted in Settings): tracking restarts right away, with the gap marked; it never stays silently dead.
-      this.stopWatching();
+      this.stopWatching(); await this.settleStops();
       this.dispatch({type: 'restore', t: this.deps.now()});
       this.publish({interruption: null, backgroundGap: from !== null ? {fromT: from, toT: this.deps.now()} : null});
       await this.startWatching();
       return;
     }
     if (this.mode === 'background') {
-      // Background tracking: no gap is assumed. The data decides: tracking is restarted, with the gap marked, only when the OS task is gone
-      // or no fix at all arrived while the app was away (iOS may not deliver in the background: that is exactly what must be verified).
+      // Background tracking: no gap is assumed. Tracking is restarted, with the gap marked, only when the OS task is gone. Silence alone is
+      // ambiguous (a 5 m distance filter delivers nothing while resting), so it is not a reason to tear tracking down; the engine's own GPS-silence
+      // rules (15 s / 60 s) and its gap record still describe a real hole in the data.
       const running = await (this.deps.location.background?.isRunning() ?? Promise.resolve(false)).catch(() => false);
       if (epoch !== this.epoch || this.snap.phase !== 'running' || this.closing) return;
-      const silent = from !== null && away >= BACKGROUND_GAP_MS && (this.lastFixAt === null || this.lastFixAt <= from);
-      if (running && !silent) return;
+      if (running) return;
       this.stopWatching(); await this.settleStops();
       this.dispatch({type: 'restore', t: this.deps.now()});
       this.publish({backgroundGap: from !== null ? {fromT: from, toT: this.deps.now()} : null});
@@ -353,7 +357,8 @@ export class HikeController {
   }
   private onTrackingError() { this.publish({interruption: 'location_error'}); }
   private onBackgroundFixes(fixes: Fix[]) {
-    for (const fix of fixes) if (this.onFix(fix)) this.bgCursorT = Math.max(this.bgCursorT ?? 0, fix.t);
+    // The cursor moves BEFORE the engine step so a save inside it always stores a cursor that matches the engine state.
+    for (const fix of fixes) { if (this.snap.phase !== 'running' || this.closing) return; this.bgCursorT = Math.max(this.bgCursorT ?? 0, fix.t); this.onFix(fix); }
   }
   /** Replays what the OS task recorded for a restorable hike after the controller's cursor (app killed between two saves, or relaunched headless). */
   private async replayJournal() {

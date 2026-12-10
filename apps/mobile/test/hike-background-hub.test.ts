@@ -107,3 +107,24 @@ describe('F7-4 journal and marker parsing are tolerant', () => {
     assert.deepEqual(parseSession(JSON.stringify({v: 1, uid: 'u', hikeId: 'h1', startedAt: 1})), {v: 1, uid: 'u', hikeId: 'h1', startedAt: 1});
   });
 });
+
+describe('F7-4 tracking lifecycle: stale removals', () => {
+  it('a late remove() of an older session cannot close the marker or stop the OS task of a newer session', async () => {
+    const { createBackgroundTracking } = await import('../src/hike/background/background-tracking');
+    const t = make(); let running = false, stops = 0;
+    const tracking = createBackgroundTracking(t.hub, {available: async () => true, running: async () => running, start: async () => { running = true; }, stop: async () => { stops++; running = false; }});
+    const first = await tracking.start({uid: 'u1', hikeId: 'h1'}, () => {}, () => {});
+    const second = await tracking.start({uid: 'u1', hikeId: 'h1'}, () => {}, () => {});
+    await first.remove();
+    assert.equal(running, true); assert.equal(stops, 0); assert.ok(t.data.has(SESSION_FILE));
+    await second.remove();
+    assert.equal(running, false); assert.equal(t.data.has(SESSION_FILE), false);
+  });
+  it('sweep removes every journal except the kept one', async () => {
+    const t = make({[journalName('a')]: '1', [journalName('b')]: '2', 'hike-active-u1.json': '{}'});
+    await t.hub.sweep('a');
+    assert.deepEqual([...t.data.keys()].sort(), [journalName('a'), 'hike-active-u1.json'].sort());
+    await t.hub.sweep(null);
+    assert.deepEqual([...t.data.keys()], ['hike-active-u1.json']);
+  });
+});

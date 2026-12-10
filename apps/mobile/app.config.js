@@ -12,7 +12,9 @@ if (missing.length && !process.env.CI) {
 // F7-4 development gate. Background hike tracking is UNVERIFIED on a physical iPhone (F7-0 has not been run), so the native background
 // location mode (UIBackgroundModes: location) is compiled in ONLY by building with WALKIE_F7_BACKGROUND=1 (EAS profile
 // `development-background`). Every other build, including preview and production, is unchanged and cannot track in the background.
-const backgroundBuild = process.env.WALKIE_F7_BACKGROUND === '1';
+// The flag is ignored in any EAS build that is not the `development-background` profile, so a leaked variable cannot ship the mode.
+const profile = process.env.EAS_BUILD_PROFILE;
+const backgroundBuild = process.env.WALKIE_F7_BACKGROUND === '1' && (!profile || profile === 'development-background');
 const withBackgroundGate = plugin => Array.isArray(plugin) && plugin[0] === 'expo-location' && backgroundBuild
   ? [plugin[0], {...plugin[1], isIosBackgroundLocationEnabled: true,
     // The default text says "not tracked in the background", which would be false in this build.

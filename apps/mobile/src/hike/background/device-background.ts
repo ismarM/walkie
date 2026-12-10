@@ -15,7 +15,7 @@ const options = (): Location.LocationTaskOptions => ({
   activityType: Location.ActivityType.Fitness,
   pausesUpdatesAutomatically: false,           // proposal; auto-pause may delay the first fix after a rest: decided by the F7-0 battery runs
   showsBackgroundLocationIndicator: true,      // the blue pill: the user can always see that Walkie is tracking
-  foregroundService: {notificationTitle: 'Walkie spremlja pohod', notificationBody: 'Sledenje lokacije teče, dokler pohoda ne končaš ali začasno ustaviš.'},
+  foregroundService: {notificationTitle: 'Walkie spremlja pohod', notificationBody: 'Lokacija se spremlja med pohodom.'},
 });
 
 export const expoLocationTask: OsLocationTask = {

@@ -76,7 +76,7 @@ export const hikeStrings = {
   background: {
     title: 'Sledenje v ozadju (poskusno)',
     note: 'Razvojna možnost: sledenje lahko teče tudi, ko je zaslon izklopljen ali je odprta druga aplikacija. Delovanje na telefonu še ni preverjeno. iOS med sledenjem prikaže moder indikator, baterija pa se porablja hitreje.',
-    limits: 'Če aplikacijo zaprete (povlečete stran), se sledenje ustavi. Dovoljenje »Vedno« ni potrebno in se ne zahteva.',
+    limits: 'Če aplikacijo zaprete (povlečete stran), se sledenje po pričakovanju ustavi. Dovoljenje »Vedno« ni potrebno in se ne zahteva.',
     on: 'Sledenje v ozadju je vklopljeno (poskusno).',
     fallback: 'Sledenje v ozadju ni na voljo, zato sledenje deluje le, ko je Walkie odprt.',
     restoreOn: 'Ta pohod je bil začet s sledenjem v ozadju (poskusno).',

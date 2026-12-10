@@ -5,14 +5,15 @@ import { describe, it } from 'node:test';
 const require = createRequire(import.meta.url);
 const appJson = require('../app.json') as {expo: {plugins: unknown[]; ios?: Record<string, unknown>}};
 type Plugin = string | [string, Record<string, unknown>];
-function configWith(flag: string | undefined): {plugins: Plugin[]; ios: {infoPlist?: Record<string, unknown>}} {
-  const previous = {flag: process.env.WALKIE_F7_BACKGROUND, ci: process.env.CI};
+function configWith(flag: string | undefined, profile?: string): {plugins: Plugin[]; ios: {infoPlist?: Record<string, unknown>}} {
+  const previous = {flag: process.env.WALKIE_F7_BACKGROUND, ci: process.env.CI, profile: process.env.EAS_BUILD_PROFILE};
+  if (profile === undefined) delete process.env.EAS_BUILD_PROFILE; else process.env.EAS_BUILD_PROFILE = profile;
   process.env.CI = '1';
   if (flag === undefined) delete process.env.WALKIE_F7_BACKGROUND; else process.env.WALKIE_F7_BACKGROUND = flag;
   const path = require.resolve('../app.config.js');
   delete require.cache[path];
   try { return (require('../app.config.js') as (a: {config: unknown}) => ReturnType<typeof configWith>)({config: structuredClone(appJson.expo)}); }
-  finally { if (previous.flag === undefined) delete process.env.WALKIE_F7_BACKGROUND; else process.env.WALKIE_F7_BACKGROUND = previous.flag; process.env.CI = previous.ci; delete require.cache[path]; }
+  finally { if (previous.flag === undefined) delete process.env.WALKIE_F7_BACKGROUND; else process.env.WALKIE_F7_BACKGROUND = previous.flag; process.env.CI = previous.ci; if (previous.profile === undefined) delete process.env.EAS_BUILD_PROFILE; else process.env.EAS_BUILD_PROFILE = previous.profile; delete require.cache[path]; }
 }
 const location = (c: {plugins: Plugin[]}) => c.plugins.find((p): p is [string, Record<string, unknown>] => Array.isArray(p) && p[0] === 'expo-location')![1];
 
@@ -24,6 +25,14 @@ describe('F7-4 native gate: UIBackgroundModes location only in an explicit backg
     const options = location(configWith('1'));
     assert.equal(options.isIosBackgroundLocationEnabled, true);
     assert.match(String(options.locationWhenInUsePermission), /poskusno sledenje v ozadju/);
+  });
+  it('a leaked flag is ignored in any EAS build that is not the development-background profile', () => {
+    for (const profile of ['production', 'preview', 'development']) assert.equal(location(configWith('1', profile)).isIosBackgroundLocationEnabled, undefined, profile);
+    assert.equal(location(configWith('1', 'development-background')).isIosBackgroundLocationEnabled, true);
+  });
+  it('no UIBackgroundModes is hard-coded anywhere in the static config', () => {
+    assert.equal(JSON.stringify(appJson).includes('UIBackgroundModes'), false);
+    assert.equal(configWith(undefined).ios.infoPlist?.UIBackgroundModes, undefined);
   });
   it('the default permission texts never claim background tracking and never ask for "Always"', () => {
     const options = location(configWith(undefined));

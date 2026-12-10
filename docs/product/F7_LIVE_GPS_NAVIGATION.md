@@ -441,7 +441,7 @@ Recommended answers first; each can be accepted, changed or declined.
 - F7-1 domain logic: PR #33 (independent review done, findings fixed; see [F7_1_DOMAIN.md](../testing/F7_1_DOMAIN.md)).
 - F7-2/F7-3 foreground navigation, local recording and recovery: draft PR stacked on #33; automated tests only; iPhone checklist in [F7_3_FOREGROUND.md](../testing/F7_3_FOREGROUND.md).
 - F7-4 background tracking: draft PR stacked on F7-3, **development-gated** (`WALKIE_F7_BACKGROUND` build + `EXPO_PUBLIC_F7_BACKGROUND`), automated tests only; see [F7_4_BACKGROUND.md](../testing/F7_4_BACKGROUND.md). **Unverified on a device; not mergeable before iPhone approval.**
-- F7-5 reliability hardening: see §17c in F7_4 doc / its own PR.
+- F7-5 reliability hardening: own draft PR (automated reliability tests only).
 
 ## 17b. F7-0 outcome
 
