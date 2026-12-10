@@ -6,3 +6,5 @@ export * from './off-route';
 export * from './eta';
 export * from './sources';
 export * from './engine';
+export * from './plan-source';
+export * from './record';

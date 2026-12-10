@@ -1,3 +1,5 @@
+import { sourceFromPlanner } from '../hike/start-sources';
+import type { HikeSource } from '@walkie/shared';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { placeSearchFocus } from '@walkie/shared';
 import { useOptionalHikerProfile } from '../profile/HikerProfileProvider';
@@ -17,7 +19,9 @@ import { mapCoordinates, mapSelectionHint } from '../planning';
 import type { PlanningSession } from '../use-planning-session';
 
 const INITIAL_CENTRE = {latitude: 46.15, longitude: 14.8};
-export function PlannerScreen({session, active, onPrepare, onView3D, suspendMap = false, draftPoints = 0, onResumeDraft}: {
+export function PlannerScreen({session, active, onPrepare, onView3D, suspendMap = false, draftPoints = 0, onResumeDraft, onStartHike}: {
+  // F7: start a hike on exactly the calculated route (no recalculation).
+  onStartHike?: (source: HikeSource | null) => void;
   session: PlanningSession; active: boolean; suspendMap?: boolean; onPrepare: () => void; onView3D: () => void;
   /** Points of the unfinished "Ustvari svojo pot" draft; > 0 shows a way back to it. */
   draftPoints?: number; onResumeDraft?: () => void;
@@ -170,6 +174,7 @@ export function PlannerScreen({session, active, onPrepare, onView3D, suspendMap 
       {staleNotice}
       {plan && !stale ? <HikingResults key={`results-${planRevision}`} plan={plan} pace={session.schedule.state.pace} onPrepare={() => onPrepare()}>
         <Button title="Ogled v 3D" icon="terrain" variant="primary" onPress={onView3D} />
+        {onStartHike && <Button title="Začni pohod" icon="play" onPress={() => onStartHike(sourceFromPlanner(session, session.selectedRoute?.name ?? 'Moj pohod'))} />}
         {planButton}{coordinateDetails}
       </HikingResults> : <>
         {planButton}

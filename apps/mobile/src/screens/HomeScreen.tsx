@@ -28,7 +28,7 @@ function SectionHeading({title, onShowAll}: {title: string; onShowAll: () => voi
 
 const SEARCH_PREVIEW = 6, PICKS = 8;
 
-export function HomeScreen({onSelect, onSelectCatalogue, onOpenDiscover, onBrowseRemote, onCreateRoute}: {onSelect: (route: HomeRoute) => void; onSelectCatalogue?: (id: string) => void;
+export function HomeScreen({onSelect, onSelectCatalogue, onOpenDiscover, onBrowseRemote, onCreateRoute, topCard}: {topCard?: React.ReactNode; onSelect: (route: HomeRoute) => void; onSelectCatalogue?: (id: string) => void;
   onOpenDiscover?: (preset?: DiscoverPreset) => void; onBrowseRemote?: () => void; onCreateRoute?: () => void}) {
   const [query, setQuery] = useState('');
   const [catalogue, setCatalogue] = useState<'featured' | 'all' | 'regional' | 'favorites'>('featured');
@@ -108,6 +108,7 @@ export function HomeScreen({onSelect, onSelectCatalogue, onOpenDiscover, onBrows
       </View>
     </ForestHeader>
     <View style={[styles.body, {paddingLeft: Math.max(14, insets.left), paddingRight: Math.max(14, insets.right)}]}>
+      {topCard}
       {favorites.error && <View style={styles.storageError}>
         <InlineStatus kind="error" message={favorites.error} />
         <Button title="Poskusi znova s priljubljenimi" busy={favorites.busy} variant="secondary" onPress={favorites.retry} />

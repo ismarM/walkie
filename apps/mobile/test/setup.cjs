@@ -27,3 +27,12 @@ beforeEach(() => {
 // No UI test may reach the network by accident (the catalogue provider fetches on mount when an API URL is set).
 // Tests that need a response install their own fetch.
 global.fetch = jest.fn(async () => { throw new Error('Network is disabled in UI tests.'); });
+// F7 native boundaries: the hike files live in a memory map and keep-awake is a no-op in unit/UI tests.
+jest.mock('../src/hike/hike-files', () => {
+  const data = new Map();
+  return {nativeHikeFiles: {
+    read: async name => data.get(name) ?? null, write: async (name, text) => { data.set(name, text); }, remove: async name => { data.delete(name); },
+    rename: async (from, to) => { const v = data.get(from); if (v !== undefined) { data.delete(from); data.set(to, v); } }, list: async () => [...data.keys()],
+  }};
+});
+jest.mock('expo-keep-awake', () => ({activateKeepAwakeAsync: jest.fn(async () => {}), deactivateKeepAwake: jest.fn(async () => {})}));

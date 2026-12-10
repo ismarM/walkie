@@ -435,6 +435,13 @@ Recommended answers first; each can be accepted, changed or declined.
 | **D11** ✔ | PR structure | **F7-1 domain as its own PR; F7-2+F7-3 as one draft feature PR until the iPhone review; F7-4 its own PR.** |
 | **D12** ✔ | Android: a secondary platform, verified only if a device is available | **Approve** (as for F6/F6b). |
 
+## 17c. Implementation status (2026-12-09)
+
+- F7-0 spike: tool built (PR #32, draft). **Not run on a device; background behaviour is unverified.**
+- F7-1 domain logic: PR #33 (independent review done, findings fixed; see [F7_1_DOMAIN.md](../testing/F7_1_DOMAIN.md)).
+- F7-2/F7-3 foreground navigation, local recording and recovery: draft PR stacked on #33; automated tests only; iPhone checklist in [F7_3_FOREGROUND.md](../testing/F7_3_FOREGROUND.md).
+- F7-4 (background) and F7-5 are **not started** and stay blocked on the F7-0 iPhone result.
+
 ## 17b. F7-0 outcome
 
 (To be added from the spike report, [F7_0_SPIKE](../testing/F7_0_SPIKE.md), before F7-1 starts.)

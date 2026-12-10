@@ -7,6 +7,9 @@ export type ScreenContracts = {
   home: undefined;
   profile: undefined;
   savedPlans: undefined;
+  // F7: the live hike (start sheet, active hike, summary) and the device-local list of finished hikes.
+  hike: undefined;
+  hikeHistory: undefined;
   catalogue: undefined;
   // F6C C4: Raziskuj, optionally opened with an area, a Home collection or a search text.
   discover: DiscoverPreset | undefined;
@@ -37,7 +40,7 @@ export function destinationAction(destination: Destination) {
 
 // Navigation state is not domain data; validate restored/injected route references.
 export function readDestination(route: {name: string; params?: unknown}): Destination {
-  if (route.name === 'savedPlans' || route.name === 'profile' || route.name === 'home' || route.name === 'planner' || route.name === 'catalogue' || route.name === 'createRoute') return {name: route.name, params: undefined};
+  if (route.name === 'savedPlans' || route.name === 'hike' || route.name === 'hikeHistory' || route.name === 'profile' || route.name === 'home' || route.name === 'planner' || route.name === 'catalogue' || route.name === 'createRoute') return {name: route.name, params: undefined};
   if (route.name === 'discover') {
     if (route.params === undefined || route.params === null) return {name: 'discover', params: undefined};
     if (typeof route.params !== 'object') throw new Error('Invalid navigation destination.');

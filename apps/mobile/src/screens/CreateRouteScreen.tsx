@@ -1,3 +1,5 @@
+import { sourceFromCreateDraft } from '../hike/start-sources';
+import type { HikeSource } from '@walkie/shared';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { placeSearchFocus } from '@walkie/shared';
 import { useOptionalHikerProfile } from '../profile/HikerProfileProvider';
@@ -27,8 +29,10 @@ const roleOptions = (Object.keys(placeStrings.roles) as PlaceRole[]).map(key => 
 
 // F3 standalone "Ustvari svojo pot". All routing and persistence logic lives in
 // useRouteDraft / route-draft; this component only renders and dispatches commands.
-export function CreateRouteScreen({session, store, active, suspendMap = false, onView3D}: {
+export function CreateRouteScreen({session, store, active, suspendMap = false, onView3D, onStartHike}: {
   session: RouteDraftSession; store: PlansStore; active: boolean; suspendMap?: boolean; onView3D: () => void;
+  // F7: start a hike on the calculated route; the plan need not be saved.
+  onStartHike?: (source: HikeSource | null) => void;
 }) {
   const {draft, status, saveState, result, stale, loading} = session;
   const insets = useSafeAreaInsets();
@@ -200,6 +204,7 @@ export function CreateRouteScreen({session, store, active, suspendMap = false, o
         <Text style={typography.caption}>{strings.providerElevationCaveat}</Text>
         <Text style={typography.caption}>{strings.routing}</Text>
         <Button title={t.view3D} icon="terrain" onPress={onView3D} />
+        {onStartHike && <Button title="Začni pohod" icon="play" onPress={() => onStartHike(sourceFromCreateDraft(draft, session.schedule.state, draft.origin?.name ?? t.title))} />}
       </View>}
 
       <RouteStopsPanel session={session} />
