@@ -48,6 +48,8 @@ export type KeepAwake = {activate(): void; deactivate(): void};
 export type ControllerDeps = {
   uid: string; store: HikeStore; location: LocationSource; now: () => number; keepAwake: KeepAwake; haptics: Haptics; newId: () => string;
 };
+/** A fix stamped further ahead of the phone's clock than this is a clock glitch; one stamped before the tracking session began is a cached position. Neither may enter the engine. */
+const FUTURE_FIX_MS = 120_000, CACHED_FIX_MS = 5_000;
 const SAVE_EVERY_MS = 15_000, SAVE_EVERY_CRUMBS = 10, BACKGROUND_GAP_MS = 20_000;
 
 export class HikeController {
@@ -238,7 +240,7 @@ export class HikeController {
     this.reset();
   }
   /** Closes the summary screen. */
-  closeSummary() { this.reset(); }
+  closeSummary() { if (this.snap.phase === 'finished') this.reset(); }   // only the summary may be closed: a stray call must never orphan a live subscription
   private reset() {
     this.closing = false;
     this.source = null; this.timeline = null; this.state = initialHike(); this.id = null;
@@ -358,7 +360,7 @@ export class HikeController {
   private onTrackingError() { this.publish({interruption: 'location_error'}); }
   private onBackgroundFixes(fixes: Fix[]) {
     // The cursor moves BEFORE the engine step so a save inside it always stores a cursor that matches the engine state.
-    for (const fix of fixes) { if (this.snap.phase !== 'running' || this.closing) return; this.bgCursorT = Math.max(this.bgCursorT ?? 0, fix.t); this.onFix(fix); }
+    for (const fix of fixes) { if (this.snap.phase !== 'running' || this.closing || !this.plausible(fix)) continue; this.bgCursorT = Math.max(this.bgCursorT ?? 0, fix.t); this.onFix(fix); }
   }
   /** Replays what the OS task recorded for a restorable hike after the controller's cursor (app killed between two saves, or relaunched headless). */
   private async replayJournal() {
@@ -378,8 +380,14 @@ export class HikeController {
     this.state = state; this.bgCursorT = fixes[fixes.length - 1]!.t;
     this.lastSavedAt = 0;
   }
+  private plausible(fix: Fix): boolean {
+    if (!Number.isFinite(fix.t)) return false;
+    if (fix.t > this.deps.now() + FUTURE_FIX_MS) return false;
+    const since = this.state.activeSince;
+    return since === null || fix.t >= since - CACHED_FIX_MS;
+  }
   private onFix(fix: Fix): boolean {
-    if (this.snap.phase !== 'running' || this.closing) return false;
+    if (this.snap.phase !== 'running' || this.closing || !this.plausible(fix)) return false;
     this.lastFixAt = this.deps.now();
     this.dispatch({type: 'fix', fix});
     this.maybeSave();
