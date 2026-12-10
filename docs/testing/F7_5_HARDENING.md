@@ -1,6 +1,6 @@
 # F7-5 — Reliability hardening (automated, device-independent)
 
-Status: **automated tests only; nothing here proves behaviour on a physical iPhone.** Draft PR stacked on F7-4 (#36). It deliberately contains no field tuning: constants, battery numbers and background delivery stay blocked on the F7-0/F7-3/F7-4 iPhone results.
+Status: **automated tests only; nothing here proves behaviour on a physical iPhone.** PR #37, stacked on F7-4 (#36, merged). It deliberately contains no field tuning: constants, battery numbers and background delivery stay blocked on the F7-0/F7-3/F7-4 iPhone results.
 
 ## What was added
 
