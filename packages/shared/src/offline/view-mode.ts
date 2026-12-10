@@ -10,17 +10,18 @@ export type ViewModeInput = {
   engine2dAvailable: boolean;
   pack: {terrainComplete: boolean; flatLayerComplete: boolean};
   userPreference: '3d' | '2d';
-  health: {engineFailed: boolean; fpsCollapsed: boolean; memoryWarning: boolean; thermal: ThermalState; missingTilesInView: boolean; uncleanExitWhile3d: boolean};
+  health: {engine3dFailed: boolean; engine2dFailed: boolean; fpsCollapsed: boolean; memoryWarning: boolean; thermal: ThermalState; missingTilesInView: boolean; uncleanExitWhile3d: boolean};
   manualReenable3d: boolean;
 };
 export type ViewModeReason = 'ok' | 'user-choice' | 'no-engine' | 'no-terrain' | 'engine-failure' | 'fps-collapse' | 'memory-pressure' | 'thermal-pressure' | 'missing-tiles' | 'unclean-exit';
 export type ViewModeDecision = {mode: ViewMode; reason: ViewModeReason};
 
 export function chooseViewMode(i: ViewModeInput): ViewModeDecision {
-  const twoD = i.engine2dAvailable && i.pack.flatLayerComplete && !i.health.engineFailed;
+  const twoD = i.engine2dAvailable && i.pack.flatLayerComplete && !i.health.engine2dFailed;
   const flat = (reason: ViewModeReason): ViewModeDecision => (twoD ? {mode: '2d', reason} : {mode: 'line-only', reason});
   if (!i.engine2dAvailable && !i.engine3dAvailable) return {mode: 'line-only', reason: 'no-engine'};
-  if (i.health.engineFailed) return flat('engine-failure');
+  if (i.health.engine2dFailed) return {mode: 'line-only', reason: 'engine-failure'};
+  if (i.health.engine3dFailed) return flat('engine-failure');   // a 3D failure falls back to the 2D layer (spec §4.1); one engine for both: report both flags
   if (i.userPreference === '2d') return flat('user-choice');
   if (!i.engine3dAvailable) return flat('no-engine');
   if (!i.pack.terrainComplete) return flat('no-terrain');

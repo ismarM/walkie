@@ -62,6 +62,32 @@ describe('F8-1 corridor tiles', () => {
       assert.ok(best <= buffer + tileEdgeMeters(z, lat0) / 4 + 40, `${key(t)} is ${Math.round(best)} m away`);
     }
   });
+  it('buffer 0 is COMPLETE: every tile a densely sampled line passes through is returned (brute force, several zooms, diagonals)', () => {
+    for (const line of [[[14.0, 46.0], [14.5, 46.3]], [[13.5, 46.6], [13.52, 46.1]], [[14.2, 46.2], [14.21, 46.2]]] as const) {
+      for (const z of [8, 11, 14, 16]) {
+        const got = new Set(corridorTiles(line, 0, [z]).map(key)), seen = new Set<string>(), N = 40_000;
+        for (let i = 0; i <= N; i++) { const lon = line[0]![0] + (line[1]![0] - line[0]![0]) * i / N, lat = line[0]![1] + (line[1]![1] - line[0]![1]) * i / N; seen.add(`${z}/${lonToTileX(lon, z)}/${latToTileY(lat, z)}`); }
+        for (const k of seen) assert.ok(got.has(k), `z${z} line ${JSON.stringify(line)} misses ${k}`);
+        assert.ok(got.size <= seen.size + 2, `z${z}: ${got.size} returned vs ${seen.size} touched`);   // and no big excess for buffer 0
+      }
+    }
+  });
+  it('small buffers are complete too (0 < buffer < edge/4)', () => {
+    const line = [[14.0, 46.0], [14.5, 46.3]] as const, z = 14, buffer = 100, lat0 = 46.15, kx = M * Math.cos(lat0 * Math.PI / 180);
+    const got = new Set(corridorTiles(line, buffer, [z]).map(key)), N = 20_000;
+    for (let i = 0; i <= N; i++) { const lon = line[0][0] + (line[1][0] - line[0][0]) * i / N, lat = line[0][1] + (line[1][1] - line[0][1]) * i / N;
+      for (const [dx, dy] of [[0, 0], [90, 0], [-90, 0], [0, 90], [0, -90]]) assert.ok(got.has(`${z}/${lonToTileX(lon + dx / kx, z)}/${latToTileY(lat + dy / M, z)}`)); }
+  });
+  it('rejects absurd vertex counts and stays fast on a 5000-vertex line at z14 (no all-segments scan per tile)', () => {
+    const many = Array.from({length: 5000}, (_, i) => [13.5 + i * 0.0002, 46.0 + 0.2 * Math.sin(i / 300)] as const);
+    const t0 = Date.now(), tiles = corridorTiles(many, 1500, [14]); assert.ok(tiles.length > 100); assert.ok(Date.now() - t0 < 4000, `took ${Date.now() - t0} ms`);
+    assert.throws(() => corridorTiles(Array.from({length: offline.MAX_LINE_VERTICES + 1}, (_, i) => [13 + i * 1e-6, 46] as const), 10, [10]), /not a valid/);
+  });
+  it('a collinear segment along a tile edge but outside its extent does not pull the tile in', () => {
+    const z = 12, t = {z, x: 2205, y: 1450}, b = tileBounds(t);
+    const line = [[b.east + 0.001, b.north], [b.east + 0.01, b.north]] as const;      // runs along the tile's north edge line, but starts east of the tile
+    assert.ok(!corridorTiles(line, 0, [z]).some(x => x.x === t.x && x.y === t.y));
+  });
   it('is monotonic in the buffer, sorted, unique and deterministic', () => {
     const line = coords(loop()), a = corridorTiles(line, 200, [13, 14]), b = corridorTiles(line, 1500, [13, 14]), bk = new Set(b.map(key));
     assert.ok(a.every(t => bk.has(key(t)))); assert.ok(b.length > a.length);

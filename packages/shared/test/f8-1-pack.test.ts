@@ -8,10 +8,10 @@ const o = offline;
 const line = (id: string) => verifiedTrail(id)!.geometry.coordinates.map(c => [c[0]!, c[1]!] as const);
 const terrain = o.AWS_TERRAIN_TERRARIUM;
 const basemap = {...o.OSM_STANDARD_TILES, id: 'test-basemap', version: 'v1', name: 'Test basemap', offline: {...o.OSM_STANDARD_TILES.offline, status: 'permitted' as const}, avgTileBytes: 40_000, access: {type: 'xyz' as const, urlTemplate: 'https://example.invalid/{z}/{x}/{y}.png'}};
-const plan = (id = 'storzic', layers = [{source: terrain, zooms: [10, 11, 12]}], extra = {}) => o.planPack({planId: `p-${id}`, uid: 'u1', line: line(id), layers, ...extra});
+const plan = (id = 'storzic', layers = [{source: terrain, zooms: [10, 11, 12]}], extra = {}) => o.planPack({mode: 'development', planId: `p-${id}`, uid: 'u1', line: line(id), layers, ...extra});
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 const tileEntries = (p: ReturnType<typeof plan>) => p.layers.map(l => ({source: l.source, zooms: l.zooms, tiles: l.tiles.map(tile => ({tile, bytes: 1000 + tile.z, sha256: sha(o.tileRef(l.layerKey, tile))}))}));
-const manifestOf = (p: ReturnType<typeof plan>, packId = 'pack-a', createdAt = '2026-12-10T10:00:00.000Z') => o.buildManifest({packId, planId: p.planId, uid: p.uid, routeHash: o.routeHash(line('storzic')), createdAt, bufferM: p.bufferM, bounds: p.bounds, layers: tileEntries(p)});
+const manifestOf = (p: ReturnType<typeof plan>, packId = 'pack-a', createdAt = '2026-12-10T10:00:00.000Z') => o.buildManifest({mode: 'development', packId, planId: p.planId, uid: p.uid, routeHash: o.routeHash(line('storzic')), createdAt, bufferM: p.bufferM, bounds: p.bounds, layers: tileEntries(p)});
 
 describe('F8-1 sha256 of bytes', () => {
   it('matches node:crypto for empty, boundary-length and random inputs, and the string variant still agrees', () => {
@@ -47,9 +47,9 @@ describe('F8-1 pack plan and estimates', () => {
   it('plans deterministically, clamps zooms to the source range and refuses empty or duplicate layers', () => {
     const p = plan('storzic', [{source: terrain, zooms: [12, 10, 10, 11, 20]}]);
     assert.deepEqual(p.layers[0]!.zooms, [10, 11, 12]); assert.deepEqual(plan(), plan());
-    assert.throws(() => o.planPack({planId: 'x', uid: 'u', line: line('storzic'), layers: [{source: terrain, zooms: [20]}]}), /no zoom/);
-    assert.throws(() => o.planPack({planId: 'x', uid: 'u', line: line('storzic'), layers: [{source: terrain, zooms: [10]}, {source: terrain, zooms: [11]}]}), /twice/);
-    assert.throws(() => o.planPack({planId: 'x', uid: 'u', line: line('storzic'), layers: []}), /at least one layer/);
+    assert.throws(() => o.planPack({mode: 'development', planId: 'x', uid: 'u', line: line('storzic'), layers: [{source: terrain, zooms: [20]}]}), /no zoom/);
+    assert.throws(() => o.planPack({mode: 'development', planId: 'x', uid: 'u', line: line('storzic'), layers: [{source: terrain, zooms: [10]}, {source: terrain, zooms: [11]}]}), /twice/);
+    assert.throws(() => o.planPack({mode: 'development', planId: 'x', uid: 'u', line: line('storzic'), layers: []}), /at least one layer/);
   });
   it('estimate = tiles x typical size, gated with a 1.5 safety factor, and shared tiles already stored are free', () => {
     const p = plan('lovrenska-jezera', [{source: terrain, zooms: [11, 12]}, {source: basemap, zooms: [12]}]);
@@ -64,6 +64,49 @@ describe('F8-1 pack plan and estimates', () => {
     assert.equal(new Set(refs).size, refs.length); assert.ok(refs.every(r => /^[a-z0-9-]+@[A-Za-z0-9._-]+\/\d+\/\d+\/\d+$/.test(r)));
   });
   it('measured sizes of the F8-0 spike stay consistent: Storžič z10-12 is 6 tiles', () => assert.equal(plan().tileCount, 6));
+});
+
+describe('F8-1 review fixes', () => {
+  const refs = (id: string, tiles: [string, number][], over: Partial<offline.PackRefs> = {}): offline.PackRefs => ({packId: id, tiles: new Map(tiles), lastOpenedAt: null, createdAt: '2026-12-01T00:00:00.000Z', status: 'complete', ...over});
+  it('planning and manifests refuse forbidden/unverified sources BEFORE anything is fetched', () => {
+    const l = line('storzic');
+    assert.throws(() => o.planPack({planId: 'x', uid: 'u', line: l, layers: [{source: o.OSM_STANDARD_TILES, zooms: [10]}], mode: 'development'}), o.OfflineNotPermittedError);
+    assert.throws(() => o.planPack({planId: 'x', uid: 'u', line: l, layers: [{source: terrain, zooms: [10]}], mode: 'production'}), /not been verified/);
+    const p = plan(); assert.throws(() => o.buildManifest({mode: 'production', packId: 'p', planId: 'p', uid: 'u', routeHash: o.routeHash(l), createdAt: '2026-12-10T10:00:00.000Z', bufferM: 1, bounds: p.bounds, layers: tileEntries(p)}), /not been verified/);
+  });
+  it('the plan tile cap equals the manifest cap (a plan that downloads can be written down)', () => {
+    assert.equal(o.MAX_PLAN_TILES, o.MAX_PACK_TILES);
+    assert.throws(() => o.planPack({mode: 'development', planId: 'x', uid: 'u', line: line('lovrenska-jezera'), layers: [{source: terrain, zooms: [14]}, {source: basemap, zooms: [14]}], maxTiles: 10}), /too-many|More than/);
+  });
+  it('deletion planning refuses duplicate pack ids instead of guessing', () => assert.throws(() => o.planDeletion('a', [refs('a', [['x/1', 1]]), refs('a', [['x/2', 1]])]), /duplicate pack ids/));
+  it('eviction order uses real time, also across fractional seconds', () => {
+    const a = refs('a', [['a/1', 10]], {lastOpenedAt: '2026-12-01T00:00:00.500Z'}), b = refs('b', [['b/1', 10]], {lastOpenedAt: '2026-12-01T00:00:00Z'});
+    assert.deepEqual(o.evictionOrder([a, b], 10).packIds, ['b']);
+  });
+  it('replacing a pack: shared tiles are not re-charged to free space, but the old files are still on disk until the new pack completes', () => {
+    const old = refs('old', [['t/1', 10 * 1024 * 1024], ['t/2', 10 * 1024 * 1024]]), cand = new Map([['t/1', 10 * 1024 * 1024], ['t/3', 10 * 1024 * 1024]]);
+    const c = o.checkBudget({existing: [old], candidate: cand, replacingPackId: 'old', freeDiskBytes: 1000 * 1024 * 1024, diskTotalBytes: 2000 * 1024 * 1024});
+    assert.equal(c.newBytes, 10 * 1024 * 1024); assert.equal(c.totalAfter, 20 * 1024 * 1024); assert.equal(c.packBytes, 20 * 1024 * 1024);
+    assert.equal(o.checkBudget({existing: [], candidate: cand, freeDiskBytes: 100}).reasons.includes('insufficient-free-space'), true);   // reserve falls back to the fixed 200 MB
+  });
+  it('an invalid clock fails closed instead of reporting fresh', () => assert.throws(() => o.packFreshness(manifestOf(plan()), new Date('x')), RangeError));
+  it('index: one complete and one downloading pack per plan; markOpened and uid checks; entry must match its manifest', () => {
+    const e = (id: string, plan: string, st: 'complete' | 'downloading' = 'complete'): offline.PackEntry => ({packId: id, planId: plan, name: null, status: st, createdAt: '2026-12-10T10:00:00.000Z', updatedAt: '2026-12-10T10:00:00.000Z', lastOpenedAt: null, tileCount: 6, totalBytes: 6000, manifestSha256: st === 'complete' ? sha(id) : null});
+    let i = o.upsertPack(o.emptyIndex('u1'), 'u1', e('a', 'plan1')); i = o.upsertPack(i, 'u1', e('b', 'plan1', 'downloading'));   // replacement in progress
+    assert.throws(() => o.upsertPack(i, 'u1', e('c', 'plan1')), /More than one pack per plan/);
+    assert.throws(() => o.markOpened(i, 'u2', 'zzz', '2026-12-11T00:00:00.000Z'), o.WrongAccountError);
+    assert.throws(() => o.upsertPack(o.emptyIndex('u1'), 'u1', e('Upper', 'p')), /./);   // ids are lowercase (case-insensitive file systems)
+    const m = manifestOf(plan(), 'pack-a'), entry = {...e('pack-a', m.planId), tileCount: m.tileCount, totalBytes: m.totalBytes, manifestSha256: sha('x')};
+    assert.ok(o.entryMatchesManifest(entry, m, 'u1', sha('x'))); assert.ok(!o.entryMatchesManifest(entry, m, 'u1', sha('y'))); assert.ok(!o.entryMatchesManifest({...entry, tileCount: 1}, m, 'u1', sha('x')));
+  });
+  it('manifest rules: unique zooms that all have tiles, ordered bounds, lowercase pack id', () => {
+    const m = manifestOf(plan()), j = () => JSON.parse(JSON.stringify(m));
+    const d = j(); d.layers[0].zooms.push(d.layers[0].zooms[0]); assert.ok(!o.parseManifest(d).ok);
+    const e = j(); e.layers[0].zooms.push(9); assert.ok(!o.parseManifest(e).ok);
+    const b = j(); b.bounds = [b.bounds[2], b.bounds[1], b.bounds[0], b.bounds[3]]; assert.ok(!o.parseManifest(b).ok);
+    assert.ok(!o.parseManifest({...j(), packId: 'Pack-A'}).ok);
+    assert.equal(o.routeHash([[-1e-9, 46], [14, 46]]), o.routeHash([[1e-9, 46], [14, 46]]));
+  });
 });
 
 describe('F8-1 manifest', () => {
@@ -86,7 +129,7 @@ describe('F8-1 manifest', () => {
   it('tile order in the manifest is canonical, whatever the input order', () => {
     const p = plan(), e = tileEntries(p), rev = e.map(l => ({...l, tiles: [...l.tiles].reverse()}));
     const base = {packId: 'p', planId: p.planId, uid: 'u1', routeHash: o.routeHash(line('storzic')), createdAt: '2026-12-10T10:00:00.000Z', bufferM: 1500, bounds: p.bounds};
-    assert.deepEqual(o.buildManifest({...base, layers: e}), o.buildManifest({...base, layers: rev}));
+    assert.deepEqual(o.buildManifest({mode: 'development', ...base, layers: e}), o.buildManifest({mode: 'development', ...base, layers: rev}));
   });
   it('routeHash changes when the line changes by about 1 cm and not otherwise', () => {
     const a = line('storzic'), b = a.map((c, i) => (i === 3 ? [c[0] + 1e-6, c[1]] as const : c));
@@ -183,7 +226,7 @@ describe('F8-1 attribution, staleness, route match', () => {
     const m = manifestOf(plan('storzic', [{source: terrain, zooms: [10]}, {source: {...basemap, maxAgeDays: {aging: 90, stale: 180}}, zooms: [10]}]));
     const at = (days: number) => o.packFreshness(m, new Date(Date.parse(m.createdAt) + days * 86_400_000));
     assert.equal(at(89).state, 'fresh'); assert.equal(at(90).state, 'aging'); assert.equal(at(179).state, 'aging'); assert.equal(at(180).state, 'stale');
-    assert.equal(at(100).oldestLayerKey, 'test-basemap@v1'); assert.equal(at(-5).ageDays, 0);
+    assert.equal(at(100).mostAgedLayerKey, 'test-basemap@v1'); assert.equal(at(-5).ageDays, 0);
   });
   it('a pack knows whether the plan line changed', () => {
     const m = manifestOf(plan()); assert.ok(o.packMatchesRoute(m, o.routeHash(line('storzic')))); assert.ok(!o.packMatchesRoute(m, o.routeHash(line('lovrenska-jezera'))));
@@ -192,7 +235,7 @@ describe('F8-1 attribution, staleness, route match', () => {
 
 describe('F8-1 view-mode policy (AC11/AC12): engine-independent, manual return to 3D', () => {
   const ok = (): offline.ViewModeInput => ({engine3dAvailable: true, engine2dAvailable: true, pack: {terrainComplete: true, flatLayerComplete: true}, userPreference: '3d', manualReenable3d: false,
-    health: {engineFailed: false, fpsCollapsed: false, memoryWarning: false, thermal: 'nominal', missingTilesInView: false, uncleanExitWhile3d: false}});
+    health: {engine3dFailed: false, engine2dFailed: false, fpsCollapsed: false, memoryWarning: false, thermal: 'nominal', missingTilesInView: false, uncleanExitWhile3d: false}});
   const h = (patch: Partial<offline.ViewModeInput['health']>, top: Partial<offline.ViewModeInput> = {}): offline.ViewModeInput => ({...ok(), ...top, health: {...ok().health, ...patch}});
   it('3D only when everything is healthy; every spec §4.1 trigger lands in 2D with its reason', () => {
     assert.deepEqual(o.chooseViewMode(ok()), {mode: '3d', reason: 'ok'});
@@ -202,9 +245,13 @@ describe('F8-1 view-mode policy (AC11/AC12): engine-independent, manual return t
     assert.equal(o.chooseViewMode(h({thermal: 'fair'})).mode, '3d');
   });
   it('engine failure or no 2D layer lands in line-only; no engine at all too', () => {
-    assert.deepEqual(o.chooseViewMode(h({engineFailed: true})), {mode: 'line-only', reason: 'engine-failure'});
+    assert.deepEqual(o.chooseViewMode(h({engine3dFailed: true, engine2dFailed: true})), {mode: 'line-only', reason: 'engine-failure'});
     assert.deepEqual(o.chooseViewMode(h({fpsCollapsed: true}, {pack: {terrainComplete: true, flatLayerComplete: false}})), {mode: 'line-only', reason: 'fps-collapse'});
     assert.deepEqual(o.chooseViewMode({...ok(), engine2dAvailable: false, engine3dAvailable: false}), {mode: 'line-only', reason: 'no-engine'});
+  });
+  it('a 3D-only failure falls back to the 2D layer; a 2D failure (or one shared engine) goes to line-only', () => {
+    assert.deepEqual(o.chooseViewMode(h({engine3dFailed: true})), {mode: '2d', reason: 'engine-failure'});
+    assert.deepEqual(o.chooseViewMode(h({engine2dFailed: true})), {mode: 'line-only', reason: 'engine-failure'});
   });
   it('unclean exit stays 2D until the user re-enables 3D manually', () => {
     assert.equal(o.chooseViewMode(h({uncleanExitWhile3d: true})).mode, '2d'); assert.equal(o.chooseViewMode(h({uncleanExitWhile3d: true}, {manualReenable3d: true})).mode, '3d');
@@ -213,7 +260,7 @@ describe('F8-1 view-mode policy (AC11/AC12): engine-independent, manual return t
 
 describe('F8-1 reuse of F7 plans (read-only)', () => {
   it('a straight F7 fixture line yields a corridor and a pack plan without touching anything', () => {
-    const l = straight(), frozen = JSON.stringify(l), p = o.planPack({planId: 'fx', uid: 'u', line: l.coordinates.map(c => [c[0], c[1]] as const), layers: [{source: terrain, zooms: [12, 13]}]});
+    const l = straight(), frozen = JSON.stringify(l), p = o.planPack({mode: 'development', planId: 'fx', uid: 'u', line: l.coordinates.map(c => [c[0], c[1]] as const), layers: [{source: terrain, zooms: [12, 13]}]});
     assert.ok(p.tileCount > 0); assert.equal(JSON.stringify(l), frozen);
   });
 });

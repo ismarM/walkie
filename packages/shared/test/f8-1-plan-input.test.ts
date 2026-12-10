@@ -37,7 +37,7 @@ describe('F8-1 pack input from stored plans (reuses F7, read-only)', () => {
       turnAroundBreakMinutes: 0, departureDateTime: null, durationModel: TRAIL_MODEL, revision: 1, lastModified: '2026-11-23T10:00:00.000Z'});
     const input = offline.packInputFromStoredPlan({kind: 'catalogue-trail', plan: saved}, NOW)!;
     assert.equal(input.planId, 'plan-t'); assert.equal(input.line.length, 101);
-    assert.ok(offline.planPack({planId: input.planId, uid: 'u1', line: input.line, layers: [{source: offline.AWS_TERRAIN_TERRARIUM, zooms: [10, 11, 12]}]}).tileCount > 0);
+    assert.ok(offline.planPack({mode: 'development', planId: input.planId, uid: 'u1', line: input.line, layers: [{source: offline.AWS_TERRAIN_TERRARIUM, zooms: [10, 11, 12]}]}).tileCount > 0);
   });
   it('an unusable plan yields no pack input (never a guess)', () => {
     const bad = orsPlan({results: {...orsPlan().results, route: {...orsPlan().results.route, distanceMeters: 0}}});

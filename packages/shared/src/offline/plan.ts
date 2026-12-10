@@ -1,5 +1,5 @@
 import { corridorTiles, lineBounds, type LngLat } from './corridor';
-import { layerKey, usableZooms, type LayerSource } from './sources';
+import { assertOfflinePermitted, layerKey, usableZooms, type LayerSource } from './sources';
 import { compareTiles, tileKey, type TileId } from './tiles';
 
 // F8-1: the plan of ONE pack: for each requested layer, the tiles to fetch. Pure; the same input always gives the same plan.
@@ -8,8 +8,14 @@ export type LayerRequest = {source: LayerSource; zooms: readonly number[]};
 export type PlanLayer = {layerKey: string; source: LayerSource; zooms: number[]; tiles: TileId[]};
 export type PackPlan = {planId: string; uid: string; bufferM: number; bounds: [number, number, number, number]; layers: PlanLayer[]; tileCount: number};
 
-export function planPack(input: {planId: string; uid: string; line: readonly LngLat[]; layers: readonly LayerRequest[]; bufferM?: number; maxTiles?: number}): PackPlan {
+/** Hard cap on one pack (must equal the manifest limit, so a plan that downloads can always be written down). */
+export const MAX_PLAN_TILES = 60_000;
+/**
+ * `mode` gates AC1 BEFORE anything is estimated or fetched: a forbidden source never plans; an unverified one only in 'development'.
+ */
+export function planPack(input: {planId: string; uid: string; line: readonly LngLat[]; layers: readonly LayerRequest[]; mode: 'production' | 'development'; bufferM?: number; maxTiles?: number}): PackPlan {
   const bufferM = input.bufferM ?? DEFAULT_BUFFER_M, seen = new Set<string>();
+  for (const l of input.layers) assertOfflinePermitted(l.source, input.mode);
   const layers: PlanLayer[] = input.layers.map(({source, zooms}) => {
     const key = layerKey(source);
     if (seen.has(key)) throw new Error(`Layer ${key} requested twice.`);
@@ -19,6 +25,8 @@ export function planPack(input: {planId: string; uid: string; line: readonly Lng
     return {layerKey: key, source, zooms: usable, tiles: corridorTiles(input.line, bufferM, usable, {maxTiles: input.maxTiles})};
   });
   if (!layers.length) throw new Error('A pack needs at least one layer.');
+  const total = layers.reduce((s, l) => s + l.tiles.length, 0);
+  if (total > MAX_PLAN_TILES) throw new Error(`A pack is limited to ${MAX_PLAN_TILES} tiles in total (planned ${total}).`);
   return {planId: input.planId, uid: input.uid, bufferM, bounds: lineBounds(input.line), layers, tileCount: layers.reduce((s, l) => s + l.tiles.length, 0)};
 }
 

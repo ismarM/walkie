@@ -28,17 +28,20 @@ export function checkBudget(input: {budgets?: Budgets; existing: readonly Pick<P
   freeDiskBytes?: number; diskTotalBytes?: number}): BudgetCheck {
   const budgets = input.budgets ?? DEFAULT_BUDGETS;
   const others = input.existing.filter(p => p.packId !== input.replacingPackId);
+  // Total after: the union of the remaining packs and the new one (the replaced pack's tiles are gone). Disk cost: only tiles on NO pack yet, the replaced pack
+  // included, because its files are still on disk while the new pack downloads and are not freed before it completes.
   const stored = new Map<string, number>(); for (const p of others) for (const [k, b] of p.tiles) if (!stored.has(k)) stored.set(k, b);
-  let packBytes = 0, newBytes = 0;
-  for (const [k, b] of input.candidate) { packBytes += b; if (!stored.has(k)) newBytes += b; }
-  const totalAfter = usedBytes(others) + newBytes;
+  const onDisk = new Set(stored.keys()); for (const p of input.existing) for (const k of p.tiles.keys()) onDisk.add(k);
+  let packBytes = 0, newBytes = 0, newTotalBytes = 0;
+  for (const [k, b] of input.candidate) { packBytes += b; if (!stored.has(k)) newTotalBytes += b; if (!onDisk.has(k)) newBytes += b; }
+  const totalAfter = usedBytes(others) + newTotalBytes;
   const reasons: BudgetReason[] = [];
   if (packBytes > budgets.perPackBytes) reasons.push('pack-too-large');
   if (totalAfter > budgets.totalBytes) reasons.push('total-exceeded');
   let freeAfter: number | null = null;
   if (input.freeDiskBytes !== undefined) {
     freeAfter = input.freeDiskBytes - newBytes;
-    if (freeAfter < freeSpaceReserve(input.diskTotalBytes ?? input.freeDiskBytes)) reasons.push('insufficient-free-space');
+    if (freeAfter < freeSpaceReserve(input.diskTotalBytes ?? 0)) reasons.push('insufficient-free-space');
   }
   return {ok: reasons.length === 0, reasons, packBytes, newBytes, totalAfter, freeAfter};
 }
@@ -49,6 +52,7 @@ export type DeletionPlan = {packId: string; deleteTiles: string[]; keepTiles: st
  * a half-finished pack needs is never deleted under it. The target pack itself is never counted as its own dependent.
  */
 export function planDeletion(packId: string, all: readonly Pick<PackRefs, 'packId' | 'tiles'>[]): DeletionPlan {
+  if (new Set(all.map(p => p.packId)).size !== all.length) throw new Error('planDeletion: duplicate pack ids (refusing to guess which tiles are safe to delete)');
   const target = all.find(p => p.packId === packId);
   if (!target) return {packId, deleteTiles: [], keepTiles: [], freedBytes: 0};
   const needed = new Set<string>();
@@ -70,7 +74,7 @@ export const orphanTiles = (onDisk: Iterable<string>, packs: readonly Pick<PackR
  */
 export function evictionOrder(packs: readonly PackRefs[], needBytes: number, protectedPackIds: ReadonlySet<string> = new Set()): {packIds: string[]; freedBytes: number; enough: boolean} {
   const order = packs.filter(p => p.status === 'complete' && !protectedPackIds.has(p.packId))
-    .sort((a, b) => (a.lastOpenedAt ?? a.createdAt).localeCompare(b.lastOpenedAt ?? b.createdAt) || a.packId.localeCompare(b.packId));
+    .sort((a, b) => Date.parse(a.lastOpenedAt ?? a.createdAt) - Date.parse(b.lastOpenedAt ?? b.createdAt) || (a.packId < b.packId ? -1 : a.packId > b.packId ? 1 : 0));
   let remaining = [...packs], freed = 0; const chosen: string[] = [];
   for (const p of order) {
     if (freed >= needBytes) break;
