@@ -14,12 +14,20 @@ function make(initial: Record<string, string> = {}, options: {failAppend?: boole
   return {hub, files, data: base.data, stops: () => stops};
 }
 
-describe('F7-4 gate (development only)', () => {
-  it('is closed unless this is a dev build AND the flag is exactly "1"', () => {
-    assert.equal(isBackgroundGateOpen({dev: true, flag: '1'}), true);
-    assert.equal(isBackgroundGateOpen({dev: false, flag: '1'}), false);      // a release build never opens it
-    assert.equal(isBackgroundGateOpen({dev: true, flag: undefined}), false);
-    for (const flag of ['0', 'true', '', ' 1', 'yes']) assert.equal(isBackgroundGateOpen({dev: true, flag}), false, flag);
+describe('F7-4/F7-6 JS gate', () => {
+  it('is open only for the exact flag "1"', () => {
+    assert.equal(isBackgroundGateOpen('1'), true);
+    assert.equal(isBackgroundGateOpen(undefined), false);
+    for (const flag of ['0', 'true', '', ' 1', 'yes']) assert.equal(isBackgroundGateOpen(flag), false, flag);
+  });
+  it('reads EXPO_PUBLIC_F7_BACKGROUND (and no other variable) by default', () => {
+    const before = {a: process.env.EXPO_PUBLIC_F7_BACKGROUND, b: process.env.WALKIE_F7_BACKGROUND};
+    try {
+      delete process.env.EXPO_PUBLIC_F7_BACKGROUND; process.env.WALKIE_F7_BACKGROUND = '1';
+      assert.equal(isBackgroundGateOpen(), false);
+      process.env.EXPO_PUBLIC_F7_BACKGROUND = '1';
+      assert.equal(isBackgroundGateOpen(), true);
+    } finally { for (const [k, v] of [['EXPO_PUBLIC_F7_BACKGROUND', before.a], ['WALKIE_F7_BACKGROUND', before.b]] as const) { if (v === undefined) delete process.env[k]; else process.env[k] = v; } }
   });
 });
 
