@@ -1,26 +1,27 @@
-# F8 — Offline Maps
+# F8 — Offline Maps and Offline 3D Navigation
 
-Status: **specification draft for approval. Nothing is implemented, no dependency is added, no PR other than this document exists.** Rev. 1, 2026-12-10. Follows F7 (live GPS navigation, merged; the user's overall iPhone approval on 2026-12-10 is recorded in [F7 §17c](F7_LIVE_GPS_NAVIGATION.md)). The roadmap deferred the offline-map provider decision to F8 ([ROADMAP](ROADMAP.md)); this document makes the recommendation and lists the decisions the user must take.
+Status: **specification rev. 2 for approval. Nothing is implemented, no dependency is added.** Rev. 1 (2026-12-10) proposed a 2D raster offline layer; **rev. 2 (2026-12-10) adds the user's requirement that F8 delivers fully offline, interactive 3D hiking navigation, with a 2D fallback, and leaves the architecture undecided until the F8-0 feasibility spike.** Follows F7 (live GPS navigation, merged; the user's overall iPhone approval on 2026-12-10 is recorded in [F7 §17c](F7_LIVE_GPS_NAVIGATION.md)). The roadmap deferred the offline-map provider decision to F8 ([ROADMAP](ROADMAP.md)).
 
-## 0. Summary and recommendation
+## 0. Summary
 
-**Recommended approach (Approach A):** keep the existing Apple MapKit maps (`react-native-maps`) and add a **raster topographic tile layer** that is read from tiles stored on the device. Tiles are downloaded **per saved plan, as a corridor around the route** (not "all of Slovenia"), from a source whose licence explicitly allows offline use. The first candidate source is the **Slovenian state topographic map (GURS, CC BY 4.0)**; if the F8-0 spike finds its technical or contractual terms unsuitable, the fallback is **self-hosted tiles derived from OpenStreetMap data** (ODbL) served from Walkie's own static hosting. `tile.openstreetmap.org` and any provider that does not allow offline use are **excluded**.
+**Requirement (R-3D, user decision 2026-12-10).** After downloading a pack for a saved plan, a hiker can use **interactive 3D terrain navigation with no network**: pitch, rotate and zoom over real relief, the planned route draped on the terrain, and the live F7 position, progress and heading shown on it. If 3D cannot run (unsupported device or OS, missing pack data, low memory or thermal state, engine failure, user choice), the app falls back to an **offline 2D map** and keeps navigating: a 3D failure must never stop or alter F7 tracking.
 
-Why this fits Walkie: no new map engine, no change to planning, catalogue, saved plans, ORS or the F7 hike screen except one extra layer; the stack already ships `react-native-maps` 1.29.11, whose tile overlays document **Apple Maps** support for local tile files (`LocalTile`), an on-disk tile cache (`UrlTile.tileCachePath`), an offline-only mode (`offlineMode`, which also scales lower-zoom tiles up to four levels) and replacing the base map (`shouldReplaceMapContent`) (read from the installed `src/MapUrlTile.tsx` and `src/MapLocalTile.tsx`; **device behaviour is unverified** and is the first thing F8-0 tests).
+**Architecture is deliberately NOT decided here.** Rev. 1's recommendation (keep Apple MapKit and add a raster tile layer) is kept only as the **2D fallback baseline and the first candidate for the 2D layer**; it cannot by itself satisfy R-3D. Whether 3D is delivered by MapLibre Native, Mapbox, a custom renderer, a native module, or something found in the spike is decided after **F8-0**, from measurements on the user's iPhone, against the evaluation criteria in §4. This document therefore specifies the **requirements, the engine-independent parts, the evaluation method, the phases and the decisions**, not an engine.
 
-**Not recommended for F8:** migrating to a vector engine (MapLibre) with PMTiles/MBTiles. It is the more flexible long-term design but changes every map screen, needs a new native module and development build, and the current MapLibre-RN offline-pack and local-PMTiles story could not be confirmed (§3). It stays an option for a later milestone.
+Constraints that hold whatever the engine: licensed data only with visible attribution (OSM's own tile servers forbid offline use); explicit, bounded storage; no background downloading; the F7 engine remains the single source of truth for position, progress and ETA (the map never changes a figure); planning, catalogue, saved plans, ORS and F7 behave exactly as before when no pack exists; 3D stays a visual aid, not a safety tool, with the existing honesty rules.
 
 ## 1. Goal and principles
 
-A hiker can download the map for a **saved plan** while online, then plan view, plan details and the **F7 hike screen** show a usable topographic map with **no signal**, with honest limits.
+A hiker can download the map and terrain for a **saved plan** while online, then the plan view, plan details and the **F7 hike screen** show a usable **2D topographic map and an interactive 3D terrain view with no signal**, with honest limits and an automatic 2D fallback.
 
-Principles: (1) licensed sources only, attribution always visible, licence recorded per pack; (2) the user controls storage: sizes are estimated before download, there is a hard budget, everything is deletable; (3) never present a partial, stale or missing map as complete; (4) no background downloading (F7's background mode is only for an active hike); (5) the pure logic (tile math, corridor, budgets, manifests, eviction) lives in `packages/shared` and is fully testable without a device; (6) planning, catalogue, saved plans, ORS and F7 behaviour are unchanged when no pack exists.
+Principles: (1) licensed sources only, attribution always visible, licence recorded per pack; (2) the user controls storage: sizes are estimated before download, there is a hard budget, everything is deletable; (3) never present a partial, stale or missing map as complete; (4) no background downloading (F7's background mode is only for an active hike); (5) the pure logic (tile math, corridor, budgets, manifests, eviction, 3D/2D mode selection) lives in `packages/shared` and is fully testable without a device; (6) planning, catalogue, saved plans, ORS and F7 behaviour are unchanged when no pack exists.
 
 ## 2. What exists and what F8 reuses (inspected on `main` at `1bd9683`)
 
 | Area | Fact | F8 use |
 |---|---|---|
-| Maps | `react-native-maps` (Apple MapKit, `standard`) in Planner, Create route, Route details, Discover, Verified trail, Navigation preview, and the F7 `HikeMap`. `expo-maps` is used for the 3D terrain experiment. | One reusable offline layer component; no engine change. |
+| Maps | `react-native-maps` (Apple MapKit, `standard`) in Planner, Create route, Route details, Discover, Verified trail, Navigation preview, and the F7 `HikeMap`. | 2D offline layer component. |
+| 3D today | `expo-maps` (SwiftUI MapKit, `AppleMaps`, imagery with realistic elevation, iOS 17+) in `TerrainExperimentScreen`, a development-only **preview**: tilt only by user gestures, no programmatic pitch or heading, and its tiles and terrain come from Apple's online service. The documented capability gap (a continuous polyline over 3D terrain) was the reason for the experiment. | Starting point and evidence for F8-0; **by itself it is not offline** (to be confirmed in the spike). |
 | Saved plans | Self-contained (`StoredPlan`: line, stops, timing); reopen never re-routes, works offline. | The pack is keyed to a plan; plan data needs no change. |
 | F7 hike | Works in airplane mode for line, figures and position; shows the honest note "Zemljevid brez povezave ni na voljo (načrtovano v F8)" when tiles are missing. | F8 removes the note where a complete pack covers the position. |
 | Local storage | Device-local versioned zod records and atomic file writes in `Paths.document` (`apps/mobile/src/hike/hike-files.ts`, `hike-store.ts`). | Same pattern for the pack index. |
@@ -28,113 +29,130 @@ Principles: (1) licensed sources only, attribution always visible, licence recor
 | Attribution | `© OpenStreetMap contributors` strings exist for POIs/search. | Extended with the tile-source attribution. |
 | Not present | No network-state library (`expo-network` / NetInfo), no map engine other than MapKit, no tile code. | Decisions D4 and D1. |
 
-## 3. Research
+## 3. Research (what is known, and what the spike must establish)
 
-| Option | Offline mechanism | Licence / terms | Fit |
-|---|---|---|---|
-| **A. MapKit + raster tile overlay** (`UrlTile` cache/offline, `LocalTile`) on the current stack | Tiles stored as files `{z}/{x}/{y}` in the app's document directory | Depends on the tile source (below) | **Recommended**: smallest change, no new native module |
-| B. MapLibre Native (RN) with downloaded vector tiles/PMTiles | MapLibre offline regions or local pack files | Data ODbL (OSM) or similar; engine BSD | More capable (styling, 3D later) but replaces the map layer everywhere. The RN offline-pack API and local `pmtiles://` file support were **not confirmed**: MapLibre Native handles `pmtiles://` with a **fully qualified URL**, and the docs state PMTiles sources do **not** support offline-pack download/caching. Needs its own spike. |
-| C. Apple MapKit offline | none: MapKit has no app-accessible offline region API | n/a | Not possible |
-| D. Bundle one large Slovenia raster/vector pack in the app or as an on-demand download | one big file | depends | Large (hundreds of MB to GB at hiking zoom), update cost high; kept only as the Model B variant "regional packs" |
+### 3.1 2D data and tile sources
 
-**Tile sources:**
+- **OpenStreetMap standard tiles (`tile.openstreetmap.org`)**: the OSMF tile usage policy states offline use is **not permitted** and treats "download country/city for offline use" as prohibited bulk download; the vector tile service has the same rule. **Excluded.**
+- **GURS (Geodetska uprava RS) state topographic maps (DTK)**: published as free public WMTS services; GURS states its public data is offered under **CC BY 4.0** (attribution required, commercial use allowed) and lists DTK as raster and vector open data. Promising for a Slovenia-only hiking app. **Unverified:** the exact endpoint and tile matrix, per-client fair-use or rate limits, whether bulk corridor fetching is acceptable, visual quality at hiking zooms. GURS also publishes other open geodata (orthophoto, elevation); **availability, licence and format of any elevation product for 3D are to be verified, not assumed**.
+- **Protomaps PMTiles / OSM extracts**: code BSD-3, design CC0, tiles ODbL with visible attribution "© OpenStreetMap" (obligations beyond attribution for offline distribution to be confirmed with the provider).
+- **Commercial providers (MapTiler, Stadia, Thunderforest, Mapbox, ...)**: only with written confirmation that offline caching is allowed, the limits (tile counts, expiry) and cost accepted by the project.
 
-- **OpenStreetMap standard tiles (`tile.openstreetmap.org`)**: the OSMF tile usage policy states offline use is **not permitted** and treats "download country/city for offline use" as prohibited bulk download; vector tiles are subject to the same rule. **Excluded.**
-- **GURS (Geodetska uprava RS) state topographic maps (DTK)**: published as free public WMTS services; GURS states its public data is offered under **CC BY 4.0** (attribution required, commercial use allowed), and lists DTK as raster and vector open data. Promising for a Slovenia-only hiking app (official 1:25,000 / 1:50,000 cartography). **Unverified:** the exact WMTS endpoint and tile matrix, per-client fair-use or rate limits, whether bulk corridor fetching is acceptable, and the visual quality at hiking zooms. F8-0 checks all of them and asks GURS if the terms are unclear.
-- **Protomaps PMTiles / OSM extracts**: code BSD-3, design CC0, tiles ODbL with visible attribution "© OpenStreetMap" (offline distribution obligations beyond attribution should be confirmed with the provider, support@protomaps.com). Basis of the fallback.
-- **Commercial providers (MapTiler, Stadia, Thunderforest, ...)**: only with written confirmation that offline caching is allowed and at a cost the project accepts; not recommended before D1 is answered.
+### 3.2 Terrain (elevation) data for 3D: all candidates unverified
 
-Sources: [OSMF tile usage policy](https://operations.osmfoundation.org/policies/tiles/), [OSM wiki: using OpenStreetMap offline](https://wiki.openstreetmap.org/wiki/Offline), [GURS access to geodetic data](https://www.e-prostor.gov.si/en/access-to-geodetic-data/), [GURS WMS/WMTS metadata](https://eprostor.gov.si/imps/srv/api/records/a1af8b13-2a5d-45d3-ae50-62069a2d2713), [Protomaps downloads and attribution](https://docs.protomaps.com/basemaps/downloads), [MapLibre Native PMTiles (Android docs)](https://maplibre.org/maplibre-native/android/examples/data/PMTiles/), [MapLibre React Native setup](https://maplibre.org/maplibre-react-native/docs/setup/expo), `react-native-maps@1.29.11` source (`MapUrlTile.tsx`, `MapLocalTile.tsx`).
+| Candidate | Notes to verify in F8-0 |
+|---|---|
+| Slovenian national elevation data (lidar-derived models published by GURS/ARSO) | resolution, licence, format and download size per corridor, whether tiles can be derived legally and efficiently |
+| Copernicus DEM GLO-30 / SRTM | global, about 30 m; licence and attribution; adequate for steep Alpine relief? |
+| Terrain tiles from a provider (raster-dem such as Terrarium/Mapbox-RGB encoding) | licence for offline, encoding, per-corridor size |
+| Elevation already in the repository (`data/trails/`, catalogue profiles) | only along lines; not a surface; not sufficient for terrain |
 
-## 4. Recommended design
+### 3.3 3D engine candidates (hypotheses, not decisions)
 
-### 4.1 Scope of a pack
+| Candidate | What is known | Open questions for F8-0 |
+|---|---|---|
+| **A. MapKit 3D via `expo-maps` (SwiftUI)** (exists as a preview) | Imagery + realistic elevation on iOS 17+; gesture-only tilt; online Apple data | Offline is expected to be impossible (no app-accessible offline region or custom tile source for the SwiftUI map); confirm quickly, then drop |
+| **B. MapLibre Native (`@maplibre/maplibre-react-native`)** | Not in Expo Go (development build, config plugin); recent versions need the new architecture and Expo 54+; MapLibre Native handles `pmtiles://` with fully qualified URLs, the docs say PMTiles sources do not support offline-pack download | Terrain / raster-dem and pitch support in the native engine and the RN binding; local files (MBTiles/PMTiles) for vector, raster and DEM; offline regions; custom layers for the F7 position; performance; licence is permissive |
+| **C. Mapbox Maps SDK (`@rnmapbox/maps`)** | Terrain, pitch and offline packs exist in the SDK | Proprietary terms and pricing, offline limits (tile counts, expiry), token handling, whether data sources can be replaced, acceptability for the project |
+| **D. Custom renderer** (OpenGL/Metal or a JS 3D library over our own height and imagery tiles) | Full control and full offline by construction | Effort, performance and memory on device, quality of terrain/imagery streaming, maintenance; possibly via a small native module |
+| **E. Hybrid** (best 2D engine for the fallback, a separate 3D engine only for the 3D view) | Keeps the 2D fallback independent of the 3D engine, which also satisfies "3D failure never stops navigation" | Two engines' size, consistency of data and attribution |
 
-One pack = the tiles that cover **one saved plan's corridor**: the route line buffered by **1.5 km** (stops and the start/end included), zoom levels **12–16** (16 shows trails and huts clearly; 17 is optional and off by default). Rough size model, to be validated in F8-0: at latitude 46° a tile edge is about 27.8 km / 2^z (z14 ≈ 1.7 km, z16 ≈ 0.43 km). A 10 km route with a 3 km wide corridor covers on the order of 200–400 tiles over z12–16 including edge overhead; at an assumed 30–60 KB per raster tile that is **roughly 10–25 MB** per typical plan. These are estimates, not measurements; F8-0 replaces them with real numbers for three sample routes (the catalogue has 118).
+**Evaluation criteria for F8-0** (scored per candidate on the user's iPhone, airplane mode): works fully offline from device storage; interactive pitch/rotate/zoom at an agreed frame rate; memory and thermal behaviour over 30 minutes; battery cost versus the F7 2D screen; route draped without z-fighting or gaps; live position and heading from F7 drawn correctly; data licence and attribution compatible with offline storage; pack size per typical plan; Expo/dev-build and EAS compatibility, new dependencies; implementation effort and risk; **fallback to 2D** (can the same engine do it, or is it a hybrid).
 
-### 4.2 Distribution models (decision D1)
+Sources: [OSMF tile usage policy](https://operations.osmfoundation.org/policies/tiles/), [OSM wiki: using OpenStreetMap offline](https://wiki.openstreetmap.org/wiki/Offline), [GURS access to geodetic data](https://www.e-prostor.gov.si/en/access-to-geodetic-data/), [GURS WMS/WMTS metadata](https://eprostor.gov.si/imps/srv/api/records/a1af8b13-2a5d-45d3-ae50-62069a2d2713), [Protomaps downloads and attribution](https://docs.protomaps.com/basemaps/downloads), [MapLibre Native PMTiles (Android docs)](https://maplibre.org/maplibre-native/android/examples/data/PMTiles/), [MapLibre React Native setup](https://maplibre.org/maplibre-react-native/docs/setup/expo), `react-native-maps@1.29.11` source (`MapUrlTile.tsx`, `MapLocalTile.tsx`), repository `TerrainExperimentScreen.tsx`.
 
-- **Model A (recommended if GURS terms allow): device-side corridor download** from the licensed WMTS endpoint, a few hundred tiles per plan, comparable to ordinary browsing. No Walkie hosting cost; no redistribution.
-- **Model B (fallback): Walkie-hosted packs** (per plan is impossible to prebuild, so prebuilt **regional packs** by hiking area, with a manifest and per-file hashes like the catalogue). Needs a tile build pipeline, hosting and egress budget; gives control over size, updates and integrity.
+## 4. Design: what is fixed now, and what the spike decides
 
-### 4.3 Domain (pure, in `packages/shared/src/offline/`)
+### 4.1 Fixed regardless of the engine
 
-`tileForPoint`, `corridorTiles(line, bufferM, zooms)` (deduplicated, capped), `estimatePack(tiles, avgBytes)`, `packManifest` (zod: id, planId, uid, sourceId, sourceVersion, zooms, tile count, bytes, bounds, createdAt, licence and attribution text), budget rules (per-pack cap 120 MB or 6,000 tiles, total cap 500 MB, free-space margin), `evictionOrder`, `staleness(createdAt, now)`. No I/O; deterministic fixtures (straight, loop, out-and-back, switchbacks from the F7 fixtures).
+**Pack scope.** One pack per saved plan: the route corridor (starting proposal: route buffered by 1.5 km), holding the layers the chosen architecture needs: a 2D basemap, **terrain elevation for 3D**, and imagery or vector styling for 3D, plus a manifest. Zoom range, corridor width, tile format and the DEM resolution are set by F8-0. Rough 2D size model (to be replaced by measurements): at latitude 46° a tile edge is about 27.8 km / 2^z; a 10 km route with a 3 km wide corridor covers roughly 200–400 raster tiles over z12–16 including edge overhead, about 10–25 MB at an assumed 30–60 KB per tile. **3D data is expected to add substantially** (DEM tiles and imagery), so budgets below are provisional.
 
-### 4.4 Storage and downloader (mobile, F8-2)
+**Domain (pure, `packages/shared/src/offline/`)**: tile math, `corridorTiles(line, bufferM, zooms)`, pack estimate, pack manifest (zod: id, planId, uid, layers with source id/version/licence/attribution, zooms, tile counts, bytes, bounds, createdAt, integrity hashes), budget rules, eviction order, staleness, and the **view-mode policy** (`chooseViewMode(capabilities, pack, userPreference, health) -> '3d' | '2d' | 'line-only'` with the fallback reasons below). Deterministic tests using the F7 fixture lines.
 
-- Files under `Paths.document/walkie-maps/<packId>/{z}/{x}/{y}` (the layout `UrlTile.tileCachePath` expects), a versioned pack index per account written atomically (F7 store pattern). Documents directory, not the OS-purgeable cache; **whether the data should be excluded from iCloud backup** (large, re-downloadable; Apple expects that) must be checked in F8-0 for `expo-file-system`.
-- Foreground downloader only: bounded concurrency (4–6), idempotent per tile (resume after interruption), retry with backoff, honours HTTP 429/`Retry-After`, an identifying `User-Agent`, cancel, progress. A pack becomes **complete** only after all tiles are verified and the manifest is renamed into place; an interrupted pack is shown as "nepopolno" and never used as complete.
-- Estimate and explicit confirmation before any download (size, tile count, "uporablja mobilne podatke, če niste na Wi-Fi"). Wi-Fi-only needs a network-state module (D4).
-- Delete one pack, delete all, "Prostor: X od 500 MB". Deleting a plan offers to delete its pack. Packs and index are per account (the plan association is private).
+**Storage and downloader (mobile)**: files under `Paths.document/walkie-maps/<packId>/…`, a versioned per-account pack index written atomically (F7 store pattern); whether re-downloadable data must be excluded from iCloud backup is checked in F8-0. Foreground downloader only: bounded concurrency, idempotent per file (resume), retry with backoff, honours HTTP 429/`Retry-After`, identifying `User-Agent`, cancel, progress; a pack is **complete** only after every file is verified and the manifest is renamed into place; an interrupted pack is "nepopolno" and never used as complete. Estimate and explicit confirmation before any download (size, "uporablja mobilne podatke, če niste na Wi-Fi"); Wi-Fi-only needs a network-state module (D4). Delete one pack, delete all, "Prostor: X od Y MB". Packs are per account.
 
-### 4.5 Display and fallbacks (F8-3/F8-4)
+**3D requirement details (R-3D)**
+- Interactive: pitch, rotate, zoom with gestures; recenter on the F7 position; a one-tap return to 2D and back; heading-up optional.
+- The planned route is drawn continuously on the terrain; the F7 position, accuracy and walked part are drawn from the F7 snapshot. **The 3D view only displays F7 state; it never feeds back into matching, progress, off-route or ETA.**
+- Entirely from device storage after download; no tile, terrain or style request may be needed in airplane mode (tested).
+- Honest limits stated on screen: terrain data resolution and date, "3D prikaz je pomoč, ne zamenjava za presojo na terenu", attribution for every layer.
 
-One component `OfflineTileLayer` mounted by the Plan/saved-plan map and `HikeMap` when a complete pack exists for the plan: `UrlTile` with `offlineMode`, `tileCachePath`, `maximumZ` 16 and `shouldReplaceMapContent` so the topographic layer is shown instead of Apple tiles. The user can switch back to Apple Maps ("Zemljevid: Topografski (brez povezave) / Apple"). Rules: layer present only for a complete, non-corrupt pack; outside the corridor or above/below the zoom range the Apple map or a plain canvas with the F7 note is shown; tiles beyond zoom 16 are scaled (library behaviour, up to four levels) and labelled "povečava"; a missing or unreadable tile is skipped, never fabricated. The pack's age is shown ("Prenos: pred 3 meseci") with "Posodobi". A screenshot or export is never presented as offline navigation (unchanged rule).
+**Fallback ladder (mode policy).** 3D is offered only when the device and OS meet the minimum set by F8-0, a complete pack with terrain exists, and the engine reports healthy. Automatic fallback to **2D offline** (with a one-line notice) on: engine initialisation failure, memory or thermal pressure, repeated frame-rate collapse, missing or corrupt terrain tiles, or user choice. If 2D tiles are also missing: the F7 canvas (route line and figures) with the existing honest note. F7 tracking, recording and recovery are independent of the map view and continue in every case.
 
-### 4.6 Attribution and licence
+**Attribution and licence**: visible whenever a layer is shown (e.g. "Vir: GURS, CC BY 4.0", "© OpenStreetMap contributors"), a credits screen, and each pack manifest records every layer's licence text and version.
 
-Visible on the map whenever the layer is shown ("Vir: GURS, CC BY 4.0" or "© OpenStreetMap contributors" for the fallback), a credits screen, and the licence text stored in each pack manifest. No Walkie derivative database is redistributed beyond what the licence allows.
+**Optional pack content** (D6): a forecast snapshot with its timestamp and the checklist copy, shown as "stanje ob <čas>", never as current weather.
 
-### 4.7 Offline trail navigation
+### 4.2 Decided by F8-0 (architecture)
 
-F7 already navigates offline from the plan's line. F8 adds the map layer and, if D6 is approved, a **forecast snapshot with its timestamp** and the preparation checklist copy in the pack (the original roadmap scope), shown as "stanje ob <čas>" and never as current weather.
+The engine for 3D and for 2D (one engine or a hybrid), the data sources and formats (basemap, terrain, imagery), the distribution model (device-side corridor download from a licensed source, or Walkie-hosted regional packs with a manifest and hashes like the catalogue), the zoom range and corridor width, the performance floor and minimum device/OS, and the budgets. The rev. 1 candidate for the 2D layer (MapKit overlay with `react-native-maps` `UrlTile`/`LocalTile`, documented for Apple Maps in the installed source: tile cache, `offlineMode` with up-scaling of lower-zoom tiles, `shouldReplaceMapContent`) remains the lowest-risk 2D baseline if the 3D engine does not also cover 2D.
 
 ## 5. Phases (each its own checkpoint; none started)
 
 | Phase | Content | Gate |
 |---|---|---|
-| **F8-0 Spike** (throwaway branch, device) | On the user's iPhone with airplane mode: `UrlTile`/`LocalTile` rendering from files on Apple Maps (`offlineMode`, `shouldReplaceMapContent`, scaling, memory), GURS WMTS endpoint/tile format/size/rate limits and terms (contact GURS if unclear), real tile sizes for three sample plans, backup-exclusion API, free-space API. Output: a short report that fixes zoom range, corridor width, budgets and settles D1 and D3 | Report only; nothing merged |
-| **F8-1 Domain** | `packages/shared/src/offline/*` with tests | `npm run verify`, own PR |
-| **F8-2 Storage and downloader** | pack store, downloader, budget, resume, corruption handling (fake files and fake network) | Tests, own PR |
-| **F8-3 UI** | download from a saved plan, progress, storage management screen, strings (Slovenian), attribution | iPhone checkpoint 1, draft PR |
-| **F8-4 Map and hike integration** | `OfflineTileLayer` in plan and hike maps, fallbacks, F7 note removal where covered | iPhone checkpoint 2 (airplane-mode hike) |
-| **F8-5 Hardening** | fuzz/chaos tests like F7-5, battery and storage checks, optional forecast snapshot (D6), docs | Final review |
+| **F8-0 Feasibility spike** (throwaway branch, device; **decides the architecture**) | On the user's iPhone in airplane mode, for the candidates of §3.3 and the data of §3.1/3.2: a minimal interactive 3D terrain view with a draped route and a moving marker fed by recorded F7 fixtures, from local files only; the same for 2D; terrain/imagery/basemap licence and size per corridor for three sample plans (including a steep Alpine one); GURS endpoint, format, limits and terms (contact GURS if unclear); frame rate, memory, thermal, battery over 30 min; backup-exclusion and free-space APIs; 3D→2D fallback behaviour. Output: a written report with the scored matrix, the chosen architecture and data sources, the performance floor, minimum device/OS, pack budgets, and updated D1, D3, D5 | Report only; the user approves the architecture; nothing merged |
+| **F8-1 Domain** | `packages/shared/src/offline/*` incl. view-mode policy, with tests | `npm run verify`, own PR |
+| **F8-2 Storage and downloader** | pack store, downloader, budgets, resume, corruption handling (fake files and network) | tests, own PR |
+| **F8-3 Map engine integration (2D)** | chosen 2D engine/layer in plan and hike maps, attribution, fallbacks, F7 note removal where covered | iPhone checkpoint 1, draft PR |
+| **F8-4 Offline 3D navigation** | the chosen 3D engine, terrain and imagery from packs, route and F7 position display, mode switching and automatic 2D fallback, health monitoring | iPhone checkpoint 2 (airplane-mode 3D hike with forced fallbacks) |
+| **F8-5 Download UI, storage management and hardening** | download from a saved plan, progress, storage screen, strings (Slovenian), fuzz/chaos tests like F7-5, battery and storage checks, optional forecast snapshot, docs | final review |
 
-New dependencies: none expected for Model A on `react-native-maps` (possibly `expo-network` for D4, decided in F8-0). A new EAS development build is needed only if a native module is added.
+The order of F8-3/F8-4 and whether UI lands earlier is revisited after F8-0. New dependencies and the EAS development build impact are explained in the PR that adds them (AGENTS.md rule 14).
 
 ## 6. Acceptance criteria
 
-- AC1 No offline use of any source that forbids it; the source, version and licence are recorded in every pack manifest and attribution is visible with the layer.
-- AC2 A size and tile-count estimate and explicit confirmation precede every download; the total budget and per-pack cap can never be exceeded; low free space blocks the download with a clear message.
-- AC3 Interrupted, cancelled, failed or corrupt downloads never produce a pack presented as complete and never leave unusable partial data behind unnoticed; a retry resumes.
-- AC4 In airplane mode, a plan with a complete pack shows the topographic layer in the plan view and the F7 hike screen; outside coverage the fallback and honest note appear.
-- AC5 Deleting a pack, a plan or all packs frees the storage; packs are per account; sign-out does not expose them to another account.
+- AC1 No offline use of any source that forbids it; each layer's source, version and licence are in the pack manifest and attribution is visible with the layer.
+- AC2 A size and file-count estimate and explicit confirmation precede every download; the budgets can never be exceeded; low free space blocks the download with a clear message.
+- AC3 Interrupted, cancelled, failed or corrupt downloads never produce a pack presented as complete; a retry resumes.
+- AC4 **In airplane mode, a plan with a complete pack shows the offline 2D map and the interactive 3D terrain view, in the plan view and in the F7 hike screen**; outside coverage the fallback and honest note appear.
+- AC5 Deleting a pack, a plan or all packs frees the storage; packs are per account.
 - AC6 With no pack, every existing screen behaves exactly as before (planning, catalogue, saved plans, ORS, F7 hike).
 - AC7 No background downloads; the F7 background mode is unaffected.
-- AC8 Accessibility: all new controls have roles and names (test as in F7-5); copy is hedged and free of guarantee words.
-- AC9 Pure domain logic has deterministic tests (tile math known values, corridor on all fixture lines, budgets, eviction, manifests) and the downloader is tested with injected files and network.
+- AC8 Accessibility: all new controls have roles and names; the 3D view has a text alternative (position, remaining distance) and a clear way to switch to 2D; copy is hedged and free of guarantee words.
+- AC9 Pure domain logic has deterministic tests; the downloader is tested with injected files and network.
+- **AC10 3D is fully interactive offline (pitch, rotate, zoom, recenter) at or above the frame-rate floor set by F8-0 on the named reference device, with the route continuous on the terrain and the F7 position/heading correct.**
+- **AC11 Every fallback reason (init failure, memory or thermal pressure, frame-rate collapse, missing/corrupt terrain, user choice) lands in 2D with a one-line notice, without losing the F7 hike; verified by tests and by forced failures on the iPhone.**
+- **AC12 The 3D view never changes any F7 figure, and F7 tracking, recording and recovery behave identically with 3D on, off or failed.**
+- **AC13 The measured battery, memory and thermal cost of 3D is recorded and acceptable to the user; 3D is not the default in a hike if it exceeds the agreed budget.**
+- AC14 Licences of terrain and imagery data are recorded and compatible with offline storage; attribution covers all visible layers.
 
 ## 7. Risks
 
 | # | Risk | Mitigation |
 |---|---|---|
-| R1 | GURS terms or rate limits do not allow corridor downloads, or quality at z15-16 is poor | F8-0 first; fallback Model B with OSM-derived tiles; commercial source only with written permission |
-| R2 | `UrlTile` offline/cache behaviour on Apple Maps differs from the documentation | F8-0 on a physical iPhone before any UI work |
-| R3 | Storage use and iCloud backup of re-downloadable data | budget, backup exclusion (F8-0 check), visible usage |
-| R4 | Stale maps look current | pack age shown, "Posodobi", attribution/version recorded |
-| R5 | Blank tiles look like a bug | explicit notes and fallbacks (§4.5) |
-| R6 | Raster layer replaces Apple map and hides POIs/labels the user expects | explicit layer switch (D2) |
-| R7 | Model B hosting and egress cost | decided in D1 with numbers from F8-0 |
+| R1 | No engine meets "fully offline interactive 3D" on Expo with acceptable performance, licence and effort | F8-0 scores all candidates before any commitment; custom renderer or native module as the explicit last resort; staged delivery (2D first) only with the user's approval (D12) |
+| R2 | Terrain data for Slovenian Alpine relief is too coarse, unlicensed for offline, or too large | F8-0 measures per-corridor size and visual quality on a steep sample; compare sources |
+| R3 | GURS terms or rate limits do not allow corridor downloads | F8-0 first; fallback to Walkie-hosted packs from permitted data; commercial source only with written permission |
+| R4 | 3D drains battery and heats the phone during a hike | measured in F8-0 and F8-4; 3D off by default in long hikes if over budget; automatic fallback on thermal pressure |
+| R5 | Pack size makes downloads impractical | corridor scoping, zoom/DEM resolution trade-offs, hard budgets, visible estimates |
+| R6 | Two map engines (hybrid) increase size and inconsistency | evaluate single-engine first; hybrid only if justified by the matrix |
+| R7 | Stale terrain or maps look current | pack age and data version shown; "Posodobi" |
+| R8 | iCloud backup of large re-downloadable data | exclusion verified in F8-0 |
+| R9 | 3D mistaken for navigation authority | text alternatives, stated limits, figures only from F7 |
 
 ## 8. Decisions requiring approval
 
 | # | Decision | Recommendation |
 |---|---|---|
-| **D1** | Tile source and distribution model | **GURS DTK, device-side corridor download (Model A)**, if F8-0 confirms the terms; else Model B with OSM-derived tiles. Never `tile.openstreetmap.org`. |
-| **D2** | Map layer behaviour | Explicit switch "Topografski (brez povezave) / Apple"; the topographic layer is the default during a hike when a complete pack exists. |
-| **D3** | Zoom range and corridor | z12–16, 1.5 km buffer (z17 optional); final values from F8-0 measurements. |
-| **D4** | Network-state dependency (`expo-network`) for a Wi-Fi-only option and an "offline" indicator | Add only if F8-0 shows it is cheap; otherwise confirmation prompt with the size estimate only. |
-| **D5** | Storage budget | 500 MB total, 120 MB per pack, free-space margin 1 GB. |
-| **D6** | Include the forecast snapshot and checklist copy in the pack | Yes, as a late phase (F8-5), always timestamped. |
-| **D7** | Pack scope | One pack per saved plan (corridor); no whole-region download in v1. |
-| **D8** | Vector/MapLibre migration | Not in F8; revisit with a spike before F10 (3D terrain). |
-| **D9** | PR structure | F8-0 spike throwaway; F8-1 and F8-2 own PRs; F8-3+F8-4 one draft feature PR until the iPhone review; F8-5 own PR. |
+| **D0 ✔** | **Fully offline interactive 3D hiking navigation is an F8 requirement, with a 2D fallback** | Decided by the user on 2026-12-10; architecture undecided until F8-0. |
+| **D1** | Architecture: 3D/2D engines, data sources and distribution model | **Decided after F8-0 from the scored matrix**; until then no engine or dependency is chosen. Never `tile.openstreetmap.org`. |
+| **D2** | Layer behaviour | 2D/3D toggle in plan and hike views; the user's choice is remembered per device; automatic fallback per §4.1. |
+| **D3** | Zoom range, corridor width, DEM resolution | Starting proposal z12–16 and 1.5 km; final values from F8-0. |
+| **D4** | Network-state dependency (`expo-network`) for Wi-Fi-only and an offline indicator | Only if F8-0 shows it is cheap; otherwise estimate and confirmation only. |
+| **D5** | Storage budgets | Provisional 500 MB total, 120 MB per pack (3D data may force a revision in F8-0). |
+| **D6** | Forecast snapshot and checklist copy in the pack | Yes, late (F8-5), always timestamped. |
+| **D7** | Pack scope | One pack per saved plan (corridor); no region download in v1. |
+| **D8** | Vector/MapLibre | Now an **evaluated candidate** (§3.3), not excluded. |
+| **D9** | PR structure | F8-0 throwaway; F8-1 and F8-2 own PRs; F8-3 and F8-4 draft feature PRs until iPhone review; F8-5 own PR. |
+| **D10** | Minimum device/OS for 3D and the performance floor | Set from F8-0 measurements on the user's iPhone (and any other available device). |
+| **D11** | Roadmap: the former F10 (3D terrain navigation) scope is absorbed by F8 | Yes; F10 stays only as a placeholder for later 3D extras. |
+| **D12** | May F8 ship in stages (offline 2D first, 3D at a later checkpoint)? | Only if F8-0 shows 3D needs more time; requires the user's explicit approval at that point. |
 
 ## 9. Out of scope
 
-Whole-country downloads, offline routing (ORS needs the network), offline search/geocoding, vector basemap migration, 3D/terrain offline (F10), background downloading, sharing packs between users, social features, any backend or database not already approved.
+Whole-country downloads, offline routing (ORS needs the network), offline search/geocoding, background downloading, sharing packs between users, social features, any backend or database not already approved, turn-by-turn or voice guidance, and 3D used as a safety tool.
 
 ## 10. Documentation to update at implementation
 
-ROADMAP and NEXT_STEPS (status), ARCHITECTURE (offline layer, storage), TESTING, API_CONTRACT only if Model B hosting adds files, a verification document per phase, the credits/attribution text.
+ROADMAP and NEXT_STEPS (status), ARCHITECTURE (map engines, offline layers, storage), TESTING, API_CONTRACT only if hosted packs add files, a verification document per phase, the credits/attribution text, and the F8-0 report.

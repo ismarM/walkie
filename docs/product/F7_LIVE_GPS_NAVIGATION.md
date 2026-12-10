@@ -439,11 +439,12 @@ Recommended answers first; each can be accepted, changed or declined.
 
 On 2026-12-10 the user reported having tested F7 on their iPhone, including background GPS tracking, and that everything they tested works as expected, and approved moving forward. **Recorded as an overall approval only: the individual checklist cases, measurements (fix rates, battery %/h, relaunch behaviour) and device/OS versions were not itemised and are not claimed here.**
 
-- F7-0 spike tool (PR #32, draft, **not merged, kept open**): its quantitative questions (fix rate per accuracy setting, battery %/h, relaunch after a kill) were never measured with the spike tool, so the PR is not superseded; the branch and F7-0 spike notes (on the preserved PR #32 branch `spike/f7-0-gps-feasibility`, docs/testing/F7_0_SPIKE.md) are preserved.
+- F7-0 spike tool (PR #32, **closed as archived/unverified, not merged**; branch `spike/f7-0-gps-feasibility` preserved): its quantitative questions (fix rate per accuracy setting, battery %/h, relaunch after a kill) were never measured with the spike tool; the branch and F7-0 spike notes (on the preserved PR #32 branch `spike/f7-0-gps-feasibility`, docs/testing/F7_0_SPIKE.md) are preserved.
 - F7-1 domain logic: merged, PR #33 (`612b9d9`); [F7_1_DOMAIN.md](../testing/F7_1_DOMAIN.md).
 - F7-2/F7-3 foreground navigation, local recording and recovery: merged, PR #35 (`3eeea7a`); [F7_3_FOREGROUND.md](../testing/F7_3_FOREGROUND.md).
 - F7-4 background tracking: merged, PR #36 (`f58e6d5`), **still behind the development gate** (`WALKIE_F7_BACKGROUND` build + `EXPO_PUBLIC_F7_BACKGROUND`); production enablement is a separate step, see the production-readiness PR; [F7_4_BACKGROUND.md](../testing/F7_4_BACKGROUND.md).
-- F7-5 reliability hardening (automated fuzz/chaos/a11y tests, three fixed defects): PR #37; [F7_5_HARDENING.md](../testing/F7_5_HARDENING.md). No constant tuning without field data.
+- F7-5 reliability hardening (automated fuzz/chaos/a11y tests, three fixed defects): merged, PR #37 (`1bd9683`);
+- F7-6 production readiness: merged, PR #38 (`a4099d3`); background tracking stays disabled in production (see the F7 production-readiness document); [F7_5_HARDENING.md](../testing/F7_5_HARDENING.md). No constant tuning without field data.
 
 ## 17b. F7-0 outcome
 

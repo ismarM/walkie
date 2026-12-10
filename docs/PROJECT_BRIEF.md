@@ -21,7 +21,7 @@ invent route, time, weather or POI data.
 | **Discover** | A large, varied, personalized route catalogue | 4 editorial routes. 2 have verified trails (F6). F5P profile ranks Home. Location search (F5S). | Much larger catalogue with sources and filters, personalized by profile |
 | **Plan** | Accurate trail geometry, waypoints, rest stops, elevation | Planner, Create (2–10 points), POI stops and breaks (F4), verified trail display (F6) | Planning on verified trails (F6b, needs D12) |
 | **Prepare** | Weather along the route at arrival times, ETAs, clothing advice, packing checklist | Schedule and ETAs, hourly weather at each ETA, sunrise/sunset warnings (F5). Equipment advice currently comes from AI. | Deterministic clothing and packing rules that explain themselves (replaces AI) |
-| **Navigate** | Live GPS, offline maps, later 3D terrain navigation | 3D *preview* only. No GPS navigation. | Foreground GPS navigation (F7), then offline (F8), then 3D navigation |
+| **Navigate** | Live GPS, offline maps, later 3D terrain navigation | 3D *preview* only. No GPS navigation. | Live GPS navigation (F7, done), then offline maps with fully offline interactive 3D navigation and a 2D fallback (F8) |
 | **Save** | Saved plans, favorites, completed-hike history | Saved plans and favorites synced to Firestore (F2) | Completed hikes and personal history |
 | **Share** (later) | Public routes, friends, following, shared activities | Nothing. Firestore rules block all cross-user access. | Only after the pillars above, with a privacy specification |
 
@@ -65,7 +65,7 @@ In direction, each item delivered only through its own approved milestone:
 - Firebase accounts and profile (already in place, superseding the original "no auth")
 - Large catalogue and backend catalogue storage
 - Foreground GPS navigation, offline maps and offline routes, completed-hike history
-- 3D terrain navigation (later)
+- 3D terrain navigation (a requirement of F8: fully offline, interactive, with a 2D fallback; architecture decided by the F8-0 spike)
 - Social features: public routes, friends, following, shared activities (after navigation and offline)
 
 Excluded until separately approved:
