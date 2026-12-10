@@ -32,3 +32,4 @@ export * from './trail-plan';
 export * from './route-catalogue/duration-validation';
 export * from './route-catalogue/duration-validation-record';
 export * from './saved-trail-plan';
+export * from './hike';
