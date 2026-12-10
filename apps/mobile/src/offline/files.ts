@@ -13,6 +13,25 @@ export interface OfflineFiles {
   removeTree(path: string): Promise<void>;
   /** All files below `dir`, recursively, as paths relative to the account root. */
   listFiles(dir: string): Promise<string[]>;
+  /** Moves a file to a path that does not exist yet (one atomic step on the file system). */
+  rename(from: string, to: string): Promise<void>;
   diskSpace(): {availableBytes: number; totalBytes: number};
 }
 export const TMP_SUFFIX = '.tmp';
+
+/**
+ * iOS `move(overwrite)` removes the target and then moves: a kill between the two leaves a complete `<name>.tmp` and NO `<name>`. For the small JSON control files
+ * (index, manifest, journal) that window would lose a pack or a download's progress, so a read that finds "tmp present, target absent" promotes the tmp, provided it is
+ * valid JSON (a half-written first-time tmp is not). Tiles are not covered: they are validated by size and hash and simply fetched again.
+ */
+export function withJsonRecovery<T extends OfflineFiles>(inner: T): T {
+  const recover = async (p: string) => {
+    if (!p.endsWith('.json') || (await inner.exists(p)) || !(await inner.exists(p + TMP_SUFFIX))) return;
+    const text = await inner.readText(p + TMP_SUFFIX);
+    try { JSON.parse(text ?? ''); } catch { return; }
+    await inner.rename(p + TMP_SUFFIX, p);
+  };
+  return {...inner,
+    async read(p: string) { await recover(p); return inner.read(p); }, async readText(p: string) { await recover(p); return inner.readText(p); },
+    async exists(p: string) { await recover(p); return inner.exists(p); }, async size(p: string) { await recover(p); return inner.size(p); }};
+}

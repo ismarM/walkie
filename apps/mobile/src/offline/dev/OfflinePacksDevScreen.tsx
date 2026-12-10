@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { offline, verifiedTrail } from '@walkie/shared';
@@ -21,6 +21,7 @@ export function OfflinePacksDevScreen({onClose, files, fetcher}: {onClose: () =>
   const [prep, setPrep] = useState<Preparation | null>(null);
   const controller = useRef<AbortController | null>(null);
   const service = useMemo(() => new OfflinePackService({uid: DEV_UID, files: files ?? nativeOfflineFiles(DEV_UID), fetcher: fetcher ?? httpTileFetcher({userAgent: 'Walkie-f8-2-dev/0'}), mode: 'development'}), [files, fetcher]);
+  useEffect(() => () => controller.current?.abort(), []);   // closing the screen stops the download (it keeps its journal)
   const say = (m: string) => setLog(l => [`${new Date().toISOString().slice(11, 19)} ${m}`, ...l].slice(0, 60));
   const trail = verifiedTrail(routeId)!, line = trail.geometry.coordinates.map(c => [c[0]!, c[1]!] as const);
   const plan = () => offline.planPack({planId: `dev-${routeId}`, uid: DEV_UID, line, layers: [{source: offline.AWS_TERRAIN_TERRARIUM, zooms: [10, 11, 12, 13, 14]}], mode: 'development'});

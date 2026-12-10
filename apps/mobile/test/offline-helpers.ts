@@ -1,6 +1,7 @@
 import { offline, verifiedTrail } from '@walkie/shared';
 import type { TileFetcher, TileResponse } from '../src/offline/fetcher';
 import { OfflinePackService, type ServiceDeps } from '../src/offline/service';
+import { withJsonRecovery } from '../src/offline/files';
 import { memoryFiles, type MemoryStore } from '../src/offline/memory-files';
 
 export const UID = 'user1';
@@ -40,11 +41,11 @@ export function fakeFetcher(opts: {size?: number; script?: (n: number, ref: stri
 export type Harness = ReturnType<typeof harness>;
 export function harness(o: {store?: MemoryStore; uid?: string; fetcher?: ReturnType<typeof fakeFetcher>; budgets?: offline.Budgets; totalBytes?: number; crashAt?: () => number | null; deps?: Partial<ServiceDeps>; reserved?: number; failWritesAfter?: number} = {}) {
   const store = o.store ?? new Map(), uid = o.uid ?? UID, fetcher = o.fetcher ?? fakeFetcher();
-  const files = memoryFiles({store, prefix: `${uid}/`, totalBytes: o.totalBytes, reservedBytes: o.reserved, crashAt: o.crashAt, failWritesAfter: o.failWritesAfter});
+  const raw = memoryFiles({store, prefix: `${uid}/`, totalBytes: o.totalBytes, reservedBytes: o.reserved, crashAt: o.crashAt, failWritesAfter: o.failWritesAfter}), files = withJsonRecovery(raw);
   const service = new OfflinePackService({uid, files, fetcher: fetcher.fetch, mode: 'production', budgets: o.budgets, sleep: async () => {}, now: () => new Date('2026-12-10T10:00:00.000Z'), concurrency: 3, journalEvery: 2, ...o.deps});
   const run = async (plan: offline.PackPlan, ln = line(), opts: {replacePackId?: string; signal?: AbortSignal} = {}) => {
     const prep = await service.prepare(plan, {replacePackId: opts.replacePackId});
     return service.download(reqOf(plan, ln), prep, {confirmed: true, signal: opts.signal});
   };
-  return {store, files, service, fetcher, run, uid};
+  return {store, files: Object.assign(files, {ops: raw.ops, used: raw.used, store}), service, fetcher, run, uid};
 }

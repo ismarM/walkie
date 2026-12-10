@@ -248,13 +248,14 @@ describe('F8-2 crash safety: killed at every file operation (AC3, atomic writes)
       else assert.equal(e.status, 'downloading');
     }
     const refs = await h.service.store.loadRefs(await h.service.store.loadIndex()), want = new Set(refs.flatMap(r => [...r.tiles.keys()]));
-    for (const f of tileFiles(h.store)) { const rel = f.slice(UID.length + 1).replace(/^tiles\//, '').replace(/\.png$/, ''); assert.ok(want.has(rel), `orphan tile survived reconcile: ${rel}`); }
+    const waiting = idx.some(e => e.status === 'downloading');   // a half-finished pack may still adopt unreferenced tiles; otherwise none may survive
+    if (!waiting) for (const f of tileFiles(h.store)) { const rel = f.slice(UID.length + 1).replace(/^tiles\//, '').replace(/\.png$/, ''); assert.ok(want.has(rel), `orphan tile survived reconcile: ${rel}`); }
   };
   it('download: for every crash point, restart + reconcile + download completes, verifies deep, leaves nothing behind', async () => {
     const plan = planOf('crash'), dry = harness(); await dry.run(plan); const N = dry.files.ops(); assert.ok(N > 20);
     for (let k = 1; k <= N; k++) {
       const store = new Map(), f1 = fakeFetcher(), crash = harness({store, fetcher: f1, crashAt: () => k, deps: {concurrency: 2, journalEvery: 2}});
-      let crashed = false; try { await crash.run(plan); } catch (e) { crashed = e instanceof SimulatedCrash; if (!crashed && (e as Error).name !== 'PackError') throw e; if (!crashed) crashed = true; }
+      let crashed = false; try { await crash.run(plan); } catch (e) { crashed = e instanceof SimulatedCrash; if (!crashed) throw e; }
       assert.ok(crashed, `k=${k}`);
       const f2 = fakeFetcher(), again = harness({store, fetcher: f2, deps: {concurrency: 2, journalEvery: 2}});
       await again.service.reconcile(); await consistent(again);
@@ -303,6 +304,63 @@ describe('F8-2 crash safety of a replacement ("Posodobi")', () => {
       assert.ok((await again.service.verify(idx[0]!.packId, {deep: true})).ok, `k=${k}`);
       const refs = await again.service.store.loadRefs(await again.service.store.loadIndex()), want = new Set(refs.flatMap(r => [...r.tiles.keys()]));
       assert.equal(tileFiles(store).length, want.size, `k=${k}: orphan or missing tiles`);
+    }
+  });
+});
+
+describe('F8-2 review fixes: races, ledger, shared tiles, repeated crashes', () => {
+  it('delete racing with a resume never lets the pack come back (no journal resurrection)', async () => {
+    const ac = new AbortController(), f = fakeFetcher({script: n => { if (n === 3) ac.abort(); return null; }}), h = harness({fetcher: f, deps: {concurrency: 1, journalEvery: 1}});
+    const plan = planOf('race', line('lovrenska-jezera')); await code(h.run(plan, line('lovrenska-jezera'), {signal: ac.signal}));
+    const [e] = await h.service.list(); assert.equal(e!.status, 'downloading');
+    const h2 = harness({store: h.store, deps: {concurrency: 1}}); await h2.service.reconcile();
+    const run = h2.run(plan, line('lovrenska-jezera')), del = h2.service.delete(e!.packId);   // issued back to back: delete may run before, during or after begin()
+    await Promise.allSettled([run, del]);
+    const h3 = harness({store: h.store}); const r = await h3.service.reconcile();
+    assert.deepEqual(r.adoptedDirs, []); assert.ok((await h3.service.list()).every(p => p.status === 'complete'));
+    assert.equal([...h.store.keys()].filter(k => k.endsWith('journal.json')).length, 0);
+  });
+  it('reconcile refuses to run during a download; downloads are one at a time (a single budget ledger)', async () => {
+    const f = fakeFetcher({script: n => (n === 1 ? 'hang' : null)}), h = harness({fetcher: f}), ac = new AbortController();
+    const run = h.run(planOf('a'), line(), {signal: ac.signal}); await new Promise(r => setTimeout(r, 20));
+    assert.equal(await code(h.service.reconcile()), 'busy'); assert.equal(await code(h.run(planOf('b', line('lovrenska-jezera')), line('lovrenska-jezera'))), 'busy');
+    ac.abort(); assert.equal(await code(run), 'cancelled');
+  });
+  it('replacement is not charged for the pack it replaces', async () => {
+    const l1 = line('lovrenska-jezera'), l2 = l1.slice(0, l1.length - 30);
+    const a = harness(), m = await a.run(planOf('p', l1), l1);
+    const budgets = {totalBytes: m.totalBytes + 400, perPackBytes: 1_000_000};      // the old pack fills the budget; the new one only fits if the old one is not counted
+    const h = harness({store: a.store, budgets, deps: {concurrency: 1}});
+    const cheap = {...TERRAIN, avgTileBytes: 100}, plan = planOf('p', l2, [{source: cheap, zooms: [10, 11, 12]}]);   // estimate below the real 300 B tiles, so only the per-tile ledger decides
+    const prep = await h.service.prepare(plan, {replacePackId: m.packId}); assert.ok(prep.canStart);
+    const m2 = await h.service.download(reqOf(plan, l2), prep, {confirmed: true}); assert.ok(m2.tileCount > 0);
+    assert.deepEqual((await h.service.list()).map(p => p.packId), [m2.packId]);
+  });
+  it('a refetch never overwrites another complete pack\'s tile with different bytes', async () => {
+    const h = harness(), a = await h.run(planOf('a')), key = tileFiles(h.store)[0]!, original = (h.store.get(key) as Uint8Array).slice();
+    const damaged = original.slice(); damaged[100] ^= 1; h.store.set(key, damaged);     // a's tile is damaged on disk
+    const f = fakeFetcher({script: () => ({status: 200, bytes: tileBytes('changed-upstream', 300)})}), hb = harness({store: h.store, fetcher: f});
+    const planB = planOf('b', line(), [{source: TERRAIN, zooms: [10, 11, 12]}]);
+    assert.equal(await code(hb.run(planB)), 'integrity');                              // upstream differs from what pack a recorded: refused
+    assert.deepEqual([...(h.store.get(key) as Uint8Array)], [...damaged]);               // untouched
+    const good = fakeFetcher({script: (n, ref) => (ref === 'test-terrain@v1/' + key.split('/test-terrain@v1/')[1]!.replace('.png', '') ? {status: 200, bytes: original} : null)});
+    const hc = harness({store: h.store, fetcher: good}); const mB = await hc.run(planB); assert.ok(mB.tileCount > 0);   // upstream equals the recorded bytes: the tile is repaired for both packs
+    assert.ok((await hc.service.verify(a.packId, {deep: true})).ok);
+  });
+  it('a leftover journal of a finished pack is removed by reconcile', async () => {
+    const h = harness(), m = await h.run(planOf('a')); h.store.set(`${UID}/packs/${m.packId}/journal.json`, '{}');
+    await h.service.reconcile(); assert.ok(!h.store.has(`${UID}/packs/${m.packId}/journal.json`)); assert.ok((await h.service.verify(m.packId, {deep: true})).ok);
+  });
+  it('repeated crashes: killed at every operation of reconcile itself after a mid-download kill, then a second reconcile and the download still finish', async () => {
+    const plan = planOf('rc'), dry = harness({crashAt: () => 14, deps: {concurrency: 2}}); await code(dry.run(plan));
+    const base = new Map(dry.store); let N = 0;
+    { const probe = harness({store: new Map(base)}); const b = probe.files.ops(); await probe.service.reconcile(); N = probe.files.ops() - b; }
+    assert.ok(N >= 1);
+    for (let k = 1; k <= N + 1; k++) {
+      const store = new Map(base), c = harness({store, crashAt: () => k}); await c.service.reconcile().then(() => {}, e => assert.ok(e instanceof SimulatedCrash, `k=${k}: ${e}`));
+      const again = harness({store, deps: {concurrency: 2}}); await again.service.reconcile();
+      if (!(await again.service.list()).some(p => p.status === 'complete')) await again.run(plan);
+      const [e] = await again.service.list(); assert.equal(e!.status, 'complete', `k=${k}`); assert.ok((await again.service.verify(e!.packId, {deep: true})).ok, `k=${k}`);
     }
   });
 });

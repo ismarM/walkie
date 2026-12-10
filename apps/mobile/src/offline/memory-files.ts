@@ -4,14 +4,15 @@ import { TMP_SUFFIX, type OfflineFiles } from './files';
 // (`crashAt` throws at the n-th mutating operation, leaving the files exactly as a killed process would).
 export class SimulatedCrash extends Error { constructor(readonly op: number, readonly what: string) { super(`simulated crash at operation ${op} (${what})`); this.name = 'SimulatedCrash'; } }
 export type MemoryStore = Map<string, Uint8Array | string>;
-export function memoryFiles(opts: {store?: MemoryStore; prefix?: string; totalBytes?: number; reservedBytes?: number; crashAt?: () => number | null; onOp?: (what: string, path: string) => void; failWritesAfter?: number} = {}): OfflineFiles & {store: MemoryStore; ops(): number; used(): number} {
+export function memoryFiles(opts: {store?: MemoryStore; prefix?: string; totalBytes?: number; reservedBytes?: number; crashAt?: () => number | null; onOp?: (what: string, path: string) => void; failWritesAfter?: number; /** Model iOS `move(overwrite)`: remove the target, THEN move (default true, the pessimistic case). */ splitRename?: boolean} = {}): OfflineFiles & {store: MemoryStore; ops(): number; used(): number} {
   const store = opts.store ?? new Map(), prefix = opts.prefix ?? '', k = (p: string) => `${prefix}${p}`;
-  let ops = 0, writes = 0;
+  let ops = 0, writes = 0, dead: SimulatedCrash | null = null;   // after the crash the process is gone: NO later operation may change the files
   const bytes = (v: Uint8Array | string) => (typeof v === 'string' ? new TextEncoder().encode(v).length : v.length);
   const used = () => { let s = 0; for (const [key, v] of store) if (key.startsWith(prefix)) s += bytes(v); return s; };
   const mutate = (what: string, path: string) => {
+    if (dead) throw dead;
     ops++; opts.onOp?.(what, path);
-    const at = opts.crashAt?.(); if (at != null && ops === at) throw new SimulatedCrash(ops, `${what} ${path}`);
+    const at = opts.crashAt?.(); if (at != null && ops === at) { dead = new SimulatedCrash(ops, `${what} ${path}`); throw dead; }
   };
   const clone = (v: Uint8Array | string) => (typeof v === 'string' ? v : v.slice());
   return {
@@ -23,8 +24,10 @@ export function memoryFiles(opts: {store?: MemoryStore; prefix?: string; totalBy
       if (opts.totalBytes !== undefined && used() + bytes(data) + (opts.reservedBytes ?? 0) > opts.totalBytes) throw new Error('ENOSPC: no space left on device');
       if (opts.failWritesAfter !== undefined && ++writes > opts.failWritesAfter) throw new Error('ENOSPC: no space left on device');
       mutate('write-tmp', p); store.set(tmp, clone(data));
+      if ((opts.splitRename ?? true) && store.has(k(p))) { mutate('remove-target', p); store.delete(k(p)); }
       mutate('rename', p); store.set(k(p), store.get(tmp)!); store.delete(tmp);
     },
+    async rename(from, to) { mutate('rename', to); const v = store.get(k(from)); if (v === undefined) throw new Error('ENOENT'); store.set(k(to), v); store.delete(k(from)); },
     async exists(p) { return store.has(k(p)); },
     async size(p) { const v = store.get(k(p)); return v === undefined ? null : bytes(v); },
     async remove(p) { mutate('remove', p); store.delete(k(p)); },

@@ -38,7 +38,26 @@ describe('F8-2 integrity checks and hashing', () => {
   });
 });
 
+describe('F8-2 JSON control-file recovery (iOS move(overwrite) = remove then move)', () => {
+  it('a complete tmp next to a missing json is promoted on read; a partial or foreign tmp is not; tiles are never promoted', async () => {
+    const {withJsonRecovery} = await import('../src/offline/files'), {memoryFiles} = await import('../src/offline/memory-files');
+    const m = memoryFiles(), f = withJsonRecovery(m);
+    m.store.set('a.json.tmp', '{"ok":true}'); assert.equal(await f.readText('a.json'), '{"ok":true}'); assert.ok(!m.store.has('a.json.tmp'));
+    m.store.set('b.json.tmp', '{"half":'); assert.equal(await f.readText('b.json'), null);
+    m.store.set('c.json', '{"v":1}'); m.store.set('c.json.tmp', '{"v":2}'); assert.equal(await f.readText('c.json'), '{"v":1}');   // target exists: tmp ignored
+    m.store.set('tiles/x/1/0/0.png.tmp', new Uint8Array(100)); assert.equal(await f.exists('tiles/x/1/0/0.png'), false);
+  });
+});
+
 describe('F8-2 http adapter (mocked fetch)', () => {
+  it('replaces every placeholder, requires https and rejects an oversized declared body before reading it', async () => {
+    const multi = {...TERRAIN, access: {type: 'xyz' as const, urlTemplate: 'https://t.invalid/{z}/{z}/{x}/{y}.png'}};
+    assert.equal(xyzUrl(multi, {z: 5, x: 1, y: 2}), 'https://t.invalid/5/5/1/2.png');
+    assert.throws(() => xyzUrl({...TERRAIN, access: {type: 'xyz', urlTemplate: 'http://t.invalid/{z}/{x}/{y}.png'}}, {z: 1, x: 0, y: 0}), /https/);
+    let read = false;
+    const big = (async () => ({status: 200, headers: new Headers({'content-length': '99999999'}), arrayBuffer: async () => { read = true; return new ArrayBuffer(1); }})) as unknown as typeof fetch;
+    await assert.rejects(httpTileFetcher({userAgent: 'x', fetch: big})({source: TERRAIN, tile: {z: 1, x: 0, y: 0}, signal: new AbortController().signal}), /larger than the allowed/); assert.equal(read, false);
+  });
   const src = TERRAIN;
   it('builds xyz urls, sends the identifying User-Agent, parses Retry-After, and refuses non-xyz sources', async () => {
     let seen: {url: string; ua: string | null} | null = null;

@@ -31,7 +31,8 @@ export const packIdFor = (planId: string, hash: Hasher = defaultHasher, suffix =
 export class OfflinePackService {
   readonly store: PackStore;
   private readonly lock = new Mutex();
-  private readonly active = new Map<string, {planId: string; refs: Set<string>; controller: AbortController; done: Promise<unknown>}>();
+  private readonly active = new Map<string, {planId: string; refs: Set<string>; controller: AbortController; done: Promise<void>}>();
+  private reconciled = false;
   private readonly d: Required<Omit<ServiceDeps, 'budgets'>> & {budgets: offline.Budgets};
   constructor(deps: ServiceDeps) {
     this.d = {...deps, budgets: deps.budgets ?? offline.DEFAULT_BUDGETS, hash: deps.hash ?? defaultHasher, now: deps.now ?? (() => new Date()), sleep: deps.sleep ?? (ms => new Promise(r => setTimeout(r, ms))),
@@ -41,9 +42,12 @@ export class OfflinePackService {
   private get files() { return this.d.files; }
   private activeRefs(except?: string) { const m = new Map<string, ReadonlySet<string>>(); for (const [id, a] of this.active) if (id !== except) m.set(id, a.refs); return m; }
 
+  /** Startup recovery runs once before the first write (a corrupt index must never be overwritten by an empty one). Idempotent; explicit reconcile() is also allowed while idle. */
+  private async ready() { if (!this.reconciled) { await this.reconcile(); } }
+
   list() { return this.lock.run(async () => (await this.store.loadIndex()).packs); }
   usage() { return this.lock.run(async () => ({...(await this.store.usage()), budgets: this.d.budgets, ...this.d.files.diskSpace()})); }
-  markOpened(packId: string) { return this.lock.run(async () => { const i = await this.store.loadIndex(); await this.store.writeIndex(offline.markOpened(i, this.d.uid, packId, this.d.now().toISOString())); }); }
+  async markOpened(packId: string) { await this.ready(); return this.lock.run(async () => { const i = await this.store.loadIndex(); await this.store.writeIndex(offline.markOpened(i, this.d.uid, packId, this.d.now().toISOString())); }); }
 
   // ---------------------------------------------------------------------------------------------------------------------------------- prepare
   /** Estimate and budget decision for the confirmation screen. Reads state only; downloads nothing. */
@@ -73,24 +77,25 @@ export class OfflinePackService {
     const {plan} = req;
     if (prep.planId !== plan.planId) throw new PackError('plan-mismatch', 'The confirmation belongs to another plan.');
     this.assertPlan(plan);
+    await this.ready();
     const controller = new AbortController(), link = () => controller.abort();
     if (opts.signal?.aborted) controller.abort(); else opts.signal?.addEventListener('abort', link);
-    let packId = '', refs = new Set<string>();
+    let packId = '', resolveDone: () => void = () => {};
+    const done = new Promise<void>(r => { resolveDone = r; });
     const run = (async () => {
-      const setup = await this.lock.run(() => this.begin(req, prep, controller, id => { packId = id; }));
-      refs = setup.refs;
+      const setup = await this.lock.run(() => this.begin(req, prep, controller, done, id => { packId = id; }));
       return this.transfer(req, setup, controller, opts);
     })();
-    // Register before the first await resolves so deletes and a second download of the same plan see this one.
-    const start = run.finally(() => { opts.signal?.removeEventListener('abort', link); if (packId) this.active.delete(packId); });
+    const start = run.finally(() => { opts.signal?.removeEventListener('abort', link); if (packId) this.active.delete(packId); resolveDone(); });
     start.catch(() => undefined);
     return start;
   }
 
   /** Under the lock: decides pack id (resume / replace / new), re-checks the budget against current state, writes the journal and the 'downloading' index entry. */
-  private async begin(req: DownloadRequest, prep: Preparation, controller: AbortController, setId: (id: string) => void) {
+  private async begin(req: DownloadRequest, prep: Preparation, controller: AbortController, done: Promise<void>, setId: (id: string) => void) {
     const {plan} = req, now = this.d.now().toISOString();
-    for (const a of this.active.values()) if (a.planId === plan.planId) throw new PackError('busy', 'A download of this plan is already running.');
+    // One download at a time: budgets and free space are then a single ledger (parallel downloads could each spend the whole remainder).
+    if (this.active.size > 0) throw new PackError('busy', 'Another download is already running.');
     let index = await this.store.loadIndex();
     const complete = index.packs.find(p => p.planId === plan.planId && p.status === 'complete') ?? null;
     let entry = index.packs.find(p => p.planId === plan.planId && p.status === 'downloading') ?? null;
@@ -98,13 +103,11 @@ export class OfflinePackService {
     // A journal only resumes the SAME work: same route, layers, zooms, buffer and tile count. Anything else starts again (its tiles are still adopted if valid).
     const same = (j: offline.Journal) => j.routeHash === req.routeHash && j.bufferM === plan.bufferM && j.plannedTiles === plan.tileCount
       && j.layers.length === plan.layers.length && j.layers.every((l, i) => offline.layerKey(l.source) === plan.layers[i]!.layerKey && JSON.stringify(l.zooms) === JSON.stringify(plan.layers[i]!.zooms));
-    if (entry && (!journal || !same(journal))) {
-      // Different work: forget the stale journal and entry but KEEP its tile files; the new plan adopts every one that verifies, and reconcile collects the rest.
-      index = offline.removePack(index, this.d.uid, entry.packId); await this.store.writeIndex(index); await this.files.removeTree(packDir(entry.packId)); entry = null; journal = null;
-    }
+    const stale = !!entry && (!journal || !same(journal));
+    if (stale) { journal = null; }
     const replaces = complete && prep.replacesPackId === complete.packId ? complete.packId : null;
     if (complete && !replaces) throw new PackError('plan-mismatch', 'This plan already has a pack; replace or delete it first.');
-    const packId = entry?.packId ?? packIdFor(plan.planId, this.d.hash, complete ? `-${this.d.now().getTime().toString(36)}` : '');
+    const packId = (stale ? null : entry?.packId) ?? packIdFor(plan.planId, this.d.hash, complete ? `-${this.d.now().getTime().toString(36)}` : '');
     const planned = new Set(plan.layers.flatMap(l => l.tiles.map(t => offline.tileRef(l.layerKey, t))));
     // Budget is decided again here, from the CURRENT state (the confirmation may be stale); actual bytes are enforced tile by tile in transfer().
     const refsOthers = (await this.store.loadRefs(index, this.activeRefs())).filter(r => r.packId !== packId);
@@ -112,6 +115,10 @@ export class OfflinePackService {
     const disk = this.d.files.diskSpace();
     const check = offline.checkBudget({budgets: this.d.budgets, existing: refsOthers, candidate, replacingPackId: replaces ?? undefined, freeDiskBytes: disk.availableBytes, diskTotalBytes: disk.totalBytes});
     if (!check.ok && !journal) throw new PackError('budget', `Budget check failed: ${check.reasons.join(', ')}`, false, check);
+    if (stale && entry) {
+      // Different work: forget the stale journal and entry (only now that the new download is allowed) but KEEP its tile files: the new plan adopts every one that verifies.
+      index = offline.removePack(index, this.d.uid, entry.packId); await this.store.writeIndex(index); await this.files.removeTree(packDir(entry.packId)); entry = null;
+    }
     if (!journal) {
       journal = {schemaVersion: 1, packId, planId: plan.planId, uid: this.d.uid, name: req.name, createdAt: now, bufferM: plan.bufferM, routeHash: req.routeHash, replacesPackId: replaces,
         bounds: plan.bounds, layers: plan.layers.map(l => ({source: l.source, zooms: l.zooms})), plannedTiles: plan.tileCount, tiles: {}};
@@ -120,7 +127,7 @@ export class OfflinePackService {
     await this.store.writeIndex(offline.upsertPack(index, this.d.uid, {packId, planId: plan.planId, name: req.name, status: 'downloading', createdAt: entry?.createdAt ?? now, updatedAt: now,
       lastOpenedAt: null, tileCount: Object.keys(journal.tiles).length, totalBytes: Object.values(journal.tiles).reduce((s, t) => s + t[0], 0), manifestSha256: null}));
     setId(packId);
-    this.active.set(packId, {planId: plan.planId, refs: planned, controller, done: Promise.resolve()});
+    this.active.set(packId, {planId: plan.planId, refs: planned, controller, done});
     return {packId, journal, refs: planned, others: refsOthers, replaces};
   }
 
@@ -128,8 +135,9 @@ export class OfflinePackService {
     const {plan} = req, {journal, packId} = s, signal = controller.signal;
     const known = new Map<string, {bytes: number; sha: string}>(); // tiles other packs already hold (verified records)
     for (const o of s.others) { if (o.status !== 'complete') continue; const m = await this.store.readManifest(o.packId); if (m) for (const t of offline.manifestTiles(m.manifest)) known.set(t.ref, {bytes: t.bytes, sha: t.sha256}); }
-    const othersRefs = new Set(s.others.flatMap(o => [...o.tiles.keys()]));
-    const usedByOthers = offline.usedBytes(s.others), budgets = this.d.budgets;
+    // A pack being replaced is going away: its bytes are not charged, and its tiles count as new for the budget (they stay on disk only if the new pack needs them).
+    const budgetOthers = s.others.filter(o => o.packId !== s.replaces), othersRefs = new Set(budgetOthers.flatMap(o => [...o.tiles.keys()]));
+    const usedByOthers = offline.usedBytes(budgetOthers), budgets = this.d.budgets;
     const st = {done: 0, reused: 0, fetched: 0, downloaded: 0, packBytes: 0, newBytes: 0};
     const emit = (phase: Progress['phase']) => opts.onProgress?.({phase, totalTiles: plan.tileCount, doneTiles: st.done, reusedTiles: st.reused, fetchedTiles: st.fetched, bytesDownloaded: st.downloaded, packBytes: st.packBytes, newBytes: st.newBytes});
     let failure: unknown = null, sinceFlush = 0, flushing: Promise<void> = Promise.resolve();
@@ -159,6 +167,9 @@ export class OfflinePackService {
       }
       const bytes = await this.fetchTile(w.layer.source, w.tile, signal);
       if (!looksLikeTile(format, bytes) || bytes.length > MAX_TILE_BYTES) throw new PackError('invalid-tile', `Response for ${w.ref} is not a ${format} tile.`, true, {ref: w.ref});
+      // A tile another COMPLETE pack records is only ever (re)written with exactly the bytes that pack recorded (repair); different bytes would break that pack.
+      const recorded = known.get(w.ref);
+      if (recorded && (recorded.sha !== this.d.hash(bytes) || recorded.bytes !== bytes.length)) throw new PackError('integrity', `Shared tile ${w.ref} changed upstream; refusing to overwrite another pack's copy.`, false, {ref: w.ref});
       account(w.ref, bytes.length, true);
       await this.files.writeAtomic(path, bytes);
       journal.tiles[w.ref] = [bytes.length, this.d.hash(bytes)]; st.fetched++; st.downloaded += bytes.length;
@@ -240,11 +251,14 @@ export class OfflinePackService {
 
   // --------------------------------------------------------------------------------------------------------------------------------- delete
   async delete(packId: string) {
-    const a = this.active.get(packId);
-    if (a) { a.controller.abort(); await this.waitIdle(packId); }
-    return this.lock.run(() => this.deleteLocked(packId));
+    await this.ready();
+    for (;;) {
+      // The check happens under the lock, where begin() registers a download: a delete can never slip between "entry written" and "download registered".
+      const a = await this.lock.run(async () => { const run = this.active.get(packId); if (!run) { await this.deleteLocked(packId); return null; } run.controller.abort(); return run; });
+      if (!a) return;
+      await a.done;   // wait until every worker has stopped writing, then delete
+    }
   }
-  private async waitIdle(packId: string) { for (let i = 0; i < 200 && this.active.has(packId); i++) await this.d.sleep(5); }
   async deleteAll() { const ids = (await this.list()).map(p => p.packId); for (const id of ids) await this.delete(id); }
 
   /**
@@ -300,9 +314,13 @@ export class OfflinePackService {
    */
   reconcile(): Promise<ReconcileReport> {
     return this.lock.run(async () => {
+      if (this.active.size > 0) throw new PackError('busy', 'Reconcile cannot run while a download is active.');
       const r: ReconcileReport = {promoted: [], droppedEntries: [], adoptedDirs: [], finishedDeletions: [], orphanTilesDeleted: 0, tmpFilesDeleted: 0, indexRebuilt: false};
-      for (const f of [...(await this.files.listFiles('packs')), ...(await this.files.listFiles('tiles'))]) if (f.endsWith('.tmp')) { await this.files.remove(f); r.tmpFilesDeleted++; }
-      if (await this.files.exists('index.json.tmp')) { await this.files.remove('index.json.tmp'); r.tmpFilesDeleted++; }
+      // A complete `<name>.json.tmp` next to a MISSING `<name>.json` is a replace that was killed half-way: promote it (the read does that) BEFORE temp files are deleted.
+      const tmps = [...(await this.files.listFiles('packs')), ...(await this.files.listFiles('tiles'))].filter(f => f.endsWith('.tmp'));
+      if (await this.files.listFiles('.').then(l => l.includes('index.json.tmp')).catch(() => false) || await this.files.exists('index.json.tmp')) tmps.push('index.json.tmp');
+      for (const f of tmps) if (f.endsWith('.json.tmp')) await this.files.exists(f.slice(0, -'.tmp'.length));
+      for (const f of tmps) if (await this.files.exists(f)) { await this.files.remove(f); r.tmpFilesDeleted++; }
       const read = await this.store.readIndex();
       let index = read && read !== 'corrupt' ? read : offline.emptyIndex(this.d.uid);
       if (read === 'corrupt') r.indexRebuilt = true;
@@ -311,7 +329,7 @@ export class OfflinePackService {
         const m = await this.store.readManifest(e.packId), j = await this.store.readJournal(e.packId);
         if (e.status === 'deleting') { await this.finishDeletion(index, e); index = offline.removePack(index, this.d.uid, e.packId); r.finishedDeletions.push(e.packId); continue; }
         if (e.status === 'complete') {
-          if (m && offline.entryMatchesManifest(e, m.manifest, this.d.uid, m.sha256)) continue;
+          if (m && offline.entryMatchesManifest(e, m.manifest, this.d.uid, m.sha256)) { await this.files.remove(journalPath(e.packId)); continue; }   // a leftover (even unreadable) journal of a finished pack
           index = offline.removePack(index, this.d.uid, e.packId); await this.files.removeTree(packDir(e.packId)); r.droppedEntries.push(e.packId); continue;
         }
         if (m) {
@@ -333,9 +351,17 @@ export class OfflinePackService {
         } else { await this.files.removeTree(packDir(id)); }
       }
       await this.store.writeIndex(index);
+      this.reconciled = true;
       const refs = await this.store.loadRefs(index), referenced = new Set(refs.flatMap(p => [...p.tiles.keys()]));
-      for (const ref of offline.orphanTiles((await this.store.tilesOnDisk()).keys(), refs)) {
-        const f = (await this.store.tilesOnDisk()).get(ref); if (f && !referenced.has(ref)) { await this.files.remove(refPath(ref, f)); r.orphanTilesDeleted++; }
+      // Unreferenced tiles are leftovers... unless a half-finished pack could still adopt them (same layer and zoom as a downloading journal): those wait for that
+      // download to finish or be deleted, so a crash never costs the bandwidth of the tiles written after the last journal flush.
+      const adoptable: {layer: string; zooms: Set<number>}[] = [];
+      for (const e of index.packs) if (e.status === 'downloading') { const j = await this.store.readJournal(e.packId); for (const l of j?.layers ?? []) adoptable.push({layer: offline.layerKey(l.source), zooms: new Set(l.zooms)}); }
+      const onDisk = await this.store.tilesOnDisk();
+      for (const ref of offline.orphanTiles(onDisk.keys(), refs)) {
+        const f = onDisk.get(ref), t = offline.parseTileKey(ref.slice(ref.indexOf('/') + 1)), layer = ref.slice(0, ref.indexOf('/'));
+        if (adoptable.some(a => a.layer === layer && t && a.zooms.has(t.z))) continue;
+        if (f && !referenced.has(ref)) { await this.files.remove(refPath(ref, f)); r.orphanTilesDeleted++; }
       }
       return r;
     });
