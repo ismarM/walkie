@@ -288,7 +288,7 @@ export class HikeController {
       // or no fix at all arrived while the app was away (iOS may not deliver in the background: that is exactly what must be verified).
       const running = await (this.deps.location.background?.isRunning() ?? Promise.resolve(false)).catch(() => false);
       if (epoch !== this.epoch || this.snap.phase !== 'running' || this.closing) return;
-      const silent = from !== null && away >= BACKGROUND_GAP_MS && (this.lastFixAt === null || this.lastFixAt < from);
+      const silent = from !== null && away >= BACKGROUND_GAP_MS && (this.lastFixAt === null || this.lastFixAt <= from);
       if (running && !silent) return;
       this.stopWatching(); await this.settleStops();
       this.dispatch({type: 'restore', t: this.deps.now()});
@@ -362,8 +362,9 @@ export class HikeController {
     const after = this.bgCursorT ?? this.state.startedAt ?? 0;
     const fixes = await bg.recovered(this.id, after).catch(() => []);
     if (fixes.length === 0) return;
-    // The engine is told the app was not following: the first replayed fix is matched globally, and the time before it is a gap.
-    let state = stepHike(this.source.line, this.state, {type: 'restore', t: fixes[0]!.t}).state;
+    // A real hole before the first replayed fix means the app was not following: that time is a gap and the next fix is matched globally.
+    const known = this.state.filter.last?.t ?? this.state.lastShown?.t ?? this.state.startedAt ?? fixes[0]!.t;
+    let state = fixes[0]!.t - known >= BACKGROUND_GAP_MS ? stepHike(this.source.line, this.state, {type: 'restore', t: fixes[0]!.t}).state : this.state;
     for (const fix of fixes) {
       const r = stepHike(this.source.line, state, {type: 'fix', fix});
       state = r.state;
