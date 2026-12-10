@@ -72,6 +72,15 @@ export const hikeStrings = {
   open: 'Moji pohodi', openHike: 'Odpri pohod',
   cannotStart: 'Tega načrta ni mogoče uporabiti za pohod.',
   noHike: 'Ni aktivnega pohoda.',
+  // F7-4: experimental background tracking (development builds only; unverified on a phone)
+  background: {
+    title: 'Sledenje v ozadju (poskusno)',
+    note: 'Razvojna možnost: sledenje lahko teče tudi, ko je zaslon izklopljen ali je odprta druga aplikacija. Delovanje na telefonu še ni preverjeno. iOS med sledenjem prikaže moder indikator, baterija pa se porablja hitreje.',
+    limits: 'Če aplikacijo zaprete (povlečete stran), se sledenje ustavi. Dovoljenje »Vedno« ni potrebno in se ne zahteva.',
+    on: 'Sledenje v ozadju je vklopljeno (poskusno).',
+    fallback: 'Sledenje v ozadju ni na voljo, zato sledenje deluje le, ko je Walkie odprt.',
+    restoreOn: 'Ta pohod je bil začet s sledenjem v ozadju (poskusno).',
+  },
 } as const;
 
 export const clockOf = (epochMs: number) => clockInZone(epochMs, HIKE_ZONE);

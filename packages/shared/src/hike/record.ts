@@ -47,10 +47,13 @@ export const ActiveHikeSchema = z.strictObject({
   savedAt: num, plan: PlanRefSchema, line: NavLineSchema, alongs: z.array(num).max(12), points: z.array(PointSchema).max(12).nullable(),
   plannedElapsedSeconds: num.nullable(), plannedWalkingSeconds: num.nullable(),
   acknowledgedSafetyAt: num.nullable(), offRouteWarnings: int.nonnegative(), engine: HikeStateSchema,
+  /** F7-4: this hike was started with (experimental) background tracking, and the timestamp of the last background fix applied to `engine`. Absent in F7-3 records. */
+  background: z.boolean().optional(), backgroundCursorT: num.nullable().optional(),
 });
 export type ActiveHike = {v: 1; id: string; uid: string; savedAt: number; plan: HikePlanRef; line: NavLine; alongs: number[];
   points: {walkingSecondsFromPrevious: number; breakMinutes: number; label?: string | null | undefined}[] | null;
-  plannedElapsedSeconds: number | null; plannedWalkingSeconds: number | null; acknowledgedSafetyAt: number | null; offRouteWarnings: number; engine: HikeState};
+  plannedElapsedSeconds: number | null; plannedWalkingSeconds: number | null; acknowledgedSafetyAt: number | null; offRouteWarnings: number; engine: HikeState;
+  background?: boolean | undefined; backgroundCursorT?: number | null | undefined};
 
 export type ParseFailure = 'too_large' | 'corrupt' | 'version';
 export function parseActiveHike(text: string): {ok: true; record: ActiveHike} | {ok: false; reason: ParseFailure} {

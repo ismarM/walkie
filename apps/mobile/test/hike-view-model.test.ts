@@ -35,7 +35,7 @@ function snapshot(patch: Partial<HikeSnapshot>, state: HikeState = {...initialHi
   const now = patch.now ?? 100_000;
   const phase = patch.phase ?? 'running';
   return {phase, ready: true, source: null, state, view: phase === 'none' ? null : viewOf(line, state, null, now), tracking: true, interruption: null, reducedAccuracy: false, saveError: false,
-    recoveryProblem: null, restoreStale: false, keepAwake: true, lastNotice: null, backgroundGap: null, finished: null, now, ...patch};
+    recoveryProblem: null, restoreStale: false, keepAwake: true, backgroundOffered: false, trackingMode: 'foreground', backgroundWanted: false, backgroundFallback: false, lastNotice: null, backgroundGap: null, finished: null, now, ...patch};
 }
 describe('F7 banner priority: one banner at a time', () => {
   it('interruption beats everything; reduced precision next; then GPS lost; off-route; determining; arrival; gap; recovered; save error', () => {
