@@ -28,3 +28,13 @@ export type PackManifest = {
   source: Pick<typeof TERRAIN_SOURCE, 'id' | 'name' | 'urlTemplate' | 'resolutionNote' | 'licenceUrl' | 'attribution'>;
   tiles: {z: number; x: number; y: number; bytes: number}[]; totalBytes: number; bounds: [number, number, number, number];
 };
+
+/** Validates a manifest read from device storage (it is untrusted input: files can be corrupt or edited). Throws on anything unexpected. */
+export function parseManifest(raw: unknown): PackManifest {
+  const o = raw as Partial<PackManifest> | null;
+  const int = (v: unknown, lo: number, hi: number) => typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi;
+  if (!o || o.schemaVersion !== 1 || typeof o.packId !== 'string' || !/^[a-z0-9-]{1,60}$/.test(o.packId) || !Array.isArray(o.zooms) || !o.zooms.length || !o.zooms.every(z => int(z, 0, TERRAIN_MAX_ZOOM))
+    || !Array.isArray(o.tiles) || !o.tiles.length || o.tiles.length > 5000 || !o.tiles.every(t => t && int(t.z, 0, TERRAIN_MAX_ZOOM) && int(t.x, 0, 2 ** 22) && int(t.y, 0, 2 ** 22) && int(t.bytes, 1, 5_000_000))
+    || !o.source || typeof o.source.attribution !== 'string' || !Array.isArray(o.bounds) || o.bounds.length !== 4) throw new Error('invalid pack manifest');
+  return o as PackManifest;
+}

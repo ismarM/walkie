@@ -57,15 +57,15 @@ Reached only in `__DEV__` from the existing 3D preview (one extra button in `Nav
 
 | Route | Length | Tiles z8–14 | Size z8–14 | Tiles z8–12 | ≈ Size z8–12 |
 |---|---|---|---|---|---|
-| Storžič (Alps, to 2132 m) | 3.5 km | 21 | **2.63 MB** | 8 | ≈ 1.1 MB |
+| Storžič (Alps; summit ≈ 2132 m by published height) | 3.5 km | 21 | **2.63 MB** | 8 | ≈ 1.1 MB |
 | Lovrenška jezera (Pohorje) | 10.2 km | 49 | **5.56 MB** | 10 | ≈ 1.3 MB |
 | Measurement-only line Mojstrana→Triglav (a straight line between two real points; **not a route**) | 11.8 km | 56 | **6.85 MB** | 10 | ≈ 1.4 MB |
 
-Average ≈ 110–122 KiB per Terrarium PNG tile; z13–14 are ≈ 75 % of the bytes and add only oversampled data over a 30 m DEM. **Terrain is a small part of a pack; D5's provisional 120 MB per pack is not threatened by terrain**
+Average ≈ 110–122 KiB per Terrarium PNG tile; z13–14 are 58–80 % of the bytes and add only oversampled data over a 30 m DEM. **Terrain is a small part of a pack; D5's provisional 120 MB per pack is not threatened by terrain**
 (a 2D basemap and imagery would dominate; not measured). A finer DEM (e.g. 5 m lidar-derived) would multiply the byte count for the same corridor — to be measured in F8-0b/F8-2 with GURS data.
 
 **Fidelity [M, desktop engine decoding the offline tiles].** Against the repository's *verified* trail elevations (Lovrenška jezera, 61 samples along the line): DEM mean absolute error **5–12 m, max 18–38 m** (value depends on the DEM zoom the engine had loaded; start 483 m vs 482.4 m, end 1523 m vs 1524 m).
-Storžič summit: DEM **2068–2070 m vs 2132 m (−62…−64 m)**: a 30 m DEM flattens steep summits. The renders also show **terracing on steep slopes** (integer-metre source quantised over a 30 m grid), visible in `f8-0/storzic-3d-fit.jpg`. For hiking use this is acceptable context, not a substitute for the hiker's judgement; the on-screen limits text says so.
+Storžič summit: DEM **2068–2070 m vs the published 2132 m (−62…−64 m; the 2132 m is general knowledge, the repository holds no elevation for this trail: its elevation status is `pending`)**: a 30 m DEM flattens steep summits. The renders also show **terracing on steep slopes** (integer-metre source quantised over a 30 m grid), visible in `f8-0/storzic-3d-fit.jpg`. For hiking use this is acceptable context, not a substitute for the hiker's judgement; the on-screen limits text says so.
 
 **Backup/free space.** `Paths.availableDiskSpace` exists and is used. **`expo-file-system` has no "exclude from iCloud backup" API** [M: searched the package]: large re-downloadable packs would be backed up (risk R8) unless Walkie adds a tiny native module/config or stores packs in a purgeable location. Open item for F8-2.
 Download permission/time: 126 tiles over three routes took 1.4–2.4 s each from this machine; no throttling seen [M]; the production policy is still [?].
@@ -87,7 +87,7 @@ Command: `F8_TOOLS=/tmp/f8-tools F8_CHROME=<chromium> npx tsx scripts/f8-spike/v
 | 3D → 2D: terrain off, pitch 0; back to 3D | pass | pass |
 | Missing tile → `tile-miss` event | pass | pass |
 | Forced WebGL context loss → `context-lost` event | pass | pass |
-| Malformed bridge messages rejected | 0 rejected (none sent by page) | 0 |
+| Page sends no malformed messages (harness fails on any rejected message); the validator itself is unit-tested, not exercised here | pass | pass |
 
 Screenshots (50 % JPEG): `f8-0/lovrenska-jezera-3d.jpg` (draped route + marker), `f8-0/storzic-3d-fit.jpg` (Alpine terrain, draped route), `f8-0/storzic-2d.jpg` (2D fallback).
 **FPS in this harness (software GL, 1.7–30 fps with a 30 fps cap) says nothing about an iPhone.**
@@ -96,8 +96,15 @@ Findings from the desktop work that change the design: (1) fit-to-route framing 
 
 ### 5.2 Unit/UI tests [M]
 
-`npm run verify` (grpc:check, trails:check, catalogue:check, typecheck, `test:dev`, `npm test`, `build:api`) → **exit 0** on this branch. Passed in that run: `test:dev` 43, `@walkie/api` 116, `@walkie/mobile` unit **220** and UI (jest) **263**, `@walkie/shared` 343; 0 failures. New spike tests: `offline-spike-{tiles,view-mode,pack,protocol,isolation}.test.ts` (34 tests: tile math checked against an independent implementation, corridor coverage, downloader failure/resume/retry/corruption/cancel, mode policy for every §4.1 trigger, message validation, F7 isolation) and `OfflineSpike.ui.test.tsx` (5 tests: line-only without pack, 3D with pack, tile bridge, forced failures, manual re-enable, malformed messages).
+`npm run verify` (grpc:check, trails:check, catalogue:check, typecheck, `test:dev`, `npm test`, `build:api`) → **exit 0** on this branch. Passed in the first full run (before the review fixes): `test:dev` 43, `@walkie/api` 116, `@walkie/mobile` unit **220** and UI (jest) **263**, `@walkie/shared` 343; 0 failures. New spike tests: `offline-spike-{tiles,view-mode,pack,protocol,isolation}.test.ts` (34 tests: tile math checked against an independent implementation, corridor coverage, downloader failure/resume/retry/corruption/cancel, mode policy for every §4.1 trigger, message validation, F7 isolation) and `OfflineSpike.ui.test.tsx` (5 tests: line-only without pack, 3D with pack, tile bridge, forced failures, manual re-enable, malformed messages).
 One test expectation of mine was wrong at first (tile indices written from memory); I replaced them with values from an independent calculation, not by weakening an assertion.
+
+After the review fixes `npm run verify` was re-run: **exit 0** (test:dev 43, api 116, mobile unit 222, mobile UI 265, shared 343; the spike now has 36 unit + 7 UI tests).
+
+### 5.4 Independent review (fresh agent, read-only) and what I changed
+
+Findings fixed in the follow-up commit: crash-loop flag was never cleared on a clean close (T9 would have passed after any exit) — now removed on unmount, UI-tested both ways; the page's initial mode/position was never pushed after `ready` (2D start would still show 3D, remount lost the marker) — now pushed on `ready` and queued in the page until `load`; one tile miss latched 2D even for tiles outside the corridor, which the mesh requests normally — only manifest-listed tiles latch now; isolation test did not catch multi-line imports and one test could not fail — scanner rewritten, tautology removed; tile writes are now temp+move; `Retry-After` capped at 60 s; empty plan rejected; manifest validated (`parseManifest`); download is cancelled on unmount; the page has a strict CSP (`connect-src blob: data:` — enforced "local files only"); speed labels fixed (x5/x10/x60); harness now fails on missing tile-miss/walked/2D/engine-error.
+Not changed: the report's stated limit that the isolation claim rests on a static scan plus code inspection, not on a runtime sandbox.
 
 ### 5.3 What cannot be known without the iPhone [?]
 

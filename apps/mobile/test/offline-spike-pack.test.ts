@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { downloadPack, isPng, verifyPack, type PackFiles, type TileResponse } from '../src/offline-spike/pack-downloader';
-import { planPack, terrainPath } from '../src/offline-spike/pack';
+import { parseManifest, planPack, terrainPath } from '../src/offline-spike/pack';
 import { fixtureLine } from '../src/offline-spike/fixture-route';
 
 const png = (n = 100) => { const b = new Uint8Array(n); b.set([0x89, 0x50, 0x4e, 0x47]); return b; };
@@ -49,6 +49,12 @@ describe('F8-0 spike: pack downloader (injected files and network)', () => {
     assert.ok(![...data.keys()].some(k => k.startsWith('terrain/')));
     assert.equal(isPng(new Uint8Array(3)), false);
   });
+  it('caps a hostile Retry-After and rejects an empty plan', async () => {
+    const {files} = memFiles(); const sleeps: number[] = []; let n = 0;
+    await downloadPack(plan, deps(files, async () => (n++ === 0 ? {status: 429, bytes: new Uint8Array(), retryAfterS: 99999} : {status: 200, bytes: png()}), {concurrency: 1, sleep: async (ms: number) => { sleeps.push(ms); }}));
+    assert.equal(sleeps[0], 60_000);
+    await assert.rejects(downloadPack({...plan, tiles: []}, deps(memFiles().files, async () => ({status: 200, bytes: png()}))), /empty tile plan/);
+  });
   it('cancel stops the download without a manifest', async () => {
     const {data, files} = memFiles(); const ac = new AbortController();
     await assert.rejects(downloadPack(plan, deps(files, async () => { ac.abort(); return {status: 200, bytes: png()}; }, {signal: ac.signal, concurrency: 1})), /cancelled/);
@@ -59,5 +65,12 @@ describe('F8-0 spike: pack downloader (injected files and network)', () => {
     const m = await downloadPack(plan, deps(files, async () => ({status: 200, bytes: png()})));
     data.delete(terrainPath(m.tiles[0]!)); data.set(terrainPath(m.tiles[1]!), png(10));
     assert.deepEqual(await verifyPack(m, files), {complete: false, missing: 2});
+  });
+  it('parseManifest rejects corrupt or tampered manifests', async () => {
+    const {files} = memFiles();
+    const m = await downloadPack(plan, deps(files, async () => ({status: 200, bytes: png()})));
+    assert.equal(parseManifest(JSON.parse(JSON.stringify(m))).packId, m.packId);
+    for (const bad of [null, {}, {...m, schemaVersion: 2}, {...m, packId: '../x'}, {...m, zooms: []}, {...m, tiles: []}, {...m, tiles: [{z: 99, x: 0, y: 0, bytes: 5}]}, {...m, tiles: [{z: 3, x: -1, y: 0, bytes: 5}]}])
+      assert.throws(() => parseManifest(bad), /invalid pack manifest/);
   });
 });

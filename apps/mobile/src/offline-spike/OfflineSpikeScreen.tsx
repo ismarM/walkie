@@ -5,12 +5,12 @@ import { colors, spacing } from '../theme';
 import { fixtureLine, SPIKE_ROUTE_IDS, walkFixture, type SpikeRouteId } from './fixture-route';
 import { LineOnlyCanvas } from './LineOnlyCanvas';
 import { nativePackFiles, freeDiskBytes } from './native-pack-files';
-import { estimateTerrain, planPack, type PackManifest } from './pack';
+import { estimateTerrain, parseManifest, planPack, type PackManifest } from './pack';
 import { downloadPack, verifyPack } from './pack-downloader';
 import { parseViewerEvent, type ViewerCommand, type ViewerEvent } from './protocol';
 import { replayFrames, type Frame } from './replay';
 import { lineBounds } from './tiles';
-import { chooseViewMode, type ModeInput } from './view-mode';
+import { chooseViewMode, type ModeInput, type ViewMode } from './view-mode';
 import { viewerHtml } from './viewer-page';
 
 // F8-0 SPIKE screen (development only, English on purpose). It DISPLAYS a replay of recorded/fixture fixes run through a private copy of the pure F7
@@ -42,14 +42,19 @@ export function OfflineSpikeScreen({onClose}: {onClose: () => void}) {
   const [userPref, setUserPref] = useState<'3d' | '2d'>('3d');
   const [manual3d, setManual3d] = useState(false);
   const [health, setHealth] = useState<ModeInput['health']>({engineFailed: false, fpsCollapsed: false, memoryWarning: false, thermal: 'nominal', missingTilesInView: false, uncleanExitWhile3d: false});
+  const [flagsReady, setFlagsReady] = useState(false);
   const [log, setLog] = useState<string[]>([]);
   const [stats, setStats] = useState({fps: 0, worst: 0, requested: 0, served: 0, missed: 0, bridgeMsAvg: 0});
+  const abort = useRef(new AbortController());
+  useEffect(() => () => abort.current.abort(), []);
   const web = useRef<{injectJavaScript(s: string): void} | null>(null);
   const lowFps = useRef(0);
+  const latest = useRef<{mode: ViewMode; frame: Frame | null}>({mode: 'line-only', frame: null});
+  const corridor = useRef<Set<string>>(new Set());
   const started = useRef(new Map<number, number>());
   const addLog = useCallback((m: string) => setLog(l => [`${new Date().toISOString().slice(11, 19)} ${m}`, ...l].slice(0, 40)), []);
 
-  const decision = chooseViewMode({engineAvailable: !!WebView && !!assets && Platform.OS === 'ios', pack: {terrainComplete: pack.kind === 'ready', flatLayerComplete: pack.kind === 'ready'},
+  const decision = chooseViewMode({engineAvailable: !!WebView && !!assets && Platform.OS === 'ios' && true, pack: {terrainComplete: pack.kind === 'ready' && flagsReady, flatLayerComplete: pack.kind === 'ready'},
     userPreference: userPref, health, manualReenable3d: manual3d});
 
   const refresh = useCallback(async () => {
@@ -57,24 +62,29 @@ export function OfflineSpikeScreen({onClose}: {onClose: () => void}) {
     try {
       const text = await files.readText('manifest.json');
       if (!text) { setPack({kind: 'missing'}); return; }
-      const manifest = JSON.parse(text) as PackManifest;
+      const manifest = parseManifest(JSON.parse(text));
+      corridor.current = new Set(manifest.tiles.map(t => `${t.z}/${t.x}/${t.y}`));
       const v = await verifyPack(manifest, files);
       setPack(v.complete ? {kind: 'ready', manifest} : {kind: 'incomplete', missing: v.missing});
     } catch (e) { setPack({kind: 'missing'}); addLog(`pack check failed: ${(e as Error).message}`); }
   }, [files, addLog]);
   useEffect(() => { void refresh(); }, [refresh]);
 
-  // Crash-loop guard: a flag file exists while 3D is on screen; a flag found at start means the last session died in 3D.
+  // Crash-loop guard: a flag file exists while 3D is on screen; a flag found at start means the last session died in 3D. A clean unmount removes it.
   useEffect(() => {
     const flags = nativePackFiles(FLAG_PACK);
-    void flags.exists('3d-active').then(was => { if (was) { setHealth(h => ({...h, uncleanExitWhile3d: true})); addLog('previous session ended while 3D was active -> starting in 2D'); } });
-    return () => { void flags.writeTextAtomic('3d-active.off', '1'); };
+    void flags.exists('3d-active').then(was => {
+      if (was) { setHealth(h => ({...h, uncleanExitWhile3d: true})); addLog('previous session ended while 3D was active -> starting in 2D'); flags.remove(); }
+      setFlagsReady(true);
+    }).catch(() => setFlagsReady(true));
+    return () => { flags.remove(); };
   }, [addLog]);
   useEffect(() => {
+    if (!flagsReady) return;
     const flags = nativePackFiles(FLAG_PACK);
     if (decision.mode === '3d') void flags.writeTextAtomic('3d-active', String(Date.now()));
-    else void (async () => { if (await flags.exists('3d-active')) flags.remove(); })();
-  }, [decision.mode]);
+    else flags.remove();
+  }, [decision.mode, flagsReady]);
   useEffect(() => {
     const sub = AppState.addEventListener('memoryWarning', () => { setHealth(h => ({...h, memoryWarning: true})); addLog('OS memory warning'); });
     return () => sub.remove();
@@ -90,6 +100,7 @@ export function OfflineSpikeScreen({onClose}: {onClose: () => void}) {
     return () => clearInterval(id);
   }, [playing, speed, frames.length]);
   const frame: Frame | null = frames[Math.min(index, frames.length - 1)] ?? null;
+  latest.current = {mode: decision.mode, frame};
   useEffect(() => { if (frame) send({type: 'position', lng: frame.longitude, lat: frame.latitude, accuracyM: frame.accuracyM, headingDeg: frame.headingDeg, alongMeters: frame.alongMeters}); }, [frame, send]);
 
   const onMessage = useCallback(async (raw: string) => {
@@ -106,10 +117,21 @@ export function OfflineSpikeScreen({onClose}: {onClose: () => void}) {
       // Provisional floor for the spike: below 15 fps for 3 consecutive samples (6 s) latches the fallback. F8-0 measurements set the real value.
       lowFps.current = ev.mode === '3d' && ev.fps < 15 ? lowFps.current + 1 : 0;
       if (lowFps.current >= 3) { setHealth(h => ({...h, fpsCollapsed: true})); addLog('fps collapse -> 2D'); }
-    } else if (ev.type === 'tile-miss') { setStats(s => ({...s, missed: s.missed + 1})); setHealth(h => ({...h, missingTilesInView: true})); addLog(`tile missing ${ev.z}/${ev.x}/${ev.y}`); }
+    } else if (ev.type === 'tile-miss') {
+      // Tiles outside the corridor are expected (the terrain mesh asks beyond the buffer): only a tile the manifest LISTS but cannot be read is a failure.
+      const listed = corridor.current.has(`${ev.z}/${ev.x}/${ev.y}`);
+      setStats(s => ({...s, missed: s.missed + 1})); addLog(`tile missing ${ev.z}/${ev.x}/${ev.y}${listed ? ' (IN PACK -> fallback)' : ' (outside corridor, ignored)'}`);
+      if (listed) setHealth(h => ({...h, missingTilesInView: true}));
+    }
     else if (ev.type === 'engine-error') { setHealth(h => ({...h, engineFailed: true})); addLog(`engine error: ${ev.message}`); }
     else if (ev.type === 'context-lost') { setHealth(h => ({...h, engineFailed: true})); addLog('WebGL context lost'); }
-    else if (ev.type === 'ready') addLog('viewer ready');
+    else if (ev.type === 'ready') {
+      // The page starts in 3D with no marker: push the CURRENT mode and position (also after a remount or while paused).
+      addLog('viewer ready');
+      const {mode, frame: f} = latest.current;
+      if (mode === '3d' || mode === '2d') send({type: 'mode', mode});
+      if (f) send({type: 'position', lng: f.longitude, lat: f.latitude, accuracyM: f.accuracyM, headingDeg: f.headingDeg, alongMeters: f.alongMeters});
+    }
     else if (ev.type === 'log') addLog(ev.message);
   }, [files, send, addLog]);
 
@@ -120,14 +142,15 @@ export function OfflineSpikeScreen({onClose}: {onClose: () => void}) {
     try {
       if (freeDiskBytes() < est.bytes * 3) throw new Error('Not enough free space');
       setProgress(`0/${plan.tiles.length} (~${(est.bytes / 1e6).toFixed(1)} MB estimated)`);
-      await downloadPack(plan, {files, now: () => new Date(), sleep: ms => new Promise(r => setTimeout(r, ms)), concurrency: 4,
+      await downloadPack(plan, {files, now: () => new Date(), sleep: ms => new Promise(r => setTimeout(r, ms)), concurrency: 4, signal: abort.current.signal,
         onProgress: (d, t) => setProgress(`${d}/${t}`),
-        async fetchTile(url) {
-          const res = await fetch(url, {headers: {'User-Agent': 'walkie-f8-0-spike/0'}});
+        async fetchTile(url, signal) {
+          const res = await fetch(url, {signal, headers: {'User-Agent': 'walkie-f8-0-spike/0'}});
           return {status: res.status, bytes: new Uint8Array(await res.arrayBuffer()), retryAfterS: Number(res.headers.get('retry-after')) || undefined};
         }});
       addLog('pack downloaded');
-    } catch (e) { setError((e as Error).message); }
+    } catch (e) { if (!abort.current.signal.aborted) setError((e as Error).message); }
+    if (abort.current.signal.aborted) return;
     setProgress(null); await refresh();
   };
   const html = useMemo(() => pack.kind === 'ready' && assets ? viewerHtml(assets, {route: line.coordinates.map(c => [c[0], c[1]]), cumulative: line.cumulative, bounds: lineBounds(line.coordinates),
@@ -151,7 +174,7 @@ export function OfflineSpikeScreen({onClose}: {onClose: () => void}) {
     <Text style={styles.small} testID="spike-mode">mode {decision.mode} ({decision.reason}) · fps {stats.fps} (worst frame {stats.worst} ms) · tiles req {stats.requested}/ok {stats.served}/miss {stats.missed} · bridge {stats.bridgeMsAvg} ms avg</Text>
     <Text style={styles.small}>replay {index + 1}/{frames.length}{frame?.remainingMeters != null ? ` · remaining ${Math.round(frame.remainingMeters)} m` : ''}{frame ? ` · ${frame.offRoute}` : ''}</Text>
     <View style={styles.row}>
-      {btn(playing ? 'Pause' : 'Play', () => setPlaying(p => !p))}{btn(`x${speed}`, () => setSpeed(s => (s === 1 ? 10 : s === 10 ? 60 : 1)))}{btn('Restart', () => setIndex(0))}
+      {btn(playing ? 'Pause' : 'Play', () => setPlaying(p => !p))}{btn(`x${speed}`, () => setSpeed(s => (s === 5 ? 10 : s === 10 ? 60 : 5)))}{btn('Restart', () => setIndex(0))}
       {btn(userPref === '3d' ? 'Switch to 2D' : 'Switch to 3D', () => setUserPref(p => (p === '3d' ? '2d' : '3d')))}
     </View>
     <View style={styles.row}>

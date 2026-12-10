@@ -10,7 +10,8 @@ export type ViewerInit = {
 const safeJson = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 
 export function viewerHtml(assets: {maplibreJs: string; maplibreCss: string}, init: ViewerInit): string {
-  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src blob: data:; worker-src blob:; child-src blob:">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <style>${assets.maplibreCss}
 html,body,#map{margin:0;height:100%;background:#0f2a1c;overflow:hidden;touch-action:none}
 #attr{position:fixed;left:6px;bottom:6px;right:6px;font:10px/1.3 -apple-system,sans-serif;color:#fff;background:rgba(15,42,28,.72);padding:3px 6px;border-radius:6px;pointer-events:none}
@@ -89,7 +90,10 @@ html,body,#map{margin:0;height:100%;background:#0f2a1c;overflow:hidden;touch-act
   function lerpAlong(a){var i=1;while(i<cum.length-1&&cum[i]<a)i++;var s=cum[i]-cum[i-1],t=s>0?(a-cum[i-1])/s:0;var p=INIT.route[i-1],q=INIT.route[i];return [p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];}
   var follow=true,lastPos=null,lastAcc=5;map.on('dragstart',function(){follow=false;});
   // The page only DISPLAYS what React Native sends (F7 snapshot); it never computes or feeds back any navigation figure.
+  var loaded=false,queue=[];
+  map.on('load',function(){loaded=true;queue.splice(0).forEach(function(q){window.__walkie.receive(q);});});
   window.__walkie={receive:function(m){
+    if(!loaded&&m.type!=='tile'){queue.push(m);return;}
     if(m.type==='tile'){var p=pending[m.id];if(!p)return;delete pending[m.id];
       if(m.ok){p.resolve({data:b64ToBuf(m.base64)});}else{post({type:'tile-miss',z:p.z,x:p.x,y:p.y});p.reject(new Error('tile missing'));}}
     else if(m.type==='position'){

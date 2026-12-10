@@ -39,7 +39,7 @@ Turn **Airplane mode ON** and Wi-Fi off (Control Center), screen stays in the sp
 | T6 | **Force engine failure** | `mode line-only (engine-failure)`, native line canvas with the dot still moving; replay unaffected |
 | T7 | **Re-enable 3D (manual)** | Back to 3D only by this button |
 | T8 | **Force thermal serious** | `mode 2d (thermal-pressure)` |
-| T9 | While in 3D, swipe the app away (kill), relaunch, reopen the spike | Log shows `previous session ended while 3D was active -> starting in 2D`; mode `2d (unclean-exit)` until you press Re-enable |
+| T9 | **Turn Airplane mode OFF first** (a development build cannot relaunch without Metro), while in 3D swipe the app away (kill), relaunch, reopen the spike. Also check the opposite: close the spike normally and reopen — it must start in 3D | Log shows `previous session ended while 3D was active -> starting in 2D`; mode `2d (unclean-exit)` until you press Re-enable |
 | T10 | With 3D showing, background the app 10 s and return | 3D still works or recovers; note what happens (the page should not keep rendering in the background) |
 | T11 | Rotate fast over `storzic` | Note visible terracing/banding and any holes at the pack edge; screenshot |
 | T12 | Delete nothing; check Settings → General → iPhone Storage → Walkie | Note the app size growth (expected ≈ pack sizes) |

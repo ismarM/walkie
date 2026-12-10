@@ -27,8 +27,7 @@ describe('F8-0 spike: view-mode policy (spec §4.1 fallback ladder)', () => {
     assert.deepEqual(chooseViewMode(with_({uncleanExitWhile3d: true})), {mode: '2d', reason: 'unclean-exit'});
     assert.deepEqual(chooseViewMode(with_({uncleanExitWhile3d: true}, {manualReenable3d: true})), {mode: '3d', reason: 'ok'});
   });
-  it('never flips back to 3D by itself: recovered health alone with a fallback flag stays decided by the caller input', () => {
-    // The policy is pure; "manual only" is enforced by the caller keeping the trigger latched. A latched trigger always wins:
+  it('a latched trigger keeps 2D even when other health signals look fine (return to 3D is manual: the caller clears the latch)', () => {
     assert.equal(chooseViewMode(with_({fpsCollapsed: true, thermal: 'nominal'})).mode, '2d');
   });
 });

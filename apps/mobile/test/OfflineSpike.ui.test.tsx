@@ -21,7 +21,7 @@ jest.mock('../src/offline-spike/native-pack-files', () => ({
   nativePackFiles: (id: string) => ({
     exists: async (p: string) => mockStore.has(`${id}/${p}`), size: async (p: string) => (mockStore.get(`${id}/${p}`) ?? '').length,
     write: async (p: string, b: Uint8Array) => { mockStore.set(`${id}/${p}`, 'x'.repeat(b.length)); }, writeTextAtomic: async (p: string, t: string) => { mockStore.set(`${id}/${p}`, t); },
-    readBase64: async (p: string) => (mockStore.has(`${id}/${p}`) ? 'AAAA' : null), readText: async (p: string) => mockStore.get(`${id}/${p}`) ?? null, remove: () => { mockStore.clear(); },
+    readBase64: async (p: string) => (mockStore.has(`${id}/${p}`) ? 'AAAA' : null), readText: async (p: string) => mockStore.get(`${id}/${p}`) ?? null, remove: () => { for (const k of [...mockStore.keys()]) if (k.startsWith(`${id}/`)) mockStore.delete(k); },
   }),
 }));
 jest.mock('../src/offline-spike/generated/maplibre-assets', () => ({maplibreJs: '/*js*/', maplibreCss: '/*css*/', maplibreVersion: 'test'}), {virtual: true});
@@ -66,10 +66,13 @@ describe('F8-0 spike screen', () => {
     expect(mockInjected.some(s => s.includes('"id":6') && s.includes('"ok":false'))).toBe(true);
   });
   it('forced failures land in 2D or line-only with a reason, and 3D returns only manually', async () => {
-    seedPack();
+    const plan = seedPack();
     await render(<OfflineSpikeScreen onClose={() => {}} />);
     await waitFor(() => expect(screen.getByTestId('spike-webview')).toBeTruthy());
-    await send({type: 'tile-miss', z: 12, x: 1, y: 1}); expect(modeText()).toContain('mode 2d (missing-tiles)');
+    const outside = {type: 'tile-miss', z: 12, x: 1, y: 1};            // not listed in the manifest: expected near the corridor edge, no fallback
+    await send(outside); expect(modeText()).toContain('mode 3d (ok)');
+    const listed = plan.tiles.find(t => t.z === 12)!;                     // listed but unreadable: that IS a failure
+    await send({type: 'tile-miss', z: 12, x: listed.x, y: listed.y}); expect(modeText()).toContain('mode 2d (missing-tiles)');
     await fireEvent.press(screen.getByLabelText('Re-enable 3D (manual)')); expect(modeText()).toContain('mode 3d (ok)');
     for (let i = 0; i < 3; i++) await send({type: 'fps', fps: 5, worstFrameMs: 400, frames: 10, mode: '3d', pitch: 50});
     expect(modeText()).toContain('mode 2d (fps-collapse)');
@@ -86,5 +89,27 @@ describe('F8-0 spike screen', () => {
     await waitFor(() => expect(screen.getByTestId('spike-webview')).toBeTruthy());
     await act(async () => { mockWebProps!.onMessage({nativeEvent: {data: '{"type":"tile-request","id":1,"z":99,"x":0,"y":0}'}}); });
     expect(modeText()).toContain('mode 3d (ok)');
+  });
+  it('after ready the page receives the CURRENT mode and position (also when starting in 2D)', async () => {
+    seedPack(); mockInjected.length = 0;
+    await render(<OfflineSpikeScreen onClose={() => {}} />);
+    await waitFor(() => expect(screen.getByTestId('spike-webview')).toBeTruthy());
+    await fireEvent.press(screen.getByLabelText('Switch to 2D'));
+    mockInjected.length = 0;
+    await send({type: 'ready'});
+    expect(mockInjected.some(s => s.includes('"type":"mode"') && s.includes('"mode":"2d"'))).toBe(true);
+    expect(mockInjected.some(s => s.includes('"type":"position"'))).toBe(true);
+  });
+  it('a clean close does not leave the crash flag; a leftover flag starts in 2D until re-enabled', async () => {
+    seedPack();
+    const first = await render(<OfflineSpikeScreen onClose={() => {}} />);
+    await waitFor(() => expect(screen.getByTestId('spike-webview')).toBeTruthy());
+    await waitFor(() => expect(mockStore.has('_flags/3d-active')).toBe(true));
+    await first.unmount();
+    expect(mockStore.has('_flags/3d-active')).toBe(false);                 // clean exit
+    mockStore.set('_flags/3d-active', '1');                               // simulates a kill during 3D
+    await render(<OfflineSpikeScreen onClose={() => {}} />);
+    await waitFor(() => expect(modeText()).toContain('mode 2d (unclean-exit)'));
+    await fireEvent.press(screen.getByLabelText('Re-enable 3D (manual)')); expect(modeText()).toContain('mode 3d (ok)');
   });
 });

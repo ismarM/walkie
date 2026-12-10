@@ -102,12 +102,12 @@ async function main() {
   result.contextLostEvent = events.some(e => e.type === 'context-lost');
   const fps = events.filter((e): e is Extract<ViewerEvent, {type: 'fps'}> => e.type === 'fps');
   result.fpsSamples = fps.map(f => `${f.mode}:${f.fps}fps/worst${f.worstFrameMs}ms`);
-  result.rejectedMessages = events.filter(e => e.type === 'log').length;
+  result.rejectedMessages = events.filter(e => e.type === 'log' && e.message === 'REJECTED MESSAGE').length;
   result.engineErrors = events.filter(e => e.type === 'engine-error');
   await browser.close();
   writeFileSync(join(outDir, `${routeId}-result.json`), JSON.stringify(result, null, 2));
   console.log(JSON.stringify(result, null, 2));
-  const ok = result.ready && external.length === 0 && result.terrainActive && result.markerMatchesLastFrame && result.routeLayerRendered && result.terrainAfter2d === false && result.contextLostEvent;
+  const ok = result.ready && external.length === 0 && result.terrainActive && result.markerMatchesLastFrame && result.routeLayerRendered && result.terrainAfter2d === false && result.contextLostEvent && (result.tileMissEvents as number) > 0 && (result.walkedFeatureVertices as number) > 1 && result.pitch2d === 0 && (result.engineErrors as unknown[]).length === 0 && result.rejectedMessages === 0;
   process.exit(ok ? 0 : 1);
 }
 main().catch(e => { console.error(e); process.exit(1); });

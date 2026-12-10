@@ -24,6 +24,7 @@ export class PackDownloadError extends Error {
 }
 
 export async function downloadPack(plan: PackPlan, deps: DownloadDeps): Promise<PackManifest> {
+  if (!plan.tiles.length) throw new PackDownloadError('empty tile plan');
   const {files} = deps, concurrency = Math.max(1, deps.concurrency ?? 4), maxAttempts = Math.max(1, deps.maxAttempts ?? 3);
   const sizes = new Map<string, number>();
   let done = 0, next = 0, failure: Error | null = null;
@@ -41,7 +42,7 @@ export async function downloadPack(plan: PackPlan, deps: DownloadDeps): Promise<
       }
       if (res && res.status !== 429 && res.status < 500) throw new PackDownloadError(`HTTP ${res.status}`, tile);
       if (attempt >= maxAttempts) throw new PackDownloadError(res ? `HTTP ${res.status}` : 'no response', tile);
-      await deps.sleep(res?.status === 429 && res.retryAfterS ? res.retryAfterS * 1000 : 500 * 2 ** (attempt - 1));
+      await deps.sleep(res?.status === 429 && res.retryAfterS ? Math.min(60, res.retryAfterS) * 1000 : 500 * 2 ** (attempt - 1)); // capped: a hostile Retry-After must not stall a worker for hours
     }
   };
   const worker = async () => {

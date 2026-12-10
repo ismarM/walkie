@@ -16,7 +16,12 @@ export function nativePackFiles(packId: string): PackFiles & {readBase64(path: s
   return {
     async exists(path) { return fileAt(packId, path).exists; },
     async size(path) { const f = fileAt(packId, path); return f.exists ? (f.size ?? 0) : 0; },
-    async write(path, bytes) { ensureParent(packId, path); const f = fileAt(packId, path); if (!f.exists) f.create(); await f.write(bytes); },
+    // Temp file + move, so a kill mid-write can never leave a truncated tile that resume would trust.
+    async write(path, bytes) {
+      ensureParent(packId, path);
+      const tmp = fileAt(packId, `${path}.tmp`); if (tmp.exists) tmp.delete(); tmp.create(); await tmp.write(bytes);
+      await tmp.move(fileAt(packId, path), {overwrite: true});
+    },
     async writeTextAtomic(path, text) {
       ensureParent(packId, path);
       const tmp = fileAt(packId, `${path}.tmp`); if (tmp.exists) tmp.delete(); tmp.create(); await tmp.write(text);
