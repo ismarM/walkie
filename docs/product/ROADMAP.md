@@ -27,9 +27,9 @@ F6 items: D12 walking-time validation, D13 Storžič lidar, D15 Ojstrica, D16 Pi
 | **F6C** | Catalogue expansion | Discover | F6 pipeline | Many more sourced routes, backend catalogue storage, search and filters, profile-based ranking |
 | **F6b** | Catalogue trail planning & preparation | Plan | D12 validation | Plan, prepare and save a hike on a catalogue route's own line; ETAs only after independent validation. **Merged 2026-12-08 (PR #29, #30) after the user's iPhone approval; ETAs on with the v2 model that passed independent validation ([report](../testing/F6B_DURATION_VALIDATION.md)); v2 additive model frozen, then validated on 91 fresh routes (thin margin): ETAs, weather and time-based packing are ON; F4 POI stops, D13 daylight card and D7 elevation implemented** |
 | **F7** | Live GPS navigation (foreground) | Navigate | F5R, verified/planned geometry | Start, follow and end a hike with position, progress and off-route indication |
-| **F8** | Offline | Navigate | F7 | Offline map area and route pack for a saved hike, no-signal behaviour, storage management |
+| **F8** | Offline maps and offline 3D navigation | Navigate | F7 | Offline map and terrain pack for a saved hike, interactive 3D navigation with 2D fallback, no-signal behaviour, storage management (F8-0 spike decides the architecture) |
 | **F9** | Completed hikes and history | Save | F7 (F2 for a manual log) | Completed-hike records, personal history and statistics, private by default |
-| **F10** | 3D terrain navigation | Navigate | F7, F8 | Turns the existing 3D preview into a live navigation view |
+| **F10** | 3D terrain navigation | Navigate | F7, F8 | Scope absorbed by F8; placeholder for later 3D extras |
 | **S1–S4** | Social | Share | F9, privacy spec | Public routes, friends and following, shared activities, feed. Planning only for now. |
 
 ### R0 — Preserve Naloga 4
@@ -63,16 +63,13 @@ Acceptance (outline): every route records source, licence and retrieval date. No
 published figures stay apart. The Home and Route Details designs are preserved.
 
 ### F7 — Live GPS navigation (foreground)
-**Status 2026-12-10: merged (PRs #33, #35, #36, #37) after the user's overall iPhone approval; background tracking remains development-gated pending production readiness.**
-Specification: [F7_LIVE_GPS_NAVIGATION.md](F7_LIVE_GPS_NAVIGATION.md) (approved rev. 2; phases F7-0…F7-5). The outline below predates it: background tracking of an active hike is now in scope (D1), verified first by the F7-0 device spike.
-Needs its own native GPS specification. Scope: explicit foreground permission, start, pause and end, position on the
+**Status 2026-12-10: merged (PRs #33 `612b9d9`, #35 `3eeea7a`, #36 `f58e6d5`, #37 `1bd9683`) after the user's overall iPhone approval; production-readiness PR #38 (`a4099d3`) merged. Background tracking stays OFF in production (development-background profile only) until the release requirements in [F7_PRODUCTION_READINESS.md](../testing/F7_PRODUCTION_READINESS.md) are met and the user approves.**
+Specification: [F7_LIVE_GPS_NAVIGATION.md](F7_LIVE_GPS_NAVIGATION.md) (approved rev. 2; phases F7-0…F7-6, all merged). The outline below is the historical scope; background tracking of an active hike is in scope (D1) and development-gated in production. Scope: explicit foreground permission, start, pause and end, position on the
 planned or verified geometry, progress and remaining distance, ETA drift, an off-route indicator, accuracy display,
-and interruption recovery that never silently restarts tracking. Subscriptions stop when the hike ends. Background
-tracking stays excluded. Acceptance is a field test on a physical iPhone, plus Android if available.
+and interruption recovery that never silently restarts tracking. Subscriptions stop when the hike ends. Acceptance was a field test on a physical iPhone (overall approval 2026-12-10); Android was not tested.
 
-### F8 — Offline
-The offline map provider decision is **deferred to F8** (user decision). F8 then chooses a licensed tile strategy
-(provider terms, attribution, storage limits). The offline pack contains the
+### F8 — Offline maps and fully offline 3D navigation
+Specification: [F8_OFFLINE_MAPS.md](F8_OFFLINE_MAPS.md) (rev. 2, merged as the planning baseline; its decisions D1–D12 remain open until F8-0; **no F8 implementation has started**). **User requirement 2026-12-10: fully offline, interactive 3D hiking navigation, with an offline 2D fallback.** The architecture (3D/2D engines, terrain and imagery sources, distribution model) is **undecided until the F8-0 feasibility spike** on the user's iPhone. The offline map provider decision (deferred to F8 by the user) is part of that spike: licensed sources only, attribution, storage limits. The offline pack contains the
 route geometry, elevation profile, stops, the last forecast with its timestamp, and the checklist. Defined no-signal
 behaviour, deferred sync on reconnect with no duplicates or cross-account data, battery and storage controls. A
 map export or screenshot is never presented as offline navigation.
@@ -81,9 +78,8 @@ map export or screenshot is never presented as offline navigation.
 An activity is either a finished F7 hike (track plus summary) or a manual "completed" mark on a saved plan. Records
 are private by default. Defining "activity" and track retention are decisions for this milestone.
 
-### F10 — 3D terrain navigation
-Live position in the 3D view, built on F7 position handling and F8 offline data. Elevation needs a validated terrain
-source. The 3D view stays a visual aid, not a safety tool.
+### F10 — 3D terrain navigation (scope absorbed by F8)
+The live 3D navigation view is now an F8 requirement (see F8 above and [F8 spec](F8_OFFLINE_MAPS.md) D11). F10 remains only as a placeholder for later 3D extras. The 3D view stays a visual aid, not a safety tool; F7 remains the single source of truth for position and progress.
 
 ### S1–S4 — Social (after F7–F9)
 Needs a separate privacy and community specification covering visibility levels (private, friends, public),
