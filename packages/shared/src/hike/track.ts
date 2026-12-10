@@ -60,7 +60,7 @@ export function acceptFix(state: FixFilterState, input: Fix): {state: FixFilterS
       // One fix with a future timestamp must not lock out everything after it: several fixes that agree among themselves win.
       const run = [...state.staleRun.filter(f => f.t < fix.t), fix];
       if (run.length < HIKE.STALE_REBASELINE_FIXES) return reject('stale_time', {staleRun: run});
-      gapBefore = {fromT: prev.t, toT: fix.t, reason: 'relocation'}; rebaselined = true;
+      gapBefore = {fromT: Math.min(prev.t, fix.t), toT: fix.t, reason: 'relocation'}; rebaselined = true;   // prev.t was the future-stamped one
     } else {
       const dt = (fix.t - prev.t) / 1000, d = distance(prev, fix);
       if (dt > HIKE.GPS_LOST_S) gapBefore = {fromT: prev.t, toT: fix.t, reason: 'gps_lost'};
@@ -103,7 +103,7 @@ export function acceptFix(state: FixFilterState, input: Fix): {state: FixFilterS
 
 /** Marks an interruption (pause, permission loss, restore). The next fix starts a new track segment; no distance is invented. */
 export function markGap(state: FixFilterState, atT: number, reason: GapReason): FixFilterState {
-  return {...state, smooth: {recent: [], anchor: null, lastMovedT: null}, jumpRun: [], staleRun: [], gaps: [...state.gaps, {fromT: state.last?.t ?? atT, toT: atT, reason}],
+  return {...state, smooth: {recent: [], anchor: null, lastMovedT: null}, jumpRun: [], staleRun: [], gaps: [...state.gaps, {fromT: Math.min(state.last?.t ?? atT, atT), toT: atT, reason}],
     last: state.last ? {...state.last} : null};
 }
 /** Closes the open gap when tracking resumes: the next accepted fix may be anywhere (no jump rejection against the old fix). */

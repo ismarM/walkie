@@ -1,6 +1,6 @@
 # F7-4 — Background hike tracking (experimental, development-gated)
 
-Status: **implemented behind a development gate; covered by automated tests; NOT verified on a physical iPhone. Do not merge before the user's iPhone approval.** Draft PR stacked on F7-2/F7-3 (#35). Spec: [F7 §8.2, §11, D1](../product/F7_LIVE_GPS_NAVIGATION.md). Evidence base: the F7-0 spike ([F7_0_SPIKE](F7_0_SPIKE.md), PR #32), which has **not** been run on a device. Everything below that says "expected" is a hypothesis the iPhone checklist must confirm or refute.
+Status: **merged (PR #36, `f58e6d5`), still behind the development gate. Automated tests plus the user's overall iPhone approval on 2026-12-10 (background GPS tracking tested, everything tested works as expected; individual checklist items, battery figures and relaunch behaviour were not itemised and are not claimed). Not enabled in production: see the production-readiness PR.** Spec: [F7 §8.2, §11, D1](../product/F7_LIVE_GPS_NAVIGATION.md). Evidence base: the F7-0 spike (F7-0 spike notes (on the preserved PR #32 branch `spike/f7-0-gps-feasibility`, docs/testing/F7_0_SPIKE.md), PR #32), which has **not** been run on a device. Everything below that says "expected" is a hypothesis the iPhone checklist must confirm or refute.
 
 ## 1. Permission model (investigated, not assumed)
 

@@ -301,3 +301,19 @@ describe('F7-3 review regressions (independent review of PR #35)', () => {
     assert.equal((await store.listFinished('abc-def')).length, 1);
   });
 });
+
+describe('F7-5 controller: implausible fix timestamps never reach the engine', () => {
+  it('a fix stamped far in the future (clock glitch) or before the session began (cached position) is ignored; real fixes keep working', async () => {
+    const h = harness();
+    await h.controller.init(); await h.controller.begin(source(), T0);
+    h.advance(5000); h.emit(h.fixAt(60));
+    const before = h.controller.getSnapshot().view!.walkedMeters;
+    h.emit({...h.fixAt(900), t: T0 + 3 * 3600_000});                              // three hours ahead of the phone's clock
+    h.emit({...h.fixAt(900), t: T0 - 20 * 60_000});                               // a cached position from twenty minutes before the hike began
+    h.emit({...h.fixAt(900), t: Number.NaN});
+    assert.equal(h.controller.getSnapshot().view!.walkedMeters, before);
+    assert.equal(h.controller.getSnapshot().state!.filter.last!.t, T0 + 5000);
+    h.advance(5000); h.emit(h.fixAt(66));                                          // the next real fix is accepted (the future stamp did not lock tracking out)
+    assert.equal(h.controller.getSnapshot().state!.filter.last!.t, T0 + 10_000);
+  });
+});

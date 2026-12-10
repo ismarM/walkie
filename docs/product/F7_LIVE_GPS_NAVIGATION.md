@@ -435,17 +435,19 @@ Recommended answers first; each can be accepted, changed or declined.
 | **D11** ✔ | PR structure | **F7-1 domain as its own PR; F7-2+F7-3 as one draft feature PR until the iPhone review; F7-4 its own PR.** |
 | **D12** ✔ | Android: a secondary platform, verified only if a device is available | **Approve** (as for F6/F6b). |
 
-## 17c. Implementation status (2026-12-09)
+## 17c. Implementation status (2026-12-10)
 
-- F7-0 spike: tool built (PR #32, draft). **Not run on a device; background behaviour is unverified.**
-- F7-1 domain logic: PR #33 (independent review done, findings fixed; see [F7_1_DOMAIN.md](../testing/F7_1_DOMAIN.md)).
-- F7-2/F7-3 foreground navigation, local recording and recovery: draft PR stacked on #33; automated tests only; iPhone checklist in [F7_3_FOREGROUND.md](../testing/F7_3_FOREGROUND.md).
-- F7-4 background tracking: draft PR stacked on F7-3, **development-gated** (`WALKIE_F7_BACKGROUND` build + `EXPO_PUBLIC_F7_BACKGROUND`), automated tests only; see [F7_4_BACKGROUND.md](../testing/F7_4_BACKGROUND.md). **Unverified on a device; not mergeable before iPhone approval.**
-- F7-5 reliability hardening: own draft PR (automated reliability tests only).
+On 2026-12-10 the user reported having tested F7 on their iPhone, including background GPS tracking, and that everything they tested works as expected, and approved moving forward. **Recorded as an overall approval only: the individual checklist cases, measurements (fix rates, battery %/h, relaunch behaviour) and device/OS versions were not itemised and are not claimed here.**
+
+- F7-0 spike tool (PR #32, draft, **not merged, kept open**): its quantitative questions (fix rate per accuracy setting, battery %/h, relaunch after a kill) were never measured with the spike tool, so the PR is not superseded; the branch and F7-0 spike notes (on the preserved PR #32 branch `spike/f7-0-gps-feasibility`, docs/testing/F7_0_SPIKE.md) are preserved.
+- F7-1 domain logic: merged, PR #33 (`612b9d9`); [F7_1_DOMAIN.md](../testing/F7_1_DOMAIN.md).
+- F7-2/F7-3 foreground navigation, local recording and recovery: merged, PR #35 (`3eeea7a`); [F7_3_FOREGROUND.md](../testing/F7_3_FOREGROUND.md).
+- F7-4 background tracking: merged, PR #36 (`f58e6d5`), **still behind the development gate** (`WALKIE_F7_BACKGROUND` build + `EXPO_PUBLIC_F7_BACKGROUND`); production enablement is a separate step, see the production-readiness PR; [F7_4_BACKGROUND.md](../testing/F7_4_BACKGROUND.md).
+- F7-5 reliability hardening (automated fuzz/chaos/a11y tests, three fixed defects): PR #37; [F7_5_HARDENING.md](../testing/F7_5_HARDENING.md). No constant tuning without field data.
 
 ## 17b. F7-0 outcome
 
-(To be added from the spike report, [F7_0_SPIKE](../testing/F7_0_SPIKE.md), before F7-1 starts.)
+No spike measurements exist. The user's overall iPhone approval of F7 (see §17c) is the only device evidence; the constants in §6.4 therefore remain proposals and the F7-0 hypotheses (§8.1, §8.2, §11, R3) are neither confirmed nor refuted in detail.
 
 ## 18. Out of scope (unchanged and explicit)
 

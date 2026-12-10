@@ -63,7 +63,8 @@ Acceptance (outline): every route records source, licence and retrieval date. No
 published figures stay apart. The Home and Route Details designs are preserved.
 
 ### F7 — Live GPS navigation (foreground)
-Draft specification: [F7_LIVE_GPS_NAVIGATION.md](F7_LIVE_GPS_NAVIGATION.md) (approved rev. 2; phases F7-0…F7-5). The outline below predates it: background tracking of an active hike is now in scope (D1), verified first by the F7-0 device spike.
+**Status 2026-12-10: merged (PRs #33, #35, #36, #37) after the user's overall iPhone approval; background tracking remains development-gated pending production readiness.**
+Specification: [F7_LIVE_GPS_NAVIGATION.md](F7_LIVE_GPS_NAVIGATION.md) (approved rev. 2; phases F7-0…F7-5). The outline below predates it: background tracking of an active hike is now in scope (D1), verified first by the F7-0 device spike.
 Needs its own native GPS specification. Scope: explicit foreground permission, start, pause and end, position on the
 planned or verified geometry, progress and remaining distance, ETA drift, an off-route indicator, accuracy display,
 and interruption recovery that never silently restarts tracking. Subscriptions stop when the hike ends. Background

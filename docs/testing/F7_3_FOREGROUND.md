@@ -1,6 +1,6 @@
 # F7-2/F7-3 — Foreground navigation: what exists and the shortest iPhone test
 
-Status: **implemented and covered by automated tests; NOT verified on a device.** Draft PR, stacked on F7-1 (#33). Spec: [F7](../product/F7_LIVE_GPS_NAVIGATION.md). Background tracking is **not** part of this change: the F7-0 spike (#32) is unverified on a device, nothing here uses `startLocationUpdatesAsync`, `expo-task-manager`, a background mode or "Always" permission.
+Status: **merged (PR #35, `3eeea7a`). Automated tests plus the user's overall iPhone approval of F7 on 2026-12-10 (tested F7 including background tracking, everything tested works as expected; individual cases below not itemised, so none is claimed individually).** Spec: [F7](../product/F7_LIVE_GPS_NAVIGATION.md). Background tracking is **not** part of this change: the F7-0 spike (#32) is unverified on a device, nothing here uses `startLocationUpdatesAsync`, `expo-task-manager`, a background mode or "Always" permission.
 
 ## What a user can do
 
