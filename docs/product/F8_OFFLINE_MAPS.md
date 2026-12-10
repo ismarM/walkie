@@ -102,7 +102,7 @@ Sources: [OSMF tile usage policy](https://operations.osmfoundation.org/policies/
 
 The engine for 3D and for 2D (one engine or a hybrid), the data sources and formats (basemap, terrain, imagery), the distribution model (device-side corridor download from a licensed source, or Walkie-hosted regional packs with a manifest and hashes like the catalogue), the zoom range and corridor width, the performance floor and minimum device/OS, and the budgets. Candidate F (§3.3) may serve as the 2D layer if the chosen 3D engine does not also cover 2D; this is not a decision.
 
-## 4.3 Amendments to the F7 specification
+### 4.3 Amendments to the F7 specification
 
 F7 stays as built. F8 amends only the map layer of the hike screen: F7's "native 2D map only, no 3D" constraint and its "offline map tiles (F8)" non-goal are superseded by this document (the F7 lines are annotated). The F7 engine, figures, persistence, recovery and the single-source-of-truth rule are unchanged; the existing note about the missing offline map (`hike-strings.ts`) is shown only when no offline 2D layer covers the position; no F7 acceptance criterion is relaxed.
 
