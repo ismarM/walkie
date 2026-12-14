@@ -13,7 +13,13 @@ export const xyzUrl = (source: offline.LayerSource, t: offline.TileId): string =
   return url;
 };
 /** Fails BEFORE any request when a layer cannot be downloaded by this build. */
-export const assertDownloadable = (sources: readonly offline.LayerSource[]) => { for (const s of sources) if (s.access.type !== 'xyz' || !s.access.urlTemplate.startsWith('https://')) throw new PackError('unsupported-source', `Source ${s.id} uses access "${s.access.type}", which this version cannot download.`); };
+/** Fails BEFORE any request when a layer cannot be downloaded by this build (`supported` = the access kinds the injected fetcher handles). */
+export const assertDownloadable = (sources: readonly offline.LayerSource[], supported: readonly string[] = ['xyz']) => {
+  for (const s of sources) {
+    const a = s.access, url = a.type === 'xyz' ? a.urlTemplate : a.type === 'pmtiles-range' ? a.url : a.manifestUrl;
+    if (!supported.includes(a.type) || !url.startsWith('https://')) throw new PackError('unsupported-source', `Source ${s.id} uses access "${a.type}", which this version cannot download.`);
+  }
+};
 
 export const REQUEST_TIMEOUT_MS = 20_000;
 export function httpTileFetcher(deps: {fetch?: typeof fetch; userAgent: string; timeoutMs?: number} = {userAgent: 'Walkie-offline-packs'}): TileFetcher {

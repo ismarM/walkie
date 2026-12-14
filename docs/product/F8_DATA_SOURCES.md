@@ -53,3 +53,33 @@ GURS general terms (e-prostor.gov.si/dostopi/javni-dostop): CC BY 4.0; commercia
 ## 5. What I opened
 
 Mapterhorn: mapterhorn.com, /attribution, /data-access, download.mapterhorn.com/{attribution,download_urls,mirrorstatus}.json, the mapterhorn GitHub repo and its `source-catalog/si` licence PDF; Protomaps: docs.protomaps.com (downloads, layers, maplibre, pmtiles/cli), protomaps.com/api, maps.protomaps.com/builds, build-metadata.protomaps.dev, range requests against `build.protomaps.com/20261210.pmtiles`; GURS: eprostor.gov.si metadata records `4ac9a90e…`, `6b84ac7e…`, `1e0f54cf…`, the e-prostor DMV and general-terms pages, the gov.si lidar news item, opendem.info (Slovenia). Failed: `ipi.eprostor.gov.si` (407), `storitve.eprostor.gov.si` WMTS (503), `gis.arso.gov.si/lidar/dmr1/` (503), `geohub.gov.si` topo service (token), `protomaps.com/faq` (404).
+
+## 6. Update 2026-12-14 — PMTiles reader findings (read live from the archives)
+
+Verified by reading the real archives with the F8 PMTiles reader (`scripts/f8-pmtiles/smoke.ts`, `e2e.ts`) and by fetching the vendors' pages.
+
+### Mapterhorn (terrain)
+| Fact | Evidence |
+|---|---|
+| Two archives are needed. `planet.pmtiles` = z0-12 worldwide (355 GB); `6-34-22.pmtiles` = z13-17 for lon 11.25-16.875 / lat 45.09-48.92 (contains all of Slovenia, 166 GB). | `download_urls.json`; header read by our reader (type webp, z13-17, bounds as stated) |
+| Terrarium, 512 px WebP, no tile compression, gzip directories. Real corridor tiles: **163.6 kB average** (13 tiles z13-14, Storžič). | e2e run |
+| URLs are **not versioned** (dataset 0.0.13). Replacement is detected by the registry's optional `etag` pin plus `If-Match`. | `planet-0.0.13.pmtiles` → 404 |
+| FAQ: offline storage and caching "is in accordance with the source data licenses to the best of our knowledge"; self-hosting PMTiles allowed; "commercial and non-commercial purposes" is the goal; no licence of its own on the aggregate; tiles.mapterhorn.com has no rate limit, bulk → use `pmtiles extract`. | https://mapterhorn.com/faq |
+| Slovenia source: ARSO DMR, CC BY 4.0, 1 m. | https://download.mapterhorn.com/attribution.json |
+| Contact: GitHub Discussions on mapterhorn/mapterhorn (CONTRIBUTING.md). | |
+Status stays **unverified**: the FAQ is a best-effort statement, not written permission, and says nothing on limits for `download.mapterhorn.com`.
+
+### Protomaps (basemap)
+| Fact | Evidence |
+|---|---|
+| Real archive read: MVT, gzip tiles, z0-15, **23.4 kB/tile** (50 corridor tiles z10-15, Storžič). | e2e run |
+| Licence: tilesets ODbL, OSM attribution; code BSD-3; Natural Earth public domain. "Web maps and native apps … must visibly attribute © OpenStreetMap". | README, LICENSE_DATA.md |
+| Builds are kept ~1 week; no `latest` alias → **a dated URL vanishes**. Docs: hotlinking "discouraged", copy to your own storage. | docs.protomaps.com/basemaps/downloads |
+| No usage policy / FAQ found; nothing says extracts may or may not be stored on end-user devices. Contact: GitHub Discussions on protomaps/basemaps. | |
+Status stays **unverified**; production needs Walkie-hosted extracts.
+
+### GURS
+Lidar download exists as 1 km sheets (LAZ/TIF, ≤10 per request), no tile service; CC BY 4.0 on DMR1 metadata is a search-result claim only. Not selected.
+
+### Enquiries
+Texts are in §4. They have **not been sent** (no sending channel on behalf of the project owner; public GitHub Discussions would publish the project). Send from the project owner's account.
