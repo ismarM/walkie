@@ -11,6 +11,7 @@ import type { GeoPoint, HikePlanResponse, HomeRoute, VerifiedTrail } from '@walk
 import { publishedDurationText, trailMapCoordinates } from '../components/VerifiedTrail';
 import { TerrainExperimentScreen } from './TerrainExperimentScreen';
 import { OfflinePacksDevScreen } from '../offline/dev/OfflinePacksDevScreen';
+import { OfflineSpikeScreen } from '../offline-spike/OfflineSpikeScreen';
 
 // Preview camera target when no route is calculated: the Julian Alps around Triglav.
 // This is a map viewpoint only, never presented as route or location data.
@@ -58,6 +59,7 @@ export function NavigationPreviewScreen({plan, trail = null, line = null, publis
   const [ready, setReady] = useState(false);
   const [experiment, setExperiment] = useState(false);
   const [packsDev, setPacksDev] = useState(false); // F8-2 development harness for the offline pack service (development only)
+  const [offlineSpike, setOfflineSpike] = useState(false); // F8-0 throwaway spike (development only)
 
   const coordinates = useMemo(() => (line ? line.coordinates : trail ? trailMapCoordinates(trail) : plan ? mapCoordinates(plan.route.geometry) : []), [plan, trail, line]);
   const routeDots = useMemo(() => sampleRouteDots(coordinates), [coordinates]);
@@ -95,6 +97,7 @@ export function NavigationPreviewScreen({plan, trail = null, line = null, publis
   ] : null;
 
   if (packsDev) return <OfflinePacksDevScreen onClose={() => setPacksDev(false)} />;
+  if (offlineSpike) return <OfflineSpikeScreen onClose={() => setOfflineSpike(false)} />;
   if (experiment) return <TerrainExperimentScreen coordinates={coordinates} onClose={() => setExperiment(false)} />;
   return <View style={styles.root}>
     <MapView ref={map} style={StyleSheet.absoluteFill} accessibilityLabel="3D zemljevid poti"
@@ -146,6 +149,8 @@ export function NavigationPreviewScreen({plan, trail = null, line = null, publis
         onPress={() => setExperiment(true)} />}
       {__DEV__ && <MapControl icon="database-outline" label="Open F8-2 offline packs harness (development)"
         onPress={() => setPacksDev(true)} />}
+      {__DEV__ && <MapControl icon="cube-scan" label="Open F8-0 offline 3D spike (development)"
+        onPress={() => setOfflineSpike(true)} />}
     </View>
 
     <View style={[styles.bottom, {paddingBottom: insets.bottom + spacing.lg}]} pointerEvents="box-none">
