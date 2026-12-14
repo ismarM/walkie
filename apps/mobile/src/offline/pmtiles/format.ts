@@ -12,6 +12,8 @@ export const HEADER_BYTES = 127;
 export const MAX_ZOOM = 26;                               // tile ids stay below 2^53 up to z26
 export const MAX_DIR_COMPRESSED = 4 * 1024 * 1024;        // a root directory is <= 16 KiB by spec; leaves are small too
 export const MAX_DIR_RAW = 16 * 1024 * 1024;
+export const MAX_READ_BYTES = 8 * 1024 * 1024;           // = MAX_RANGE_BYTES of the range reader: no single directory or tile read may exceed it
+export const MAX_ENTRIES = 1_000_000;
 export const MAX_RAW_TILE_BYTES = 5_000_000;              // keep equal to the pack store's tile cap
 
 export type Compression = 'none' | 'gzip' | 'brotli' | 'zstd' | 'unknown';
@@ -115,7 +117,7 @@ class Reader {
 /** Decodes a (decompressed) directory. `regionLength` = size of the region its offsets point into (tile data for tiles, leaf region for pointers). */
 export function parseDirectory(raw: Uint8Array, limits: {dataLength: number; leafLength: number}): Entry[] {
   const r = new Reader(raw), count = r.varint();
-  if (count === 0 || count > raw.length / 4 + 1) bad('bad-directory', 'Implausible directory entry count.');   // 4 numbers per entry, each >= 1 byte
+  if (count === 0 || count > MAX_ENTRIES || count > raw.length / 4 + 1) bad('bad-directory', 'Implausible directory entry count.');   // 4 numbers per entry, each >= 1 byte
   const entries: Entry[] = new Array(count);
   let last = 0;
   for (let i = 0; i < count; i++) {
@@ -132,7 +134,7 @@ export function parseDirectory(raw: Uint8Array, limits: {dataLength: number; lea
     if (e.length === 0) bad('bad-directory', 'An entry has zero length.');
     const region = e.runLength === 0 ? limits.leafLength : limits.dataLength;
     if (e.offset + e.length > region) bad('bad-directory', 'An entry points outside its region.');
-    if (e.runLength > 0 && e.length > MAX_DIR_COMPRESSED + MAX_RAW_TILE_BYTES) bad('too-large', 'An entry is larger than allowed.');
+    if (e.length > MAX_READ_BYTES) bad('too-large', 'An entry is larger than allowed.');
   }
   if (r.pos !== raw.length) bad('bad-directory', 'Trailing bytes after the directory.');
   return entries;
@@ -169,7 +171,9 @@ export function decompress(bytes: Uint8Array, how: Compression, maxOut: number):
       if (total > maxOut) { failure = new PmtilesFormatError('too-large', 'Decompressed data exceeds the allowed size.'); throw failure; }
       chunks.push(chunk); void final;
     });
-    g.push(bytes, true);
+    // Feed small slices: the inflater emits everything a push produces at once, so one big push could allocate ~1000x its size before the cap is checked.
+    const SLICE = 2048;
+    for (let at = 0; at < bytes.length; at += SLICE) g.push(bytes.subarray(at, Math.min(bytes.length, at + SLICE)), at + SLICE >= bytes.length);
   } catch (e) {
     if (failure) throw failure;
     return bad('bad-tile', `Corrupt gzip data (${(e as Error)?.message ?? e}).`);

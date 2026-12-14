@@ -15,12 +15,18 @@ export class PmtilesArchive {
   constructor(private readonly url: string, private readonly read: RangeReader, pinnedEtag: string | null = null) { this.etag = pinnedEtag; this.pinned = pinnedEtag !== null; }
   private readonly pinned: boolean;
   rangeRequests = 0;
+  private total: number | null = null;
+  private readonly inflight = new Map<string, Promise<Entry[]>>();
 
   private async range(offset: number, length: number, signal: AbortSignal) {
     this.rangeRequests++;
     const r = await this.read({url: this.url, offset, length, signal, etag: this.etag});
+    const norm = (t: string | null) => (t === null ? null : t.replace(/^W\//, ''));
+    if (this.pinned && r.etag === null) throw new RangeProtocolError('archive-changed', 'The server sent no ETag, so the pinned archive version cannot be confirmed.');
     if (this.etag === null) this.etag = r.etag;
-    else if (r.etag !== null && r.etag !== this.etag) throw new RangeProtocolError('archive-changed', this.pinned ? 'The archive is not the version this app expects.' : 'The archive changed on the server during the download.');
+    else if (norm(r.etag) !== norm(this.etag)) throw new RangeProtocolError('archive-changed', this.pinned ? 'The archive is not the version this app expects.' : 'The archive changed on the server during the download.');
+    // Without any ETag the total size is the only change signal left.
+    if (r.total !== null) { if (this.total !== null && this.total !== r.total) throw new RangeProtocolError('archive-changed', 'The archive size changed during the download.'); this.total = r.total; }
     return r;
   }
 
@@ -43,6 +49,12 @@ export class PmtilesArchive {
   private async directory(h: Header, offset: number, length: number, signal: AbortSignal): Promise<Entry[]> {
     const k = this.key(offset, length), hit = this.dirs.get(k);
     if (hit) { this.dirs.delete(k); this.dirs.set(k, hit); return hit; }       // refresh LRU position
+    const pending = this.inflight.get(k); if (pending) return pending;     // concurrent workers share one request per directory
+    const p = this.loadDirectory(h, k, offset, length, signal).finally(() => this.inflight.delete(k));
+    this.inflight.set(k, p);
+    return p;
+  }
+  private async loadDirectory(h: Header, k: string, offset: number, length: number, signal: AbortSignal): Promise<Entry[]> {
     if (length > MAX_DIR_COMPRESSED) throw new PmtilesFormatError('too-large', 'A directory is larger than allowed.');
     const r = await this.range(offset, length, signal);
     if (r.bytes.length !== length) throw new PmtilesFormatError('bad-directory', 'A directory read came back short.');

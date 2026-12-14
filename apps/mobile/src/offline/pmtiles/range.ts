@@ -20,13 +20,14 @@ export function httpRangeReader(deps: {fetch?: typeof fetch; userAgent: string; 
   return async ({url, offset, length, signal, etag}) => {
     if (!url.startsWith('https://')) throw new RangeProtocolError('bad-response', 'Archive URL must use https.');
     if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(length) || length < 1 || length > MAX_RANGE_BYTES) throw new RangeError('invalid range request');
+    if (signal.aborted) throw new Error('aborted');
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), deps.timeoutMs ?? RANGE_TIMEOUT_MS);   // AGENTS: timeouts on external requests
     const onAbort = () => controller.abort();
     signal.addEventListener('abort', onAbort);
     try {
       const headers: Record<string, string> = {Range: `bytes=${offset}-${offset + length - 1}`, 'User-Agent': deps.userAgent, 'Accept-Encoding': 'identity'};
-      if (etag) headers['If-Match'] = etag;
-      const res = await f(url, {signal: controller.signal, headers});
+      if (etag && !etag.startsWith('W/')) headers['If-Match'] = etag;   // If-Match needs a strong tag (RFC 9110); a weak one is compared client-side instead
+      const res = await f(url, {signal: controller.signal, headers, redirect: 'error'});
       if (res.status === 412) throw new RangeProtocolError('archive-changed', 'The archive changed on the server during the download.');
       if (res.status === 200) { controller.abort(); throw new RangeProtocolError('no-range-support', 'The server ignored the Range header (it would send the whole archive).'); }
       if (res.status !== 206) { const retry = Number(res.headers.get('retry-after')); throw new RangeHttpError(res.status, Number.isFinite(retry) && retry > 0 ? retry : undefined); }

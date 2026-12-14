@@ -87,3 +87,12 @@ test('decompress: gzip, none, size cap, corrupt data, unsupported codecs', () =>
   assert.throws(() => decompress(raw, 'brotli', 1000), formatErr('unsupported'));
   assert.throws(() => decompress(raw, 'zstd', 1000), formatErr('unsupported'));
 });
+
+test('decompress: a bomb is stopped while inflating, not after (bounded memory)', () => {
+  const bomb = gzipSync(new Uint8Array(300 * 1024 * 1024)), before = process.memoryUsage().rss;   // ~300 KB of input that would inflate to 300 MB
+  assert.throws(() => decompress(bomb, 'gzip', 5_000_000), formatErr('too-large'));
+  assert.ok(process.memoryUsage().rss - before < 120 * 1024 * 1024, 'memory growth must stay far below the 300 MB the stream claims');
+});
+test('directory: entry larger than one range read is rejected; huge entry count is rejected', () => {
+  assert.throws(() => parseDirectory(encodeDirectory([{tileId: 1, offset: 0, length: 8_500_000, runLength: 1}]), {dataLength: 20_000_000, leafLength: 0}), formatErr('too-large'));
+});

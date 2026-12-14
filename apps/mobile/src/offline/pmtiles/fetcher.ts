@@ -28,6 +28,7 @@ export function pmtilesTileFetcher(deps: {reader: RangeReader}): TileFetcher & {
       return bytes ? {status: 200, bytes} : {status: 404, bytes: new Uint8Array(0)};      // 404 = not retried; a corridor tile missing from the archive stops the pack with a clear error
     } catch (e) {
       if (e instanceof RangeHttpError) return {status: e.status, bytes: new Uint8Array(0), retryAfterS: e.retryAfterS};   // lets the service apply its 429/5xx retry rules
+      if (e instanceof RangeProtocolError && e.kind === 'bad-response') return {status: 502, bytes: new Uint8Array(0)};   // flaky CDN answer: let the service retry
       if (e instanceof RangeProtocolError) throw new PackError(e.kind === 'archive-changed' ? 'integrity' : 'unsupported-source', e.message, false);
       if (e instanceof PmtilesFormatError) throw new PackError(e.code === 'unsupported' ? 'unsupported-source' : 'invalid-tile', e.message, false);
       throw e;

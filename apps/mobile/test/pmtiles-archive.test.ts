@@ -124,3 +124,32 @@ test('tile fetcher: 200 / 404, format check, status mapping, error classificatio
   await assert.rejects(live({source: src(), tile: {z: 4, x: 1, y: 0}, signal: sig}), expectCode('integrity'));
   await assert.rejects(f({source: {...s, access: {type: 'xyz', urlTemplate: 'https://x.invalid/{z}/{x}/{y}.png'}}, tile: {z: 1, x: 0, y: 0}, signal: sig}), expectCode('unsupported-source'));
 });
+
+test('weak ETags, missing ETags, size changes, bad responses and parallel leaf reads', async () => {
+  const a = buildPmtiles(grid(6, 20), {minZoom: 6, maxZoom: 6, leafSize: 16});
+  // weak tag: never sent as If-Match, compared without the W/ prefix
+  const sent: Array<string | undefined> = [];
+  const weak = httpRangeReader({userAgent: 't', fetch: (async (_u: string, init: RequestInit) => { sent.push((init.headers as Record<string, string>)['If-Match']); return new Response(new Uint8Array(4), {status: 206, headers: {'content-range': 'bytes 0-3/10', etag: 'W/"x"'}}); }) as unknown as typeof fetch});
+  const r1 = await weak({url: 'https://x.invalid/a', offset: 0, length: 4, signal: sig, etag: 'W/"x"'}); assert.equal(sent[0], undefined); assert.equal(r1.etag, 'W/"x"');
+  const mw = memoryRangeReader(() => a, {etag: () => 'W/"v1"'}); const arcW = new PmtilesArchive('https://x.invalid/a', mw.read);
+  assert.ok(await arcW.getTile(6, 1, 1, sig)); assert.ok(await arcW.getTile(6, 2, 2, sig));
+  // a pinned version cannot be confirmed when the server sends no ETag
+  await assert.rejects(new PmtilesArchive('https://x.invalid/a', memoryRangeReader(() => a, {etag: () => null}).read, '"v1"').open(sig), (e: unknown) => e instanceof RangeProtocolError && e.kind === 'archive-changed');
+  // no ETag at all: a changed total size is detected
+  let cur = a; const arcS = new PmtilesArchive('https://x.invalid/a', memoryRangeReader(() => cur, {etag: () => null}).read);
+  assert.ok(await arcS.getTile(6, 1, 1, sig)); cur = new Uint8Array(a.length + 10); cur.set(a);
+  await assert.rejects(arcS.getTile(6, 15, 15, sig), (e: unknown) => e instanceof RangeProtocolError && e.kind === 'archive-changed');
+  // concurrent tiles in one leaf: one directory request
+  const m3 = memoryRangeReader(() => a), arc3 = new PmtilesArchive('https://x.invalid/a', m3.read);
+  await arc3.open(sig); const before = m3.log.requests.length;
+  const ids = [[3, 3], [3, 4], [3, 5], [3, 6]] as const; await Promise.all(ids.map(([x, y]) => arc3.getTile(6, x, y, sig)));
+  const leafReads = m3.log.requests.slice(before).length - ids.length; assert.ok(leafReads <= 2, `${leafReads} directory reads for tiles that share leaves`);
+  // an already aborted signal never reaches the network
+  const ab = new AbortController(); ab.abort(); let called = 0;
+  await assert.rejects(httpRangeReader({userAgent: 't', fetch: (async () => { called++; return new Response(''); }) as unknown as typeof fetch})({url: 'https://x.invalid/a', offset: 0, length: 4, signal: ab.signal})); assert.equal(called, 0);
+  // redirects are refused
+  let redirect: string | undefined; await httpRangeReader({userAgent: 't', fetch: (async (_u: string, init: RequestInit) => { redirect = init.redirect; return new Response(new Uint8Array(4), {status: 206, headers: {'content-range': 'bytes 0-3/4'}}); }) as unknown as typeof fetch})({url: 'https://x.invalid/a', offset: 0, length: 4, signal: sig}); assert.equal(redirect, 'error');
+  // a malformed range answer is retryable (502), not a permanent pack failure
+  const f = pmtilesTileFetcher({reader: async () => { throw new RangeProtocolError('bad-response', 'x'); }});
+  assert.equal((await f({source: src(), tile: {z: 4, x: 0, y: 0}, signal: sig})).status, 502);
+});
