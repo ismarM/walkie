@@ -2,6 +2,8 @@
 
 Status 2026-12-14. Mapterhorn (terrain) and Protomaps (basemap) are **provisional** choices; neither is approved for production (`docs/product/F8_DATA_SOURCES.md`). These messages are NOT sent: they must come from the project owner. Replace `[NAME]`, `[CONTACT]`; add the project description your course allows you to publish.
 
+Alternative for Protomaps: the contact address in the older research notes is `support@protomaps.com` (unverified; prefer Discussions if you want a public answer other apps can find).
+
 Why Discussions: both projects state GitHub Discussions as the place for questions (Mapterhorn `CONTRIBUTING.md`: "feel free to open a GitHub Discussion or a GitHub Issue"; Protomaps/basemaps has Discussions enabled and no other documented channel). Posts there are **public**.
 
 ## 1. Mapterhorn — open a Discussion
@@ -35,7 +37,7 @@ Link: https://github.com/protomaps/basemaps/discussions/new/choose
 > 2. If we host extracts (Slovenia, z0–15) on our own storage and serve them to our users: any conditions beyond ODbL attribution? Is the Source Cooperative mirror acceptable?
 > 3. Builds are kept about a week and there is no `latest` alias: what is the recommended way for an app to find "the current build" programmatically?
 > 4. **Attribution:** is "© OpenStreetMap contributors" in the map view enough, or also "Protomaps"? Is a credits screen reachable from the map acceptable?
-> 5. **Commercial use** of the tiles and of the basemap style (CC0 design / BSD code): any change if the app becomes paid?
+> 5. **Commercial use** of the tiles and of the basemap style/code: any change if the app becomes paid?
 > 6. Is there a limit on bulk/range requests we should respect, and a preferred User-Agent?
 >
 > Thanks, [NAME] — [CONTACT]
