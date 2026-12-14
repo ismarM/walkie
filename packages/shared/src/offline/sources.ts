@@ -16,7 +16,7 @@ export type OfflineStatus = z.infer<typeof OfflineStatusSchema>;
 /** How tiles are obtained. Only `xyz` is implemented by the F8-2 downloader; the others are reserved so adding a provider never changes the pack model. */
 export const TileAccessSchema = z.discriminatedUnion('type', [
   z.strictObject({type: z.literal('xyz'), urlTemplate: Url.refine(u => ['{z}', '{x}', '{y}'].every(t => u.includes(t)), 'URL template needs {z}, {x} and {y}')}),
-  z.strictObject({type: z.literal('pmtiles-range'), url: Url}),
+  z.strictObject({type: z.literal('pmtiles-range'), url: Url, etag: z.string().min(1).max(200).optional()}),
   z.strictObject({type: z.literal('hosted-pack'), manifestUrl: Url}),
 ]);
 

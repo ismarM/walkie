@@ -29,19 +29,26 @@ export const AWS_TERRAIN_TERRARIUM = known({
   avgTileBytes: 120_000, maxAgeDays: {aging: 730, stale: 1825},
 });
 
+const MAPTERHORN_COMMON = {
+  kind: 'terrain-dem', format: 'webp', encoding: 'terrarium', tileSize: 512,
+  licence: {name: 'CC BY 4.0 (ARSO lidar DMR source over Slovenia)', url: 'https://download.mapterhorn.com/attribution.json'},
+  attribution: 'Terrain: Agencija RS za okolje (ARSO), lidar DMR, CC BY 4.0; Mapterhorn',
+  offline: {status: 'unverified', evidenceUrl: 'https://mapterhorn.com/faq', checkedAt: '2026-12-14',
+    note: 'Mapterhorn FAQ: offline storage is allowed "to the best of our knowledge"; self-hosting PMTiles allowed; commercial use intended. Not a written permission and silent on download.mapterhorn.com limits: confirm.'},
+  avgTileBytes: 170_000, maxAgeDays: {aging: 730, stale: 1825},
+} as const;
 /**
- * Mapterhorn terrain tiles (Terrarium, 512 px WebP, PMTiles). Over Slovenia built from ARSO 1 m lidar DMR (CC BY 4.0; credit ARSO). Candidate for Walkie-hosted
- * terrain. UNVERIFIED for production: Mapterhorn publishes no terms of its own on mirroring/redistribution (docs/product/F8_DATA_SOURCES.md). Tile size is an
- * assumption from `pmtiles extract --dry-run` (8 MB for an ~8x9 km box at z14).
+ * Mapterhorn terrain, zoom 13-17: one regional archive covering lon 11.25-16.875, lat 45.09-48.92 (includes all of Slovenia). Terrarium, 512 px WebP.
+ * Real corridor tiles measured at ~164 kB (2026-12-14). URLs are NOT versioned (the dataset is 0.0.13): the `etag` pin is what detects a replaced archive.
  */
 export const MAPTERHORN_TERRAIN = known({
-  id: 'mapterhorn-terrain', version: 'planet-0.0.13', name: 'Mapterhorn terrain (ARSO 1 m lidar DMR over Slovenia)', kind: 'terrain-dem', format: 'webp', encoding: 'terrarium',
-  tileSize: 512, minZoom: 0, maxZoom: 17, access: {type: 'pmtiles-range', url: 'https://download.mapterhorn.com/6-34-22.pmtiles'},
-  licence: {name: 'CC BY 4.0 (ARSO lidar DMR source)', url: 'https://download.mapterhorn.com/attribution.json'},
-  attribution: 'Terrain: Agencija RS za okolje (ARSO), lidar DMR, CC BY 4.0; Mapterhorn',
-  offline: {status: 'unverified', evidenceUrl: 'https://mapterhorn.com/attribution', checkedAt: '2026-12-10',
-    note: 'Source data licence verified (CC BY 4.0, sharing and adaptation allowed). Mapterhorn itself states no mirroring/redistribution terms: ask before production.'},
-  avgTileBytes: 250_000, maxAgeDays: {aging: 730, stale: 1825},
+  ...MAPTERHORN_COMMON, id: 'mapterhorn-terrain', version: 'z13-17-0.0.13', name: 'Mapterhorn terrain z13-17 (ARSO 1 m lidar DMR over Slovenia)', minZoom: 13, maxZoom: 17,
+  access: {type: 'pmtiles-range', url: 'https://download.mapterhorn.com/6-34-22.pmtiles'},
+});
+/** Mapterhorn terrain, zoom 0-12, worldwide (planet.pmtiles, 355 GB; only ranges are read). Combine with MAPTERHORN_TERRAIN for a full pyramid. */
+export const MAPTERHORN_TERRAIN_PLANET = known({
+  ...MAPTERHORN_COMMON, id: 'mapterhorn-terrain-planet', version: 'z0-12-0.0.13', name: 'Mapterhorn terrain z0-12 (planet)', minZoom: 0, maxZoom: 12,
+  access: {type: 'pmtiles-range', url: 'https://download.mapterhorn.com/planet.pmtiles'},
 });
 
 /**
@@ -54,8 +61,8 @@ export const PROTOMAPS_BASEMAP = known({
   licence: {name: 'ODbL 1.0 (OpenStreetMap data); BSD-3-Clause (code and style)', url: 'https://docs.protomaps.com/basemaps/downloads'},
   attribution: '© OpenStreetMap contributors; Protomaps',
   offline: {status: 'unverified', evidenceUrl: 'https://docs.protomaps.com/basemaps/downloads', checkedAt: '2026-12-10',
-    note: 'Docs advise copying builds to your own storage instead of hotlinking. Tile Usage Policy/FAQ not retrievable (404); confirm redistribution of extracts with Protomaps.'},
+    note: 'Builds are kept ~1 week, no `latest` alias: a dated URL WILL vanish; host extracts. Docs advise copying builds to your own storage instead of hotlinking. Tile Usage Policy/FAQ not retrievable (404); confirm redistribution of extracts with Protomaps.'},
   avgTileBytes: 25_000, maxAgeDays: {aging: 90, stale: 180},
 });
 
-export const KNOWN_SOURCES: readonly LayerSource[] = [OSM_STANDARD_TILES, AWS_TERRAIN_TERRARIUM, MAPTERHORN_TERRAIN, PROTOMAPS_BASEMAP];
+export const KNOWN_SOURCES: readonly LayerSource[] = [OSM_STANDARD_TILES, AWS_TERRAIN_TERRARIUM, MAPTERHORN_TERRAIN, MAPTERHORN_TERRAIN_PLANET, PROTOMAPS_BASEMAP];

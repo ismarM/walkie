@@ -12,6 +12,7 @@ import { PackStore } from './store';
 export type ServiceDeps = {
   uid: string; files: OfflineFiles; fetcher: TileFetcher; mode: 'production' | 'development'; budgets?: offline.Budgets; hash?: Hasher;
   now?: () => Date; sleep?: (ms: number) => Promise<void>; concurrency?: number; maxAttempts?: number; journalEvery?: number;
+  /** Access kinds the injected fetcher can serve (default: xyz only). */ supportedAccess?: readonly string[];
 };
 export type Progress = {phase: 'preparing' | 'downloading' | 'finalizing' | 'done'; totalTiles: number; doneTiles: number; reusedTiles: number; fetchedTiles: number; bytesDownloaded: number; packBytes: number; newBytes: number};
 export type Preparation = {
@@ -35,7 +36,7 @@ export class OfflinePackService {
   private reconciled = false;
   private readonly d: Required<Omit<ServiceDeps, 'budgets'>> & {budgets: offline.Budgets};
   constructor(deps: ServiceDeps) {
-    this.d = {...deps, budgets: deps.budgets ?? offline.DEFAULT_BUDGETS, hash: deps.hash ?? defaultHasher, now: deps.now ?? (() => new Date()), sleep: deps.sleep ?? (ms => new Promise(r => setTimeout(r, ms))),
+    this.d = {...deps, budgets: deps.budgets ?? offline.DEFAULT_BUDGETS, hash: deps.hash ?? defaultHasher, now: deps.now ?? (() => new Date()), supportedAccess: deps.supportedAccess ?? ['xyz'], sleep: deps.sleep ?? (ms => new Promise(r => setTimeout(r, ms))),
       concurrency: Math.max(1, deps.concurrency ?? 4), maxAttempts: Math.max(1, deps.maxAttempts ?? 3), journalEvery: Math.max(1, deps.journalEvery ?? 10)};
     this.store = new PackStore(deps.uid, deps.files, this.d.hash);
   }
@@ -68,7 +69,7 @@ export class OfflinePackService {
   private assertPlan(plan: offline.PackPlan) {
     if (plan.uid !== this.d.uid) throw new offline.WrongAccountError();
     for (const l of plan.layers) offline.assertOfflinePermitted(l.source, this.d.mode);   // AC1, before any request
-    assertDownloadable(plan.layers.map(l => l.source));
+    assertDownloadable(plan.layers.map(l => l.source), this.d.supportedAccess);
   }
 
   // -------------------------------------------------------------------------------------------------------------------------------- download
