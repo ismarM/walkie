@@ -31,7 +31,7 @@
     "catalogue:check": "tsx scripts/build-catalogue.ts check",
     "catalogue:validate-duration": "tsx scripts/validate-duration.ts",
     "catalogue:validate-duration:v2": "tsx scripts/validate-duration.ts --fresh --model walkie-additive",
-    "f8:prep": "npm install --include=dev && node scripts/f8-spike/build-viewer-assets.mjs && npx expo install --check --cwd apps/mobile || true"
+    "f8:prep": "npm install --include=dev && node scripts/f8-spike/build-viewer-assets.mjs && (cd apps/mobile && npx expo install --check)"
   },
   "devDependencies": {
     "@bufbuild/buf": "1.75.0",
