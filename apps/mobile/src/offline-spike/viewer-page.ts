@@ -1,11 +1,9 @@
-import type { PackManifest } from './pack';
-
 // The self-contained page loaded into the WebView (and, unchanged, into the desktop verification harness). It contains NO URL that is fetched
 // from the network: every tile is requested through the `walkie://` protocol, answered by React Native from device storage via the bridge.
 // `maplibreJs` / `maplibreCss` are inlined by the caller (scripts/f8-spike/build-viewer-assets.mjs generates them), so the page also loads in airplane mode.
 export type ViewerInit = {
-  route: [number, number][]; cumulative: number[]; bounds: [number, number, number, number]; manifest: Pick<PackManifest, 'zooms' | 'source'>;
-  exaggeration: number; maxZoom: number; labels: {attribution: string; limits: string};
+  route: [number, number][]; cumulative: number[]; bounds: [number, number, number, number]; manifest: {zooms: number[]; source: {attribution: string}};   // structural: any pack format (spike or F8) that can name its zooms and attribution
+  exaggeration: number; maxZoom: number; /** DEM tile edge in px: 256 for the spike's AWS tiles, 512 for Mapterhorn. */ tileSize?: number; labels: {attribution: string; limits: string};
 };
 const safeJson = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 
@@ -42,9 +40,9 @@ html,body,#map{margin:0;height:100%;background:#0f2a1c;overflow:hidden;touch-act
     map=new maplibregl.Map({container:'map',hash:false,attributionControl:false,maxPitch:80,pitch:50,bearing:ROUTE_BEARING,
       bounds:INIT.bounds,fitBoundsOptions:{padding:{top:70,bottom:230,left:40,right:40},pitch:50,bearing:ROUTE_BEARING},fadeDuration:0,
       style:{version:8,sources:{
-        dem:{type:'raster-dem',tiles:['walkie://terrain/{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',minzoom:Math.min.apply(null,INIT.manifest.zooms),maxzoom:Math.max.apply(null,INIT.manifest.zooms)},
+        dem:{type:'raster-dem',tiles:['walkie://terrain/{z}/{x}/{y}'],tileSize:INIT.tileSize||256,encoding:'terrarium',minzoom:Math.min.apply(null,INIT.manifest.zooms),maxzoom:Math.max.apply(null,INIT.manifest.zooms)},
         // MapLibre recommends separate sources for terrain and hillshade (same files; the second one costs extra bridge reads).
-        shade:{type:'raster-dem',tiles:['walkie://terrain/{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',minzoom:Math.min.apply(null,INIT.manifest.zooms),maxzoom:Math.max.apply(null,INIT.manifest.zooms)},
+        shade:{type:'raster-dem',tiles:['walkie://terrain/{z}/{x}/{y}'],tileSize:INIT.tileSize||256,encoding:'terrarium',minzoom:Math.min.apply(null,INIT.manifest.zooms),maxzoom:Math.max.apply(null,INIT.manifest.zooms)},
         route:{type:'geojson',data:ROUTE},walked:{type:'geojson',data:EMPTY},pos:{type:'geojson',data:EMPTY},'pos-o':{type:'geojson',data:EMPTY},'pos-i':{type:'geojson',data:EMPTY},acc:{type:'geojson',data:EMPTY}},
       layers:[
         {id:'bg',type:'background',paint:{'background-color':'#dfe8d6'}},
