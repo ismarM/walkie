@@ -29,15 +29,15 @@ export function Badge({label, icon, tone = 'green'}: {label: string; icon?: Icon
     <Text style={[styles.badgeText, {color: toneColors[tone].foreground}]}>{label}</Text>
   </View>;
 }
-export function Button({title, onPress, disabled = false, busy = false, selected, expanded, variant = 'primary', icon, trailingIcon}: {
-  title: string; onPress: () => void; disabled?: boolean; busy?: boolean;
+export function Button({title, onPress, disabled = false, busy = false, selected, expanded, variant = 'primary', icon, trailingIcon, label}: {
+  title: string; /** Accessible name when the title alone does not say which item it acts on. */ label?: string; onPress: () => void; disabled?: boolean; busy?: boolean;
   selected?: boolean; expanded?: boolean; variant?: 'primary' | 'secondary' | 'ghost';
   icon?: IconName; trailingIcon?: IconName;
 }) {
   const blocked = disabled || busy;
   const filled = variant === 'primary' || selected;
   const foreground = blocked ? colors.disabledText : filled ? colors.onForest : colors.primary;
-  return <Pressable accessibilityRole="button" accessibilityLabel={title}
+  return <Pressable accessibilityRole="button" accessibilityLabel={label ?? title}
     accessibilityState={{disabled: blocked, busy, ...(selected === undefined ? {} : {selected}),
       ...(expanded === undefined ? {} : {expanded})}}
     disabled={blocked} onPress={onPress} style={({pressed}) => [styles.button,

@@ -32,7 +32,8 @@ approved specification before implementation.
 - Weather, dates, hike history and the "Ana Novak" profile are example data.
   They must never become production data.
 - Catalogue routes without a reviewed difficulty must show "Nepregledano".
-- Rain and wind warning limits are not decided. The values shown are examples.
+- A weather warning appears at a 60 % or higher chance of rain, or wind of 50 km/h or
+  more (user decision, 2026-12-24).
 - Not implemented yet: PDF export, weather warnings, yearly statistics, manual hike
   entry, account deletion and the privacy page.
 - Not drawn: sign-up and password reset forms, manual hike form, date picker,

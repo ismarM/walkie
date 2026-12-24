@@ -2,14 +2,18 @@ import { CommonActions } from '@react-navigation/routers';
 import { HIKING_AREAS } from '@walkie/shared';
 import { isCollectionId, type DiscoverPreset } from './catalogue/discover-filters';
 
+// UI1: the tabs of "Moje poti" (Načrti, Opravljeni, Shranjene).
+export const MY_ROUTES_TABS = ['plans', 'completed', 'saved'] as const;
+export type MyRoutesTab = typeof MY_ROUTES_TABS[number];
+
 // Only identifiers belong in navigation params. Domain responses remain in sessions.
 export type ScreenContracts = {
   home: undefined;
   profile: undefined;
-  savedPlans: undefined;
-  // F7: the live hike (start sheet, active hike, summary) and the device-local list of finished hikes.
+  // Without a tab, "Moje poti" shows the tab used last.
+  savedPlans: {tab: MyRoutesTab} | undefined;
+  // F7: the live hike (start sheet, active hike, summary).
   hike: undefined;
-  hikeHistory: undefined;
   catalogue: undefined;
   // F6C C4: Raziskuj, optionally opened with an area, a Home collection or a search text.
   discover: DiscoverPreset | undefined;
@@ -40,7 +44,13 @@ export function destinationAction(destination: Destination) {
 
 // Navigation state is not domain data; validate restored/injected route references.
 export function readDestination(route: {name: string; params?: unknown}): Destination {
-  if (route.name === 'savedPlans' || route.name === 'hike' || route.name === 'hikeHistory' || route.name === 'profile' || route.name === 'home' || route.name === 'planner' || route.name === 'catalogue' || route.name === 'createRoute') return {name: route.name, params: undefined};
+  if (route.name === 'hike' || route.name === 'profile' || route.name === 'home' || route.name === 'planner' || route.name === 'catalogue' || route.name === 'createRoute') return {name: route.name, params: undefined};
+  if (route.name === 'savedPlans') {
+    if (route.params === undefined || route.params === null) return {name: 'savedPlans', params: undefined};
+    const {tab, ...extra} = Object(route.params) as {tab?: unknown};
+    if (Object.keys(extra).length || !(MY_ROUTES_TABS as readonly unknown[]).includes(tab)) throw new Error('Invalid navigation destination.');
+    return {name: 'savedPlans', params: {tab: tab as MyRoutesTab}};
+  }
   if (route.name === 'discover') {
     if (route.params === undefined || route.params === null) return {name: 'discover', params: undefined};
     if (typeof route.params !== 'object') throw new Error('Invalid navigation destination.');

@@ -140,12 +140,10 @@ test('F3 AC6/AC7: save → Moje poti → reopen without routing → edit → sav
   await act(async () => alert.mock.calls.at(-1)![2]![1]!.onPress?.());
   expect(create().getByText('Kam želiš hoditi? Dotakni se zemljevida in izberi izhodišče.')).toBeTruthy();
 
-  await fireEvent.press(screen.getByRole('tab', {name: 'Profil'}));
-  await fireEvent.press(screen.getByRole('button', {name: 'Moje poti'}));
+  await fireEvent.press(screen.getByRole('tab', {name: 'Poti'}));
   const saved = within(screen.getByTestId('saved-plans-screen'));
-  await waitFor(() => expect(saved.getByText(/Krožna · .* · v1/)).toBeTruthy());
-  expect(saved.getByText(/Ustvari svojo pot · 3 točk/)).toBeTruthy();
-  await fireEvent.press(saved.getByText('Odpri / uredi: Krožna'));
+  await waitFor(() => expect(saved.getByText('Krožna')).toBeTruthy());
+  await fireEvent.press(saved.getByRole('button', {name: 'Odpri: Krožna'}));
   expect(create().getByText('Urejaš shranjeni načrt: Krožna (različica 1)')).toBeTruthy();
   expect(create().getByText('4,0 km')).toBeTruthy();
   expect(request).toHaveBeenCalledTimes(1);
@@ -157,10 +155,8 @@ test('F3 AC6/AC7: save → Moje poti → reopen without routing → edit → sav
   await waitFor(() => expect(create().getByText('Shranjeno v Moje poti (različica 2).')).toBeTruthy());
   await fireEvent.press(create().getByRole('button', {name: 'Shrani kot kopijo'}));
   await waitFor(() => expect(create().getByText('Shranjeno v Moje poti (različica 1).')).toBeTruthy());
-  await fireEvent.press(screen.getByRole('tab', {name: 'Profil'}));
-  await fireEvent.press(screen.getByRole('button', {name: 'Moje poti'}));
-  await waitFor(() => expect(saved.getAllByText(/Krožna · .* · v(1|2)/)).toHaveLength(2));
-  expect(saved.getByText(/Krožna · .* · v2/)).toBeTruthy();
+  await fireEvent.press(screen.getByRole('tab', {name: 'Poti'}));
+  await waitFor(() => expect(saved.getAllByRole('button', {name: 'Odpri: Krožna'})).toHaveLength(2));   // the edited plan (v2 above) and its copy (v1)
   alert.mockRestore();
 });
 
@@ -235,12 +231,11 @@ test('F5 AC-S2/AC-W4/AC-A3: departure → timeline; a longer break shifts later 
   await act(async () => alert.mock.calls.at(-1)![2]![1]!.onPress?.());
   expect(create().queryByTestId('schedule-headline')).toBeNull();
   expect(create().queryByRole('checkbox', {name: 'Napolnjen telefon', checked: true})).toBeNull();
-  await fireEvent.press(screen.getByRole('tab', {name: 'Profil'}));
-  await fireEvent.press(screen.getByRole('button', {name: 'Moje poti'}));
+  await fireEvent.press(screen.getByRole('tab', {name: 'Poti'}));
   const saved = within(screen.getByTestId('saved-plans-screen'));
-  await waitFor(() => expect(saved.getByText(/Urnik · .* · v1/)).toBeTruthy());
+  await waitFor(() => expect(saved.getByText('Urnik')).toBeTruthy());
   const calls = requestForecast.mock.calls.length;
-  await fireEvent.press(saved.getByText('Odpri / uredi: Urnik'));
+  await fireEvent.press(saved.getByRole('button', {name: 'Odpri: Urnik'}));
   expect(request).toHaveBeenCalledTimes(1);                                 // reopening never routes
   expect(create().getByTestId('schedule-headline')).toHaveTextContent('Odhod 08:00 · prihod ≈ 08:35');
   expect(create().getByRole('radio', {name: 'Počasen — približno +25 % časa'})).toBeSelected();

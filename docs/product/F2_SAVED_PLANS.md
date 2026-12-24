@@ -1,5 +1,8 @@
 # F2 — saved plans and account favorites
 
+> **UI1 (2026-12-24):** the list is now the "Načrti" tab of [Moje poti](UI1_MOJE_POTI.md), and saving is in the Planner.
+> The storage, sync and conflict rules below are unchanged.
+
 Scope: user-authorized F2, blueprint V3 sections 4/4A/7. Mandatory F1 login
 supersedes all guest-mode references. No new native dependencies, API endpoints,
 GPS, POI discovery, Planner 2.0 or automatic AI generation.

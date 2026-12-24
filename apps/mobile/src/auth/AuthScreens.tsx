@@ -44,7 +44,7 @@ export function AuthScreen() {
     </View><Text style={styles.footer}>Manj iskanja. Več narave.</Text>
   </Frame>;
 }
-export function ProfileScreen({onSavedPlans}: {onSavedPlans?:()=>void}) {
+export function ProfileScreen() {
   const auth = useAuth();
   const hiker = useOptionalHikerProfile();
   const [name, setName] = useState(auth.user?.displayName ?? '');
@@ -61,11 +61,6 @@ export function ProfileScreen({onSavedPlans}: {onSavedPlans?:()=>void}) {
       </View>
     </View>
     {hiker && <HikerProfileCard />}
-    <View style={styles.card}>
-      <Text style={styles.subheading}>Moje poti</Text>
-      <Text style={styles.body}>Načrti in priljubljene poti se sinhronizirajo s tvojim računom.</Text>
-      <Button title="Moje poti" onPress={() => onSavedPlans?.()} />
-    </View>
     <View style={styles.card}>
       <Text style={styles.subheading}>Račun</Text>
       <Text style={styles.body}>Prikazno ime</Text><TextInput accessibilityLabel="Prikazno ime" value={name} onChangeText={setName} maxLength={80} style={styles.input} editable={!auth.busy} />

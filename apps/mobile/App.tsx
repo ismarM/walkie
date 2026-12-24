@@ -1,4 +1,5 @@
-import { SavedPlansScreen } from './src/saved/SavedPlansScreen';
+import { MyRoutesScreen } from './src/my-routes/MyRoutesScreen';
+import { usePlannerSave } from './src/saved/use-planner-save';
 import { PlansStoreProvider, usePlansStore } from './src/saved/PlansStoreProvider';
 import { CreateRouteScreen } from './src/screens/CreateRouteScreen';
 import { useRouteDraft, type RouteDraftSession } from './src/use-route-draft';
@@ -39,11 +40,10 @@ import { buildCatalogueTrailRoute } from '@walkie/shared';
 import { usePlanningSession } from './src/use-planning-session';
 import { HikeProvider, useHike } from './src/hike/HikeProvider';
 import { HikeHomeCard, HikeScreen } from './src/hike/HikeScreen';
-import { HikeHistoryScreen } from './src/hike/HikeHistoryScreen';
 import { hikeStrings } from './src/hike/hike-strings';
 import type { HikeSource } from '@walkie/shared';
 import { WalkieNavigator } from './src/WalkieNavigator';
-import type { ScreenContracts } from './src/navigation';
+import type { MyRoutesTab, ScreenContracts } from './src/navigation';
 import { colors, spacing } from './src/theme';
 
 const fallbackMetrics = {frame: {x: 0, y: 0, width: 0, height: 0}, insets: {top: 0, left: 0, right: 0, bottom: 0}};
@@ -83,6 +83,9 @@ function Walkie() {
   const [trailVisited, setTrailVisited] = useState(false);
   const lastTrail = useRef<string | null>(null);
   const plansStore = usePlansStore();
+  const plannerSave = usePlannerSave(session, plansStore);
+  // UI1: "Moje poti" keeps its tab while the app runs.
+  const myRoutesTab = useRef<MyRoutesTab | null>(null);
   const hike = useHike();
   const [createVisited, setCreateVisited] = useState(false);
   const [catalogueVisited, setCatalogueVisited] = useState(false);
@@ -91,9 +94,8 @@ function Walkie() {
   const [discoverOpened, setDiscoverOpened] = useState(0);
   const discoverPreset = useRef<DiscoverPreset | undefined>(undefined);
   const [plannerVisited, setPlannerVisited] = useState(false);
-  // The "Načrtuj pot" tab returns to the planning workspace used last, so an unfinished
-  // Create draft is never hidden behind the two-point Planner.
-  const [lastPlanning, setLastPlanning] = useState<'planner' | 'createRoute'>('planner');
+  // "+ Nova pot" returns to the planning workspace used last, so unfinished work is never hidden (UI1 §3.1).
+  const [lastPlanning, setLastPlanning] = useState<'planner' | 'createRoute'>('createRoute');
   const insets = useSafeAreaInsets();
   const currentSession = useRef(session);
   currentSession.current = session;
@@ -105,6 +107,7 @@ function Walkie() {
     <WalkieNavigator>{({route, open, back}) => {
       const screen = route.name;
       if (route.name === 'routeDetails') lastDetails.current = route.params;
+      if (route.name === 'savedPlans') myRoutesTab.current = route.params?.tab ?? myRoutesTab.current ?? 'plans';
       const detailsParams = lastDetails.current;
       const Details = detailsParams?.source === 'server' ? RemoteRouteDetails : RouteDetailsScreen;
       currentDetailsId.current = route.name === 'routeDetails' ? route.params.routeId : null;
@@ -133,9 +136,8 @@ function Walkie() {
         if (next === 'planner') { setPlannerVisited(true); setLastPlanning('planner'); }
         open({name: next, params: undefined});
       }
-      function navigateTab(next: 'home' | 'planner' | 'profile') {
-        if (next === 'planner' && lastPlanning === 'createRoute') openCreate(); else navigate(next);
-      }
+      function openNewRoute() { if (lastPlanning === 'planner') navigate('planner'); else openCreate(); }
+      function openMyRoutes(tab: MyRoutesTab) { open({name: 'savedPlans', params: {tab}}); }
       function openPlannerFromDetails(routeId: string) {
         const details = resolveRouteDetails(routeId);
         if (!details || currentDetailsId.current !== routeId) return;
@@ -167,7 +169,7 @@ function Walkie() {
             onSelectCatalogue={routeId => open({name: 'routeDetails', params: {routeId, source: 'catalogue'}})} />
         </ScreenHost>
         {discoverVisited && <ScreenHost testID="discover-screen" active={screen === 'discover'}>
-          <DiscoverScreen active={screen === 'discover'} preset={discoverPreset.current} presetKey={String(discoverOpened)} onBack={() => open({name: 'home', params: undefined})}
+          <DiscoverScreen active={screen === 'discover'} preset={discoverPreset.current} presetKey={String(discoverOpened)} onBack={back}
             onSelectCatalogue={routeId => open({name: 'routeDetails', params: {routeId, source: 'catalogue'}})} />
         </ScreenHost>}
         {catalogueVisited && <ScreenHost testID="catalogue-screen" active={screen === 'catalogue'}>
@@ -190,10 +192,10 @@ function Walkie() {
         </ScreenHost>}
         {trailVisited && lastTrail.current && <ScreenHost testID="trail-plan-screen" active={screen === 'trailPlan'}>
           <TrailPlanScreen session={trail} routeId={lastTrail.current} active={screen === 'trailPlan'} onBack={back} onChangeRoute={changeRoute} onStartHike={startHike}
-            onShowSaved={() => open({name: 'savedPlans', params: undefined})} />
+            onShowSaved={() => openMyRoutes('plans')} />
         </ScreenHost>}
         {plannerVisited && <ScreenHost testID="planner-screen" active={screen === 'planner'}>
-          <PlannerScreen session={session} active={screen === 'planner'} onStartHike={startHike}
+          <PlannerScreen session={session} save={plannerSave} active={screen === 'planner'} onStartHike={startHike}
             draftPoints={draft.draft.points.length} onResumeDraft={openCreate} suspendMap={screen === 'routeDetails' || screen === 'navigationPreview' || screen === 'createRoute' || screen === 'hike'} onPrepare={() => {
             if (session.plan && session.plannedHike) open({name: 'preparation', params: {planRevision: session.planRevision}});
           }} onView3D={() => open({name: 'navigationPreview', params: undefined})} />
@@ -224,19 +226,18 @@ function Walkie() {
         <PreparationRouteGuard routeRevision={route.name === 'preparation' ? route.params.planRevision : null}
           validRevision={session.plan && session.plannedHike ? session.planRevision : null}
           onInvalid={() => navigate('planner')} />
-        {screen === 'profile' && <ProfileScreen onSavedPlans={() => open({name:'savedPlans',params:undefined})} />}
-        <ScreenHost testID="saved-plans-screen" active={screen === 'savedPlans'}>
-          <SavedPlansScreen session={session} onOpen={() => navigate('planner')} createSession={draft} onOpenCreate={openCreate} trailSession={trail}
-            onOpenTrail={routeId => openTrail(routeId)} onStartHike={startHike} onOpenHistory={() => open({name: 'hikeHistory', params: undefined})} />
-        </ScreenHost>
+        {screen === 'profile' && <ProfileScreen />}
+        {myRoutesTab.current && <ScreenHost testID="saved-plans-screen" active={screen === 'savedPlans'}>
+          <MyRoutesScreen active={screen === 'savedPlans'} tab={myRoutesTab.current} onTab={openMyRoutes} onNewRoute={openNewRoute} onFind={() => openDiscover()}
+            session={session} plannerSave={plannerSave} onOpenPlanner={() => navigate('planner')} createSession={draft} onOpenCreate={openCreate}
+            trailSession={trail} onOpenTrail={openTrail} onStartHike={startHike}
+            onOpenRoute={routeId => open({name: 'routeDetails', params: {routeId}})} onOpenCatalogue={routeId => open({name: 'routeDetails', params: {routeId, source: 'catalogue'}})} />
+        </ScreenHost>}
         {/* The hike screen owns its native map; the planning maps are released while it is active (one MKMapView at a time). */}
         <ScreenHost testID="hike-screen" active={screen === 'hike'}>
           <HikeScreen active={screen === 'hike'} onBack={() => open({name: 'home', params: undefined})} />
         </ScreenHost>
-        <ScreenHost testID="hike-history-screen" active={screen === 'hikeHistory'}>
-          <HikeHistoryScreen active={screen === 'hikeHistory'} onBack={() => open({name: 'savedPlans', params: undefined})} />
-        </ScreenHost>
-        {screen !== 'hike' && <HomeNavigation screen={screen} onNavigate={navigateTab} />}
+        {screen !== 'hike' && <HomeNavigation screen={screen} onNavigate={next => open({name: next, params: undefined})} />}
       </View>;
     }}</WalkieNavigator>
   </NavigationContainer>;

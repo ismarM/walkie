@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CommonActions, StackRouter } from '@react-navigation/routers';
-import { destinationAction, readDestination, type Destination, type ScreenContracts } from '../src/navigation';
+import { MY_ROUTES_TABS, destinationAction, readDestination, type Destination, type ScreenContracts } from '../src/navigation';
 
 const options = {routeNames: ['home', 'planner', 'preparation', 'routeDetails', 'catalogue'], routeParamList: {}, routeGetIdList: {}};
 function session() {
@@ -116,4 +116,11 @@ test('F6C C3 navigation: catalogue details are a validated source and invalid so
   assert.deepEqual(readDestination({name: 'routeDetails', params: {routeId: 'osm-r123', source: 'catalogue'}}), {name: 'routeDetails', params: {routeId: 'osm-r123', source: 'catalogue'}});
   assert.deepEqual(readDestination({name: 'routeDetails', params: {routeId: 'x', source: 'server'}}), {name: 'routeDetails', params: {routeId: 'x', source: 'server'}});
   assert.throws(() => readDestination({name: 'routeDetails', params: {routeId: 'osm-r1', source: 'elsewhere'}}));
+});
+
+test('UI1 AC1: "Moje poti" takes an optional known tab; the removed hike history and unknown tabs are rejected', () => {
+  assert.deepEqual(readDestination({name: 'savedPlans'}), {name: 'savedPlans', params: undefined});
+  for (const tab of MY_ROUTES_TABS) assert.deepEqual(readDestination({name: 'savedPlans', params: {tab}}), {name: 'savedPlans', params: {tab}});
+  for (const params of [{}, {tab: 'other'}, {tab: 1}, {tab: 'plans', plan: {}}, 'plans']) assert.throws(() => readDestination({name: 'savedPlans', params}));
+  assert.throws(() => readDestination({name: 'hikeHistory'}));
 });

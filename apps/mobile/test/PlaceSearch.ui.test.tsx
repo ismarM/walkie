@@ -15,6 +15,7 @@ import type { HikePlanResponse, PlaceCandidate, PlaceSearchResponse } from '@wal
 import { requestPlan } from '../src/api';
 import { PlaceSearchError, searchPlaces } from '../src/places-api';
 import { resetRoutePreviews } from '../src/use-route-preview';
+import { openPlanner } from './planner-entry';
 import App from '../App';
 
 // F5S Location Search flows (spec docs/product/LOCATION_SEARCH.md §9). Only the native map, the HTTP clients and
@@ -179,7 +180,7 @@ test('"Išči tudi naslove in kraje" asks the remote provider explicitly; partia
 });
 test('AC-D4/D5 Planner: search fills start then finish; an existing plan stays visible as stale; nothing is requested until Načrtuj pot', async () => {
   await render(<App />);
-  await fireEvent.press(screen.getByRole('tab', {name: 'Načrtuj pot'}));
+  await openPlanner();
   search.mockResolvedValue(answer([TRIGLAV]));
   await fireEvent.changeText(planner().getByLabelText(INPUT), 'Triglav');
   await waitFor(() => expect(planner().queryAllByTestId('place-result').length).toBeGreaterThan(0), {timeout: 2000});

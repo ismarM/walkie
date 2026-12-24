@@ -137,8 +137,32 @@ export const poiLabels = {
   mountain_hut: 'Planinska koča', drinking_water: 'Pitna voda', shelter: 'Zavetje', viewpoint: 'Razgledna točka',
 };
 
+// UI1 "Moje poti" (docs/product/UI1_MOJE_POTI.md).
+const plural = (n: number, forms: [string, string, string, string]) => n % 100 === 1 ? forms[0] : n % 100 === 2 ? forms[1] : n % 100 === 3 || n % 100 === 4 ? forms[2] : forms[3];
+export const myRoutesStrings = {
+  navigation: 'Poti', title: 'Moje poti', newRoute: 'Nova pot',
+  tabs: {plans: 'Načrti', completed: 'Opravljeni', saved: 'Shranjene'},
+  retry: 'Poskusi znova', find: 'Najdi pot', cancel: 'Prekliči', delete: 'Izbriši',
+  // Načrti
+  loadingPlans: 'Nalagam načrte …', emptyPlans: 'Kam greš naslednjič?', nextHike: 'Naslednji pohod',
+  open: 'Odpri', start: 'Začni pohod', openPlan: (name: string) => `Odpri: ${name}`, startPlan: (name: string) => `Začni pohod: ${name}`, options: (name: string) => `Možnosti: ${name}`,
+  departure: (clock: string) => `odhod ${clock}`, undated: 'Brez datuma',
+  unreadable: 'Načrta ni mogoče prebrati.', unsupported: 'Nepodprta različica načrta.',
+  deleteTitle: 'Izbrišem načrt?', deleteFailed: 'Brisanje ni uspelo. Počakaj trenutek in poskusi znova.',
+  plannerOpenTitle: 'Odpri shranjeni načrt?', plannerOpenBody: 'Trenutna izbira v planerju bo zamenjana.',
+  // Opravljeni
+  loadingHikes: 'Nalagam pohode …', year: (year: number) => `Leto ${year}`, chooseYear: (year: number) => `Leto ${year}. Izberi drugo leto`,
+  hikes: (n: number) => plural(n, ['pohod', 'pohoda', 'pohodi', 'pohodov']), distance: 'razdalja', ascent: 'vzpon',
+  partialAscent: (n: number, all: number) => `vzpon (${n} od ${all} ${all % 100 === 1 ? 'pohoda' : 'pohodov'})`,
+  openHike: (name: string) => `Povzetek pohoda: ${name}`, deleteHike: (name: string) => `Izbriši sled: ${name}`,
+  // Shranjene
+  loadingSaved: 'Nalagam shranjene poti …', emptySaved: 'Shrani pot s srcem.', details: (name: string) => `Podrobnosti: ${name}`,
+  removeSaved: (name: string) => `Odstrani iz priljubljenih: ${name}`,
+  withdrawn: 'Ta pot ni več v katalogu', withdrawnNote: 'Priljubljena je ostala shranjena.', notLoaded: 'Shranjena pot iz kataloga', notLoadedNote: 'Prikaže se, ko se katalog naloži.',
+};
+
 export const homeStrings = {
-  home: 'Domov', planner: 'Načrtuj pot', search: 'Išči pohodniške poti',
+  home: 'Domov', search: 'Išči pohodniške poti',
   searchPlaceholder: 'Išči poti, vrhove, območja …', clearSearch: 'Počisti iskanje',
   featured: 'Izpostavljena pot', suggestions: 'Predlogi zate', regional: 'Okolica Maribora',
   showAll: 'Prikaži vse', allRoutes: 'Vse poti', showFeatured: 'Nazaj na izbor',

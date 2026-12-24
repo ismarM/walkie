@@ -12,7 +12,7 @@ import { CatalogueProvider } from '../src/catalogue/CatalogueProvider';
 import { CatalogueRouteDetailsScreen } from '../src/screens/CatalogueRouteDetailsScreen';
 import { PackingProgressProvider } from '../src/packing-progress';
 import { PlansStoreProvider } from '../src/saved/PlansStoreProvider';
-import { SavedPlansScreen } from '../src/saved/SavedPlansScreen';
+import { SavedPlansHarness } from './my-routes-harness';
 import { usePlanningSession } from '../src/use-planning-session';
 import { TrailPlanScreen } from '../src/trail/TrailPlanScreen';
 import { useTrailPlan } from '../src/trail/use-trail-plan';
@@ -55,7 +55,7 @@ function Harness({client, routeId, uid = 'trail-user', validated}: {client: Cata
   return <PlansStoreProvider uid={uid}><PackingProgressProvider uid={uid}><CatalogueProvider apiUrl="https://dev.test" client={client}>
     {screen === 'plan'
       ? <TrailPlanScreen session={trail} routeId={id} onBack={() => undefined} onChangeRoute={() => undefined} onShowSaved={() => setScreen('saved')} />
-      : <SavedPlansScreen session={planning} onOpen={() => undefined} trailSession={trail} onOpenTrail={next => { setId(next); setScreen('plan'); }} />}
+      : <SavedPlansHarness session={planning} trailSession={trail} onOpenTrail={next => { setId(next); setScreen('plan'); }} />}
   </CatalogueProvider></PackingProgressProvider></PlansStoreProvider>;
 }
 const mount = (client: CatalogueClient, routeId: string, uid?: string, validated?: boolean) => render(<SafeAreaProvider initialMetrics={metrics}><Harness client={client} routeId={routeId} {...(uid ? {uid} : {})} {...(validated !== undefined ? {validated} : {})} /></SafeAreaProvider>);
@@ -153,10 +153,10 @@ test('F6b: save, find in Moje poti, reopen from the stored copy with the catalog
   await waitFor(() => expect(screen.getByText(/Črta poti je shranjena skupaj z načrtom/)).toBeTruthy());
   await fireEvent.press(screen.getByText('Odpri Moje poti'));
   const row = await screen.findByTestId(/^saved-trail-/);
-  expect(within(row).getByText(/Pot iz kataloga · Nepregledano/)).toBeTruthy();
-  expect(within(row).getByText(/Črta poti je shranjena v načrtu/)).toBeTruthy();
+  expect(within(row).getByText('Nepregledano')).toBeTruthy();
+  expect(within(row).getByText('Brez datuma')).toBeTruthy();
   offline = true;
-  await fireEvent.press(within(row).getByRole('button', {name: 'Odpri pohod: Nedeljski pohod'}));
+  await fireEvent.press(within(row).getByRole('button', {name: 'Odpri: Nedeljski pohod'}));
   await waitFor(() => expect(screen.getByTestId('trail-status-chip')).toBeTruthy());
   expect(screen.getByDisplayValue('Nedeljski pohod')).toBeTruthy();
   expect(screen.getByRole('button', {name: 'Shrani spremembe'})).toBeTruthy();
@@ -189,7 +189,7 @@ test('F6b: a saved plan survives a catalogue update (explicit update/keep) and a
   await waitFor(() => expect(screen.getByText('Odpri Moje poti')).toBeTruthy());
   mode = 'newer';
   await fireEvent.press(screen.getByText('Odpri Moje poti'));
-  await fireEvent.press(within(await screen.findByTestId(/^saved-trail-/)).getByRole('button', {name: /^Odpri pohod/}));
+  await fireEvent.press(within(await screen.findByTestId(/^saved-trail-/)).getByRole('button', {name: /^Odpri: /}));
   await waitFor(() => expect(screen.getByTestId('trail-newer')).toBeTruthy());
   expect(screen.getByText(/Tvoj načrt ostaja na stari črti/)).toBeTruthy();   // nothing changed silently
   await fireEvent.press(screen.getByRole('button', {name: 'Obdrži'}));
@@ -204,7 +204,7 @@ test('F6b: a route withdrawn from the catalogue keeps its saved plan and says so
   await waitFor(() => expect(screen.getByText('Odpri Moje poti')).toBeTruthy());
   gone = true;
   await fireEvent.press(screen.getByText('Odpri Moje poti'));
-  await fireEvent.press(within(await screen.findByTestId(/^saved-trail-/)).getByRole('button', {name: /^Odpri pohod/}));
+  await fireEvent.press(within(await screen.findByTestId(/^saved-trail-/)).getByRole('button', {name: /^Odpri: /}));
   await waitFor(() => expect(screen.getByTestId('trail-withdrawn')).toBeTruthy());
   expect(screen.getByRole('button', {name: 'Shrani spremembe'})).toBeTruthy();
 });

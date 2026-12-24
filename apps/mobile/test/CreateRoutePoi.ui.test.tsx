@@ -15,6 +15,7 @@ import { PlanClientError, requestPlan } from '../src/api';
 import { requestRoutePois } from '../src/poi-api';
 import { resetRoutePreviews } from '../src/use-route-preview';
 import { stopStrings, strings } from '../src/strings';
+import { openPlanner } from './planner-entry';
 import App from '../App';
 
 // F4 UI flows (docs/product/F4_POI_STOPS.md AC8/AC9/AC11). Only the native map, the
@@ -263,12 +264,11 @@ test('F4 AC9/AC10: break edits never route; stops are saved and reopened from Mo
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   await fireEvent.press(create().getByRole('button', {name: 'Nov osnutek'}));
   await act(async () => alert.mock.calls.at(-1)![2]![1]!.onPress?.());
-  await fireEvent.press(screen.getByRole('tab', {name: 'Profil'}));
-  await fireEvent.press(screen.getByRole('button', {name: 'Moje poti'}));
+  await fireEvent.press(screen.getByRole('tab', {name: 'Poti'}));
   const saved = within(screen.getByTestId('saved-plans-screen'));
-  await waitFor(() => expect(saved.getByText(/S kočo · .* · v1/)).toBeTruthy());
-  expect(saved.getByText(/Ustvari svojo pot · 3 točk · 1 postanek/)).toBeTruthy();
-  await fireEvent.press(saved.getByText('Odpri / uredi: S kočo'));
+  await waitFor(() => expect(saved.getByText('S kočo')).toBeTruthy());
+  await fireEvent.press(saved.getByRole('button', {name: 'Odpri: S kočo'}));
+  expect(create().getByText('Urejaš shranjeni načrt: S kočo (različica 1)')).toBeTruthy();
   expect(create().getByText('Postanek: Koča pod Vrhom')).toBeTruthy();
   expect(create().getByText('25 min')).toBeTruthy();
   expect(plan).toHaveBeenCalledTimes(2);
@@ -281,21 +281,21 @@ test('F4 AC9/AC10: break edits never route; stops are saved and reopened from Mo
 });
 
 // iPhone regression (2026-12-06): an unfinished Create draft looked lost because the
-// "Načrtuj pot" tab always opened the two-point Planner.
-test('F4 regression: "Načrtuj pot" returns to the unfinished Create draft; Planner offers a way back to it', async () => {
+// planning tab always opened the two-point Planner. UI1 keeps the rule for "+ Nova pot".
+test('F4 regression: "Nova pot" returns to the unfinished Create draft; Planner offers a way back to it', async () => {
   await render(<App />);
-  // Fresh session: the tab still opens the Planner, which has no draft entry yet.
-  await fireEvent.press(screen.getByRole('tab', {name: 'Načrtuj pot'}));
+  // The Planner was used last and has no draft entry yet.
+  await openPlanner();
   expect(screen.getByTestId('planner-screen')).toBeTruthy();
   expect(screen.queryByRole('button', {name: /Nadaljuj osnutek/})).toBeNull();
 
   await fireEvent.press(screen.getByRole('tab', {name: 'Domov'}));
   await fireEvent.press(screen.getByRole('button', {name: 'Ustvari svojo pot'}));
   for (const point of [A, B]) await fireEvent(create().getByTestId('native-map'), 'press', {nativeEvent: {coordinate: point}});
-  expect(screen.getByRole('tab', {name: 'Načrtuj pot'})).toBeSelected();
+  expect(screen.getByRole('tab', {name: 'Poti'})).toBeSelected();
   await fireEvent.press(screen.getByRole('tab', {name: 'Domov'}));
   expect(screen.queryByTestId('create-route-screen')).toBeNull();
-  await fireEvent.press(screen.getByRole('tab', {name: 'Načrtuj pot'}));
+  await openPlanner();
   expect(create().getByText('Izhodišče')).toBeTruthy();
   expect(create().getByText('Cilj')).toBeTruthy();
   expect(plan).not.toHaveBeenCalled();

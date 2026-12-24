@@ -1,11 +1,15 @@
 import { memo, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
+import type { LngLat } from '@walkie/shared';
 import { traceOf } from '../catalogue/route-trace';
 import { colors } from '../theme';
 
 /** The route's own line as a small drawing (decorative; the card's text carries the information). */
-export const RouteTrace = memo(function RouteTrace({overview, width, height, tone = 'light'}: {overview: string; width: number; height: number; tone?: 'light' | 'dark'}) {
-  const trace = useMemo(() => traceOf(overview, width, height), [overview, width, height]);
+export const RouteTrace = memo(function RouteTrace({overview, width, height, tone = 'light', maxPoints, pad}: {
+  /** Encoded overview, or the points of a saved plan or a recorded track (keep the array identity stable). */
+  overview: string | readonly LngLat[]; width: number; height: number; tone?: 'light' | 'dark'; maxPoints?: number; pad?: number;
+}) {
+  const trace = useMemo(() => traceOf(overview, width, height, pad, maxPoints), [overview, width, height, pad, maxPoints]);
   const line = tone === 'light' ? colors.route : colors.onForest;
   if (!trace) return <View style={{width, height}} />;
   return <View accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{width, height}} pointerEvents="none" testID="route-trace">

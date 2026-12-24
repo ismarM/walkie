@@ -67,9 +67,9 @@ export const hikeStrings = {
   gapLine: (from: string, to: string) => `od ${from} do ${to}`,
   deleteTrack: 'Izbriši sled', deleteTrackTitle: 'Izbrišem sled?', deleteTrackBody: 'Sled in povzetek bosta odstranjena s telefona.',
   // history
-  historyTitle: 'Moji pohodi', historyEmpty: 'Še ni shranjenih pohodov.', historyNote: 'Sledi so shranjene samo na tem telefonu. Ne pošiljajo se nikamor.',
+  historyEmpty: 'Tu bodo tvoji pohodi.', historyNote: 'Sledi so shranjene samo na tem telefonu.',
   deleteAll: 'Izbriši vse sledi', deleteAllTitle: 'Izbrišem vse sledi?', deleteAllBody: 'Vsi shranjeni pohodi bodo odstranjeni s telefona.', delete: 'Izbriši',
-  open: 'Moji pohodi', openHike: 'Odpri pohod',
+  openHike: 'Odpri pohod',
   cannotStart: 'Tega načrta ni mogoče uporabiti za pohod.',
   noHike: 'Ni aktivnega pohoda.',
   // F7-4: experimental background tracking (development builds only; unverified on a phone)

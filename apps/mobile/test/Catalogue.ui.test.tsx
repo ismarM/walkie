@@ -14,6 +14,7 @@ import { homeRoutes } from '@walkie/shared';
 import { AppState } from 'react-native';
 import { Code, ConnectError } from '@connectrpc/connect';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { openPlanner } from './planner-entry';
 import App from '../App';
 import { remoteCatalogue } from '../src/catalogue/remote';
 import { resolveRouteDetails } from '../src/route-details';
@@ -121,7 +122,7 @@ test('M3C genuine per-message processing, cancellation, stale rejection, partial
 test('M3C network failure offers bundled routes and leaves Planner inputs intact', async () => {
   list.mockRejectedValue(Error('offline'));
   await render(<App />);
-  await fireEvent.press(screen.getByRole('tab',{name:'Načrtuj pot'}));
+  await openPlanner();
   await fireEvent.changeText(screen.getByLabelText('Datum pohoda (LLLL-MM-DD)'),'2028-02-29');
   await fireEvent.press(screen.getByRole('tab',{name:'Domov'}));
   await openCatalogue(); await press('Naloži poti');
@@ -129,7 +130,7 @@ test('M3C network failure offers bundled routes and leaves Planner inputs intact
   expect(screen.queryByRole('button',{name:'Podrobnosti: Storžič'})).toBeNull();
   await press('Nazaj na shranjene poti');
   expect(screen.getAllByRole('button',{name:/^Podrobnosti:/})).toHaveLength(4);
-  await fireEvent.press(screen.getByRole('tab',{name:'Načrtuj pot'}));
+  await openPlanner();
   expect(screen.getByLabelText('Datum pohoda (LLLL-MM-DD)')).toHaveDisplayValue('2028-02-29');
 });
 
@@ -154,7 +155,7 @@ test('M3C leaving catalogue and backgrounding abort pending work; old callbacks 
   const pending=deferred<Awaited<ReturnType<typeof list>>>(); list.mockReturnValueOnce(pending.promise);
   await render(<App />); await openCatalogue(); await press('Naloži poti');
   const signal=list.mock.calls[0]![0];
-  await fireEvent.press(screen.getByRole('tab',{name:'Načrtuj pot'}));
+  await fireEvent.press(screen.getByRole('tab',{name:'Poti'}));
   expect(signal.aborted).toBe(true);
   await act(async () => {pending.resolve([...homeRoutes]);});
   await fireEvent.press(screen.getByRole('tab',{name:'Domov'}));

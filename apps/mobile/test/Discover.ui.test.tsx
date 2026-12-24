@@ -153,6 +153,6 @@ test('C4 Raziskuj: hearts save catalogue ids, back works', async () => {
   await waitFor(() => expect(heart.props.accessibilityState?.disabled).toBeFalsy());
   await fireEvent.press(heart);
   await waitFor(() => expect(write).toHaveBeenCalledWith(expect.stringMatching(/^\{"version":1,"ids":\["osm-r\d+"\]\}$/)));
-  await fireEvent.press(screen.getByRole('button', {name: 'Nazaj na domov'}));
+  await fireEvent.press(screen.getByRole('button', {name: 'Nazaj na prejšnji zaslon'}));
   expect(back).toHaveBeenCalled();
 });

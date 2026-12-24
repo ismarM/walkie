@@ -1,5 +1,7 @@
 # F7 — Live GPS Hiking Navigation
 
+> **UI1 (2026-12-24):** finished hikes ("Moji pohodi") are now the "Opravljeni" tab of [Moje poti](UI1_MOJE_POTI.md). D8 is unchanged.
+
 Status: **rev. 2 (2026-12-08): APPROVED by the user with the adjustments below. Not implemented. F7-0 (feasibility spike, separate draft PR) is the only authorized work; F7-1 onward need the spike report and a go-ahead.**
 Baseline: `origin/main` @ `653c01c` (F6b merged).
 
