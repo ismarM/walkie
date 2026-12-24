@@ -1,3 +1,4 @@
+import { formatSlovenianNumber } from '@walkie/shared';
 // UI copy only; wire keys, ISO dates and source proper names are unchanged.
 export const strings = {
   title: 'Načrtuj svoj naslednji pohod', intro: 'Izberi izhodišče, cilj in datum. Za ostalo poskrbi Walkie.',
@@ -232,6 +233,30 @@ export const prepStrings = {
     outside_horizon: 'Napoved bo na voljo približno 6 dni pred pohodom.',
     provider_error: 'Napoved trenutno ni na voljo. To ni napoved lepega vremena; poskusi znova.',
   },
+};
+
+// UI3 "Izvozi načrt" and the exported pages.
+export const exportStrings = {
+  open: 'Izvozi', openLabel: 'Izvozi načrt v PDF', title: 'Izvozi načrt', close: 'Zapri', share: 'Shrani ali deli PDF', preview: 'Predogled strani',
+  switches: {profile: 'Višinski profil', timeline: 'Časovnica in postanki', gear: 'Seznam opreme'},
+  loading: 'Pripravljam zemljevid …', retry: 'Poskusi znova', roadsFailed: 'Poti in cest ni bilo mogoče naložiti. Brez njih zemljevid ni dovolj za orientacijo.',
+  reliefFailed: 'Reliefa ni bilo mogoče naložiti. Poti in ceste so na zemljevidu.', nothingLoaded: 'Zemljevida ni bilo mogoče naložiti. Preveri povezavo. Brez poti in cest list ni dovolj za orientacijo.',
+  failed: 'PDF-ja ni bilo mogoče pripraviti. Poskusi znova.', noSharing: 'Deljenje datotek na tej napravi ni na voljo.', fallbackName: 'Načrt pohoda',
+  // Pages
+  planPage: 'Načrt pohoda', departure: (clock: string) => `odhod ${clock}`, returns: 'tja in nazaj po isti poti', distance: 'Razdalja', ascent: 'Vzpon', walkingTime: 'Čas hoje', timeWithBreaks: 'Čas z odmori', highest: 'Najvišja točka',
+  unreviewed: 'Nepregledano: poti še nihče ni pregledal na terenu.', warning: 'Opozorilo', timeline: 'Časovnica in postanki', break: (minutes: number) => `odmor ${minutes} min`,
+  profile: 'Višinski profil', profileOneWay: 'Višinski profil (v eno smer)', meters: (low: number, high: number) => `${formatSlovenianNumber(low)} – ${formatSlovenianNumber(high)} m`, gear: 'Oprema',
+  gearForecast: (iso: string) => `Upošteva napoved Open-Meteo, ${Number(iso.slice(8, 10))}. ${Number(iso.slice(5, 7))}. ${iso.slice(0, 4)} ob ${Number(iso.slice(11, 13))}.${iso.slice(14, 16)} UTC`,
+  safety: 'Časi so ocene. Pot se lahko razlikuje od poti na terenu. V sili pokliči 112.', exported: (date: string) => `Izvoženo ${date}.`,
+  map: 'Zemljevid', relief: 'Višine', gursCredit: 'Višinski profil: Geodetska uprava RS, DMV 5 m, CC BY 4.0.',
+  detailNext: (pages: number) => pages === 1 ? 'Pregledni zemljevid. Podroben zemljevid s potmi in cestami je na naslednji strani.' : `Pregledni zemljevid. Podrobni zemljevidi s potmi in cestami so na naslednjih ${pages} straneh.`,
+  sheet: (n: number, all: number) => all === 1 ? 'Zemljevid' : `Zemljevid ${n}/${all}`, sheetShort: (n: number) => `Zemljevid ${n}`, toSheet: (n: number) => `Naprej: zemljevid ${n}`, fromSheet: (n: number) => `Z zemljevida ${n}`,
+  scale: (value: string) => `merilo 1 : ${value}`, contours: (meters: number) => `plastnice na ${meters} m`, north: 'sever je zgoraj',
+  noRoads: 'Na zemljevidu ni drugih poti in cest.', notEnough: 'Ni dovolj za orientacijo.', noRelief: 'Zemljevid brez reliefa.', reducedScale: 'Pot je dolga, zato je merilo manjše kot 1 : 25.000.',
+  returnNote: 'Nazaj po isti poti.', incomplete: 'Zemljevid je lahko nepopoln ali zastarel.',
+  legend: {route: 'tvoja pot', trail: 'markirana pot', path: 'druga pot', ferrata: 'zavarovana plezalna pot', track: 'kolovoz', marked: 'markirana pot po cesti ali kolovozu', road: 'cesta', major: 'glavna cesta', service: 'dovozna pot',
+    rail: 'železnica', lift: 'žičnica', stream: 'potok', river: 'reka', cliff: 'skalna stena', forest: 'gozd', rock: 'skale, melišče', water: 'jezero', building: 'stavba',
+    signpost: 'kažipot', hut: 'koča, zavetišče', peak: 'vrh', parking: 'parkirišče', drinking: 'voda (ni preverjena)'},
 };
 
 // F5S "Iskanje lokacij" on the Create route and Planner screens.

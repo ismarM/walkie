@@ -148,6 +148,8 @@ export function TrailPreparation({session, routeId, active = true, onBack, onCha
     daylightAt={copy.start} lineNote={t.lineNote}
     breaks={close => <TrailStopsSheet session={session} onClose={close} />}
     onStart={() => onStartHike(sourceFromTrailSession(session))}
+    exportSource={{line: copy.geometry.coordinates.map(([lon, lat]) => [lon, lat] as const), returns: draft.direction === 'return-same-way', profile: copy.profile, highestMeters: copy.maxElevationMeters,
+      start: copy.from, end: copy.to, area: areaName(copy), unreviewed: copy.status === 'unreviewed', holds: copy.holds.map(hold => HOLD_TEXT[hold])}}
     more={<Button title={t.changeRoute} variant="ghost" icon="routes" onPress={changeRoute} />}
     save={{version: draft.saved && `${draft.saved.id}:${draft.saved.revision}`, dirty: session.dirty, name: draft.name, setName: session.setName, canSave: store.ready && !store.busy && plan !== null,
       busy: saveState === 'saving', error: saveState === 'error' ? t.saveFailed : null, save: asCopy => { void save(asCopy); }}} />;

@@ -17,6 +17,7 @@ export function PlannerPreparation({session, plannerSave, active, onBack, onStar
   const title = editing ? plannerSave.name : session.selectedRoute?.name ?? plannerSave.name;
   return <PreparationScreen title={title} route={session.selectedPlanRoute} schedule={session.schedule} active={active} onBack={onBack}
     names={session.stale ? [] : [session.startLabel?.name ?? null, session.endLabel?.name ?? null]} plannedDay={session.plannedHike?.date ?? null}
+    exportSource={session.plan && {line: session.plan.route.geometry.coordinates}}
     onStart={() => onStartHike(sourceFromPlanner(session, title.trim() || createStrings.defaultName))}
     save={{version: editing && `${editing.id}:${editing.revision}`, dirty: plannerSave.dirty, name: plannerSave.name, setName: plannerSave.setName,
       canSave: plannerSave.canSave, busy: plannerSave.busy, error: plannerSave.error, save: copy => { void plannerSave.save(copy); }}} />;
@@ -38,6 +39,7 @@ export function CreatePreparation({session, store, active, onBack, onStartHike}:
       for (const point of points) if (minutes[point.id] !== undefined && minutes[point.id] !== point.minutes) session.setBreak(point.id, minutes[point.id]!);
       close();
     }} />}
+    exportSource={session.result && {line: session.result.plan.route.geometry.coordinates}}
     onStart={() => onStartHike(sourceFromCreateDraft(draft, session.schedule.state, title))}
     save={{version: origin && `${origin.id}:${origin.revision}`, dirty: session.dirty, name, setName: session.setName,
       canSave: session.result !== null && store.ready && !store.busy, busy: saveState.kind === 'saving', error: saveState.kind === 'error' ? saveState.message : null,

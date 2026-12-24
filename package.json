@@ -15,7 +15,7 @@
     "build:api": "npm run build -w @walkie/api",
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm run test --workspaces --if-present",
-    "verify": "npm run grpc:check && npm run trails:check && npm run catalogue:check && npm run typecheck && npm run test:dev && npm test && npm run build:api",
+    "verify": "npm run grpc:check && npm run trails:check && npm run catalogue:check && npm run printmap:check && npm run typecheck && npm run test:dev && npm test && npm run build:api",
     "dev": "node scripts/dev.mjs",
     "dev:check": "node scripts/dev-check.mjs",
     "mobile:check": "node scripts/mobile-check.mjs",
@@ -29,6 +29,8 @@
     "trails:check": "tsx scripts/build-trails.ts --check",
     "catalogue:build": "tsx scripts/build-catalogue.ts build",
     "catalogue:check": "tsx scripts/build-catalogue.ts check",
+    "printmap:prepare": "tsx scripts/build-print-map.ts prepare",
+    "printmap:check": "tsx scripts/build-print-map.ts check",
     "catalogue:validate-duration": "tsx scripts/validate-duration.ts",
     "catalogue:validate-duration:v2": "tsx scripts/validate-duration.ts --fresh --model walkie-additive"
   },
