@@ -16,6 +16,8 @@ import { resetRoutePreviews } from '../src/use-route-preview';
 import { useRouteDraft } from '../src/use-route-draft';
 import { strings } from '../src/strings';
 import App from '../App';
+import { editPlan } from './my-routes-harness';
+import { choosePace, openSchedule, setDeparture } from './preparation-actions';
 
 // F3 "Ustvari svojo pot" flows (spec docs/product/F3_PLANNER.md, AC5–AC8b).
 // Only the native map and the HTTP client are mocked; sessions, navigation and storage are real.
@@ -143,7 +145,7 @@ test('F3 AC6/AC7: save → Moje poti → reopen without routing → edit → sav
   await fireEvent.press(screen.getByRole('tab', {name: 'Poti'}));
   const saved = within(screen.getByTestId('saved-plans-screen'));
   await waitFor(() => expect(saved.getByText('Krožna')).toBeTruthy());
-  await fireEvent.press(saved.getByRole('button', {name: 'Odpri: Krožna'}));
+  await editPlan('Krožna', alert, act);
   expect(create().getByText('Urejaš shranjeni načrt: Krožna (različica 1)')).toBeTruthy();
   expect(create().getByText('4,0 km')).toBeTruthy();
   expect(request).toHaveBeenCalledTimes(1);
@@ -156,9 +158,12 @@ test('F3 AC6/AC7: save → Moje poti → reopen without routing → edit → sav
   await fireEvent.press(create().getByRole('button', {name: 'Shrani kot kopijo'}));
   await waitFor(() => expect(create().getByText('Shranjeno v Moje poti (različica 1).')).toBeTruthy());
   await fireEvent.press(screen.getByRole('tab', {name: 'Poti'}));
-  await waitFor(() => expect(saved.getAllByRole('button', {name: 'Odpri: Krožna'})).toHaveLength(2));   // the edited plan (v2 above) and its copy (v1)
+  await waitFor(() => expect(saved.getAllByRole('button', {name: /^Priprava: Krožna/})).toHaveLength(2));   // the edited plan (v2 above) and its copy (v1)
   alert.mockRestore();
 });
+
+const prep = () => within(screen.getByTestId('create-preparation-screen'));
+const headline = () => prep().getByTestId('schedule-headline').props.accessibilityLabel as string;
 
 test('F3 AC5: double tap starts one request, a cancelled request is ignored, and a superseded late response never wins', async () => {
   process.env.EXPO_PUBLIC_API_URL = 'https://test.trycloudflare.com';
@@ -200,20 +205,29 @@ test('F5 AC-S2/AC-W4/AC-A3: departure → timeline; a longer break shifts later 
     waypointTimeZones: ['Europe/Ljubljana', 'Europe/Ljubljana', 'Europe/Ljubljana']});
   await fireEvent.press(create().getByRole('button', {name: 'Izračunaj pot'}));
   expect(request).toHaveBeenCalledTimes(1);
-  expect(create().getByTestId('create-preparation')).toBeTruthy();         // the "next phase" stub is gone
+  expect(create().queryByTestId('preparation-checklist')).toBeNull();      // UI2: the editor has only the button
   expect(create().queryByText(/bo na voljo v naslednji fazi/)).toBeNull();
-  expect(create().getByText('Ura odhoda ni določena')).toBeTruthy();
-  await fireEvent.press(create().getByRole('button', {name: 'Nastavi uro odhoda'}));
-  await fireEvent.changeText(create().getByLabelText('Datum odhoda'), '2027-07-10');
-  await fireEvent.changeText(create().getByLabelText('Ura odhoda'), '08:00');
-  await fireEvent.press(create().getByRole('button', {name: 'Uporabi čas odhoda'}));
-  expect(create().getByTestId('schedule-headline')).toHaveTextContent('Odhod 08:00 · prihod ≈ 08:20');   // two 10-minute legs
-  await fireEvent.press(create().getByRole('button', {name: 'Daljši odmor: Vmesna točka 1'}));
-  await fireEvent.press(create().getByRole('button', {name: 'Daljši odmor: Vmesna točka 1'}));
-  expect(create().getByTestId('schedule-headline')).toHaveTextContent('Odhod 08:00 · prihod ≈ 08:30');   // +10 min break, no new route
+  await fireEvent.press(create().getByRole('button', {name: 'Priprava'}));
+  expect(screen.queryByTestId('create-route-screen')).toBeNull();
+  await setDeparture('2027-07-10', '08:00', prep());
+  expect(headline()).toMatch(/^Odhod ob 8\.00, prihod približno ob 8\.20,/);   // two 10-minute legs
+  await fireEvent.press(prep().getByRole('button', {name: 'Dodaj odmor'}));
+  let breaks = within(screen.getByTestId('breaks-sheet'));
+  expect(breaks.getByText('2,0 km')).toBeTruthy();                          // where the point is on the route
+  await fireEvent.press(breaks.getByRole('button', {name: 'Daljši odmor: Vmesna točka 1'}));
+  await fireEvent.press(breaks.getByRole('button', {name: 'Zapri'}));
+  expect(headline()).toMatch(/ob 8\.20,/);                                  // closing changes nothing
+  await fireEvent.press(prep().getByRole('button', {name: 'Dodaj odmor'}));
+  breaks = within(screen.getByTestId('breaks-sheet'));
+  expect(breaks.getByRole('button', {name: 'Krajši odmor: Vmesna točka 1'})).toBeDisabled();
+  await fireEvent.press(breaks.getByRole('button', {name: 'Daljši odmor: Vmesna točka 1'}));
+  await fireEvent.press(breaks.getByRole('button', {name: 'Daljši odmor: Vmesna točka 1'}));
+  await fireEvent.press(breaks.getByRole('button', {name: 'Shrani'}));
+  expect(headline()).toMatch(/^Odhod ob 8\.00, prihod približno ob 8\.30,/);   // +10 min break, no new route
+  expect(prep().getByRole('button', {name: 'Odmori: 10 min'})).toBeTruthy();
   expect(request).toHaveBeenCalledTimes(1);
-  await fireEvent.press(create().getByRole('radio', {name: 'Počasen — približno +25 % časa'}));
-  expect(create().getByTestId('schedule-headline')).toHaveTextContent('Odhod 08:00 · prihod ≈ 08:35');   // 20 min × 1.25 + 10 min
+  await choosePace(/^Počasen/, prep());
+  expect(headline()).toMatch(/^Odhod ob 8\.00, prihod približno ob 8\.35,/);   // 20 min × 1.25 + 10 min
   expect(request).toHaveBeenCalledTimes(1);
   await act(async () => { await new Promise(resolve => setTimeout(resolve, 900)); });
   expect(requestForecast).toHaveBeenCalled();
@@ -222,24 +236,31 @@ test('F5 AC-S2/AC-W4/AC-A3: departure → timeline; a longer break shifts later 
   expect(sent.route.stops).toEqual([expect.objectContaining({waypointIndex: 1, breakMinutes: 10})]);
 
   // F5R: ticks made before saving belong to the saved plan; a new draft starts empty; reopening restores them.
-  await fireEvent.press(create().getByRole('checkbox', {name: 'Napolnjen telefon'}));
-  await fireEvent.changeText(create().getByLabelText('Ime načrta'), 'Urnik');
-  await fireEvent.press(create().getByRole('button', {name: 'Shrani'}));
-  await waitFor(() => expect(create().getByText('Shranjeno v Moje poti (različica 1).')).toBeTruthy());
+  await fireEvent.press(prep().getByRole('checkbox', {name: 'Napolnjen telefon'}));
+  await fireEvent.press(prep().getByRole('button', {name: 'Shrani'}));
+  const sheet = within(screen.getByTestId('save-sheet'));
+  await fireEvent.changeText(sheet.getByLabelText('Ime načrta'), 'Urnik');
+  await waitFor(() => expect(sheet.getByRole('button', {name: 'Shrani v Moje poti'})).toBeEnabled());
+  await fireEvent.press(sheet.getByRole('button', {name: 'Shrani v Moje poti'}));
+  await waitFor(() => expect(prep().getByText('Načrt je shranjen.')).toBeTruthy());
+  expect(prep().queryByRole('button', {name: 'Shrani'})).toBeNull();        // nothing left to save
+  await fireEvent.press(prep().getByRole('button', {name: 'Nazaj'}));       // back to the editor
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   await fireEvent.press(screen.getByRole('button', {name: 'Nov osnutek'}));
   await act(async () => alert.mock.calls.at(-1)![2]![1]!.onPress?.());
-  expect(create().queryByTestId('schedule-headline')).toBeNull();
-  expect(create().queryByRole('checkbox', {name: 'Napolnjen telefon', checked: true})).toBeNull();
+  expect(screen.queryByTestId('create-preparation-screen', {includeHiddenElements: true})).toBeNull();
+  expect(create().queryByRole('button', {name: 'Priprava'})).toBeNull();
   await fireEvent.press(screen.getByRole('tab', {name: 'Poti'}));
   const saved = within(screen.getByTestId('saved-plans-screen'));
   await waitFor(() => expect(saved.getByText('Urnik')).toBeTruthy());
   const calls = requestForecast.mock.calls.length;
-  await fireEvent.press(saved.getByRole('button', {name: 'Odpri: Urnik'}));
+  await fireEvent.press(saved.getByRole('button', {name: /^Priprava: Urnik/}));
   expect(request).toHaveBeenCalledTimes(1);                                 // reopening never routes
-  expect(create().getByTestId('schedule-headline')).toHaveTextContent('Odhod 08:00 · prihod ≈ 08:35');
-  expect(create().getByRole('radio', {name: 'Počasen — približno +25 % časa'})).toBeSelected();
-  expect(create().getByRole('checkbox', {name: 'Napolnjen telefon'})).toBeChecked();
+  expect(headline()).toMatch(/^Odhod ob 8\.00, prihod približno ob 8\.35,/);
+  expect(prep().getByRole('checkbox', {name: 'Napolnjen telefon'})).toBeChecked();
+  const reopened = await openSchedule(prep());
+  expect(reopened.getByRole('radio', {name: 'Počasen — približno +25 % časa'})).toBeSelected();
+  await fireEvent.press(reopened.getByRole('button', {name: 'Zapri'}));
   expect(requestForecast.mock.calls.length).toBe(calls);                    // and never silently refreshes the forecast
   alert.mockRestore();
 });

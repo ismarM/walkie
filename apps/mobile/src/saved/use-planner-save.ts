@@ -3,6 +3,7 @@ import { Alert } from 'react-native';
 import { SavedPlanSchema, type SavedPlan } from '@walkie/shared';
 import { savedScheduleFields } from '../plan-schedule';
 import type { PlanningSession } from '../use-planning-session';
+import { planContent, savedPlanContent } from './plan-content';
 import type { PlansStore } from './PlansStoreProvider';
 
 const DEFAULT_NAME = 'Moj pohod';
@@ -20,6 +21,11 @@ export function usePlannerSave(session: PlanningSession, store: PlansStore) {
   // A name typed for one plan never carries over to another one.
   const name = draftName.owner === owner ? draftName.text : editing?.name ?? DEFAULT_NAME;
   const contentKey = JSON.stringify([owner, name, session.planRevision, savedScheduleFields(session.schedule.state, {results: session.plan ?? {}})]);
+
+  const {departureDateTime, pace, forecast} = session.schedule.state;
+  /** UI2 §3.7: there is something to save, because the plan is new or differs from the opened one. */
+  const dirty = editing === null || session.plannedHike === null
+    || planContent({name, request: session.plannedHike, stops: [], departureDateTime, pace, forecast}) !== savedPlanContent(editing);
 
   /** The stored version of a plan, or null if it was deleted or is unreadable. */
   function stored(id: string): SavedPlan | null {
@@ -53,7 +59,7 @@ export function usePlannerSave(session: PlanningSession, store: PlansStore) {
     } catch { setError('Načrta ni mogoče shraniti. Preveri ime, velikost trase ali počakaj na sinhronizacijo.'); }
   }
   return {
-    editing, name, error, save,
+    editing, name, error, save, dirty, busy: store.busy,
     /** True only while the shown calculation, name and schedule are exactly the saved ones. */
     saved: editing !== null && savedKey === contentKey,
     canSave: store.ready && !store.busy && session.plan !== null && session.plannedHike !== null && !session.stale,

@@ -6,16 +6,16 @@ export class PreparationClientError extends Error {
   constructor(message: string, public readonly retryAfterSeconds = 0) { super(message); }
 }
 
-const unavailable = 'Napoved trenutno ni na voljo. Časovnica ostaja prikazana; poskusite pozneje.';
-const invalid = 'Prejete napovedi ni mogoče prikazati. Poskusite znova.';
-const rateLimited = 'Dosežena je omejitev zahtev. Počakajte pred ponovnim poskusom.';
+const unavailable = 'Napoved trenutno ni na voljo. Časovnica ostaja prikazana; poskusi pozneje.';
+const invalid = 'Prejete napovedi ni mogoče prikazati. Poskusi znova.';
+const rateLimited = 'Dosežena je omejitev zahtev. Počakaj pred ponovnim poskusom.';
 const messages: Record<string, string> = {
-  INVALID_REQUEST: 'Preverite izbrano pot in uro odhoda.',
+  INVALID_REQUEST: 'Preveri izbrano pot in uro odhoda.',
   FORECAST_UNAVAILABLE: unavailable,
   FORECAST_RATE_LIMITED: rateLimited,
   // F5R D5: the pre-F5R name, still sent by an API that has not been updated.
   PREPARATION_RATE_LIMITED: rateLimited,
-  TIMEOUT: 'Napoved je trajala predolgo. Poskusite znova.',
+  TIMEOUT: 'Napoved je trajala predolgo. Poskusi znova.',
 };
 
 function utf8Bytes(value: string): number {
@@ -35,7 +35,7 @@ async function post<I extends {requestId: string}, O>(baseUrl: string, path: str
   try {
     url = new URL(baseUrl);
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash || url.pathname !== '/') throw Error();
-  } catch { throw new PreparationClientError('Povezava za napoved ni pravilno nastavljena. Obrnite se na skrbnika aplikacije.'); }
+  } catch { throw new PreparationClientError('Povezava za napoved ni pravilno nastavljena. Obrni se na skrbnika aplikacije.'); }
   const body = JSON.stringify(input);
   if (utf8Bytes(body) > limitBytes) throw new PreparationClientError(messages.INVALID_REQUEST);
   const controller = new AbortController();
@@ -73,7 +73,7 @@ async function post<I extends {requestId: string}, O>(baseUrl: string, path: str
     })()]);
   } catch (error) {
     if (error instanceof PreparationClientError) throw error;
-    throw new PreparationClientError('Povezave ni mogoče vzpostaviti. Preverite internetno povezavo in poskusite znova.');
+    throw new PreparationClientError('Povezave ni mogoče vzpostaviti. Preveri internetno povezavo in poskusi znova.');
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener('abort', cancel);

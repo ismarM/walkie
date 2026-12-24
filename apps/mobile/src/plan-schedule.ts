@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { offsetMatchesZone, scheduleFingerprint, formatHikingDuration,
-  type PacePreset, type PreparationPreferences, type SavedPlan, type ScheduleInputs, type SelectedRouteSnapshot,
+import { formatHikingDuration, usableDepartureIn, type PacePreset, type PreparationPreferences, type SavedPlan,
   type StoredForecast, type ChecklistItemId } from '@walkie/shared';
 import { usePackingProgress } from './packing-progress';
 
@@ -32,8 +31,7 @@ export function scheduleFromFields(saved: {id: string; departureDateTime: string
 }
 /** A departure whose offset no longer fits the (possibly changed) start zone is dropped, never guessed. */
 export function usableDeparture(state: PlanScheduleState, zones: (string | null)[] | null): string | null {
-  const zone = zones?.[0] ?? null;
-  return state.departureDateTime !== null && zone !== null && offsetMatchesZone(state.departureDateTime, zone) ? state.departureDateTime : null;
+  return usableDepartureIn(state.departureDateTime, zones?.[0] ?? null);
 }
 /** Fields appended to the F2 saved plan (all optional in the schema). F5R: no AI advice is stored any more. */
 export function savedScheduleFields(state: PlanScheduleState, plan: {waypointTimeZones?: string[] | undefined; results: {waypointTimeZones?: string[] | undefined}}) {
@@ -43,16 +41,22 @@ export function savedScheduleFields(state: PlanScheduleState, plan: {waypointTim
     ...(state.forecast ? {scheduleForecast: state.forecast} : {})};
 }
 
-export function inputsOf(state: PlanScheduleState, route: SelectedRouteSnapshot | null): ScheduleInputs {
-  return {departureDateTime: usableDeparture(state, route?.waypoints.map(point => point.timeZone) ?? null), pace: state.pace};
-}
-/** Forecast is current for exactly this route and schedule. */
-export function forecastCurrent(state: PlanScheduleState, route: SelectedRouteSnapshot | null, inputs: ScheduleInputs): StoredForecast | null {
-  return route && state.forecast && state.forecast.routeFingerprint === route.fingerprint
-    && state.forecast.scheduleFingerprint === scheduleFingerprint(route, inputs) ? state.forecast : null;
-}
+/** The part of a schedule that a save stores, for telling whether a plan was changed since. Zones alone are not a change:
+ * they are looked up, not chosen. A refreshed forecast is one, because the plan card counts items from the stored forecast. */
+export const scheduleContent = (value: {departureDateTime: string | null; pace?: PacePreset | null | undefined; forecast?: StoredForecast | null | undefined}) => {
+  const {forecast} = value;
+  return [value.departureDateTime, value.pace ?? null, !forecast ? null : [forecast.scheduleFingerprint, forecast.weather.status === 'unavailable' ? forecast.weather.reason : forecast.weather.retrievedAt]];
+};
 // Display helpers. ISO strings already carry the waypoint's own offset, so their digits ARE the local time.
 export const localClock = (iso: string) => iso.slice(11, 16);
+/** "8.05", as the approved design writes times. */
+export const clockLabel = (iso: string) => `${Number(iso.slice(11, 13))}.${iso.slice(14, 16)}`;
+/** "Sobota, 15. 5. 2027" of an ISO date or date-time. */
+export function longDateLabel(iso: string): string {
+  const [year, month, day] = iso.slice(0, 10).split('-').map(Number) as [number, number, number];
+  const weekday = new Intl.DateTimeFormat('sl-SI', {weekday: 'long', timeZone: 'UTC'}).format(new Date(Date.UTC(year, month - 1, day)));
+  return `${weekday.charAt(0).toLocaleUpperCase('sl-SI')}${weekday.slice(1)}, ${day}. ${month}. ${year}`;
+}
 export function localDateLabel(iso: string): string {
   const [year, month, day] = iso.slice(0, 10).split('-').map(Number) as [number, number, number];
   const weekday = new Intl.DateTimeFormat('sl-SI', {weekday: 'short', timeZone: 'UTC'}).format(new Date(Date.UTC(year, month - 1, day)));
@@ -73,6 +77,8 @@ export function usePlanSchedule(seed: PlanSeed = NO_SEED) {
   const progress = usePackingProgress();
   const progressRef = useRef(progress); progressRef.current = progress;
   const packedTouched = useRef(false);
+  // UI2: counts opened and new plans, so "Priprava" can tell an opened plan (never refreshed on its own) from a change to it.
+  const [epoch, setEpoch] = useState(0);
   useEffect(() => {
     if (pristine.current) setState(value => value.pace === seed.pace && value.preferences.experience === seed.experience ? value : emptyScheduleState(seed));
   }, [seed.pace, seed.experience]);
@@ -84,14 +90,14 @@ export function usePlanSchedule(seed: PlanSeed = NO_SEED) {
     if (stored) setState(value => value.planId === planId ? {...value, packed: stored} : value);
   }, [progress?.loaded]);
   return useMemo(() => ({
-    state,
+    state, epoch,
     seed: () => seedRef.current,
     patch: (change: Partial<PlanScheduleState>) => {pristine.current = false; setState(value => ({...value, ...change}));},
     restore: (next: PlanScheduleState) => {
-      pristine.current = false; packedTouched.current = false;
+      pristine.current = false; packedTouched.current = false; setEpoch(value => value + 1);
       setState(next.planId === null ? next : {...next, packed: progressRef.current?.get(next.planId) ?? next.packed});
     },
-    reset: () => {pristine.current = true; packedTouched.current = false; setState(emptyScheduleState(seedRef.current));},
+    reset: () => {pristine.current = true; packedTouched.current = false; setEpoch(value => value + 1); setState(emptyScheduleState(seedRef.current));},
     /** Ticks or unticks; a saved plan's progress is stored at once. */
     setPacked: (items: ChecklistItemId[]) => {
       pristine.current = false; packedTouched.current = true;
@@ -106,6 +112,6 @@ export function usePlanSchedule(seed: PlanSeed = NO_SEED) {
       setState(value => ({...value, planId}));
       progressRef.current?.set(planId, items);
     },
-  }), [state]);
+  }), [state, epoch]);
 }
 export type PlanScheduleSession = ReturnType<typeof usePlanSchedule>;

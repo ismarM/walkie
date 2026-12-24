@@ -37,7 +37,7 @@ test('F5R-P3 storage is bounded: the most recently used plans are kept', () => {
 });
 test('F5R-P4 every checklist rule has a stable ID; guidance says the thresholds are conservative guidance, not guarantees', () => {
   assert.equal(new Set(CHECKLIST_ITEM_IDS).size, CHECKLIST_ITEM_IDS.length);
-  assert.match(CHECKLIST_GUIDANCE, /smernice, ne zagotovilo varnosti/);
+  assert.match(CHECKLIST_GUIDANCE, /ne zagotovilo varnosti/);
   assert.match(CHECKLIST_DISCLAIMER, /smernice, ne varnostne zahteve ali zagotovilo/);
   assert.match(CHECKLIST_DISCLAIMER, /12 °C/); assert.match(CHECKLIST_DISCLAIMER, /30 %/); assert.match(CHECKLIST_DISCLAIMER, /0,5 L/);
 });

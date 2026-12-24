@@ -23,7 +23,7 @@ function RetainedStack({children, renderSessions}: Props) {
   const destination = readDestination(route);
   useEffect(() => {
     AccessibilityInfo.announceForAccessibility(route.name === 'profile' ? 'Profil' : route.name === 'home' ? 'Domov'
-      : route.name === 'catalogue' ? 'Poti s spleta' : route.name === 'discover' ? 'Raziskuj' : route.name === 'planner' ? 'Načrt poti' : route.name === 'createRoute' ? 'Ustvari svojo pot' : route.name === 'routeDetails' ? 'Podrobnosti poti' : route.name === 'trailPlan' ? 'Načrt pohoda'
+      : route.name === 'catalogue' ? 'Poti s spleta' : route.name === 'discover' ? 'Raziskuj' : route.name === 'planner' ? 'Načrt poti' : route.name === 'createRoute' ? 'Ustvari svojo pot' : route.name === 'routeDetails' ? 'Podrobnosti poti'
       : route.name === 'hike' ? 'Pohod' : route.name === 'savedPlans' ? myRoutesAnnouncement(destination) : route.name === 'navigationPreview' ? '3D predogled navigacije' : 'Priprava na pohod');
   }, [route.key, route.params]);
   return render(renderSessions({route: destination,
@@ -43,7 +43,6 @@ export function WalkieNavigator({children}: {children: Props['renderSessions']})
     <Stack.Screen name="catalogue" component={RouteRegistration} />
     <Stack.Screen name="discover" component={RouteRegistration} />
     <Stack.Screen name="routeDetails" component={RouteRegistration} />
-    <Stack.Screen name="trailPlan" component={RouteRegistration} />
     <Stack.Screen name="planner" component={RouteRegistration} />
     <Stack.Screen name="createRoute" component={RouteRegistration} />
     <Stack.Screen name="preparation" component={RouteRegistration} />

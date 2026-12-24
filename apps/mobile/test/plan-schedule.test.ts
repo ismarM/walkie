@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { SavedPlanSchema, scheduleFingerprint } from '@walkie/shared';
-import { emptyScheduleState, forecastCurrent, inputsOf, localClock, localDateLabel, savedScheduleFields,
+import { SavedPlanSchema, preparePlan, scheduleFingerprint } from '@walkie/shared';
+import { clockLabel, emptyScheduleState, localClock, localDateLabel, longDateLabel, scheduleContent, savedScheduleFields,
   scheduleFromSaved, usableDeparture, ageLabel } from '../src/plan-schedule';
 import { toSavedPlan, emptyDraft, draftFingerprint, plannedStops } from '../src/route-draft';
 import { LJ, routeSnapshot, weatherFor } from './preparation-fixtures';
@@ -14,18 +14,18 @@ test('usableDeparture drops a departure whose offset does not fit the start zone
   assert.equal(usableDeparture(stateWith({departureDateTime: '2027-07-10T08:00:00+01:00'}), [LJ, LJ]), null);
   assert.equal(usableDeparture(stateWith(), null), null);
   assert.equal(usableDeparture(stateWith(), [null, LJ]), null);
-  assert.deepEqual(inputsOf(stateWith({pace: 'relaxed'}), route), {departureDateTime: '2027-07-10T08:00:00+02:00', pace: 'relaxed'});
+  assert.deepEqual(preparePlan(route, stateWith({pace: 'relaxed'})).inputs, {departureDateTime: '2027-07-10T08:00:00+02:00', pace: 'relaxed'});
 });
 
 test('AC-W3 the forecast is current only for exactly this route and schedule', () => {
-  const inputs = inputsOf(stateWith(), route);
+  const {inputs} = preparePlan(route, stateWith());
   const weather = weatherFor({route, schedule: inputs});
   const state = stateWith({forecast: {routeFingerprint: route.fingerprint, scheduleFingerprint: scheduleFingerprint(route, inputs), weather}});
-  assert.ok(forecastCurrent(state, route, inputs));
-  assert.equal(forecastCurrent(state, {...route, fingerprint: 'f'.repeat(28)}, inputs), null);
+  assert.ok(preparePlan(route, state).forecast);
+  assert.equal(preparePlan({...route, fingerprint: 'f'.repeat(28)}, state).forecast, null);
   const longer = {...route, stops: [{...route.stops[0]!, breakMinutes: 30}]};
-  assert.equal(forecastCurrent(state, longer, inputs), null);
-  assert.equal(forecastCurrent(state, route, {...inputs, pace: 'brisk'}), null);
+  assert.equal(preparePlan(longer, state).forecast, null);
+  assert.equal(preparePlan(route, {...state, pace: 'brisk'}).forecast, null);
 });
 
 test('saved plan carries departure, zones, pace and forecast; old plans (also with pre-F5R AI advice) parse and restore', () => {
@@ -63,5 +63,17 @@ test('saved plan carries departure, zones, pace and forecast; old plans (also wi
 test('display helpers: local clock/date come from the ISO digits (the waypoint zone), never the device zone', () => {
   assert.equal(localClock('2027-07-10T08:05:00+02:00'), '08:05');
   assert.equal(localDateLabel('2027-07-10T08:05:00+02:00'), 'sob., 10. 7. 2027');
+  assert.equal(clockLabel('2027-07-10T08:05:00+02:00'), '8.05'); assert.equal(longDateLabel('2027-07-10'), 'Sobota, 10. 7. 2027');
   assert.equal(ageLabel(0), 'pravkar'); assert.equal(ageLabel(20), 'pred 20 min'); assert.equal(ageLabel(185), 'pred 3 h 5 min');
+});
+
+test('UI2 §3.7: departure, pace and a refreshed forecast are changes to save; looked-up time zones are not', () => {
+  const base = scheduleContent(stateWith()), weather = weatherFor({route, schedule: preparePlan(route, stateWith()).inputs});
+  const forecast = {routeFingerprint: route.fingerprint, scheduleFingerprint: 'a', weather};
+  assert.deepEqual(scheduleContent(stateWith({zones: [LJ, LJ, LJ]})), base);
+  assert.deepEqual(scheduleContent({departureDateTime: '2027-07-10T08:00:00+02:00'}), base);   // a stored plan without optional fields
+  assert.notDeepEqual(scheduleContent(stateWith({departureDateTime: '2027-07-10T08:05:00+02:00'})), base);
+  assert.notDeepEqual(scheduleContent(stateWith({pace: 'brisk'})), base);
+  assert.notDeepEqual(scheduleContent(stateWith({forecast})), base);
+  assert.notDeepEqual(scheduleContent(stateWith({forecast: {...forecast, weather: {...weather, retrievedAt: '2027-07-09T11:00:00.000Z'}}})), scheduleContent(stateWith({forecast})));
 });

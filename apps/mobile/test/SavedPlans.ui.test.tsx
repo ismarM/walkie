@@ -22,15 +22,15 @@ test('save, list, open/edit and delete use the real planning session and durable
  await waitFor(()=>expect(screen.getByText('Shranjeno v Moje poti (različica 2).')).toBeTruthy());
  expect(storedPlans()).toEqual(['Testni pohod v2']);
  const alert=jest.spyOn(Alert,'alert').mockImplementation(()=>{});
- await fireEvent.press(screen.getByRole('button', {name: 'Odpri: Testni pohod'}));
+ await fireEvent.press(screen.getByRole('button', {name: 'Priprava: Testni pohod'}));
  expect(open).not.toHaveBeenCalled();
  await act(async()=>alert.mock.calls[0][2]![1].onPress?.());
- expect(open).toHaveBeenCalledTimes(1);
+ expect(open.mock.calls).toEqual([[false]]);   // "Priprava", not the editor
  expect(hook.result.current.plan).toEqual(saved.results);
  expect(hook.result.current.plannedHike).toEqual(saved.request);
  await deletePlan('Testni pohod',alert,act);
  expect(alert).toHaveBeenLastCalledWith('Izbrišem načrt?','Testni pohod',expect.any(Array));
- await waitFor(()=>expect(screen.queryByRole('button',{name:'Odpri: Testni pohod'})).toBeNull());
+ await waitFor(()=>expect(screen.queryByRole('button',{name:'Priprava: Testni pohod'})).toBeNull());
  expect(storedPlans()).toEqual([]);
  alert.mockRestore(); await view.unmount(); await hook.unmount();
 });

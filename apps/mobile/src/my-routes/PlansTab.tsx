@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Alert, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { arrangePlans, hikeSourceFromStored, parseStoredPlan, planFigures, planLine, type HikeSource, type LngLat, type PlanFigures, type SavedPlan, type StoredPlan } from '@walkie/shared';
+import { arrangePlans, hikeSourceFromStored, packingCount, parseStoredPlan, planFigures, planLine, storedChecklist, type PreparationChecklist, type HikeSource, type LngLat, type PlanFigures, type SavedPlan, type StoredPlan } from '@walkie/shared';
 import { Button, Card, InlineStatus } from '../components/ui';
 import { RouteTrace } from '../components/RouteTrace';
 import { usePackingProgress } from '../packing-progress';
@@ -16,18 +16,18 @@ import { figuresLine, planDateLabel } from './format';
 import { EmptyState, IconAction, LoadingState, Problem, RouteRow, Thumb, UnreviewedChip } from './parts';
 
 export type PlansTabProps = {
-  session: PlanningSession; plannerSave: PlannerSave; onOpenPlanner: () => void;
-  createSession: RouteDraftSession; onOpenCreate: () => void;
-  trailSession: TrailPlanSession; onOpenTrail: (routeId: string) => void;
+  session: PlanningSession; plannerSave: PlannerSave; createSession: RouteDraftSession; trailSession: TrailPlanSession;
+  /** UI2: a restored Planner or Create plan opens in "Priprava", or in its editor from "Uredi pot". */
+  onOpenPlanner: (edit: boolean) => void; onOpenCreate: (edit: boolean) => void; onOpenTrail: (routeId: string) => void;
   /** F7: the plan's own stored line is used; nothing is recalculated. */
   onStartHike: (source: HikeSource | null) => void;
   onFind: () => void;
 };
-type Item = {payload: string; stored: StoredPlan; figures: PlanFigures | null; line: LngLat[]} | {payload: string; stored: null; message: string};
+type Item = {payload: string; stored: StoredPlan; figures: PlanFigures | null; line: LngLat[]; checklist: PreparationChecklist | null} | {payload: string; stored: null; message: string};
 function readItem(payload: string): Item {
   const read = parseStoredPlan(payload);
   if (!read.ok) return {payload, stored: null, message: read.reason === 'unreadable' ? t.unreadable : t.unsupported};
-  return {payload, stored: read.stored, figures: planFigures(read.stored), line: planLine(read.stored)};
+  return {payload, stored: read.stored, figures: planFigures(read.stored), line: planLine(read.stored), checklist: storedChecklist(read.stored)};
 }
 const startSource = (stored: StoredPlan): HikeSource | null => { try { return hikeSourceFromStored(stored, Date.now()); } catch { return null; } };
 
@@ -50,19 +50,19 @@ export function PlansTab({session, plannerSave, onOpenPlanner, createSession, on
   const itemOf = (stored: StoredPlan) => readable.find(item => item.stored === stored)!;
   const broken = [...items].flatMap(([id, item]) => item.stored ? [] : [{id, message: item.message}]);
 
-  function openOrs(plan: SavedPlan) {
+  function openOrs(plan: SavedPlan, edit: boolean) {
     if (plan.editor === 'create') {
-      const apply = () => { createSession.restore(plan); onOpenCreate(); };
+      const apply = () => { createSession.restore(plan); onOpenCreate(edit); };
       if (createSession.draft.points.length) Alert.alert(createStrings.openTitle, createStrings.openBody, [{text: t.cancel, style: 'cancel'}, {text: t.open, onPress: apply}]);
       else apply();
       return;
     }
-    const apply = () => { plannerSave.bind(plan, session.restore(plan)); onOpenPlanner(); };
+    const apply = () => { plannerSave.bind(plan, session.restore(plan)); onOpenPlanner(edit); };
     if (session.start || session.end || session.plan) Alert.alert(t.plannerOpenTitle, t.plannerOpenBody, [{text: t.cancel, style: 'cancel'}, {text: t.open, onPress: apply}]);
     else apply();
   }
-  function open(stored: StoredPlan) {
-    if (stored.kind === 'ors') { openOrs(stored.plan); return; }
+  function open(stored: StoredPlan, edit = false) {
+    if (stored.kind === 'ors') { openOrs(stored.plan, edit); return; }
     trailSession.restore(stored.plan, experience); onOpenTrail(stored.plan.routeId);
   }
   const start = (stored: StoredPlan) => onStartHike(startSource(stored));
@@ -72,14 +72,20 @@ export function PlansTab({session, plannerSave, onOpenPlanner, createSession, on
   function options(stored: StoredPlan) {
     const {id, name} = stored.plan;
     Alert.alert(name, undefined, [
+      // A catalogue route keeps its own line; its other choices are on "Priprava".
+      ...(stored.kind === 'ors' ? [{text: t.edit, onPress: () => open(stored, true)}] : []),
       {text: t.start, onPress: () => start(stored)},
       {text: t.delete, style: 'destructive', onPress: () => Alert.alert(t.deleteTitle, name, [{text: t.cancel, style: 'cancel'}, {text: t.delete, style: 'destructive', onPress: () => void remove(id)}])},
       {text: t.cancel, style: 'cancel'},
-    ]);
+    // Android shows three buttons at most, so there the dialog closes with Back or a tap outside.
+    ], {cancelable: true});
   }
   const testID = (stored: StoredPlan) => `${stored.kind === 'ors' ? 'saved-plan' : 'saved-trail'}-${stored.plan.id}`;
   const menu = (stored: StoredPlan) => <IconAction icon="dots-horizontal" label={t.options(stored.plan.name)} onPress={() => options(stored)} />;
   const line = (figures: PlanFigures | null) => figures ? figuresLine(figures) : null;
+  // UI2 §3.6: the same list and ticks as on "Priprava"; no count while the ticks are still being read.
+  const nextList = next && packing?.loaded !== false ? itemOf(next).checklist : null;
+  const nextCount = next && nextList ? packingCount(nextList, packing?.get(next.plan.id) ?? []) : null;
   const nextItem = next ? itemOf(next) : null, nextFigures = nextItem ? line(nextItem.figures) : null;
   const traceWidth = Math.max(200, width - 2 * spacing.lg);
 
@@ -101,7 +107,8 @@ export function PlansTab({session, plannerSave, onOpenPlanner, createSession, on
           {menu(next)}
         </View>
         <View style={styles.buttons}>
-          <View style={styles.button}><Button title={t.open} label={t.openPlan(next.plan.name)} variant="secondary" onPress={() => open(next)} /></View>
+          <View style={styles.button}><Button title={nextCount ? t.prepare(nextCount.done, nextCount.total) : t.prepareOnly}
+            label={nextCount ? `${t.openPlan(next.plan.name)}. ${t.packed(nextCount.done, nextCount.total)}` : t.openPlan(next.plan.name)} variant="secondary" onPress={() => open(next)} /></View>
           <View style={styles.button}><Button title={t.start} label={t.startPlan(next.plan.name)} icon="play" onPress={() => start(next)} /></View>
         </View>
       </View>

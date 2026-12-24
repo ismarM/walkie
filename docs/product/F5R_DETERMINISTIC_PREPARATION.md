@@ -57,8 +57,13 @@ season or date.
 | Food | Gear | "Obrok in prigrizki" when elapsed time incl. breaks ≥ 4 h, otherwise "Prigrizek" | elapsed time |
 | First aid | Gear | always | basic equipment |
 | Phone | Gear | always; adds a power bank when elapsed time is ≥ 6 h | 112, elapsed time |
+| Map (added by UI2, rule ID `map`) | Gear | always | basic equipment; the in-app map may not work offline |
 | Headlamp | Gear | departure before sunrise, or finish later than 60 min before sunset (own date, end point or start point) | departure or arrival time vs sunrise or sunset |
 | Hiking poles (recommended) | Gear | ascent ≥ 800 m | ascent in m |
+
+Since [UI2](UI2_PRIPRAVA.md) (2026-12-24) the card is one flat list with shorter labels ("Pohodni čevlji", "Vetrovka",
+"Topla plast", "Prva pomoč"). The full wording is behind the info button, and the card says "Previdni predlogi, ne
+zagotovilo varnosti." Limits and reasons did not change.
 
 Notes are shown instead of guessing:
 - `NO_DEPARTURE`: no departure is set.

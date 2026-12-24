@@ -69,7 +69,6 @@ export const createStrings = {
   saveFailed: 'Načrta ni mogoče shraniti. Počakaj, da se sinhronizacija konča, in poskusi znova.',
   editing: (name: string, revision: number) => `Urejaš shranjeni načrt: ${name} (različica ${revision})`,
   newPlan: 'Nov osnutek', newPlanTitle: 'Začnem nov osnutek?', newPlanBody: 'Trenutne točke in izračun bodo odstranjeni iz osnutka. Shranjeni načrti ostanejo.',
-  preparation: 'Priprava za poti z vmesnimi točkami bo na voljo v naslednji fazi.',
   openTitle: 'Odpri shranjeni načrt?', openBody: 'Trenutni osnutek v »Ustvari svojo pot« bo zamenjan.',
   resumeDraft: (n: number) => `Nadaljuj osnutek »Ustvari svojo pot« (${n} ${n === 1 ? 'točka' : n === 2 ? 'točki' : n < 5 ? 'točke' : 'točk'})`,
   preview3D: 'Tvoja pot (ORS)', via3D: (n: number) => `Vmesna točka ${n}`,
@@ -145,7 +144,8 @@ export const myRoutesStrings = {
   retry: 'Poskusi znova', find: 'Najdi pot', cancel: 'Prekliči', delete: 'Izbriši',
   // Načrti
   loadingPlans: 'Nalagam načrte …', emptyPlans: 'Kam greš naslednjič?', nextHike: 'Naslednji pohod',
-  open: 'Odpri', start: 'Začni pohod', openPlan: (name: string) => `Odpri: ${name}`, startPlan: (name: string) => `Začni pohod: ${name}`, options: (name: string) => `Možnosti: ${name}`,
+  open: 'Odpri', edit: 'Uredi pot', prepare: (done: number, total: number) => `Priprava ${done}/${total}`, prepareOnly: 'Priprava',
+  packed: (done: number, total: number) => `Pripravljeno: ${done} od ${total}`, start: 'Začni pohod', openPlan: (name: string) => `Priprava: ${name}`, startPlan: (name: string) => `Začni pohod: ${name}`, options: (name: string) => `Možnosti: ${name}`,
   departure: (clock: string) => `odhod ${clock}`, undated: 'Brez datuma',
   unreadable: 'Načrta ni mogoče prebrati.', unsupported: 'Nepodprta različica načrta.',
   deleteTitle: 'Izbrišem načrt?', deleteFailed: 'Brisanje ni uspelo. Počakaj trenutek in poskusi znova.',
@@ -174,40 +174,64 @@ export const homeStrings = {
   noPreset: 'Za ta predlog ni preverjenih koordinat. Izberi izhodišče pri Veliki Zaki in cilj na zemljevidu.',
 };
 
-// F5 schedule, forecast and preparation (Slovenian; all times are approximate and in the hike's local time).
+// F5 schedule, forecast and preparation, as one screen (UI2). All times are approximate and in the hike's local time.
+const rainAt = (clock: string, percent: number) => `Možen dež okoli ${clock} (${percent} %)`;
 export const prepStrings = {
-  noConnection: 'Povezava za pripravo ni nastavljena. Znova zaženite aplikacijo ali se obrnite na skrbnika.',
-  forecastFailed: 'Napoved ni uspela. Časovnica ostaja prikazana; poskusite znova.',
-  approximateTitle: 'Približna ocena', approximateSummary: 'Časi niso zagotovilo',
-  setDeparture: 'Nastavi uro odhoda', departureSection: 'Odhod', departureNotSet: 'Ura odhoda ni določena',
-  applyDeparture: 'Uporabi čas odhoda', clearDeparture: 'Odstrani čas odhoda',
-  localTimeNote: (zone: string) => `Vsi časi so v krajevnem času pohoda (${zone}), ne v času naprave.`,
-  zoneUnknown: 'Časovni pas poti še ni znan. Za določitev je potrebna povezava; poskusite znova, ko ste na spletu.',
-  invalidTime: 'Vnesite veljaven datum (LLLL-MM-DD) in uro (UU:MM).',
-  dstGap: 'Te ure zaradi preklopa ure ta dan ni. Izberite drugo uro.',
+  title: 'Priprava na pohod', open: 'Priprava', back: 'Nazaj', close: 'Zapri', noRoute: 'Najprej načrtuj pot.', start: 'Začni pohod',
+  // Schedule card
+  choose: 'Izberi dan in uro', change: 'Spremeni', departure: 'Odhod', arrival: 'Prihod', walk: 'Čas hoje',
+  split: (walking: string, breaks: string) => `hoja ${walking} + odmori ${breaks}`,
+  spoken: (departure: string, arrival: string, duration: string) => `Odhod ob ${departure}, prihod približno ob ${arrival}, trajanje približno ${duration}`,
+  nextDay: (date: string) => `Prihod: ${date}`, sunset: (clock: string) => `Sončni zahod na cilju ob ${clock}`,
+  noTime: 'Časa za to pot ne poznamo.', addBreak: 'Dodaj odmor', editBreaks: (total: string) => `Odmori: ${total}`,
+  // Schedule sheet
+  sheet: 'Dan, ura in tempo', day: 'Dan odhoda', today: 'Danes', tomorrow: 'Jutri', otherDay: 'Drug datum',
+  dateLabel: 'Datum odhoda (LLLL-MM-DD)', dateHint: 'Datum v kraju začetka pohoda.', timeLabel: 'Ura odhoda', timeHint: 'Prazno polje pomeni brez ure odhoda, prihoda in vremena.',
+  apply: 'Potrdi', pace: 'Tempo hoje', fromProfile: 'Tvoj običajni tempo iz profila.',
+  budget: 'Razpoložljivi čas (minute, izbirno)', budgetHint: 'Za celoten pohod z odmori. Če ga pohod preseže, dobiš opozorilo.', budgetPlaceholder: 'Brez omejitve',
+  budgetInvalid: 'Vnesi celo število od 1 do 1.440 ali pusti prazno.',
+  zoneNote: (zone: string) => `Vsi časi so v krajevnem času pohoda (${zone}).`,
+  // Breaks sheet
+  breaks: 'Odmori na poti', save: 'Shrani', noPoints: 'Pot nima vmesnih točk, kjer bi lahko dodal odmor. Vmesno točko dodaš v urejanju poti.',
+  // Weather
+  weather: 'Vreme ob poti', load: 'Naloži napoved', refresh: 'Osveži', retry: 'Poskusi znova', source: (time: string) => `Open-Meteo ob ${time}`, sourceDay: (date: string, time: string) => `Open-Meteo, ${date} ob ${time}`,
+  breakUntil: (minutes: number, clock: string) => `Odmor ${minutes} min, odhod ob ${clock}`,
+  rain: rainAt, wind: (place: string, kmh: number) => `Močan veter ${place} (${kmh} km/h)`,
+  atStart: 'na začetku', atEnd: 'na cilju', atPoint: (label: string) => `na točki ${label}`, startPoint: 'Začetek', endPoint: 'Cilj', via: (n: number) => `Vmesna točka ${n}`,
+  spokenWeather: (celsius: string, percent: string, kmh: string) => `${celsius} °C, verjetnost dežja ${percent} %, veter ${kmh} km/h`, spokenWarning: 'Opozorilo',
+  heavyRain: 'verjeten dež', strongWind: 'močan veter',
+  // Checklist
+  gear: 'Oprema', packed: (done: number, total: number) => `Pripravljeno: ${done} od ${total}`, why: (label: string) => `Zakaj: ${label}`,
+  // Saving
+  saveSheet: 'Shrani načrt', saved: 'Načrt je shranjen.', rename: 'Preimenuj ali shrani kopijo',
+  // Messages
+  noConnection: 'Povezava za pripravo ni nastavljena. Znova zaženi aplikacijo ali se obrni na skrbnika.',
+  forecastFailed: 'Napoved ni uspela. Časi ostajajo prikazani; poskusi znova.',
+  zoneUnknown: 'Časovni pas poti še ni znan. Za določitev je potrebna povezava; poskusi znova, ko si na spletu.',
+  invalidTime: 'Vnesi veljaven datum (LLLL-MM-DD) in uro, na primer 8.00.',
+  dstGap: 'Te ure zaradi preklopa ure ta dan ni. Izberi drugo uro.',
   dstFold: 'Ta ura se zaradi preklopa ure ponovi. Uporabljen je prvi pojav (poletni čas).',
-  timelineUpdated: 'Časovnica je posodobljena.',
+  timelineUpdated: 'Časi so posodobljeni.',
   unavailable: {
     no_departure: 'Ura odhoda ni določena.',
-    time_zone_unknown: 'Časovni pas poti ni znan, zato časovnice ni mogoče izračunati.',
-    invalid_departure: 'Ura odhoda ne ustreza časovnemu pasu poti. Nastavite jo znova.',
-    no_timing_model: 'Za to pot ni ocene časa; časovnica ni na voljo. Postanki in odmori ostanejo na seznamu.',
-    invalid_legs: 'Podatki o odsekih poti niso veljavni, zato časovnice ni mogoče izračunati.',
-    zero_duration: 'Ocena časa poti je nič, zato časovnice ni mogoče izračunati.',
-    exceeds_one_day: 'Več dnevni pohodi niso podprti: skupni čas presega 24 ur, zato časovnica ni na voljo.',
+    time_zone_unknown: 'Časovni pas poti ni znan, zato časov ni mogoče izračunati.',
+    invalid_departure: 'Ura odhoda ne ustreza časovnemu pasu poti. Nastavi jo znova.',
+    no_timing_model: 'Za to pot ni ocene časa. Postanki in odmori ostanejo na seznamu.',
+    invalid_legs: 'Podatki o odsekih poti niso veljavni, zato časov ni mogoče izračunati.',
+    zero_duration: 'Ocena časa poti je nič, zato časov ni mogoče izračunati.',
+    exceeds_one_day: 'Večdnevni pohodi niso podprti: skupni čas presega 24 ur.',
   },
-  paceTitle: 'Tempo hoje', timeline: 'Časovnica',
-  loadingForecast: 'Nalagam napoved …', refreshForecast: 'Osveži napoved',
+  loadingForecast: 'Nalagam napoved …',
   forecastAge: (age: string) => `Napoved ${age}`,
-  forecastStale: 'Starejša napoved — osvežite jo pred odhodom.',
+  forecastStale: 'Napoved je starejša. Osveži jo pred odhodom.',
   forecastOutdated: 'Prejšnja napoved (zastarela)',
   weatherPartial: (have: number, all: number) => `Napoved je na voljo za ${have} od ${all} točk.`,
+  weatherPast: 'Za pretekli datum ni napovedi.',
   weatherUnavailable: {
-    no_schedule: 'Napoved bo na voljo, ko nastavite uro odhoda.',
-    outside_horizon: 'Za izbrani datum urna napoved še ni na voljo (največ 7 dni vnaprej).',
-    provider_error: 'Napoved trenutno ni na voljo. To ni napoved lepega vremena — poskusite znova.',
+    no_schedule: 'Napoved bo na voljo, ko nastaviš uro odhoda.',
+    outside_horizon: 'Napoved bo na voljo približno 6 dni pred pohodom.',
+    provider_error: 'Napoved trenutno ni na voljo. To ni napoved lepega vremena; poskusi znova.',
   },
-  budgetTitle: 'Razpoložljivi čas',
 };
 
 // F5S "Iskanje lokacij" on the Create route and Planner screens.
