@@ -60,7 +60,7 @@ export const HikePlanResponseSchema = z.object({route: PlannedRouteSchema, weath
   waypointTimeZones: z.array(TimeZoneIdSchema).min(2).max(MAX_VIA_POINTS + 2).optional()});
 export const ApiErrorSchema = z.object({error: z.object({code: z.enum(['INVALID_REQUEST', 'ROUTE_NOT_FOUND', 'ROUTING_UNAVAILABLE', 'INTERNAL_ERROR',
   // F5R: forecast rate limit. PREPARATION_RATE_LIMITED is the pre-F5R name, still accepted from an older API.
-  'FORECAST_RATE_LIMITED', 'PREPARATION_RATE_LIMITED', 'FORECAST_UNAVAILABLE', 'PLACES_RATE_LIMITED', 'PLACES_UNAVAILABLE']), message: z.string()})});
+  'FORECAST_RATE_LIMITED', 'PREPARATION_RATE_LIMITED', 'FORECAST_UNAVAILABLE', 'PLACES_RATE_LIMITED', 'PLACES_UNAVAILABLE', 'MAP_RATE_LIMITED']), message: z.string()})});
 export const HealthResponseSchema = z.object({status: z.literal('ok')});
 export type GeoPoint = z.infer<typeof GeoPointSchema>;
 export type HikePlanRequest = z.infer<typeof HikePlanRequestSchema>;

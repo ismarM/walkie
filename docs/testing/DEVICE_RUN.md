@@ -45,7 +45,8 @@ ones. It cannot know whether an existing file has obsolete values. Never commit
 `.env`, paste keys into chat/logs, or put private provider keys in `EXPO_PUBLIC_*`.
 
 - `apps/api/.env`: required `ORS_API_KEY`; optional `PORT` (default 3000),
-  `OVERPASS_URL`. `PREPARATION_MODE` and `MISTRAL_API_KEY` are no longer used
+  `OVERPASS_URL` (up to three HTTPS servers, comma-separated; places near the route and the
+  roads on the exported map of own routes need one that answers; servers under `mail.ru` are ignored by project decision). `PREPARATION_MODE` and `MISTRAL_API_KEY` are no longer used
   (F5R removed AI); leftover values are ignored and never forwarded to Expo.
 - `apps/mobile/.env`: `EXPO_PUBLIC_FIREBASE_API_KEY`,
   `EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN`, `EXPO_PUBLIC_FIREBASE_PROJECT_ID`,

@@ -26,7 +26,7 @@ places: a screen behind the Planner, a card inside Create, and a section inside 
 Routing, the API, stored plan formats, Firestore rules and hike tracking do not change. No new dependencies.
 
 **Not in UI2**
-- "Izvozi" (PDF). It is the next step, and it needs a new dependency and a new development build. The button is not shown until then.
+- "Izvozi" (PDF). It is the next step, and it needs a new dependency and a new development build. The button is not shown until then. (Added in [UI3](UI3_IZVOZ_PDF.md).)
 - Merging the Planner and Create, and the daily weather and POI sections under a Planner result ("Nova pot" step).
 - Weather symbols for sun and cloud. The API returns only temperature, rain chance and wind (§3.4).
 - A calendar view for the date. The design does not draw one (§3.3).

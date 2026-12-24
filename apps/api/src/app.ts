@@ -2,7 +2,7 @@ import { catalogueSpikeTransport } from './catalogue/transport';
 import { catalogueStatic } from './catalogue/static';
 import express, { type ErrorRequestHandler } from 'express';
 import { randomUUID } from 'node:crypto';
-import { HikePlanRequestSchema, RoutePoisRequestSchema, orderedRequestPoints, type ApiError, type HealthResponse } from '@walkie/shared';
+import { HikePlanRequestSchema, MapAreaRequestSchema, RoutePoisRequestSchema, orderedRequestPoints, type ApiError, type HealthResponse } from '@walkie/shared';
 import { createRouter, RoutingError } from './routing/ors';
 
 import { createWeather, createPois } from './enrichment';
@@ -12,12 +12,26 @@ import { createDaylightService } from './forecast/daylight';
 import { createForecastService } from './forecast/service';
 import { createScheduleWeather, type ScheduleWeatherProvider } from './forecast/weather';
 import { createPlaceSearch, PlacesRequestError, type PlaceSearch } from './places/service';
+import { createMapArea, type MapArea } from './print-map/service';
 import { createTimeZoneResolver, resolveWaypointZones, type TimeZoneResolver } from './timezone/resolver';
+
+/** Requests per client in the last minute. Returns the seconds to wait, or 0 when the request is allowed. */
+function clientLimit(perMinute: number) {
+  const clients = new Map<string, number[]>();
+  return (ip = '-') => {
+    const now = Date.now(), hits = (clients.get(ip) ?? []).filter(time => time > now - 60000);
+    if (hits.length >= perMinute) return Math.max(1, Math.ceil((hits[0]! + 60000 - now) / 1000));
+    hits.push(now); clients.set(ip, hits);
+    if (clients.size > 1000) for (const [client, times] of clients) if (!times.some(time => time > now - 60000)) clients.delete(client);
+    return 0;
+  };
+}
 
 export function createApp(route = createRouter(), weather = createWeather(), pois = createPois(),
   forecastOptions: {clock?: () => Date} = {}, discoverPois = createPoiDiscovery(),
   scheduleWeather: ScheduleWeatherProvider = createScheduleWeather(), resolveZone: TimeZoneResolver = createTimeZoneResolver(), searchPlaces: PlaceSearch = createPlaceSearch(),
-  placesPerMinute = 60, daylight: ReturnType<typeof createDaylightService> = createDaylightService(fetch, forecastOptions.clock)) {
+  placesPerMinute = 60, daylight: ReturnType<typeof createDaylightService> = createDaylightService(fetch, forecastOptions.clock),
+  mapArea: MapArea = createMapArea(), mapAreasPerMinute = 30) {
   const app = express();
   app.disable('x-powered-by');
   // Correlate device requests with the backend without logging locations or bodies.
@@ -53,18 +67,30 @@ export function createApp(route = createRouter(), weather = createWeather(), poi
     }
     res.json(await discoverPois(parsed.data));
   });
+  const placeLimit = clientLimit(placesPerMinute), mapAreaLimit = clientLimit(mapAreasPerMinute);
+  // UI3: relief, roads and paths for one map of the PDF. Only an area and a picture size are sent, never the route.
+  app.post('/api/hikes/map-area', express.json({limit: '1kb'}), async (req, res) => {
+    const parsed = MapAreaRequestSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({error: {code: 'INVALID_REQUEST', message: 'Provide an area in Slovenia, a picture size and whether roads are needed.'}} satisfies ApiError);
+      return;
+    }
+    const retryAfter = mapAreaLimit(req.ip);
+    if (retryAfter) {
+      res.set('Retry-After', String(retryAfter));
+      res.status(429).json({error: {code: 'MAP_RATE_LIMITED', message: 'Too many map requests. Try again shortly.'}} satisfies ApiError);
+      return;
+    }
+    res.json(await mapArea(parsed.data));
+  });
   // F5S: place search (local gazetteer + ORS geocoder). Own per-client limit; queries and coordinates are never logged.
-  const placeHits = new Map<string, number[]>();
   app.post('/api/places/search', express.json({limit: '1kb'}), async (req, res) => {
-    const now = Date.now();
-    const hits = (placeHits.get(req.ip ?? '-') ?? []).filter(time => time > now - 60000);
-    if (hits.length >= placesPerMinute) {
-      res.set('Retry-After', String(Math.max(1, Math.ceil((hits[0]! + 60000 - now) / 1000))));
+    const retryAfter = placeLimit(req.ip);
+    if (retryAfter) {
+      res.set('Retry-After', String(retryAfter));
       res.status(429).json({error: {code: 'PLACES_RATE_LIMITED', message: 'Too many searches. Try again shortly.'}} satisfies ApiError);
       return;
     }
-    hits.push(now); placeHits.set(req.ip ?? '-', hits);
-    if (placeHits.size > 1000) for (const [client, times] of placeHits) if (!times.some(time => time > now - 60000)) placeHits.delete(client);
     try { res.json(await searchPlaces(req.body)); }
     catch (error) {
       if (error instanceof PlacesRequestError) { res.status(400).json({error: {code: 'INVALID_REQUEST', message: error.message}} satisfies ApiError); return; }

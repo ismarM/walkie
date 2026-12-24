@@ -392,7 +392,7 @@ Live check (bounded, real ORS, real Overpass, no Mistral):
   395 vertices / ↑1162 m — both 200.
 - Overpass `overpass-api.de`: 406 without User-Agent (fixed). With it, the instance was
   overloaded (status endpoint timed out; queries >30 s or 504).
-- Direct Overpass probes with the F4 query shape on the `maps.mail.ru` mirror returned
+- Direct Overpass probes with the F4 query shape on a public mirror (no longer used) returned
   real OSM objects along the Storžič line: `way/483402029` alpine_hut "Dom pod Storžičem",
   `way/483491369` wilderness_hut "Bivak v Storžiču", `node/5912418417` drinking_water.
 - First round: the end-to-end call did not complete (provider timeout/504; correctly

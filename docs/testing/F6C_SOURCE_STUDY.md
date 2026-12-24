@@ -30,7 +30,7 @@ evidence of current trail conditions.
   Overlap was measured as the share of sampled points within 25 m of the other line.
 - **Area labels.** "Julijske" and "Pohorje" below mean the start point lies in that research box. "Other" means a
   relation that reaches into a box from outside it.
-- **Mirror.** The `maps.mail.ru` Overpass mirror and an area-filtered query both failed with 502/504. The final data
+- **Mirror.** A public Overpass mirror (no longer used) and an area-filtered query both failed with 502/504. The final data
   came from `overpass-api.de`.
 
 ### 1.2 Funnel (proposed DC2 inclusion rules)

@@ -13,10 +13,12 @@ export const DEFAULT_OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
 /**
  * Server-side instance choice: OVERPASS_URL may list one or more comma-separated HTTPS
  * URLs (tried in order on failure). Invalid entries are ignored; default overpass-api.de.
+ * Servers under mail.ru are never used (project decision, 2026-12-25), even when listed.
  */
+const EXCLUDED_HOST = /(^|\.)mail\.ru\.?$/;
 export function overpassUrls(env: NodeJS.ProcessEnv = process.env): string[] {
   const valid = (env.OVERPASS_URL ?? '').split(',').map(value => value.trim()).filter(Boolean).flatMap(value => {
-    try { const url = new URL(value); return url.protocol === 'https:' && !url.username && !url.password ? [url.toString()] : []; } catch { return []; }
+    try { const url = new URL(value); return url.protocol === 'https:' && !url.username && !url.password && !EXCLUDED_HOST.test(url.hostname) ? [url.toString()] : []; } catch { return []; }
   });
   return valid.length ? [...new Set(valid)].slice(0, 3) : [DEFAULT_OVERPASS_URL];
 }

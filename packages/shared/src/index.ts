@@ -35,4 +35,5 @@ export * from './saved-trail-plan';
 export * from './hike';
 export * from './my-routes';
 export * from './plan-preparation';
+export * from './print-map';
 export * as offline from './offline';

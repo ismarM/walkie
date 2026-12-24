@@ -104,6 +104,11 @@ results are thin, for address-like queries or on explicit request), with an in-m
 (debounce, cancellation) feeds `PlaceSearch.tsx`; choosing a result only edits points (`route-draft.ts` `placePoint`/`replacePoint`, labels are not
 part of any fingerprint) and never calculates. Planner point edits keep the displayed route as stale. Optional one-shot "my location" uses
 `expo-location` in the foreground only. See [F5S spec](product/LOCATION_SEARCH.md).
+UI3 PDF export: `apps/mobile/src/export` draws the plan and its map pages as SVG on the phone (`pages.ts`, `map-drawing.ts`, pure functions fed
+by `preparePlan`), shows them in a WebView without scripts and makes the PDF from the same HTML (`export-native.ts`, loaded only when the build
+has the native packages). `POST /api/hikes/map-area` (`apps/api/src/print-map`) returns relief drawn from Terrain Tiles heights and OpenStreetMap
+features, from `catalogue/print-map` for catalogue routes or from Overpass with a 24 h memory cache for other areas. Only an area is sent, never the
+route. Public Overpass servers fail often, so list up to three in `OVERPASS_URL`. See [UI3 spec](product/UI3_IZVOZ_PDF.md).
 F6 verified trails (read-only): `packages/shared/src/trail/` holds the schema, a pure build/verification pipeline and the
 generated, bundled trails (`VERIFIED_TRAILS`, currently Lovrenška jezera and Storžič), built by `scripts/build-trails.ts`
 from committed OSM/elevation sources in `data/trails/` (`npm run trails:check` in `verify`). Route Details and 3D show a

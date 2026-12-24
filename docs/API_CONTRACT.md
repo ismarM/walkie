@@ -550,6 +550,20 @@ Additive; no existing endpoint changed. Schemas: `PlaceSearchRequestSchema`, `Pl
 - Remote provider: ORS Pelias `api.heigit.org/pelias/v1/autocomplete`, 4 s deadline, results cached in memory for 1 h, guard 40/min and 1 500/day.
   Queries and coordinates are never logged. `SavedPlan` gained optional `waypointLabels` (`PointLabel | null` per waypoint, display only).
 
+### UI3 map for the exported plan (`POST /api/hikes/map-area`)
+
+Additive. Schemas: `MapAreaRequestSchema`, `MapAreaResponseSchema` in `packages/shared/src/print-map/contract.ts`. Full rules: [UI3 spec](product/UI3_IZVOZ_PDF.md).
+
+- Request (≤ 1 KB JSON): `west`, `south`, `east`, `north` (degrees, inside Slovenia plus buffer, each side ≥ 0.002°), `width`, `height`
+  (100–2400 px, at most 3.6 million pixels), `features` (whether roads and paths are needed). Unknown fields are rejected. The route, plan
+  name and points are never sent.
+- Response: `relief` (`{png: base64, contourMeters, labels}` or `null`), `features` (`lines`, `areas`, `points` from OpenStreetMap, packed as whole
+  numbers of 0.00001°, or `null`), `names[]` (peaks, huts, passes, lakes from the bundled gazetteer).
+- `null` means "not available", never "nothing there". Features are all or nothing: one missing tile gives `null`. Provider failures are
+  **200** with `null` parts. `features` is also `null` when it was not asked for.
+- Errors: `400 INVALID_REQUEST`, `413`, `429 MAP_RATE_LIMITED` (+ `Retry-After`; 30/min per client).
+- Sources: Terrain Tiles on AWS for heights; `catalogue/print-map` for catalogue routes; Overpass (`OVERPASS_URL`, tried in turn, 25 s in total) elsewhere.
+
 ## F5P hiker profile — 2026-12-06
 
 No HTTP or gRPC contract change. The profile is stored by the mobile client directly in Firestore

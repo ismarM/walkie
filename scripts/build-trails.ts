@@ -14,7 +14,7 @@ import { buildTrail, elevationSamplePoints, TrailBuildError, type ElevationFile,
 const ROOT = join(__dirname, '..');
 const SOURCES = join(ROOT, 'data/trails');
 const OUTPUT = join(ROOT, 'packages/shared/src/trail/data');
-const OVERPASS = ['https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass-api.de/api/interpreter'];
+const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.openstreetmap.fr/api/interpreter'];
 const AGENT = {'User-Agent': 'walkie-trail-build'};
 
 const read = <T>(file: string): T => JSON.parse(readFileSync(file, 'utf8')) as T;

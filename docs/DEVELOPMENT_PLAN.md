@@ -327,7 +327,8 @@ Done when foreground navigation works on a physical device.
 
 ## M6 – Map Export
 
-Planned — no tracked specification yet.
+Implemented as [UI3 "Izvozi"](product/UI3_IZVOZ_PDF.md) (approved 2026-12-24); iPhone and print check pending
+([verification](testing/UI3_VERIFICATION.md)). GPX export is not included.
 
 Goal: Let users save and print the planned hiking route.
 
