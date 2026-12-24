@@ -48,8 +48,8 @@ export function useCloudFavorites(uid: string) {
       finally {setImporting(false);}
     })();
   }, [importIds, store.busy, store.ready, importing]);
-  return {ids, ready:store.ready, busy:store.busy || importing, error:error ?? (store.status.startsWith('Brez povezave') || store.status.startsWith('Konflikt') || store.status.startsWith('Lokalnih') ? store.status : null),
+  return {ids, ready:store.ready, synced:store.synced, busy:store.busy || importing, error:error ?? (store.status.startsWith('Brez povezave') || store.status.startsWith('Konflikt') || store.status.startsWith('Lokalnih') ? store.status : null),
     toggle(id:string) {if (!(known.includes(id) || isCatalogueRouteId(id))) return; void write(id, ids.includes(id));},
-    retry() {setError(null); if (failed.current) void write(failed.current.id, failed.current.deleted); else void store.sync();},
+    retry() {setError(null); if (failed.current) void write(failed.current.id, failed.current.deleted); else void store.retry();},
   };
 }

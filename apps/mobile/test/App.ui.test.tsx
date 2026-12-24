@@ -16,6 +16,7 @@ import { act, fireEvent, render, renderHook, screen, userEvent, waitFor, within 
 import { File, Paths } from 'expo-file-system';
 import { PlanClientError, requestPlan } from '../src/api';
 import type { HikePlanResponse } from '@walkie/shared';
+import { openPlanner } from './planner-entry';
 import App from '../App';
 import { favoriteStorage } from '../src/favorite-storage';
 import { usePlanningSession } from '../src/use-planning-session';
@@ -61,7 +62,7 @@ afterEach(() => { if (oldUrl === undefined) delete process.env.EXPO_PUBLIC_API_U
 // Home is now the approved entry screen. Legacy scenarios enter the unchanged planner.
 async function renderPlanner() {
   await render(<App />);
-  await fireEvent.press(screen.getByRole('tab', {name:'Načrtuj pot'}));
+  await openPlanner();
 }
 
 test('Home H1: starts with routes, no hidden map mount and no automatic network requests', async () => {
@@ -80,7 +81,7 @@ test('Home H4: selecting a verified route populates the real planner without req
   await fireEvent.press(screen.getByRole('tab', {name:'Domov'}));
   await fireEvent.press(screen.getByRole('button', {name:'Podrobnosti: Lovrenška jezera'}));
   await fireEvent.press(screen.getByRole('button', {name:'Uredi pot'}));
-  expect(screen.getByRole('tab', {name:'Načrtuj pot'})).toBeSelected();
+  expect(screen.getByRole('tab', {name: 'Poti'})).toBeSelected();
   expect(screen.queryByLabelText('Išči pohodniške poti')).toBeNull();
   expect(screen.getAllByTestId('marker').map(marker => marker.props.coordinate)).toEqual([
     {latitude:46.53480,longitude:15.37920}, {latitude:46.48336,longitude:15.31557},
@@ -168,7 +169,7 @@ test('Home H5: returning Home preserves plan, date, map, preparation preferences
   expect(screen.queryByRole('checkbox')).toBeNull();
   expect(screen.queryByTestId('native-map')).toBeNull();
   await fireEvent.changeText(screen.getByLabelText('Išči pohodniške poti'), 'maribor');
-  await fireEvent.press(screen.getByRole('tab', {name:'Načrtuj pot'}));
+  await openPlanner();
   expect(screen.getByLabelText('Razdalja: 4,3 km')).toBeTruthy();
   expect(screen.getByLabelText('Datum pohoda (LLLL-MM-DD)')).toHaveDisplayValue(previousDate);
   expect(fit).toHaveBeenCalledTimes(fits);
@@ -199,7 +200,7 @@ test('Phase 1B saving a favorite and filtering Home preserve the existing plan a
   expect(screen.getByRole('button', {name:'Odstrani iz priljubljenih: Lovrenška jezera'})).toBeSelected();
   await fireEvent.press(screen.getByRole('button', {name:'Prikaži priljubljene poti'}));
   expect(screen.getAllByRole('button', {name:/^Podrobnosti:/})).toHaveLength(1);
-  await fireEvent.press(screen.getByRole('tab', {name:'Načrtuj pot'}));
+  await openPlanner();
   expect(screen.getByLabelText('Razdalja: 4,3 km')).toBeTruthy();
   await enterPreparation();
   expect(screen.getByRole('checkbox', {name:WATER}).props.accessibilityState.checked).toBe(true);
@@ -214,7 +215,7 @@ test('Home H5: a pending planning result can complete on Home; a new preset reje
   await fireEvent.press(screen.getByRole('tab', {name:'Domov'}));
   await act(async () => first.resolve(plan));
   expect(screen.getByTestId('home-screen')).toBeTruthy();
-  await fireEvent.press(screen.getByRole('tab', {name:'Načrtuj pot'}));
+  await openPlanner();
   expect(screen.getByLabelText('Razdalja: 4,3 km')).toBeTruthy();
   const obsolete=deferred(); request.mockReturnValueOnce(obsolete.promise);
   await userEvent.press(screen.getByRole('button', {name:'Načrtuj pot'}));
@@ -242,12 +243,15 @@ test('Home H5: Android Back returns planner to Home without invalidation, and Ho
     const app = await render(<App />);
     expect(handlers).toHaveLength(1);
     expect(handlers[0]!({type:'hardwareBackPress',timeStamp:Date.now()})).toBe(false);
-    await fireEvent.press(screen.getByRole('tab', {name:'Načrtuj pot'}));
+    await openPlanner();
     await choosePoints();
     await act(async () => {expect(handlers.at(-1)!({type:'hardwareBackPress',timeStamp:Date.now()})).toBe(true);});
+    expect(screen.getByTestId('route-details-screen')).toBeTruthy(); // UI1: the first Planner visit came from Details.
+    await act(async () => {expect(handlers.at(-1)!({type:'hardwareBackPress',timeStamp:Date.now()})).toBe(true);});
+    expect(screen.getByTestId('home-screen')).toBeTruthy();
     expect(screen.getByRole('tab', {name:'Domov'})).toBeSelected();
     expect(handlers[0]!({type:'hardwareBackPress',timeStamp:Date.now()})).toBe(false);
-    await fireEvent.press(screen.getByRole('tab', {name:'Načrtuj pot'}));
+    await openPlanner();
     expect(screen.getAllByTestId('marker')).toHaveLength(2);
     await app.unmount(); expect(remove).toHaveBeenCalledTimes(1);
   } finally {subscription.mockRestore();}
@@ -689,7 +693,7 @@ test('Recovery editing the route after back removes preparation until replanned;
 test('M2A A2/A5: repeated tabs keep one map instance and hidden sessions exclude touches/accessibility', async () => {
   await renderPlanner(); await choosePoints();
   const mapInstance = screen.getByTestId('native-map');
-  for (let i = 0; i < 3; i++) await fireEvent.press(screen.getByRole('tab', {name:'Načrtuj pot'}));
+  for (let i = 0; i < 3; i++) await openPlanner();
   expect(screen.getByTestId('native-map')).toBe(mapInstance);
   await fireEvent.press(screen.getByRole('tab', {name:'Domov'}));
   const hidden = screen.getByTestId('planner-screen', {includeHiddenElements:true});
@@ -698,7 +702,7 @@ test('M2A A2/A5: repeated tabs keep one map instance and hidden sessions exclude
   expect(hidden.props.accessibilityElementsHidden).toBe(true);
   expect(hidden.props.importantForAccessibility).toBe('no-hide-descendants');
   expect(screen.queryByLabelText('Datum pohoda (LLLL-MM-DD)')).toBeNull();
-  await fireEvent.press(screen.getByRole('tab', {name:'Načrtuj pot'}));
+  await openPlanner();
   expect(screen.getByTestId('native-map')).toBe(mapInstance);
   const active = screen.getByTestId('planner-screen');
   expect(active.props.pointerEvents).toBe('auto');
@@ -752,7 +756,7 @@ test('M2B B3/B5: browsing Details and saving a shared favorite preserve Home sea
   expect(screen.getByLabelText('Išči pohodniške poti')).toHaveDisplayValue('storzic');
   expect(screen.getAllByRole('button',{name:/^Podrobnosti:/})).toHaveLength(1);
   expect(screen.getByRole('button',{name:'Odstrani iz priljubljenih: Storžič'})).toBeSelected();
-  await fireEvent.press(screen.getByRole('tab',{name:'Načrtuj pot'}));
+  await openPlanner();
   expect(screen.getByTestId('native-map')).not.toBe(mapInstance); // Native map remounts; session and markers are checked below.
   expect(screen.getByLabelText('Datum pohoda (LLLL-MM-DD)')).toHaveDisplayValue(previousDate);
   expect(screen.getByLabelText('Razdalja: 4,3 km')).toBeTruthy();
@@ -770,7 +774,7 @@ test('M2B B3: pending planning completes while browsing Details without replacem
   await act(async () => pending.resolve(plan));
   expect(screen.getByTestId('route-details-screen')).toBeTruthy();
   expect(screen.queryByRole('button',{name:'Odpri pripravo'})).toBeNull();
-  await fireEvent.press(screen.getByRole('tab',{name:'Načrtuj pot'}));
+  await openPlanner();
   expect(screen.getByLabelText('Razdalja: 4,3 km')).toBeTruthy();
   expect(screen.getAllByTestId('marker').map(item => item.props.coordinate)).toEqual([{latitude:46,longitude:14},{latitude:47,longitude:15}]);
   expect(request).toHaveBeenCalledTimes(1);
@@ -870,7 +874,7 @@ test('M2B B4: a delayed replacement callback cannot overwrite inputs after leavi
   try {
     await fireEvent.press(screen.getByRole('button',{name:'Uredi pot'}));
     const replace = alert.mock.calls[0]![2]!.find(button => button.text === 'Zamenjaj izbiro')!;
-    await fireEvent.press(screen.getByRole('tab',{name:'Načrtuj pot'}));
+    await openPlanner();
     await fireEvent.changeText(screen.getByLabelText('Datum pohoda (LLLL-MM-DD)'),'2028-02-29');
     await act(async () => replace.onPress!());
     expect(screen.getAllByTestId('marker').map(item => item.props.coordinate)).toEqual([{latitude:46,longitude:14},{latitude:47,longitude:15}]);
@@ -922,7 +926,7 @@ test('M2C C1: hidden new result defers fitting to return layout, then ordinary t
   await fireEvent.press(screen.getByRole('button',{name:'Podrobnosti: Storžič'}));
   fit.mockClear(); await act(async () => pending.resolve(plan));
   expect(fit).not.toHaveBeenCalled();
-  await fireEvent.press(screen.getByRole('tab',{name:'Načrtuj pot'}));
+  await openPlanner();
   expect(fit).not.toHaveBeenCalled();
   await fireEvent(screen.getByTestId('native-map'),'mapReady'); // Remounted native boundary becomes ready before layout.
   await fireEvent(screen.getByTestId('native-map'),'layout',{nativeEvent:{layout:{width:390,height:300}}});
@@ -930,7 +934,7 @@ test('M2C C1: hidden new result defers fitting to return layout, then ordinary t
   const coordinates=screen.getByTestId('route-line').props.coordinates;
   expect(fit).toHaveBeenLastCalledWith(coordinates,expect.anything());
   await fireEvent.press(screen.getByRole('tab',{name:'Domov'}));
-  await fireEvent.press(screen.getByRole('tab',{name:'Načrtuj pot'}));
+  await openPlanner();
   await fireEvent(screen.getByTestId('native-map'),'mapReady'); // Remounted native boundary becomes ready before layout.
   await fireEvent(screen.getByTestId('native-map'),'layout',{nativeEvent:{layout:{width:390,height:300}}});
   expect(fit).toHaveBeenCalledTimes(1);
@@ -987,7 +991,7 @@ test('M3C online list/details navigation preserves a completed plan, map, prepar
     await fireEvent.press(screen.getByRole('button',{name:'Dodaj med priljubljene: Storžič'}));
     await fireEvent.press(screen.getByRole('button',{name:'Nazaj na prejšnji zaslon'}));
     expect(screen.getByRole('button',{name:'Odstrani iz priljubljenih: Storžič'})).toBeSelected();
-    await fireEvent.press(screen.getByRole('tab',{name:'Načrtuj pot'}));
+    await openPlanner();
     expect(screen.getByTestId('native-map')).not.toBe(mapInstance); // Native map remounts; session and markers are checked below.
     expect(screen.getByLabelText('Razdalja: 4,3 km')).toBeTruthy();
     await enterPreparation();

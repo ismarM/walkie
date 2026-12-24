@@ -17,9 +17,13 @@ import { publishedRouteSummary } from '../home-routes';
 import { HikingResults } from '../components/HikingResults';
 import { mapCoordinates, mapSelectionHint } from '../planning';
 import type { PlanningSession } from '../use-planning-session';
+import { PlannerSaveCard } from '../saved/PlannerSaveCard';
+import type { PlannerSave } from '../saved/use-planner-save';
 
 const INITIAL_CENTRE = {latitude: 46.15, longitude: 14.8};
-export function PlannerScreen({session, active, onPrepare, onView3D, suspendMap = false, draftPoints = 0, onResumeDraft, onStartHike}: {
+export function PlannerScreen({session, active, onPrepare, onView3D, suspendMap = false, draftPoints = 0, onResumeDraft, onStartHike, save}: {
+  /** UI1: saves the shown calculation in "Moje poti". */
+  save?: PlannerSave;
   // F7: start a hike on exactly the calculated route (no recalculation).
   onStartHike?: (source: HikeSource | null) => void;
   session: PlanningSession; active: boolean; suspendMap?: boolean; onPrepare: () => void; onView3D: () => void;
@@ -175,6 +179,7 @@ export function PlannerScreen({session, active, onPrepare, onView3D, suspendMap 
       {plan && !stale ? <HikingResults key={`results-${planRevision}`} plan={plan} pace={session.schedule.state.pace} onPrepare={() => onPrepare()}>
         <Button title="Ogled v 3D" icon="terrain" variant="primary" onPress={onView3D} />
         {onStartHike && <Button title="Začni pohod" icon="play" onPress={() => onStartHike(sourceFromPlanner(session, session.selectedRoute?.name ?? 'Moj pohod'))} />}
+        {save && <PlannerSaveCard save={save} />}
         {planButton}{coordinateDetails}
       </HikingResults> : <>
         {planButton}

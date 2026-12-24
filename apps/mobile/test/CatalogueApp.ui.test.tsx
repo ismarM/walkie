@@ -131,7 +131,7 @@ test('C4 app: Home → Raziskuj (area preset) → filter → route Details → b
   expect(screen.getByTestId('discover-count').props.children.join('')).toBe(narrowed);
   expect(within(screen.getByTestId('discover-active-chips')).getByRole('button', {name: 'Odstrani filter: do 5 km'})).toBeTruthy();
   // Home again: a collection opens Raziskuj on that collection
-  await fireEvent.press(screen.getByRole('button', {name: 'Nazaj na domov'}));
+  await fireEvent.press(screen.getByRole('button', {name: 'Nazaj na prejšnji zaslon'}));
   await waitFor(() => expect(screen.getByTestId('collection-loops')).toBeTruthy());
   await fireEvent.press(screen.getByRole('button', {name: 'Prikaži vse: Krožne poti'}));
   await waitFor(() => expect(screen.getByTestId('discover-count').props.children.join('')).toBe(`${index.routes.filter(r => r.loop && r.holds.length === 0).length} poti`));

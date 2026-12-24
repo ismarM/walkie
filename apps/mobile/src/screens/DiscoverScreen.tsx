@@ -151,7 +151,7 @@ export function DiscoverScreen({preset, presetKey, onBack, onSelectCatalogue, ac
   return <View testID="discover-root" style={styles.root}>
     <ForestHeader style={[styles.header, {paddingLeft: Math.max(14, insets.left), paddingRight: Math.max(14, insets.right)}]}>
       <View style={styles.titleRow}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Nazaj na domov" onPress={onBack} style={styles.back}><Icon name="chevron-left" size={28} color={colors.onForest} /></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Nazaj na prejšnji zaslon" onPress={onBack} style={styles.back}><Icon name="chevron-left" size={28} color={colors.onForest} /></Pressable>
         <Text accessibilityRole="header" style={styles.title}>Raziskuj</Text>
       </View>
       <View style={styles.search}>

@@ -1,13 +1,13 @@
-import { decodePolyline } from '@walkie/shared';
+import { decodePolyline, type LngLat } from '@walkie/shared';
 
 // F6C C4: the small "terrain card" drawing. A catalogue route has no photograph, but it does have a measured line: the encoded
 // overview (≤ 48 points) is drawn as a quiet trace on its card. Pure geometry here; `RouteTrace.tsx` renders the segments.
 export type TraceSegment = {x: number; y: number; length: number; angleDeg: number};
 export type Trace = {segments: TraceSegment[]; start: {x: number; y: number}; end: {x: number; y: number}};
 
-/** Fit the overview into width × height (aspect kept, centred, `pad` px margin). Longitude is scaled by cos(latitude). */
-export function traceOf(overview: string, width: number, height: number, pad = 6, maxPoints = 26): Trace | null {
-  const all = decodePolyline(overview);
+/** Fit an encoded overview or a list of points into width × height (aspect kept, centred, `pad` px margin). Longitude is scaled by cos(latitude). */
+export function traceOf(line: string | readonly LngLat[], width: number, height: number, pad = 6, maxPoints = 26): Trace | null {
+  const all = typeof line === 'string' ? decodePolyline(line) : line;
   // A card is small: thin the line (ends kept) so a screen of cards stays light on the native view tree.
   const step = Math.max(1, Math.ceil((all.length - 1) / (maxPoints - 1)));
   const points = all.filter((_, i) => i % step === 0 || i === all.length - 1);

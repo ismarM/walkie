@@ -6,7 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { buildNavLine, pointOnLine, type Fix, type HikeSource } from '@walkie/shared';
 import { HikeProvider, useHike } from '../src/hike/HikeProvider';
 import { HikeHomeCard, HikeScreen } from '../src/hike/HikeScreen';
-import { HikeHistoryScreen } from '../src/hike/HikeHistoryScreen';
+import { CompletedTab } from '../src/my-routes/CompletedTab';
 import { createHikeStore, memoryHikeFiles } from '../src/hike/hike-store';
 import type { AccessResult, LocationSource } from '../src/hike/location-source';
 
@@ -133,22 +133,25 @@ test('after the app is closed the hike is only offered: Nadaljuj is required, Za
   expect(second.watching()).toBe(1); expect(screen.getByTestId('hike-active')).toBeTruthy();
 });
 
-test('Moji pohodi lists finished hikes from this phone and deletes one or all', async () => {
+test('Opravljeni (UI1 AC5) lists finished hikes from this phone and deletes one or all', async () => {
   const alert = jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => { buttons?.find(b => b.style === 'destructive')?.onPress?.(); });
   const h = setup();
   const make = (id: string, started: number) => ({v: 1 as const, id, uid: 'u1', plan: {kind: 'ors' as const, planId: null, name: `Pohod ${id}`}, track: [] as [number, number, number, number][],
     summary: {startedAt: started, finishedAt: started + 3_600_000, elapsedSeconds: 3600, movingSeconds: 3000, plannedElapsedSeconds: 3500, routeWalkedMeters: 2900, routeLengthMeters: 3000, trackMeters: 3100,
       profileAscentMeters: null, plannedAscentMeters: 120, gaps: [], offRouteWarnings: 0}});
   await h.store.finish(make('a', now)); await h.store.finish(make('b', now + 86_400_000)); await h.store.finish(make('c', now + 2 * 86_400_000));
-  await render(<SafeAreaProvider initialMetrics={metrics}><HikeProvider uid="u1" deps={h.deps}><HikeHistoryScreen active onBack={() => undefined} /></HikeProvider></SafeAreaProvider>);
+  await render(<SafeAreaProvider initialMetrics={metrics}><HikeProvider uid="u1" deps={h.deps}><CompletedTab active /></HikeProvider></SafeAreaProvider>);
   await flush(); await flush();
   expect(screen.getByText(/Sledi so shranjene samo na tem telefonu/)).toBeTruthy();
   expect(screen.getByText('Pohod a')).toBeTruthy(); expect(screen.getByText('Pohod b')).toBeTruthy();
-  await fireEvent.press(screen.getByLabelText('Izbriši: Pohod a')); await flush(); await flush();
+  expect(screen.queryByText('Povzetek pohoda')).toBeNull(); expect(screen.queryByText('Zabeležena sled (približno)')).toBeNull();
+  await fireEvent.press(screen.getByLabelText('Povzetek pohoda: Pohod a'));
+  expect(screen.getByText('Zabeležena sled (približno)')).toBeTruthy();   // the existing summary
+  await fireEvent.press(screen.getByLabelText('Izbriši sled: Pohod a')); await flush(); await flush();
   expect(screen.queryByText('Pohod a')).toBeNull(); expect(screen.getByText('Pohod b')).toBeTruthy(); expect(screen.getByText('Pohod c')).toBeTruthy();
   expect(await h.store.listFinished('u1')).toHaveLength(2);
   await fireEvent.press(screen.getByLabelText('Izbriši vse sledi')); await flush(); await flush();
   expect(await h.store.listFinished('u1')).toHaveLength(0);
-  expect(screen.getByText('Še ni shranjenih pohodov.')).toBeTruthy();
+  expect(screen.getByText('Tu bodo tvoji pohodi.')).toBeTruthy();
   expect(alert).toHaveBeenCalledTimes(2);
 });

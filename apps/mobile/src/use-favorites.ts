@@ -49,7 +49,7 @@ export function useFavorites(accountId?: string) {
     return () => {mounted.current = false;};
   }, []);
 
-  return {ids, ready, busy, error,
+  return {ids, ready, synced: ready, busy, error,
     toggle(id: string) {
       if (!ready || pending.current || !(knownIds.includes(id) || isCatalogueRouteId(id))) return;
       void save(ids.includes(id) ? ids.filter(item => item !== id) : [...ids, id]);

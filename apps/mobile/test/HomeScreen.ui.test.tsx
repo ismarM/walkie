@@ -231,7 +231,7 @@ test.each([[320, 1], [375, 1], [390, 1], [430, 1], [390, 2], [844, 1]])('Home H6
   const navigate = jest.fn();
   await render(<SafeAreaProvider initialMetrics={metrics}><HomeNavigation screen="home" onNavigate={navigate} /></SafeAreaProvider>);
   expect(screen.getByRole('tab', {name: 'Domov'})).toBeSelected();
-  expect(screen.getByRole('tab', {name: 'Načrtuj pot'})).not.toBeSelected();
-  await act(async () => {await fireEvent.press(screen.getByRole('tab', {name: 'Načrtuj pot'}));});
-  expect(navigate).toHaveBeenCalledWith('planner');
+  expect(screen.getByRole('tab', {name: 'Poti'})).not.toBeSelected();
+  await act(async () => {await fireEvent.press(screen.getByRole('tab', {name: 'Poti'}));});
+  expect(navigate).toHaveBeenCalledWith('savedPlans');
 });

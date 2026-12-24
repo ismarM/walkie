@@ -1,24 +1,24 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { homeStrings } from '../strings';
+import { homeStrings, myRoutesStrings } from '../strings';
 import { colors } from '../theme';
 import { Icon } from './ui';
 import type { ScreenName } from '../navigation';
 
 export function HomeNavigation({screen, onNavigate}: {
-  screen: ScreenName; onNavigate: (screen: 'home' | 'planner' | 'profile') => void;
+  screen: ScreenName; onNavigate: (screen: 'home' | 'savedPlans' | 'profile') => void;
 }) {
   const insets = useSafeAreaInsets();
   return <View accessibilityRole="tablist" style={[styles.bar, {paddingBottom: Math.max(8, insets.bottom),
     paddingLeft: Math.max(16, insets.left), paddingRight: Math.max(16, insets.right)}]}>
-    {(['home', 'planner', 'profile'] as const).map(destination => {
-      const selected = destination === 'home' ? (screen === 'home' || screen === 'catalogue' || screen === 'discover' || screen === 'routeDetails') : destination === 'profile' ? screen === 'profile' : (screen === 'planner' || screen === 'preparation' || screen === 'createRoute');
+    {(['home', 'savedPlans', 'profile'] as const).map(destination => {
+      const selected = destination === 'home' ? (screen === 'home' || screen === 'catalogue' || screen === 'discover' || screen === 'routeDetails') : destination === 'profile' ? screen === 'profile' : (screen === 'savedPlans' || screen === 'planner' || screen === 'createRoute' || screen === 'trailPlan' || screen === 'preparation');
       return <Pressable key={destination} accessibilityRole="tab" accessibilityState={{selected}}
-        accessibilityLabel={destination === 'profile' ? 'Profil' : destination === 'home' ? homeStrings.home : homeStrings.planner}
+        accessibilityLabel={destination === 'profile' ? 'Profil' : destination === 'home' ? homeStrings.home : myRoutesStrings.navigation}
         onPress={() => onNavigate(destination)} style={({pressed}) => [styles.tab, pressed && styles.pressed]}>
         <View style={[styles.icon, selected && styles.selected]}><Icon name={destination === 'home' ? (selected ? 'home' : 'home-outline') : destination === 'profile' ? 'account-outline' : 'map-marker-path'}
           size={27} color={selected ? colors.primary : colors.muted} /></View>
-        <Text style={[styles.label, selected && styles.selectedLabel]}>{destination === 'profile' ? 'Profil' : destination === 'home' ? homeStrings.home : homeStrings.planner}</Text>
+        <Text style={[styles.label, selected && styles.selectedLabel]}>{destination === 'profile' ? 'Profil' : destination === 'home' ? homeStrings.home : myRoutesStrings.navigation}</Text>
       </Pressable>;
     })}
   </View>;

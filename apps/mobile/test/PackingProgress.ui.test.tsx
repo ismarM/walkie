@@ -8,7 +8,7 @@ import { requestForecast } from '../src/api';
 import { PreparationPanel } from '../src/PreparationPanel';
 import { PackingProgressProvider, packingStorageKey } from '../src/packing-progress';
 import { emptyScheduleState, usePlanSchedule } from '../src/plan-schedule';
-import { SavedPlansScreen } from '../src/saved/SavedPlansScreen';
+import { SavedPlansHarness, deletePlan } from './my-routes-harness';
 import { PlansStoreProvider } from '../src/saved/PlansStoreProvider';
 import { usePlanningSession } from '../src/use-planning-session';
 import { homeRoutes } from '../src/home-routes';
@@ -119,7 +119,7 @@ test('the card explains that recommendations are conservative guidance', async (
   await view.unmount();
 });
 
-// Planner wiring: "Shrani trenutni načrt" binds the ticks to the saved plan; deleting the plan removes its progress.
+// Planner wiring: "Shrani v Moje poti" binds the ticks to the saved plan; deleting the plan removes its progress.
 const start = {latitude: 46, longitude: 14}, end = {latitude: 47, longitude: 15};
 const results: HikePlanResponse = {route: {distanceMeters: 1000, durationSeconds: 600, geometry: {type: 'LineString', coordinates: [[14, 46], [15, 47]]}},
   weather: {status: 'unavailable', samples: []}, pointsOfInterest: {status: 'unavailable', items: []}, warnings: []};
@@ -129,7 +129,7 @@ const seed = SavedPlanSchema.parse({id: 'seed', name: 'Seed', routeId: null, geo
 let planner: ReturnType<typeof usePlanningSession>;
 function Planner() {
   planner = usePlanningSession();
-  return <PlansStoreProvider uid={UID}><SavedPlansScreen session={planner} onOpen={() => {}} /></PlansStoreProvider>;
+  return <PlansStoreProvider uid={UID}><SavedPlansHarness session={planner} /></PlansStoreProvider>;
 }
 test('Moje poti: saving binds the ticks shown to the new plan (the opened plan keeps its own); deleting removes the progress', async () => {
   const view = await render(<PackingProgressProvider uid={UID}><Planner /></PackingProgressProvider>);
@@ -137,7 +137,7 @@ test('Moje poti: saving binds the ticks shown to the new plan (the opened plan k
   await act(async () => { planner.restore(seed); });
   expect(planner.schedule.state.planId).toBe('seed');
   await act(async () => { planner.schedule.setPacked(['water', 'phone']); });
-  await fireEvent.press(screen.getByText('Shrani trenutni načrt'));
+  await fireEvent.press(screen.getByRole('button', {name: 'Shrani v Moje poti'}));
   await waitFor(() => expect(planner.schedule.state.planId).toMatch(/^plan-/));
   const id = planner.schedule.state.planId!;
   expect(planner.schedule.state.packed).toEqual(['water', 'phone']);
@@ -145,8 +145,7 @@ test('Moje poti: saving binds the ticks shown to the new plan (the opened plan k
   await waitFor(async () => expect((await stored())[id].items).toEqual(['water']));
   expect((await stored())['seed'].items).toEqual(['water', 'phone']);
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-  await fireEvent.press(screen.getByText(/^Izbriši: Moj pohod/));
-  await act(async () => alert.mock.calls[0]![2]![1]!.onPress?.());
+  await deletePlan('Moj pohod', alert, act);
   await waitFor(async () => expect(id in await stored()).toBe(false));
   expect('seed' in await stored()).toBe(true);
   await view.unmount();
