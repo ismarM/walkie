@@ -9,6 +9,8 @@ implementing mobile screens.
 - [Navigation map](Walkie-Map.png)
 - [Preparation / profile](Walkie-detail-profile.png)
 
+The newer, simplified design of the app's main flow is in [openpencil](openpencil/README.md).
+
 Preserve the forest-green palette, topographic header texture, rounded light
 cards, mountain photography, typography hierarchy, icon styling, spacing and
 bottom navigation shown in these references.
