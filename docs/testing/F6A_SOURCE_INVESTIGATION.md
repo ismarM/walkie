@@ -7,7 +7,7 @@ No application code, catalogue data, `.env` file or dependency was changed. No t
 
 - **Published itineraries** (text reference only, nothing copied): Hribi.net Lovrenc → Lovrenška jezera (pohodnik38) and
   Dom pod Storžičem → Storžič čez Škarjev rob; Turizem Bled "Ojstrica"; Marprom "Piramida". Fetched 2026-12-06.
-- **OSM geometry**: Overpass (`maps.mail.ru` mirror and `overpass-api.de`; `overpass-api.de` was intermittently at capacity),
+- **OSM geometry**: Overpass (a public mirror that is no longer used, and `overpass-api.de`; `overpass-api.de` was intermittently at capacity),
   OSM base `2026-12-06T20:41:38Z`. Hiking/foot relations were searched in a bounding box around each route. Candidate
   relation members were chained in member order, reversing ways where needed, joining ends ≤ 15 m apart and never
   bridging gaps. Key points are OSM nodes/ways (peaks, huts, localities, guideposts, wetland outline).

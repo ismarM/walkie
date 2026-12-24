@@ -35,7 +35,7 @@ required, as designed (D1). Autocomplete is used (cheaper, as-you-type); `forceR
 supported); not a blocker.**
 
 ### S2 — local OSM gazetteer
-Source: Overpass queries restricted to Slovenia (`area:3600218657`), mirror `maps.mail.ru/osm/tools/overpass` (OSM base timestamp 2026-12-06T14:43Z)
+Source: Overpass queries restricted to Slovenia (`area:3600218657`), through a public mirror that is no longer used (OSM base timestamp 2026-12-06T14:43Z)
 because `overpass-api.de` was unreachable from the build sandbox and two other mirrors returned 500. Peaks had to be fetched in latitude/longitude
 bands (one query times out). Dataset built by `scripts/build-places-dataset.mjs` (documented, reproducible) into `apps/api/data/places-si.json`.
 

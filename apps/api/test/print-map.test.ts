@@ -92,6 +92,9 @@ test('AC7: Overpass servers are tried in turn; an early stop or an error is a fa
   assert.equal(elements.length, 1); assert.equal(bodies.length, 2);
   assert.match(new URLSearchParams(bodies[0]).get('data')!, /^\[out:json\]\[timeout:25\]\[bbox:46\.\d+,13\.\d+,46\.\d+,13\.\d+\];/);
   await assert.rejects(fetchMapElements(tiles, {fetcher, endpoints: ['https://first.test']}), /http_504/);
+  const elsewhere = (async (url: string, init: RequestInit) => url.includes('first') ? new Response(JSON.stringify({elements: []})) : fetcher(url, init)) as typeof fetch;
+  assert.deepEqual((await fetchMapElements(tiles, {fetcher: elsewhere, endpoints: ['https://first.test', 'https://second.test']})).elements, elements);
+  await assert.rejects(fetchMapElements(tiles, {fetcher: elsewhere, endpoints: ['https://first.test']}), /empty/);
   assert.throws(() => parseOverpass(JSON.stringify({remark: 'runtime error: Query timed out', elements: []})), /incomplete/);
   assert.throws(() => parseOverpass('<html>')); assert.ok(!mapFeaturesQuery(area).includes('undefined'));
 });

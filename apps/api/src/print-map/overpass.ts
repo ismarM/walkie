@@ -50,7 +50,10 @@ export async function fetchMapElements(tiles: readonly TileXY[], {fetcher = fetc
       const response = await fetcher(endpoint, {method: 'POST', headers: OVERPASS_HEADERS, body,
         signal: AbortSignal.timeout(Math.max(1, Math.round(remaining / (endpoints.length - index))))});
       if (!response.ok) { await response.body?.cancel(); throw new Error(`http_${response.status}`); }
-      return parseOverpass(await readLimited(response));
+      const result = parseOverpass(await readLimited(response));
+      // A server that holds only another country answers without an error and without data; that is not a place without paths.
+      if (!result.elements.length) throw new Error('empty');
+      return result;
     } catch (error) { last = error; }
   }
   throw last;

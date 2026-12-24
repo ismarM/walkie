@@ -32,8 +32,8 @@ The real page code and real map data were printed to PDF on Linux with WebKitGTK
 
 A4, no empty extra pages. Loading the maps took 2–4 s, drawing under 0.1 s, and the page is 1–3 MB. No Overpass request was made.
 
-A live request for an area without prepared data (Brežice), one server at a time: `maps.mail.ru` answered in 7.9 s with all
-features; `overpass-api.de` could not be reached; `overpass.private.coffee` answered 504. In both failed cases the relief still
+A live request for an area without prepared data (Brežice), one server at a time: `overpass.openstreetmap.fr` answered in 1.7 s with all
+features; `overpass-api.de` could not be reached; `overpass.private.coffee` and `overpass.kumi.systems` answered 504. In these cases the relief still
 arrived and the roads were reported as missing.
 
 ## Acceptance criteria
@@ -58,6 +58,7 @@ arrived and the roads were reported as missing.
 ## Known limits
 
 - **Own routes depend on public Overpass servers**, which often fail. Listing up to three in `OVERPASS_URL` (`apps/api/.env`) helps.
+  List only servers with worldwide data: `overpass.osm.ch` has only Switzerland and answers with nothing, which counts as a failure.
 - The map is as good as OpenStreetMap: paths that nobody has mapped are missing. The page says so.
 - The preview needs a connection for the maps. A PDF that was already made does not.
 

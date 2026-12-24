@@ -223,6 +223,9 @@ test('F4: Overpass instance is a server-side setting; only HTTPS without credent
   for (const bad of ['http://overpass.example/api', 'https://u:p@overpass.example/api', 'not a url', ' ']) assert.equal(overpassUrl({OVERPASS_URL: bad}), DEFAULT_OVERPASS_URL);
   assert.deepEqual(overpassUrls({OVERPASS_URL: 'https://a.example/api, http://bad.example/api, https://b.example/api'}),
     ['https://a.example/api', 'https://b.example/api']);
+  for (const excluded of ['https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://MAIL.RU/api', 'https://maps.mail.ru./api'])
+    assert.deepEqual(overpassUrls({OVERPASS_URL: `${excluded}, https://a.example/api`}), ['https://a.example/api']);
+  assert.equal(overpassUrl({OVERPASS_URL: 'https://notmail.ru/api'}), 'https://notmail.ru/api');
 });
 
 test('F4 reliability: a fast transient failure is retried once on the same instance', async () => {
