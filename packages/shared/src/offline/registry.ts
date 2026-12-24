@@ -56,8 +56,8 @@ export const MAPTERHORN_TERRAIN_PLANET = known({
  * recommend over hotlinking; the Tile Usage Policy could not be retrieved, so offline redistribution is UNVERIFIED. No contours, no DEM.
  */
 export const PROTOMAPS_BASEMAP = known({
-  id: 'protomaps-basemap', version: '20261210', name: 'Protomaps basemap (OpenStreetMap)', kind: 'basemap-vector', format: 'pbf', encoding: null,
-  tileSize: 512, minZoom: 0, maxZoom: 15, access: {type: 'pmtiles-range', url: 'https://build.protomaps.com/20261210.pmtiles'},
+  id: 'protomaps-basemap', version: '20261224', name: 'Protomaps basemap (OpenStreetMap)', kind: 'basemap-vector', format: 'pbf', encoding: null,
+  tileSize: 512, minZoom: 0, maxZoom: 15, access: {type: 'pmtiles-range', url: 'https://build.protomaps.com/20261224.pmtiles'},
   licence: {name: 'ODbL 1.0 (OpenStreetMap data); BSD-3-Clause (code and style)', url: 'https://docs.protomaps.com/basemaps/downloads'},
   attribution: '© OpenStreetMap contributors; Protomaps',
   offline: {status: 'unverified', evidenceUrl: 'https://docs.protomaps.com/basemaps/downloads', checkedAt: '2026-12-10',

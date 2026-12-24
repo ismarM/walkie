@@ -1,6 +1,6 @@
 # F8 on the iPhone — quick start (one build, two checklists)
 
-Branch **`test/f8-device-bundle`** (worktree `~/.t3/worktrees/walkie/f8-device`) = PMTiles reader (#43, which contains the F8-2 downloader #42) + the F8-0 3D spike (#40) + the latest main (Expo patch fix #44). **It is a test bundle: never merge it.** Both dev screens are `__DEV__` only and not reachable in production builds.
+Branch **`test/f8-device-bundle`** (worktree `~/.t3/worktrees/walkie/f8-device`) = PMTiles reader (#43, which contains the F8-2 downloader #42) + the F8-0 3D spike (#40) + the latest main (Expo patch fix #44) + the Expo patches of PR #45 (2026-12-24). **It is a test bundle: never merge it.** Both dev screens are `__DEV__` only and not reachable in production builds.
 
 ## 1. One-time setup (≈ 5 min + EAS build)
 ```bash
@@ -11,7 +11,7 @@ cd apps/mobile && npx eas-cli whoami || npx eas-cli login                    # E
 npx eas-cli build --profile development --platform ios                       # ~15-25 min in the EAS cloud; install it on the iPhone
 ```
 The EAS cloud build has its **own** environment (the sign-in variables are NOT taken from your local `.env`): see `docs/testing/DEVICE_RUN.md` ("EAS cloud build configuration is separate from local ignored files"). If Google sign-in is dead in the new build, that is the cause; the F8 screens themselves do not need sign-in.
-**EAS build is REQUIRED once**, for two native reasons: (a) `react-native-webview` (F8-0) is not in your current build; (b) #44 bumped native Expo packages (`expo-file-system`, `expo-modules-core`, `expo-dev-launcher`). If the F8-0 screen says `mode line-only (no-engine)`, you are on the old build. The `development` profile keeps background tracking OFF (unchanged).
+**EAS build is REQUIRED once**, for two native reasons: (a) `react-native-webview` (F8-0) is not in your current build; (b) #44 and #45 bumped native Expo packages (`expo-file-system`, `expo-modules-core`, `expo-dev-launcher`, `expo-task-manager`). If the F8-0 screen says `mode line-only (no-engine)`, you are on the old build. The `development` profile keeps background tracking OFF (unchanged).
 
 ## 2. Start the app (every session)
 ```bash
@@ -49,4 +49,4 @@ Decision it feeds: whether MapLibre-in-WKWebView stays a candidate renderer. It 
 * Dev screen missing → you are not on this branch/QR, or the build is not a dev build.
 * `unsupported-source` on Mapterhorn/Protomaps → you are not on the bundle branch (PMTiles needs #43).
 * `integrity` (archive changed) → the vendor replaced the file; delete the pack and retry.
-* Protomaps dated URL 404 → the daily build expired (kept ~1 week); tell me and I will bump the registry date.
+* Protomaps dated URL 404 → the daily build expired (kept ~1 week); tell me and I will bump the registry date. Pinned on 2026-12-24 to build `20261224`, so expect it to stop working around 2026-12-31. This affects only step A3; no new EAS build is needed after a bump.
