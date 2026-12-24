@@ -50,10 +50,3 @@ export function rankHomeRoutes(routes: readonly HomeRoute[], answers: HikerAnswe
     .sort((a, b) => Number(a.demoted) - Number(b.demoted) || b.reasons.length - a.reasons.length || a.index - b.index)
     .map(({index: _index, ...ranked}) => ranked);
 }
-
-export const anyRecommendationMatch = (ranked: readonly RankedRoute[]) => ranked.some(item => item.reasons.length > 0);
-
-/** Catalogue routes whose start lies in the given home region (untagged routes never match). */
-export function routesInHomeRegion(routes: readonly HomeRoute[], region: HomeRegion, tags: Readonly<Record<string, Tags>> = ROUTE_PROFILE_TAGS): HomeRoute[] {
-  return routes.filter(route => tagsOf(route, tags).homeRegion === region);
-}

@@ -163,16 +163,40 @@ export const myRoutesStrings = {
 };
 
 export const homeStrings = {
-  home: 'Domov', search: 'Išči pohodniške poti',
-  searchPlaceholder: 'Išči poti, vrhove, območja …', clearSearch: 'Počisti iskanje',
-  featured: 'Izpostavljena pot', suggestions: 'Predlogi zate', regional: 'Okolica Maribora',
-  showAll: 'Prikaži vse', allRoutes: 'Vse poti', showFeatured: 'Nazaj na izbor',
-  results: 'Rezultati iskanja', empty: 'Ni najdenih poti.', emptyHint: 'Poskusi z drugim imenom ali območjem.',
-  estimates: 'Podatki objavljenih poti · enosmerna hoja. Načrtovalnik izračuna povezavo med točkama; trasa in zahtevnost se lahko razlikujeta. Manjkajoči podatki so pojasnjeni v virih.',
-  sources: 'Viri in fotografije', sourceError: 'Vira ni mogoče odpreti. Poskusi znova pozneje.',
+  home: 'Domov', search: 'Išči poti', featured: 'Izpostavljena pot', suggestions: 'Predlogi zate',
   photoUnavailable: 'Fotografija ni na voljo', preset: 'Predlog izhodišča in cilja',
   presetHint: 'Izbrani sta samo izhodišče in cilj; objavljena trasa ni naložena. Izračun lahko sledi drugi poti kot objavljeni opis. Objavljena zahtevnost ne velja samodejno za izračun ORS.',
   noPreset: 'Za ta predlog ni preverjenih koordinat. Izberi izhodišče pri Veliki Zaki in cilj na zemljevidu.',
+};
+
+// UI4 "Vse poti" (docs/product/UI4_VSE_POTI.md).
+const routeWord = (n: number) => n % 100 === 1 ? 'pot' : 'poti';
+export const allRoutesStrings = {
+  title: 'Vse poti', back: 'Nazaj na prejšnji zaslon', search: 'Išči pot, vrh ali kraj', placeholder: 'Pot, vrh ali kraj', clearSearch: 'Počisti iskanje',
+  filters: 'Filtri', filtersChosen: (n: number) => `Filtri, izbrani: ${n}`, near: 'Blizu mene', nearOn: 'Blizu mene, vklopljeno', removeFilter: (label: string) => `Odstrani filter: ${label}`,
+  count: (n: number) => `${n} ${routeWord(n)}`,
+  estimates: 'Razdalje in časi so ocene v eno smer, pri krožnih poteh za cel krog.',
+  credit: 'Poti iz kataloga: © OpenStreetMap contributors',
+  hiddenUnknown: (n: number, what: string) => `Skrite poti brez podatka o ${what}: ${n}`, unknownLength: 'dolžini', unknownAscent: 'vzponu',
+  held: (n: number) => `${n} poti ne predlagamo`, heldNote: 'Pri vsaki piše, zakaj.', heldShown: 'Prikazane so tudi poti, ki jih ne predlagamo.', show: 'Pokaži', hide: 'Skrij', heldRow: 'Ne predlagamo.',
+  loading: 'Nalagam ostale poti …', offline: 'Ni povezave', offlineNote: 'Ostale poti se naložijo, ko bo povezava na voljo.', retry: 'Poskusi znova', notConfigured: 'Ostale poti v tej različici niso na voljo.',
+  empty: 'Ni najdenih poti.', clearAll: 'Počisti vse',
+  map: 'Zemljevid', list: 'Seznam', mapLabel: 'Zemljevid poti', cluster: (n: number) => `${n} ${routeWord(n)}, približaj`,
+  notOnMap: (names: string) => `Ni na zemljevidu, ker začetek ni znan: ${names}`, mapOffline: 'Brez povezave podlaga zemljevida morda ni na voljo.',
+  away: (km: number) => km < 1 ? 'manj kot 1 km od tebe' : `${formatSlovenianNumber(km)} km od tebe`,
+  save: (name: string) => `Dodaj med priljubljene: ${name}`, unsave: (name: string) => `Odstrani iz priljubljenih: ${name}`,
+  // Filter sheet
+  close: 'Zapri', clear: 'Počisti', area: 'Območje', length: 'Dolžina', level: 'Zahtevnost', ascent: 'Vzpon', apply: (n: number) => n === 0 ? 'Ni poti' : `Pokaži ${n} ${routeWord(n)}`,
+  ascentChip: (label: string) => `vzpon ${label}`,
+  openSettings: 'Odpri nastavitve',
+  location: {
+    denied: 'Brez dovoljenja za lokacijo ne moremo razvrstiti poti po bližini.',
+    blocked: 'Dostop do lokacije je izključen. Vklopi ga v nastavitvah.',
+    services_off: 'Lokacijske storitve so izklopljene. Vklopi jih v nastavitvah telefona.',
+    timeout: 'Položaja nismo dobili pravočasno. Poskusi znova na prostem.',
+    outside: 'Zdi se, da si zunaj Slovenije, zato poti ne razvrstimo po bližini.',
+    unavailable: 'Položaja trenutno ni mogoče dobiti.',
+  },
 };
 
 // F5 schedule, forecast and preparation, as one screen (UI2). All times are approximate and in the hike's local time.

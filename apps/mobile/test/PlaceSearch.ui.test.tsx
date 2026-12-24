@@ -15,7 +15,7 @@ import type { HikePlanResponse, PlaceCandidate, PlaceSearchResponse } from '@wal
 import { requestPlan } from '../src/api';
 import { PlaceSearchError, searchPlaces } from '../src/places-api';
 import { resetRoutePreviews } from '../src/use-route-preview';
-import { openPlanner } from './planner-entry';
+import { openCreate as openCreateRoute, openPlanner } from './planner-entry';
 import App from '../App';
 
 // F5S Location Search flows (spec docs/product/LOCATION_SEARCH.md §9). Only the native map, the HTTP clients and
@@ -72,7 +72,7 @@ const planner = () => within(screen.getByTestId('planner-screen'));
 const INPUT = 'Išči vrhove, koče, izhodišča, kraje in naslove';
 async function openCreate() {
   await render(<App />);
-  await fireEvent.press(screen.getByRole('button', {name: 'Ustvari svojo pot'}));
+  await openCreateRoute();
 }
 async function tap(point: typeof A) { await fireEvent(create().getByTestId('native-map'), 'press', {nativeEvent: {coordinate: point}}); }
 async function typeQuery(scope: () => ReturnType<typeof within>, text: string) {

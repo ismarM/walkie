@@ -1,124 +1,84 @@
-import { useEffect, useMemo, useRef } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useRef, type ReactNode, type RefObject } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import MapView, { Marker, Polyline, type Region } from 'react-native-maps';
-import { clusterPoints, decodePolyline, regionForPoints, SLOVENIA_REGION, type MapRegion, type RouteSummary } from '@walkie/shared';
-import { difficultyOf, HOLD_TEXT, measuredFigures, routeTitleLine, UNREVIEWED_LABEL } from '../catalogue/catalogue-format';
-import { colors, elevation, radii, spacing, typography } from '../theme';
-import { DifficultyBadge } from './DifficultyBadge';
+import { clusterPoints, decodePolyline, regionForPoints, SLOVENIA_REGION, verifiedTrail, type DifficultyLevel, type ListedRoute, type MapRegion } from '@walkie/shared';
+import { allRoutesStrings as t } from '../strings';
+import { colors, elevation } from '../theme';
 import { Icon } from './ui';
 
-// F6C C5: the catalogue on a map (Raziskuj → Zemljevid). Every route is a pin at its start, coloured by its tagged difficulty
-// (grey = not rated: the colour never claims a level the data does not have). Pins merge into counted clusters when zoomed out
-// (shared `clusterPoints`); tapping a cluster zooms into it, tapping a pin previews the route and draws its line.
-const LEVEL_COLOR: Record<RouteSummary['difficulty']['level'], string> = {easy: colors.leaf, demanding: '#c98a12', 'very-demanding': colors.error, unknown: '#7d8b80'};
+// UI4 §3.6: the results of "Vse poti" on a map. Every route is a pin at its start, coloured by its tagged difficulty (grey = not rated:
+// the colour never claims a level the data does not have). Pins merge into counted groups when zoomed out (shared `clusterPoints`).
+// A route that is not in a group also shows its line, so an area can be read like a trail map; the selected line is darker and thicker.
+const LEVEL_COLOR: Record<DifficultyLevel, string> = {easy: colors.leaf, demanding: '#c98a12', 'very-demanding': colors.error, unknown: '#7d8b80'};
+type Point = {latitude: number; longitude: number};
+type Mapped = ListedRoute & {start: Point};
+export const isMapped = (route: ListedRoute): route is Mapped => route.start !== null;
+/** How many of the nearest routes the first view after "Blizu mene" shows. */
+const NEAR_IN_VIEW = 8;
 
-function Pin({level, selected, suggested}: {level: RouteSummary['difficulty']['level']; selected: boolean; suggested: boolean}) {
-  return <View style={[styles.pin, {backgroundColor: LEVEL_COLOR[level]}, suggested && styles.pinSuggested, selected && styles.pinSelected]}>
-    <Icon name="terrain" size={selected ? 17 : 14} color={colors.onForest} /></View>;
-}
-function ClusterBubble({count}: {count: number}) {
-  return <View style={[styles.cluster, elevation.card]}><Text style={styles.clusterText}>{count}</Text></View>;
-}
-
-export type MapPreviewProps = {
-  route: RouteSummary; reason?: string | undefined; favorite: boolean; favoritesBusy: boolean; distanceLabel?: string | undefined;
-  onOpen: (id: string) => void; onToggleFavorite: (id: string) => void; onClose: () => void;
-};
-function PreviewCard({route, reason, favorite, favoritesBusy, distanceLabel, onOpen, onToggleFavorite, onClose}: MapPreviewProps) {
-  const figures = measuredFigures(route).filter(f => f.key === 'distance' || f.key === 'ascent');
-  const held = route.holds[0];
-  return <View testID="map-preview" style={[styles.preview, elevation.floating]}>
-    <View style={styles.previewHead}>
-      <View style={{flex: 1, gap: 2}}>
-        <Text style={styles.previewTitle} numberOfLines={2}>{route.name}</Text>
-        <Text style={typography.caption} numberOfLines={1}>{routeTitleLine(route)}{distanceLabel ? ` · ${distanceLabel}` : ''}</Text>
-      </View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Zapri predogled poti" onPress={onClose} style={styles.close}><Icon name="close" size={20} color={colors.text} /></Pressable>
-    </View>
-    <View style={styles.previewMeta}>
-      {figures.map(f => <View key={f.key} accessible accessibilityLabel={`${f.label}: ${f.value}`}><Text style={styles.figure}>{f.value}</Text></View>)}
-      <DifficultyBadge difficulty={difficultyOf(route)} />
-      <View style={styles.chip}><Text style={styles.chipText}>{UNREVIEWED_LABEL}</Text></View>
-    </View>
-    {reason && <View style={styles.reason}><Icon name="star-four-points-outline" size={13} color={colors.leaf} /><Text style={styles.reasonText}>{reason}</Text></View>}
-    {held && <View style={styles.hold}><Icon name="alert-circle-outline" size={14} color={colors.amber} /><Text style={styles.holdText}>{HOLD_TEXT[held]} Ne predlagamo je, dokler je nihče ne pregleda.</Text></View>}
-    <View style={styles.previewActions}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${favorite ? 'Odstrani iz priljubljenih' : 'Dodaj med priljubljene'}: ${route.name}`}
-        accessibilityState={{selected: favorite, disabled: favoritesBusy, busy: favoritesBusy}} disabled={favoritesBusy} onPress={() => onToggleFavorite(route.id)} style={styles.heart}>
-        {favoritesBusy ? <ActivityIndicator size="small" color={colors.primary} /> : <Icon name={favorite ? 'heart' : 'heart-outline'} size={24} color={colors.forest} />}</Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Odpri podrobnosti: ${route.name}`} onPress={() => onOpen(route.id)} style={styles.open}>
-        <Text style={styles.openText}>Podrobnosti</Text><Icon name="chevron-right" size={20} color={colors.onForest} /></Pressable>
-    </View>
-  </View>;
+function lineOfRoute(route: ListedRoute): Point[] {
+  const points = route.overview ? decodePolyline(route.overview) : verifiedTrail(route.id)?.geometry.coordinates ?? [];
+  return points.map(([longitude, latitude]) => ({latitude, longitude}));
 }
 
-export function DiscoverMap({routes, suggested, selectedId, region, fitKey, user, userRadiusKm, active, onRegion, onSelect, preview}: {
-  routes: readonly RouteSummary[]; suggested: ReadonlySet<string>; selectedId: string | null; region: MapRegion; fitKey: string;
-  user: {latitude: number; longitude: number} | null; userRadiusKm: number; active: boolean;
-  onRegion: (region: MapRegion) => void; onSelect: (id: string | null) => void; preview: MapPreviewProps | null;
+export function DiscoverMap({routes, selectedId, region, fitKey, framed, user, active, onRegion, onSelect, children}: {
+  routes: readonly Mapped[]; selectedId: string | null; region: MapRegion; fitKey: string;
+  /** The results the view was last fitted to. The screen keeps it, so list ⇄ map and Details do not move the map. */
+  framed: RefObject<string>;
+  user: Point | null; active: boolean; onRegion: (region: MapRegion) => void; onSelect: (id: string | null) => void; children?: ReactNode;
 }) {
   const map = useRef<MapView>(null);
-  const byId = useMemo(() => new Map(routes.map(r => [r.id, r])), [routes]);
-  const clusters = useMemo(() => clusterPoints(routes.map(r => ({id: r.id, latitude: r.start.latitude, longitude: r.start.longitude})), region), [routes, region]);
-  const line = useMemo(() => {
-    const route = selectedId ? byId.get(selectedId) : null;
-    return route ? decodePolyline(route.overview).map(([longitude, latitude]) => ({latitude, longitude})) : [];
-  }, [selectedId, byId]);
-  // The result set changed (filters, search, near me): frame it. Panning and zooming by hand never triggers this.
-  const framed = useRef('');
-  useEffect(() => {
-    if (!active || framed.current === fitKey) return;
-    framed.current = fitKey;
-    const points = user ? [...routes.map(r => r.start), {latitude: user.latitude, longitude: user.longitude}] : routes.map(r => r.start);
-    const next = regionForPoints(points) ?? SLOVENIA_REGION;
-    onRegion(next);
-    (map.current as {animateToRegion?: (r: Region, ms: number) => void} | null)?.animateToRegion?.(next as Region, 350);
-  }, [fitKey, active]);
-  function zoomInto(ids: readonly string[]) {
-    const next = regionForPoints(ids.map(id => byId.get(id)!.start), 1.5, 0.012)!;
+  const byId = useMemo(() => new Map(routes.map(route => [route.id, route])), [routes]);
+  const clusters = useMemo(() => clusterPoints(routes.map(route => ({id: route.id, latitude: route.start.latitude, longitude: route.start.longitude})), region), [routes, region]);
+  // Each line is decoded once and keeps its identity, so zooming does not send unchanged lines to the native map again.
+  const lines = useRef(new WeakMap<ListedRoute, Point[]>());
+  const line = (id: string) => {
+    const route = byId.get(id);
+    if (!route) return [];
+    const points = lines.current.get(route) ?? lineOfRoute(route);
+    lines.current.set(route, points);
+    return points;
+  };
+  function moveTo(next: MapRegion) {
     onRegion(next);
     (map.current as {animateToRegion?: (r: Region, ms: number) => void} | null)?.animateToRegion?.(next as Region, 350);
   }
+  // The result set changed (filters, search, near me): frame it. Panning and zooming by hand never triggers this.
+  useEffect(() => {
+    if (!active || framed.current === fitKey) return;
+    framed.current = fitKey;
+    moveTo(regionForPoints(user ? [user, ...routes.slice(0, NEAR_IN_VIEW).map(route => route.start)] : routes.map(route => route.start)) ?? SLOVENIA_REGION);
+  }, [fitKey, active]);
   if (!active) return <View testID="discover-map-suspended" style={styles.map} />;
-  return <View style={styles.wrap} testID="discover-map">
-    <MapView ref={map} style={styles.map} initialRegion={region as Region} accessibilityLabel="Zemljevid poti iz kataloga" showsPointsOfInterests={false}
+  const selectedLine = selectedId ? line(selectedId) : [];
+  return <View style={styles.map} testID="discover-map">
+    <MapView ref={map} style={styles.map} initialRegion={region as Region} accessibilityLabel={t.mapLabel} showsPointsOfInterests={false}
       showsUserLocation={user !== null} rotateEnabled={false} pitchEnabled={false} toolbarEnabled={false}
       onRegionChangeComplete={next => onRegion(next as MapRegion)} onPress={() => onSelect(null)}>
-      {line.length > 1 && <>
-        <Polyline coordinates={line} strokeColor="rgba(255,255,255,0.95)" strokeWidth={8} lineCap="round" lineJoin="round" />
-        <Polyline testID="map-selected-line" coordinates={line} strokeColor={colors.route} strokeWidth={4.5} lineCap="round" lineJoin="round" />
+      {clusters.filter(cluster => cluster.count === 1 && cluster.id !== selectedId && line(cluster.id).length > 1).map(cluster =>
+        <Polyline key={`line:${cluster.id}`} testID={`map-line-${cluster.id}`} coordinates={line(cluster.id)} strokeColor={colors.leaf} strokeWidth={3} lineCap="round" lineJoin="round" />)}
+      {selectedLine.length > 1 && <>
+        <Polyline key="selected-casing" coordinates={selectedLine} strokeColor="rgba(255,255,255,0.95)" strokeWidth={9} lineCap="round" lineJoin="round" zIndex={2} />
+        <Polyline key="selected" testID="map-selected-line" coordinates={selectedLine} strokeColor={colors.forest} strokeWidth={5.5} lineCap="round" lineJoin="round" zIndex={3} />
       </>}
-      {clusters.map(cluster => cluster.count > 1
-        ? <Marker key={cluster.id} testID={`map-cluster-${cluster.id}`} accessibilityLabel={`${cluster.count} poti, približaj`} coordinate={cluster} anchor={{x: 0.5, y: 0.5}}
-            tracksViewChanges={false} onPress={() => zoomInto(cluster.ids)}><ClusterBubble count={cluster.count} /></Marker>
-        : (() => {
-          const route = byId.get(cluster.id)!;
-          const selected = cluster.id === selectedId;
-          return <Marker key={`${cluster.id}:${selected}`} testID={`map-pin-${cluster.id}`} accessibilityLabel={`${route.name}`} coordinate={cluster} anchor={{x: 0.5, y: 0.5}}
-            tracksViewChanges={false} zIndex={selected ? 10 : suggested.has(cluster.id) ? 5 : 1} onPress={() => onSelect(cluster.id)}>
-            <Pin level={route.difficulty.level} selected={selected} suggested={suggested.has(cluster.id)} /></Marker>;
-        })())}
+      {clusters.map(cluster => {
+        if (cluster.count > 1) return <Marker key={cluster.id} testID={`map-cluster-${cluster.id}`} accessibilityLabel={t.cluster(cluster.count)} coordinate={cluster} anchor={{x: 0.5, y: 0.5}}
+          tracksViewChanges={false} onPress={() => moveTo(regionForPoints(cluster.ids.map(id => byId.get(id)!.start), 1.5, 0.012)!)}>
+          <View style={[styles.cluster, elevation.card]}><Text style={styles.clusterText}>{cluster.count}</Text></View></Marker>;
+        const route = byId.get(cluster.id)!, selected = cluster.id === selectedId;
+        return <Marker key={`${cluster.id}:${selected}`} testID={`map-pin-${cluster.id}`} accessibilityLabel={route.name} coordinate={cluster} anchor={{x: 0.5, y: 0.5}}
+          tracksViewChanges={false} zIndex={selected ? 10 : 5} onPress={() => onSelect(cluster.id)}>
+          <View style={[styles.pin, {backgroundColor: LEVEL_COLOR[route.level]}, selected && styles.pinSelected]}><Icon name="terrain" size={selected ? 17 : 14} color={colors.onForest} /></View></Marker>;
+      })}
     </MapView>
-    {preview && <View style={styles.previewDock} pointerEvents="box-none"><PreviewCard {...preview} /></View>}
+    {children}
   </View>;
 }
 
 const styles = StyleSheet.create({
-  wrap: {flex: 1}, map: {flex: 1},
+  map: {flex: 1},
   pin: {width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 2.5, borderColor: colors.surface},
-  pinSuggested: {borderColor: colors.mint, borderWidth: 3.5}, pinSelected: {width: 38, height: 38, borderRadius: 19, borderColor: colors.forest},
+  pinSelected: {width: 38, height: 38, borderRadius: 19, borderColor: colors.forest},
   cluster: {minWidth: 40, height: 40, borderRadius: 20, paddingHorizontal: 8, backgroundColor: colors.forest, borderWidth: 3, borderColor: colors.surface, alignItems: 'center', justifyContent: 'center'},
   clusterText: {fontSize: 14, lineHeight: 18, fontWeight: '800', color: colors.onForest, fontVariant: ['tabular-nums']},
-  previewDock: {position: 'absolute', left: 0, right: 0, bottom: 0, padding: spacing.md},
-  preview: {gap: 8, padding: spacing.md, borderRadius: radii.card, backgroundColor: colors.surface},
-  previewHead: {flexDirection: 'row', alignItems: 'flex-start', gap: 8}, previewTitle: {fontSize: 18, lineHeight: 23, fontWeight: '800', letterSpacing: -0.4, color: colors.forest},
-  close: {minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: -8, marginRight: -8},
-  previewMeta: {flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10}, figure: {fontSize: 13, lineHeight: 18, color: colors.text, fontVariant: ['tabular-nums']},
-  chip: {paddingHorizontal: 8, paddingVertical: 4, borderRadius: 18, backgroundColor: colors.canvas}, chipText: {fontSize: 11, lineHeight: 15, fontWeight: '700', color: colors.muted},
-  reason: {flexDirection: 'row', alignItems: 'center', gap: 4}, reasonText: {fontSize: 12, lineHeight: 17, fontWeight: '700', color: colors.leaf, flexShrink: 1},
-  hold: {flexDirection: 'row', gap: 4}, holdText: {fontSize: 12, lineHeight: 17, color: colors.amber, flexShrink: 1},
-  previewActions: {flexDirection: 'row', alignItems: 'center', gap: 10},
-  heart: {minWidth: 48, minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.canvas},
-  open: {flex: 1, minHeight: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: colors.primary},
-  openText: {fontSize: 15, lineHeight: 20, fontWeight: '700', color: colors.onForest},
 });

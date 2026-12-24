@@ -14,7 +14,7 @@ import { homeRoutes } from '@walkie/shared';
 import { AppState } from 'react-native';
 import { Code, ConnectError } from '@connectrpc/connect';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { openPlanner } from './planner-entry';
+import { openPlanner, openRemoteCatalogue } from './planner-entry';
 import App from '../App';
 import { remoteCatalogue } from '../src/catalogue/remote';
 import { resolveRouteDetails } from '../src/route-details';
@@ -45,10 +45,7 @@ beforeEach(() => {
   stream.mockImplementation(async function* () {yield* homeRoutes;});
 });
 afterEach(async () => {await cleanup(); jest.restoreAllMocks(); jest.resetAllMocks();});
-async function openCatalogue() {
-  await fireEvent.press(screen.getAllByRole('button', {name:/^Prikaži vse:/})[0]!);
-  await fireEvent.press(screen.getByRole('button',{name:'Poti s spleta'}));
-}
+const openCatalogue = openRemoteCatalogue;
 async function press(name:string) {await fireEvent.press(screen.getByRole('button',{name}));}
 function deferred<T>() {let resolve!: (value:T) => void; const promise = new Promise<T>(done => {resolve=done;}); return {promise,resolve};}
 
@@ -77,7 +74,9 @@ test('M3C all user actions use the four adapters; remote Details/favorites/back 
   await waitFor(() => expect(screen.getByText('Nalaganje je končano.')).toBeTruthy());
   expect(stream).toHaveBeenCalledWith('',expect.any(AbortSignal));
   expect(screen.getByText('4 prejetih poti')).toBeTruthy();
-  await press('Nazaj na shranjene poti');
+  await press('Nazaj na profil');
+  expect(screen.getByRole('tab', {name:'Profil'})).toBeSelected();
+  await fireEvent.press(screen.getByRole('tab', {name:'Domov'}));
   await press('Podrobnosti: Ojstrica');
   expect(screen.getByTestId('route-details-scroll')).toBeTruthy();
   expect(details).toHaveBeenCalledTimes(1); // Local Details do not silently fetch.
@@ -128,7 +127,8 @@ test('M3C network failure offers bundled routes and leaves Planner inputs intact
   await openCatalogue(); await press('Naloži poti');
   await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Spletnih podatkov ni mogoče pridobiti. Preveri povezavo in poskusi znova. Prejete poti so lahko nepopolne.'));
   expect(screen.queryByRole('button',{name:'Podrobnosti: Storžič'})).toBeNull();
-  await press('Nazaj na shranjene poti');
+  await press('Nazaj na profil');
+  await fireEvent.press(screen.getByRole('tab',{name:'Domov'}));
   expect(screen.getAllByRole('button',{name:/^Podrobnosti:/})).toHaveLength(4);
   await openPlanner();
   expect(screen.getByLabelText('Datum pohoda (LLLL-MM-DD)')).toHaveDisplayValue('2028-02-29');
@@ -158,8 +158,7 @@ test('M3C leaving catalogue and backgrounding abort pending work; old callbacks 
   await fireEvent.press(screen.getByRole('tab',{name:'Poti'}));
   expect(signal.aborted).toBe(true);
   await act(async () => {pending.resolve([...homeRoutes]);});
-  await fireEvent.press(screen.getByRole('tab',{name:'Domov'}));
-  await press('Poti s spleta');
+  await openCatalogue();
   expect(screen.getByText('0 prejetih poti')).toBeTruthy();
   const next=deferred<Awaited<ReturnType<typeof list>>>(); list.mockReturnValueOnce(next.promise);
   await press('Naloži poti');

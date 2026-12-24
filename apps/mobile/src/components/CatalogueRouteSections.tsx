@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
-import { formatHikingDistance, formatSlovenianNumber, type RouteDetail } from '@walkie/shared';
+import { catalogueWalkingSeconds, formatHikingDistance, formatHikingDuration, formatSlovenianNumber, type RouteDetail } from '@walkie/shared';
 import { catalogueCoordinates } from '../catalogue/preview-line';
 import { ELEVATION_MISSING, measuredFigures, UNREVIEWED_LABEL } from '../catalogue/catalogue-format';
 import { routeRegion } from '../planning';
@@ -13,15 +13,17 @@ import { colors, elevation, radii, spacing, typography } from '../theme';
 // caption says "iz kataloga · nepregledano": the line is OSM's, assembled by a program, not checked by a person.
 
 export function CatalogueFigures({detail}: {detail: RouteDetail}) {
-  const figures = measuredFigures(detail);
+  const figures = measuredFigures(detail), seconds = catalogueWalkingSeconds(detail);
   return <View testID="catalogue-figures" style={styles.card}>
     <Text style={styles.kicker}>Na trasi · izmerjeno</Text>
     <View style={styles.figures}>
       {figures.map(figure => <View key={figure.key} accessible accessibilityLabel={`${figure.label} na trasi: ${figure.value}`} style={styles.figure}>
         <Text style={styles.figureValue}>{figure.value}</Text><Text style={styles.figureLabel}>{figure.label}</Text></View>)}
+      {seconds !== null && <View accessible accessibilityLabel={`Čas hoje: približno ${formatHikingDuration(seconds)}`} style={styles.figure}>
+        <Text style={styles.figureValue}>≈ {formatHikingDuration(seconds)}</Text><Text style={styles.figureLabel}>Čas hoje</Text></View>}
     </View>
     {detail.ascentMeters === null && <Text testID="catalogue-elevation-missing" style={styles.fine}>{ELEVATION_MISSING}</Text>}
-    <Text style={styles.fine}>Čas hoje še ne prikazujemo: izračun je predhoden in ni preverjen na neodvisnih poteh.</Text>
+    {seconds !== null && <Text style={styles.fine}>Čas je ocena {detail.loop ? 'za cel krog' : 'v eno smer'} brez odmorov.</Text>}
   </View>;
 }
 

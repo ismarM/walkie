@@ -72,7 +72,7 @@ Nothing changes in the stored data, Firestore rules, the API, routing or hike tr
   never overwritten, and packing progress follows the saved plan.
 
 ### 3.6 Empty, loading and error states
-- Načrti: "Kam greš naslednjič?" with "Najdi pot" (opens Raziskuj). Opravljeni: "Tu bodo tvoji pohodi."
+- Načrti: "Kam greš naslednjič?" with "Najdi pot" (opens "Vse poti" since [UI4](UI4_VSE_POTI.md); Raziskuj before). Opravljeni: "Tu bodo tvoji pohodi."
   Shranjene: "Shrani pot s srcem." with "Najdi pot".
 - An empty state never appears while data is loading or after a read error. An error shows a message and a retry.
 

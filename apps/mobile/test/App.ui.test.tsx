@@ -16,7 +16,7 @@ import { act, fireEvent, render, renderHook, screen, userEvent, waitFor, within 
 import { File, Paths } from 'expo-file-system';
 import { PlanClientError, requestPlan } from '../src/api';
 import type { HikePlanResponse } from '@walkie/shared';
-import { openPlanner } from './planner-entry';
+import { openPlanner, openRemoteCatalogue } from './planner-entry';
 import { confirmSchedule, openSchedule } from './preparation-actions';
 import App from '../App';
 import { favoriteStorage } from '../src/favorite-storage';
@@ -83,7 +83,7 @@ test('Home H4: selecting a verified route populates the real planner without req
   await fireEvent.press(screen.getByRole('button', {name:'Podrobnosti: Lovrenška jezera'}));
   await fireEvent.press(screen.getByRole('button', {name:'Uredi pot'}));
   expect(screen.getByRole('tab', {name: 'Poti'})).toBeSelected();
-  expect(screen.queryByLabelText('Išči pohodniške poti')).toBeNull();
+  expect(screen.queryByLabelText('Išči poti')).toBeNull();
   expect(screen.getAllByTestId('marker').map(marker => marker.props.coordinate)).toEqual([
     {latitude:46.53480,longitude:15.37920}, {latitude:46.48336,longitude:15.31557},
   ]);
@@ -153,12 +153,12 @@ test('Phase 1C bottom navigation remains outside Home scroll content with access
   expect(screen.getByTestId('home-screen')).toHaveStyle({flex:1});
   expect(scroll.props.contentContainerStyle.paddingBottom).toBeGreaterThanOrEqual(24);
   expect(screen.getByRole('tab',{name:'Domov'})).toHaveStyle({minWidth:48,minHeight:54});
-  expect(screen.getByRole('button',{name:'Viri in fotografije'})).toBeTruthy();
+  expect(within(scroll).getByTestId('home-suggestions')).toBeTruthy();
   expect(screen.queryByRole('button',{name:/Tools|Settings|Nastavitve/})).toBeNull();
   expect(request).not.toHaveBeenCalled();
 });
 
-test('Home H5: returning Home preserves plan, date, map, preparation preferences/checklist/disclosure and catalogue search', async () => {
+test('Home H5: returning Home preserves plan, date, map, preparation preferences/checklist and disclosure', async () => {
   await plannedScreen();
   await setAvailableTime('180');
   await enterPreparation();
@@ -169,7 +169,8 @@ test('Home H5: returning Home preserves plan, date, map, preparation preferences
   await fireEvent.press(screen.getByRole('tab', {name:'Domov'}));
   expect(screen.queryByRole('checkbox')).toBeNull();
   expect(screen.queryByTestId('native-map')).toBeNull();
-  await fireEvent.changeText(screen.getByLabelText('Išči pohodniške poti'), 'maribor');
+  await fireEvent.press(screen.getByRole('button', {name:'Vse poti'}));
+  await fireEvent.changeText(screen.getByLabelText('Išči pot, vrh ali kraj'), 'maribor');
   await openPlanner();
   expect(screen.getByLabelText('Razdalja: 4,3 km')).toBeTruthy();
   expect(screen.getByLabelText('Datum pohoda (LLLL-MM-DD)')).toHaveDisplayValue(previousDate);
@@ -185,11 +186,10 @@ test('Home H5: returning Home preserves plan, date, map, preparation preferences
   expect(await availableTime()).toBe('180');
   expect(request).toHaveBeenCalledTimes(1);
   await fireEvent.press(screen.getByRole('tab', {name:'Domov'}));
-  expect(screen.getByLabelText('Išči pohodniške poti')).toHaveDisplayValue('maribor');
-  expect(screen.getAllByRole('button', {name:/^Podrobnosti:/})).toHaveLength(1);
+  expect(screen.getAllByRole('button', {name:/^Podrobnosti:/})).toHaveLength(4);
 });
 
-test('Phase 1B saving a favorite and filtering Home preserve the existing plan and preparation state without generation', async () => {
+test('Phase 1B saving a favorite and searching all routes preserve the existing plan and preparation state without generation', async () => {
   await interactiveScreen();
   await fireEvent.press(screen.getByRole('checkbox', {name:WATER}));
   await fireEvent.press(screen.getByRole('button', {name:`Zakaj: ${WATER}`}));
@@ -199,7 +199,8 @@ test('Phase 1B saving a favorite and filtering Home preserve the existing plan a
   await fireEvent.press(heart());
   expect(screen.getByRole('tab', {name:'Domov'})).toBeSelected();
   expect(screen.getByRole('button', {name:'Odstrani iz priljubljenih: Lovrenška jezera'})).toBeSelected();
-  await fireEvent.press(screen.getByRole('button', {name:'Prikaži priljubljene poti'}));
+  await fireEvent.press(screen.getByRole('button', {name:'Vse poti'}));
+  await fireEvent.changeText(screen.getByLabelText('Išči pot, vrh ali kraj'), 'lovrenska');
   expect(screen.getAllByRole('button', {name:/^Podrobnosti:/})).toHaveLength(1);
   await openPlanner();
   expect(screen.getByLabelText('Razdalja: 4,3 km')).toBeTruthy();
@@ -744,13 +745,14 @@ test('M2A A3: same-turn duplicate submissions make one request and stale finally
   expect(result.current.plannedHike?.date).toBe('2028-02-29');
 });
 
-test('M2B B3/B5: browsing Details and saving a shared favorite preserve Home search and the complete preparation session', async () => {
+test('M2B B3/B5: browsing Details and saving a shared favorite preserve the search and the complete preparation session', async () => {
   await interactiveScreen();
   await fireEvent.press(screen.getByRole('checkbox',{name:WATER}));
   const mapInstance = retainedPlanner().getByTestId('native-map',{includeHiddenElements:true});
   const previousDate = retainedPlanner().getByLabelText('Datum pohoda (LLLL-MM-DD)',{includeHiddenElements:true}).props.value;
   await fireEvent.press(screen.getByRole('tab',{name:'Domov'}));
-  await fireEvent.changeText(screen.getByLabelText('Išči pohodniške poti'),'storzic');
+  await fireEvent.press(screen.getByRole('button',{name:'Vse poti'}));
+  await fireEvent.changeText(screen.getByLabelText('Išči pot, vrh ali kraj'),'storzic');
   await fireEvent.press(screen.getByRole('button',{name:'Podrobnosti: Storžič'}));
   expect(screen.getByTestId('route-details-screen')).toBeTruthy();
   expect(screen.getByRole('tab',{name:'Domov'})).toBeSelected();
@@ -761,7 +763,7 @@ test('M2B B3/B5: browsing Details and saving a shared favorite preserve Home sea
   await fireEvent.press(screen.getByRole('button',{name:'Dodaj med priljubljene: Storžič'}));
   expect(screen.getByRole('button',{name:'Odstrani iz priljubljenih: Storžič'})).toBeSelected();
   await fireEvent.press(screen.getByRole('button',{name:'Nazaj na prejšnji zaslon'}));
-  expect(screen.getByLabelText('Išči pohodniške poti')).toHaveDisplayValue('storzic');
+  expect(screen.getByLabelText('Išči pot, vrh ali kraj')).toHaveDisplayValue('storzic');
   expect(screen.getAllByRole('button',{name:/^Podrobnosti:/})).toHaveLength(1);
   expect(screen.getByRole('button',{name:'Odstrani iz priljubljenih: Storžič'})).toBeSelected();
   await openPlanner();
@@ -989,9 +991,7 @@ test('M3C online list/details navigation preserves a completed plan, map, prepar
     await interactiveScreen();
     await fireEvent.press(screen.getByRole('checkbox',{name:WATER}));
     const mapInstance=retainedPlanner().getByTestId('native-map',{includeHiddenElements:true});
-    await fireEvent.press(screen.getByRole('tab',{name:'Domov'}));
-    await fireEvent.press(screen.getAllByRole('button',{name:/^Prikaži vse:/})[0]!);
-    await fireEvent.press(screen.getByRole('button',{name:'Poti s spleta'}));
+    await openRemoteCatalogue();
     await fireEvent.press(screen.getByRole('button',{name:'Naloži poti'}));
     await waitFor(() => expect(screen.getByRole('button',{name:'Podrobnosti: Storžič'})).toBeTruthy());
     await fireEvent.press(screen.getByRole('button',{name:'Podrobnosti: Storžič'}));

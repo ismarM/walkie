@@ -23,7 +23,7 @@ function RetainedStack({children, renderSessions}: Props) {
   const destination = readDestination(route);
   useEffect(() => {
     AccessibilityInfo.announceForAccessibility(route.name === 'profile' ? 'Profil' : route.name === 'home' ? 'Domov'
-      : route.name === 'catalogue' ? 'Poti s spleta' : route.name === 'discover' ? 'Raziskuj' : route.name === 'planner' ? 'Načrt poti' : route.name === 'createRoute' ? 'Ustvari svojo pot' : route.name === 'routeDetails' ? 'Podrobnosti poti'
+      : route.name === 'catalogue' ? 'Poti s spleta' : route.name === 'discover' ? 'Vse poti' : route.name === 'planner' ? 'Načrt poti' : route.name === 'createRoute' ? 'Ustvari svojo pot' : route.name === 'routeDetails' ? 'Podrobnosti poti'
       : route.name === 'hike' ? 'Pohod' : route.name === 'savedPlans' ? myRoutesAnnouncement(destination) : route.name === 'navigationPreview' ? '3D predogled navigacije' : 'Priprava na pohod');
   }, [route.key, route.params]);
   return render(renderSessions({route: destination,

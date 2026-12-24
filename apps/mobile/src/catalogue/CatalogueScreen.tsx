@@ -38,7 +38,7 @@ export function CatalogueScreen({active, onBack, onSelect}: {
     contentContainerStyle={{flexGrow:1, backgroundColor:colors.canvas, paddingBottom:Math.max(24,insets.bottom)}}>
     <ForestHeader style={{padding:20, gap:8}}><Text style={[typography.title,{color:colors.onForest}]}>Poti s spleta</Text></ForestHeader>
     <View style={{padding:16, gap:12}}>
-      <Button title="Nazaj na shranjene poti" variant="ghost" onPress={() => {request.cancel(); onBack();}} />
+      <Button title="Nazaj na profil" variant="ghost" onPress={() => {request.cancel(); onBack();}} />
       <Text style={typography.body}>Pridobi objavljene podatke s strežnika. Shranjene poti ostanejo na voljo brez povezave.</Text>
       <Button title="Naloži poti" variant="secondary" onPress={() => run('list')} />
       <TextInput accessibilityLabel="Išči poti na spletu" placeholder="Ime poti ali območje" value={query}

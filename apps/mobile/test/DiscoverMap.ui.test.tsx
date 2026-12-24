@@ -5,12 +5,11 @@ import { afterEach, beforeEach, expect, jest, test } from '@jest/globals';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { Dimensions } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { CatalogueIndexSchema, haversineMeters, type CatalogueClient, type CatalogueState } from '@walkie/shared';
+import { CatalogueIndexSchema, haversineMeters, homeRoutes, type CatalogueClient, type CatalogueState, type ListedRoute } from '@walkie/shared';
 import { FavoritesProvider } from '../src/FavoritesProvider';
 import { favoriteStorage } from '../src/favorite-storage';
 import { CatalogueProvider } from '../src/catalogue/CatalogueProvider';
 import { DiscoverScreen } from '../src/screens/DiscoverScreen';
-import { HikerProfileProvider } from '../src/profile/HikerProfileProvider';
 import * as location from '../src/device-location';
 
 jest.mock('react-native-maps', () => {
@@ -38,150 +37,159 @@ afterEach(() => { Dimensions.set({window: originalWindow}); jest.restoreAllMocks
 
 const state = (kind: CatalogueState['state']): CatalogueState => ({state: kind, index, version, checkedAt: Date.UTC(2026, 11, 7, 12), error: kind === 'fresh' ? null : {code: 'NETWORK', message: 'x'}, updated: false});
 const client = (kind: CatalogueState['state'] = 'fresh'): CatalogueClient => ({cached: async () => state(kind), sync: async () => state(kind), getRoute: async () => { throw new Error('unused'); }, prefetch: async ids => ({cached: [...ids], failed: []})});
+const LABEL = 'Išči pot, vrh ali kraj';
+const PHOTO_ON_MAP = homeRoutes.filter(route => route.preset).length, ON_MAP = ordinary.length + PHOTO_ON_MAP;
 async function mount(over: {active?: boolean; kind?: CatalogueState['state']} = {}) {
-  const select = jest.fn();
-  await render(<SafeAreaProvider initialMetrics={metrics}><FavoritesProvider><CatalogueProvider apiUrl="https://dev.test" client={client(over.kind)}>
-    <DiscoverScreen presetKey="1" onBack={jest.fn()} onSelectCatalogue={select} active={over.active ?? true} /></CatalogueProvider></FavoritesProvider></SafeAreaProvider>);
-  await waitFor(() => expect(screen.getByTestId('discover-count')).toBeTruthy());
-  return select;
+  const open = jest.fn<(route: ListedRoute) => void>(), stable = client(over.kind);
+  const tree = (active: boolean) => <SafeAreaProvider initialMetrics={metrics}><FavoritesProvider><CatalogueProvider apiUrl="https://dev.test" client={stable}>
+    <DiscoverScreen presetKey="1" onBack={jest.fn()} onOpen={open} active={active} /></CatalogueProvider></FavoritesProvider></SafeAreaProvider>;
+  const view = await render(tree(over.active ?? true));
+  await waitFor(() => expect(count()).toBeGreaterThan(homeRoutes.length));
+  return {open, setActive: (active: boolean) => view.rerender(tree(active))};
 }
-const showMap = async () => { await fireEvent.press(screen.getByRole('tab', {name: 'Zemljevid'})); await waitFor(() => expect(screen.getByTestId('discover-map')).toBeTruthy()); };
+const count = () => Number(/^\d+/.exec(String(screen.getByTestId('discover-count').props.children))![0]);
+const showMap = async () => { await fireEvent.press(screen.getByRole('button', {name: 'Zemljevid'})); await waitFor(() => expect(screen.getByTestId('discover-map')).toBeTruthy()); };
+const search = (text: string) => fireEvent.changeText(screen.getByLabelText(LABEL), text);
+const sizeOf = (cluster: {props: Record<string, unknown>}) => Number(/^(\d+) pot/.exec(String(cluster.props.accessibilityLabel))![1]);
 const markers = () => ({clusters: screen.queryAllByTestId(/^map-cluster-/), pins: screen.queryAllByTestId(/^map-pin-/)});
-const shown = () => { const {clusters, pins} = markers(); return pins.length + clusters.reduce((n, c) => n + Number(/^(\d+) poti/.exec(c.props.accessibilityLabel)![1]), 0); };
+const shown = () => { const {clusters, pins} = markers(); return pins.length + clusters.reduce((n, c) => n + sizeOf(c), 0); };
+const nativeMap = () => screen.getByLabelText('Zemljevid poti');
 
-test('C5 map: switching list ⇄ map keeps the search and filters and the same routes', async () => {
+test('AC9 list and map hold the same routes; a route without a start is named, held routes are not on the map', async () => {
   await mount();
-  await fireEvent.changeText(screen.getByLabelText('Išči po katalogu poti'), 'koča');
-  const listCount = screen.getByTestId('discover-count').props.children.join('');
+  const listed = count();
   await showMap();
-  expect(screen.getByLabelText('Išči po katalogu poti').props.value).toBe('koča');
-  expect(screen.getByTestId('discover-count').props.children.join('')).toBe(`${listCount} na zemljevidu`);
-  await fireEvent.press(screen.getByRole('tab', {name: 'Seznam'}));
-  expect(screen.getByTestId('discover-count').props.children.join('')).toBe(listCount);
-  expect(screen.getByLabelText('Išči po katalogu poti').props.value).toBe('koča');
-});
-
-test('C5 map: every browsable route is on the map exactly once, merged into counted clusters when zoomed out; held routes are not', async () => {
-  await mount(); await showMap();
-  const {clusters} = markers();
-  expect(clusters.length).toBeGreaterThan(0);
-  expect(shown()).toBe(ordinary.length);
+  expect(count()).toBe(listed);
+  expect(shown()).toBe(ON_MAP);
+  expect(ON_MAP).toBe(listed - 1);
+  expect(screen.getByTestId('discover-not-mapped').props.children).toBe('Ni na zemljevidu, ker začetek ni znan: Ojstrica');
   expect(screen.queryByTestId(`map-pin-${held.id}`)).toBeNull();
+  await search('koča');
+  const found = count();
+  await fireEvent.press(screen.getByRole('button', {name: 'Seznam'}));
+  expect(count()).toBe(found);
+  expect(screen.getByLabelText(LABEL)).toHaveDisplayValue('koča');
 });
 
 test('C5 map: tapping a cluster zooms into it and splits it into smaller clusters or single pins', async () => {
   await mount(); await showMap();
-  const before = markers();
-  const big = before.clusters.map(c => ({c, n: Number(/^(\d+) poti/.exec(c.props.accessibilityLabel)![1])})).sort((a, b) => b.n - a.n)[0]!;
+  const big = markers().clusters.map(c => ({c, n: sizeOf(c)})).sort((a, b) => b.n - a.n)[0]!;
   await fireEvent.press(big.c);
-  await waitFor(() => expect(markers().clusters.length + markers().pins.length).toBeGreaterThan(0));
-  const after = markers();
-  const inView = after.pins.length + after.clusters.reduce((n, c) => n + Number(/^(\d+) poti/.exec(c.props.accessibilityLabel)![1]), 0);
-  expect(inView).toBeGreaterThanOrEqual(big.n);
-  expect(Math.max(0, ...after.clusters.map(c => Number(/^(\d+) poti/.exec(c.props.accessibilityLabel)![1])))).toBeLessThan(big.n);
+  expect(shown()).toBeGreaterThanOrEqual(big.n);
+  expect(Math.max(0, ...markers().clusters.map(sizeOf))).toBeLessThan(big.n);
 });
 
-test('C5 map: tapping a pin previews the route (honest labels, line drawn) and opens its Details; the heart saves it', async () => {
+test('§3.6 every route that is not in a group shows its line; a grouped route does not', async () => {
+  await mount(); await showMap();
+  const singles = () => markers().pins.map(pin => String(pin.props.testID).replace('map-pin-', ''));
+  const lines = () => screen.queryAllByTestId(/^map-line-/).map(line => String(line.props.testID).replace('map-line-', ''));
+  const withLine = (id: string) => id.startsWith('osm-') || id === 'storzic' || id === 'lovrenska-jezera';   // the two photo routes with a verified line
+  expect(lines().sort()).toEqual(singles().filter(withLine).sort());
+  const before = lines().length;
+  // Zoomed in on one area nothing is grouped.
+  await fireEvent(nativeMap(), 'regionChangeComplete', {...ordinary[0]!.start, latitudeDelta: 0.04, longitudeDelta: 0.06});
+  expect(markers().clusters).toHaveLength(0);
+  expect(lines()).toContain(ordinary[0]!.id);
+  expect(before).toBeLessThan(ON_MAP);
+});
+
+test('§3.6 a pin shows the same row as the list with a darker, thicker line; the row opens the details and the heart saves', async () => {
   const write = jest.spyOn(favoriteStorage, 'write').mockResolvedValue(undefined);
-  const select = await mount();
-  await fireEvent.changeText(screen.getByLabelText('Išči po katalogu poti'), ordinary[0]!.name);
+  const {open} = await mount();
+  await search('Rogla – Lovrenška jezera');
+  const figures = '7,0 km · ↑ 140 m · ≈ 1 h 50 min', id = 'osm-r2122851';
+  expect(within(screen.getByTestId(`route-row-${id}`)).getByText(figures)).toBeTruthy();
   await showMap();
-  await fireEvent.press((await screen.findAllByTestId(/^map-pin-osm/))[0]!);
-  const preview = await screen.findByTestId('map-preview');
-  const route = ordinary.find(r => r.name === ordinary[0]!.name)!;
-  expect(within(preview).getByText(route.name)).toBeTruthy();
-  expect(within(preview).getByText('Nepregledano')).toBeTruthy();
-  expect(within(preview).queryByText(/\b\d+ h\b|\bmin\b|≈/)).toBeNull();
-  expect(screen.getByTestId('map-selected-line')).toBeTruthy();
-  const heart = within(preview).getByRole('button', {name: `Dodaj med priljubljene: ${route.name}`});
-  await waitFor(() => expect(heart.props.accessibilityState?.disabled).toBeFalsy());
+  const other = screen.queryAllByTestId(/^map-line-/)[0];
+  const pin = await screen.findByTestId(`map-pin-${id}`);
+  await fireEvent.press(pin);
+  const preview = within(await screen.findByTestId('map-preview'));
+  expect(preview.getByText(figures)).toBeTruthy(); expect(preview.getByText('Nepregledano')).toBeTruthy();
+  const line = screen.getByTestId('map-selected-line');
+  expect(line.props.strokeColor).toBe('#193d29'); expect(line.props.strokeWidth).toBeGreaterThan(Number(other!.props.strokeWidth));
+  expect(screen.queryByTestId(`map-line-${id}`)).toBeNull();
+  const heart = preview.getByRole('button', {name: /^Dodaj med priljubljene/});
+  await waitFor(() => expect(heart).toBeEnabled());
   await fireEvent.press(heart);
-  await waitFor(() => expect(write).toHaveBeenCalledWith(`{"version":1,"ids":["${route.id}"]}`));
-  await fireEvent.press(within(preview).getByRole('button', {name: `Odpri podrobnosti: ${route.name}`}));
-  expect(select).toHaveBeenCalledWith(route.id);
-  await fireEvent.press(within(preview).getByRole('button', {name: 'Zapri predogled poti'}));
+  await waitFor(() => expect(write).toHaveBeenCalledWith(`{"version":1,"ids":["${id}"]}`));
+  await fireEvent.press(preview.getByRole('button', {name: 'Podrobnosti: Rogla – Lovrenška jezera'}));
+  expect(open).toHaveBeenCalledWith(expect.objectContaining({id}));
+  await fireEvent.press(nativeMap());
   expect(screen.queryByTestId('map-preview')).toBeNull();
 });
 
-test('C5 map: a search shows a held route on the map with its caution; without a search it is absent', async () => {
+test('AC7 a search shows a held route on the map with its caution', async () => {
   await mount();
-  await fireEvent.changeText(screen.getByLabelText('Išči po katalogu poti'), 'mangart');
-  await showMap();
+  await search('mangart'); await showMap();
   await fireEvent.press(await screen.findByTestId(`map-pin-${held.id}`));
-  expect(within(await screen.findByTestId('map-preview')).getByText(/Ne predlagamo je, dokler je nihče ne pregleda/)).toBeTruthy();
+  expect(within(await screen.findByTestId('map-preview')).getByText(/Ne predlagamo\.$/)).toBeTruthy();
 });
 
 test('C5 map: filters apply to the map too and the pins follow', async () => {
   await mount(); await showMap();
   await fireEvent.press(screen.getByTestId('discover-filters-toggle'));
-  await fireEvent.press(within(screen.getByTestId('discover-filters-panel')).getByRole('button', {name: 'Krožne poti'}));
-  await waitFor(() => expect(shown()).toBe(ordinary.filter(r => r.loop).length));
+  const sheet = within(screen.getByTestId('discover-filters-panel'));
+  await fireEvent.press(sheet.getByRole('button', {name: 'Pohorje in Kozjak'}));
+  await fireEvent.press(sheet.getByRole('button', {name: '5–10 km'}));
+  await fireEvent.press(sheet.getByRole('button', {name: 'Pokaži 12 poti'}));
+  expect(shown()).toBe(12);
 });
 
-test('C5 near me: nothing asks for location until the button is pressed; a fix filters by distance, sorts nearest and labels rows', async () => {
+test('AC10 coming back from the details keeps the search, the map view and the selected route', async () => {
+  const {setActive} = await mount(); await showMap();
+  const target = ordinary[0]!, region = {...target.start, latitudeDelta: 0.04, longitudeDelta: 0.06};
+  await fireEvent(nativeMap(), 'regionChangeComplete', region);
+  await fireEvent.press(screen.getByTestId(`map-pin-${target.id}`));
+  await setActive(false);
+  expect(screen.getByTestId('discover-map-suspended')).toBeTruthy(); expect(screen.queryByTestId('discover-map')).toBeNull();
+  await setActive(true);
+  expect(nativeMap().props.initialRegion).toEqual(region);
+  expect(within(screen.getByTestId('map-preview')).getByText(target.name)).toBeTruthy();
+  // List and back: the view stays too.
+  await fireEvent.press(screen.getByRole('button', {name: 'Seznam'})); await showMap();
+  expect(nativeMap().props.initialRegion).toEqual(region);
+});
+
+test('AC8 near me: asks only after the tap, once; sorts by distance, labels every row that has a start, hides nothing', async () => {
   currentPoint.mockResolvedValue({ok: true, point: bled});
   await mount();
   expect(currentPoint).not.toHaveBeenCalled();
-  const total = Number(screen.getByTestId('discover-count').props.children[0]);
+  const total = count();
   await fireEvent.press(screen.getByTestId('discover-near-toggle'));
-  await waitFor(() => expect(screen.getByRole('button', {name: 'Odstrani filter: blizu mene · 25 km'})).toBeTruthy());
+  await waitFor(() => expect(screen.getByRole('button', {name: 'Blizu mene, vklopljeno'})).toBeSelected());
   expect(currentPoint).toHaveBeenCalledTimes(1);
-  const near = ordinary.filter(r => haversineMeters(bled, r.start) <= 25000);
-  expect(near.length).toBeGreaterThan(0);
-  expect(near.length).toBeLessThan(total);
-  expect(Number(screen.getByTestId('discover-count').props.children[0])).toBe(near.length);
-  const first = screen.getAllByTestId(/^route-row-osm/)[0]!;
-  const nearest = [...near].sort((a, b) => haversineMeters(bled, a.start) - haversineMeters(bled, b.start))[0]!;
-  expect(first.props.testID).toBe(`route-row-${nearest.id}`);
-  expect(within(first).getByText(new RegExp(`\\b${Math.round(haversineMeters(bled, nearest.start) / 1000)} km od tebe`))).toBeTruthy();
-  expect(screen.getByRole('button', {name: 'Razvrsti: Najbližje meni'})).toBeTruthy();
+  expect(count()).toBe(total);
+  const nearest = [...ordinary].sort((a, b) => haversineMeters(bled, a.start) - haversineMeters(bled, b.start))[0]!;
+  const rows = screen.getAllByTestId(/^route-row-/);
+  expect(rows[0]!.props.testID).toBe(`route-row-${nearest.id}`);
+  expect(within(rows[0]!).getByText(`${Math.round(haversineMeters(bled, nearest.start) / 1000)} km od tebe`)).toBeTruthy();
+  await search('Ojstrica');
+  expect(within(screen.getByTestId('route-row-ojstrica')).queryByText(/od tebe/)).toBeNull();
+  await search('');
   await showMap();
-  expect(shown()).toBe(near.length);
+  expect(nativeMap().props.showsUserLocation).toBe(true);
   await fireEvent.press(screen.getByTestId('discover-near-toggle'));
-  await waitFor(() => expect(screen.queryByRole('button', {name: 'Odstrani filter: blizu mene · 25 km'})).toBeNull());
-  expect(screen.queryByTestId('discover-near-toggle')!.props.accessibilityLabel).toBe('Blizu mene');
+  expect(screen.getByTestId('discover-near-toggle').props.accessibilityLabel).toBe('Blizu mene');
+  expect(currentPoint).toHaveBeenCalledTimes(1);
+  expect(nativeMap().props.showsUserLocation).toBe(false);
 });
 
-test('C5 near me: a larger radius adds routes; denied, blocked and outside-Slovenia answers are explained, never silently ignored', async () => {
-  currentPoint.mockResolvedValue({ok: true, point: bled});
-  await mount();
-  await fireEvent.press(screen.getByTestId('discover-near-toggle'));
-  await waitFor(() => expect(screen.getByRole('button', {name: 'Odstrani filter: blizu mene · 25 km'})).toBeTruthy());
-  const at25 = Number(screen.getByTestId('discover-count').props.children[0]);
-  await fireEvent.press(screen.getByTestId('discover-filters-toggle'));
-  await fireEvent.press(within(screen.getByTestId('discover-filters-panel')).getByRole('button', {name: '50 km'}));
-  expect(Number(screen.getByTestId('discover-count').props.children[0])).toBeGreaterThanOrEqual(at25);
-  await screen.unmount();
-  for (const [reason, text] of [['denied', /Brez dovoljenja/], ['blocked', /Dostop do lokacije je izključen/], ['outside', /zunaj Slovenije/], ['timeout', /pravočasno/]] as const) {
+test('AC8 near me: every failure is explained, and settings are offered when they help', async () => {
+  for (const [reason, text, settings] of [['denied', /Brez dovoljenja/, false], ['blocked', /Dostop do lokacije je izključen/, true], ['services_off', /izklopljene/, true], ['outside', /zunaj Slovenije/, false],
+    ['timeout', /pravočasno/, false], ['unavailable', /ni mogoče dobiti/, false]] as const) {
     currentPoint.mockResolvedValue({ok: false, reason});
     await mount();
     await fireEvent.press(screen.getByTestId('discover-near-toggle'));
-    await waitFor(() => expect(within(screen.getByTestId('discover-location-error')).getByText(text)).toBeTruthy());
-    expect(screen.queryByRole('button', {name: /^Odstrani filter: blizu mene/})).toBeNull();
-    if (reason === 'blocked') expect(within(screen.getByTestId('discover-location-error')).getByRole('button', {name: 'Odpri nastavitve'})).toBeTruthy();
+    const error = within(await screen.findByTestId('discover-location-error'));
+    expect(error.getByText(text)).toBeTruthy();
+    expect(error.queryAllByRole('button', {name: 'Odpri nastavitve'})).toHaveLength(settings ? 1 : 0);
+    expect(screen.getByRole('button', {name: 'Blizu mene'})).not.toBeSelected();
     await screen.unmount();
   }
 });
 
-test('C5 offline and suspension: from the device cache the map says the base map may be missing; an inactive screen releases the native map', async () => {
+test('C5 offline: from the device cache the map says the base map may be missing', async () => {
   await mount({kind: 'stale'}); await showMap();
   expect(screen.getByTestId('discover-map-offline').props.children).toMatch(/podlaga zemljevida morda ni na voljo/);
-  expect(shown()).toBe(ordinary.length);
-  await screen.unmount();
-  await mount({active: false}); await showMap().catch(() => undefined);
-  expect(screen.queryByTestId('discover-map')).toBeNull();
-  expect(screen.getByTestId('discover-map-suspended')).toBeTruthy();
-});
-
-test('C5 map: personalised: routes that match the profile are marked as suggested and say why in the preview', async () => {
-  const cloud = jest.requireMock<{fetchProfile: jest.Mock<(...a: unknown[]) => Promise<unknown>>}>('../src/profile/cloud');
-  cloud.fetchProfile.mockResolvedValue({kind: 'found', data: {schemaVersion: 1, onboarding: {status: 'completed', version: 1, at: '2026-12-01T00:00:00.000Z'},
-    homeRegion: null, preferredAreas: ['pohorje-kozjak'], experience: null, pace: null, hikeLength: null, updatedAt: '2026-12-01T00:00:00.000Z'}});
-  await render(<SafeAreaProvider initialMetrics={metrics}><HikerProfileProvider uid="u1"><FavoritesProvider><CatalogueProvider apiUrl="https://dev.test" client={client()}>
-    <DiscoverScreen presetKey="1" onBack={jest.fn()} onSelectCatalogue={jest.fn()} active /></CatalogueProvider></FavoritesProvider></HikerProfileProvider></SafeAreaProvider>);
-  await waitFor(() => expect(screen.getByTestId('discover-count')).toBeTruthy());
-  await fireEvent.changeText(screen.getByLabelText('Išči po katalogu poti'), 'Šteharski');
-  await showMap();
-  await fireEvent.press((await screen.findAllByTestId(/^map-pin-osm/))[0]!);
-  expect(within(await screen.findByTestId('map-preview')).getByText('Rad hodiš tod: Pohorje in Kozjak')).toBeTruthy();
+  expect(shown()).toBe(ON_MAP);
 });

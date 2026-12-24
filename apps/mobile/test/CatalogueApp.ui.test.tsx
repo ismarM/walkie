@@ -56,17 +56,18 @@ beforeEach(() => {
 });
 afterEach(() => { if (oldUrl === undefined) delete process.env.EXPO_PUBLIC_API_URL; else process.env.EXPO_PUBLIC_API_URL = oldUrl; void AsyncStorage; });
 
-// Home may still be settling (profile gate) right after a restart: type until the text sticks.
-async function search(text: string) {
-  await waitFor(async () => { await fireEvent.changeText(screen.getByLabelText('Išči pohodniške poti'), text); expect(screen.getByLabelText('Išči pohodniške poti').props.value).toBe(text); });
-}
+const catalogueCards = () => within(screen.getByTestId('home-suggestions')).getAllByTestId(/^home-card-osm/);
+const homeReady = () => waitFor(() => expect(catalogueCards().length).toBeGreaterThan(0), {timeout: 5000});
+const count = () => String(screen.getByTestId('discover-count').props.children);
+const all = () => within(screen.getByTestId('discover-screen'));
+const search = (text: string) => fireEvent.changeText(screen.getByLabelText('Išči pot, vrh ali kraj'), text);
 test('C3 app: Home → catalogue card → Details → 3D → favourite; then offline after a restart: Home from the device, the opened route still opens, an unopened one asks for a connection', async () => {
   await render(<App />);
-  await waitFor(() => expect(screen.getByTestId('catalogue-section')).toBeTruthy(), {timeout: 5000});
+  await homeReady();
   expect(requests[0]).toBe('https://dev.test/catalogue/v1/manifest.json');
   // The four bundled routes are untouched.
   expect(screen.getAllByRole('button', {name: /^Podrobnosti: (Lovrenška|Storžič|Ojstrica|Piramida)/})).toHaveLength(4);
-  const card = within(screen.getByTestId('catalogue-section')).getAllByRole('button', {name: /^Podrobnosti:/})[0]!;
+  const card = within(catalogueCards()[0]!).getByRole('button', {name: /^Podrobnosti:/});
   const name = card.props.accessibilityLabel.replace('Podrobnosti: ', '') as string;
   expect(index.routes.some(r => r.name === name)).toBe(true);
   await fireEvent.press(card);
@@ -93,10 +94,11 @@ test('C3 app after a restart with no network: Home from the device, the opened r
   expect(name).not.toBe('');
   online = false; requests = [];
   await render(<App />);
-  await waitFor(() => expect(screen.getByTestId('catalogue-section')).toBeTruthy(), {timeout: 5000});
-  await waitFor(() => expect(screen.getAllByTestId('catalogue-note')[0]!.props.children).toMatch(/^Prikazujem shranjene poti · posodobljeno /));
+  await homeReady();
+  await fireEvent.press(screen.getByRole('button', {name: 'Išči poti'}));
+  await waitFor(() => expect(screen.getByTestId('discover-note').props.children).toMatch(/^Prikazujem shranjene poti · posodobljeno /));
   await search(name);
-  await fireEvent.press(within(await screen.findByTestId('catalogue-results')).getByRole('button', {name: `Podrobnosti: ${name}`}));
+  await fireEvent.press(all().getByRole('button', {name: `Podrobnosti: ${name}`}));
   await waitFor(() => expect(screen.getByTestId('catalogue-details-scroll')).toBeTruthy(), {timeout: 5000});
   expect(screen.getByTestId('catalogue-offline-note')).toBeTruthy();
   expect(requests.every(url => url.endsWith('manifest.json'))).toBe(true);   // only the (failed) manifest check; the route came from the device
@@ -104,56 +106,55 @@ test('C3 app after a restart with no network: Home from the device, the opened r
   await fireEvent.press(screen.getByRole('button', {name: 'Nazaj na prejšnji zaslon'}));
   const other = index.routes.find(r => r.name !== name)!;
   await search(other.name);
-  await fireEvent.press(within(await screen.findByTestId('catalogue-results')).getAllByRole('button', {name: `Podrobnosti: ${other.name}`})[0]!);
+  await fireEvent.press(all().getAllByRole('button', {name: `Podrobnosti: ${other.name}`})[0]!);
   expect(await screen.findByText('Pot potrebuje povezavo')).toBeTruthy();
 });
 
-test('C4 app: Home → Raziskuj (area preset) → filter → route Details → back keeps the filters; Domov tab stays selected; Home collections open their own list', async () => {
+test('UI4 AC2/AC10 app: Home → "Vse poti" → filter → Details → Back keeps the filter; photo routes open their own Details; Back returns Home', async () => {
   await render(<App />);
-  await waitFor(() => expect(screen.getByTestId('discover-entry')).toBeTruthy(), {timeout: 5000});
-  expect(screen.getAllByRole('button', {name: /^Podrobnosti: (Lovrenška|Storžič|Ojstrica|Piramida)/})).toHaveLength(4);
-  await fireEvent.press(screen.getByRole('button', {name: /^Pohorje in Kozjak, \d+ poti$/}));
-  await waitFor(() => expect(screen.getByTestId('discover-count')).toBeTruthy(), {timeout: 5000});
+  await homeReady();
+  await fireEvent.press(screen.getByRole('button', {name: 'Vse poti'}));
   expect(screen.getByRole('tab', {name: 'Domov'})).toBeSelected();
-  const expected = index.routes.filter(r => r.area === 'pohorje-kozjak' && r.holds.length === 0).length;
-  expect(screen.getByTestId('discover-count').props.children.join('')).toBe(`${expected} poti`);
-  // narrow further, open a route, come back
   await fireEvent.press(screen.getByTestId('discover-filters-toggle'));
-  await fireEvent.press(within(screen.getByTestId('discover-filters-panel')).getByRole('button', {name: 'do 5 km'}));
-  await fireEvent.press(screen.getByTestId('discover-filters-toggle'));
-  const narrowed = screen.getByTestId('discover-count').props.children.join('');
-  const row = screen.getAllByTestId(/^route-row-osm/)[0]!;
-  const name = within(row).getAllByRole('button')[0]!.props.accessibilityLabel.replace('Podrobnosti: ', '') as string;
-  await fireEvent.press(within(row).getByRole('button', {name: `Podrobnosti: ${name}`}));
+  const sheet = within(screen.getByTestId('discover-filters-panel'));
+  await fireEvent.press(sheet.getByRole('button', {name: 'Pohorje in Kozjak'}));
+  await fireEvent.press(sheet.getByRole('button', {name: '5–10 km'}));
+  await fireEvent.press(sheet.getByRole('button', {name: 'Pokaži 12 poti'}));
+  expect(count()).toBe('12 poti');
+  const name = String(all().getAllByRole('button', {name: /^Podrobnosti:/})[0]!.props.accessibilityLabel).replace('Podrobnosti: ', '');
+  await fireEvent.press(all().getByRole('button', {name: `Podrobnosti: ${name}`}));
   await waitFor(() => expect(screen.getByTestId('catalogue-details-scroll')).toBeTruthy(), {timeout: 5000});
   expect(screen.getByRole('header', {name})).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', {name: 'Nazaj na prejšnji zaslon'}));
-  expect(screen.getByTestId('discover-count').props.children.join('')).toBe(narrowed);
-  expect(within(screen.getByTestId('discover-active-chips')).getByRole('button', {name: 'Odstrani filter: do 5 km'})).toBeTruthy();
-  // Home again: a collection opens Raziskuj on that collection
+  expect(count()).toBe('12 poti');
+  expect(screen.getByRole('button', {name: 'Odstrani filter: 5–10 km'})).toBeTruthy();
+  // A photo route from the same list opens its own Details.
+  await fireEvent.press(screen.getByRole('button', {name: 'Odstrani filter: 5–10 km'}));
+  await search('lovrenska jezera');
+  await fireEvent.press(all().getByRole('button', {name: 'Podrobnosti: Lovrenška jezera'}));
+  expect(screen.getByTestId('route-details-scroll')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', {name: 'Nazaj na prejšnji zaslon'}));
-  await waitFor(() => expect(screen.getByTestId('collection-loops')).toBeTruthy());
-  await fireEvent.press(screen.getByRole('button', {name: 'Prikaži vse: Krožne poti'}));
-  await waitFor(() => expect(screen.getByTestId('discover-count').props.children.join('')).toBe(`${index.routes.filter(r => r.loop && r.holds.length === 0).length} poti`));
+  expect(screen.getByLabelText('Išči pot, vrh ali kraj')).toHaveDisplayValue('lovrenska jezera');
+  await fireEvent.press(screen.getByRole('button', {name: 'Nazaj na prejšnji zaslon'}));
+  expect(screen.getByText('Predlogi zate')).toBeTruthy();
+  // Opened anew it starts clean.
+  await fireEvent.press(screen.getByRole('button', {name: 'Išči poti'}));
+  expect(screen.getByLabelText('Išči pot, vrh ali kraj')).toHaveDisplayValue('');
 });
 
-test('C5 app: Raziskuj map: filter, open a pin\'s preview, go to Details and back to the same map and preview', async () => {
+test('UI4 AC10 app: map: select a pin, open Details and come back to the same map and row', async () => {
   await render(<App />);
-  await waitFor(() => expect(screen.getByTestId('discover-entry')).toBeTruthy(), {timeout: 5000});
-  await fireEvent.press(screen.getByRole('button', {name: 'Odpri Raziskuj'}));
-  await waitFor(() => expect(screen.getByTestId('discover-count')).toBeTruthy(), {timeout: 5000});
-  await fireEvent.press(screen.getByRole('tab', {name: 'Zemljevid'}));
-  await waitFor(() => expect(screen.getByTestId('discover-map')).toBeTruthy());
-  await fireEvent.changeText(screen.getByLabelText('Išči po katalogu poti'), index.routes.filter(r => r.holds.length === 0)[0]!.name);
-  await fireEvent.press((await screen.findAllByTestId(/^map-pin-osm/))[0]!);
-  const preview = await screen.findByTestId('map-preview');
-  const name = within(preview).getAllByRole('button').find(b => /^Odpri podrobnosti: /.test(b.props.accessibilityLabel))!.props.accessibilityLabel.replace('Odpri podrobnosti: ', '') as string;
-  await fireEvent.press(within(preview).getByRole('button', {name: `Odpri podrobnosti: ${name}`}));
+  await homeReady();
+  await fireEvent.press(screen.getByRole('button', {name: 'Vse poti'}));
+  await search('Rogla – Lovrenška jezera');
+  await fireEvent.press(screen.getByRole('button', {name: 'Zemljevid'}));
+  await fireEvent.press(await screen.findByTestId('map-pin-osm-r2122851'));
+  const label = 'Podrobnosti: Rogla – Lovrenška jezera';
+  await fireEvent.press(within(await screen.findByTestId('map-preview')).getByRole('button', {name: label}));
   await waitFor(() => expect(screen.getByTestId('catalogue-details-scroll')).toBeTruthy(), {timeout: 5000});
-  expect(screen.getByRole('header', {name})).toBeTruthy();
+  expect(screen.queryByTestId('discover-map')).toBeNull();   // one native map at a time
   await fireEvent.press(screen.getByRole('button', {name: 'Nazaj na prejšnji zaslon'}));
   expect(screen.getByTestId('discover-map')).toBeTruthy();
-  expect(within(screen.getByTestId('map-preview')).getByText(name)).toBeTruthy();
-  expect(screen.getByLabelText('Išči po katalogu poti').props.value).toBe(index.routes.filter(r => r.holds.length === 0)[0]!.name);
-  expect(screen.getByRole('tab', {name: 'Domov'})).toBeSelected();
+  expect(within(screen.getByTestId('map-preview')).getByRole('button', {name: label})).toBeTruthy();
+  expect(screen.getByLabelText('Išči pot, vrh ali kraj')).toHaveDisplayValue('Rogla – Lovrenška jezera');
 });

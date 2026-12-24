@@ -109,6 +109,9 @@ by `preparePlan`), shows them in a WebView without scripts and makes the PDF fro
 has the native packages). `POST /api/hikes/map-area` (`apps/api/src/print-map`) returns relief drawn from Terrain Tiles heights and OpenStreetMap
 features, from `catalogue/print-map` for catalogue routes or from Overpass with a 24 h memory cache for other areas. Only an area is sent, never the
 route. Public Overpass servers fail often, so list up to three in `OVERPASS_URL`. See [UI3 spec](product/UI3_IZVOZ_PDF.md).
+UI4 "Vse poti": `packages/shared/src/route-catalogue/listed-routes.ts` turns the bundled photo routes and the catalogue index into one `ListedRoute` and
+holds search, filters, order and the walking time. The list, map, Home and "Shranjene" all use it; everything runs on the phone. In code the screen
+is still called `discover`. The gRPC catalogue is a separate screen opened from Profil. See [UI4 spec](product/UI4_VSE_POTI.md).
 F6 verified trails (read-only): `packages/shared/src/trail/` holds the schema, a pure build/verification pipeline and the
 generated, bundled trails (`VERIFIED_TRAILS`, currently Lovrenška jezera and Storžič), built by `scripts/build-trails.ts`
 from committed OSM/elevation sources in `data/trails/` (`npm run trails:check` in `verify`). Route Details and 3D show a
