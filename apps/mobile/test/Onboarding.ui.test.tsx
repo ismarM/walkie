@@ -174,37 +174,23 @@ test('F5P E8: an invalid remote document never crashes and counts as an existing
 
 async function mountHome(answers: Partial<HikerAnswers> | null) {
   cloud.fetchProfile.mockResolvedValue({kind: 'found', data: answers ? profile(answers) : profile({}, 'skipped')});
-  await mountGate('alice', <><Probe /><FavoritesProvider><HomeScreen onSelect={jest.fn()} /></FavoritesProvider></>);
+  await mountGate('alice', <><Probe /><FavoritesProvider><HomeScreen onOpen={jest.fn()} onOpenDiscover={jest.fn()} /></FavoritesProvider></>);
   await screen.findByText('APP-READY');
   await waitFor(() => expect(ctx!.status).toBe('ready'));
 }
 
 test('F5P AC12/AC13: Home features the best personal match and explains why', async () => {
   await mountHome({homeRegion: 'gorenjska', preferredAreas: ['julijske-alpe'], hikeLength: 'short'});
-  // Featured first (it is also listed in the Gorenjska section, without a reason line).
-  await waitFor(() => expect(screen.getAllByRole('button', {name: 'Podrobnosti: Ojstrica'})[0]!.props.accessibilityValue.text).toMatch(/Predlagano: Rad hodiš tod: Julijske Alpe/));
-  expect(screen.getAllByRole('button', {name: 'Podrobnosti: Ojstrica'})).toHaveLength(2);
+  await waitFor(() => expect(screen.getByRole('button', {name: 'Podrobnosti: Ojstrica'}).props.accessibilityValue.text).toMatch(/Predlagano: Rad hodiš tod: Julijske Alpe/));
   expect(screen.getByText('Rad hodiš tod: Julijske Alpe')).toBeTruthy();
-  expect(screen.getByRole('header', {name: 'V tvoji regiji · Gorenjska'})).toBeTruthy();
-  expect(screen.getAllByRole('button', {name: /^Podrobnosti:/}).length).toBeGreaterThanOrEqual(4);
-  expect(screen.queryByTestId('personalize-entry')).toBeNull();
+  expect(screen.getAllByRole('button', {name: /^Podrobnosti:/})).toHaveLength(4);
 });
 
 test('F5P AC14: a region without routes and choices without matches fall back to general recommendations', async () => {
   await mountHome({homeRegion: 'pomurska'});
-  expect(await screen.findByTestId('region-fallback')).toBeTruthy();
-  expect(screen.getByRole('header', {name: 'Okolica Maribora'})).toBeTruthy();
-  expect(screen.getByTestId('general-suggestions')).toBeTruthy();
   expect(screen.getByText('Izpostavljena pot')).toBeTruthy();
-});
-
-test('F5P: after skipping, Home offers a quiet entry that opens the questions without saving on close', async () => {
-  await mountHome(null);
-  await fireEvent.press(await screen.findByTestId('personalize-entry'));
-  expect(await screen.findByTestId('onboarding-home')).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', {name: 'Zapri brez shranjevanja'}));
-  await waitFor(() => expect(screen.queryByTestId('onboarding-home')).toBeNull());
-  expect(cloud.saveProfile).not.toHaveBeenCalled();
+  expect(screen.getAllByRole('button', {name: /^Podrobnosti:/})).toHaveLength(4);
+  expect(screen.queryByText(/V tvoji regiji|Rad hodiš tod/)).toBeNull();
 });
 
 test('F5P AC7: Profile edits one answer at a time and reset keeps the record', async () => {

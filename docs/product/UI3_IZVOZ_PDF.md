@@ -1,6 +1,6 @@
 # UI3 — "Izvozi": the plan as an A4 PDF
 
-Status: **Approved 2026-12-24 (second version, with roads and paths). Implemented on `feat/izvoz-pdf`; iPhone and print check pending.**
+Status: **Approved 2026-12-24 (second version, with roads and paths). Merged as #49 (`04b678a`); iPhone and print check pending.**
 Verification: [UI3_VERIFICATION](../testing/UI3_VERIFICATION.md).
 Baseline: `main` @ `1452b3d`. Design: [3 Načrtuj](../design/openpencil/exports/3-nacrtuj.jpg) ("Izvozi načrt" and the A4 page).
 Covers FR-10 in the [PRD](../PRD.md) and M6 in the [development plan](../DEVELOPMENT_PLAN.md). Builds on [UI2](UI2_PRIPRAVA.md).

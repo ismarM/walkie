@@ -5,6 +5,9 @@ The decisions in §17 need the user's approval before C1. Rev. 2 adds the C0 fin
 delivery recommendation: **versioned static files filtered on the device** replace the server-side query API (§7–§8).
 Evidence: [F6C source study](../testing/F6C_SOURCE_STUDY.md).
 
+**Changed by [UI4](UI4_VSE_POTI.md) (2026-12-25):** "Raziskuj" is now "Vse poti" and also holds the photo routes; the filters are a sheet with four groups;
+the Home rails, area tiles and collections are gone; the walking time is shown. Sections 10, 24 and 25 describe the earlier version.
+
 Baseline: `main` @ `3131b30` (F5R merged, PR #22, after the user's iPhone approval).
 Sources: [roadmap §F6C](ROADMAP.md#f6c--catalogue-expansion), [project brief](../PROJECT_BRIEF.md),
 [F6 spec](F6_VERIFIED_GPX.md) (sourcing, verification, pipeline), [F6a evidence](../testing/F6A_SOURCE_INVESTIGATION.md),

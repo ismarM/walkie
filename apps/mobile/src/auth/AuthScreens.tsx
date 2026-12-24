@@ -44,7 +44,7 @@ export function AuthScreen() {
     </View><Text style={styles.footer}>Manj iskanja. Več narave.</Text>
   </Frame>;
 }
-export function ProfileScreen() {
+export function ProfileScreen({onBrowseRemote}: {/** UI4: the gRPC screen "Poti s spleta". */ onBrowseRemote?: () => void}) {
   const auth = useAuth();
   const hiker = useOptionalHikerProfile();
   const [name, setName] = useState(auth.user?.displayName ?? '');
@@ -68,6 +68,7 @@ export function ProfileScreen() {
       {auth.user?.providerData.some(p => p.providerId === 'password') && <Button title="Ponastavi geslo" secondary disabled={auth.busy} onPress={() => void auth.reset(auth.user?.email ?? '')} />}
       <Button title="Odjavi se" secondary disabled={auth.busy} onPress={() => void auth.logout()} />
     </View>
+    {onBrowseRemote && <Button title="Poti s spleta" secondary onPress={onBrowseRemote} />}
   </Frame>;
 }
 export function AuthLoading() {

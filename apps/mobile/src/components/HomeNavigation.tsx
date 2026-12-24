@@ -12,7 +12,7 @@ export function HomeNavigation({screen, onNavigate}: {
   return <View accessibilityRole="tablist" style={[styles.bar, {paddingBottom: Math.max(8, insets.bottom),
     paddingLeft: Math.max(16, insets.left), paddingRight: Math.max(16, insets.right)}]}>
     {(['home', 'savedPlans', 'profile'] as const).map(destination => {
-      const selected = destination === 'home' ? (screen === 'home' || screen === 'catalogue' || screen === 'discover' || screen === 'routeDetails') : destination === 'profile' ? screen === 'profile' : (screen === 'savedPlans' || screen === 'planner' || screen === 'createRoute' || screen === 'preparation');
+      const selected = destination === 'home' ? (screen === 'home' || screen === 'discover' || screen === 'routeDetails') : destination === 'profile' ? (screen === 'profile' || screen === 'catalogue') : (screen === 'savedPlans' || screen === 'planner' || screen === 'createRoute' || screen === 'preparation');
       return <Pressable key={destination} accessibilityRole="tab" accessibilityState={{selected}}
         accessibilityLabel={destination === 'profile' ? 'Profil' : destination === 'home' ? homeStrings.home : myRoutesStrings.navigation}
         onPress={() => onNavigate(destination)} style={({pressed}) => [styles.tab, pressed && styles.pressed]}>

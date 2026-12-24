@@ -27,7 +27,7 @@ export function PlannerScreen({session, active, onPrepare, onView3D, suspendMap 
   // F7: start a hike on exactly the calculated route (no recalculation).
   onStartHike?: (source: HikeSource | null) => void;
   session: PlanningSession; active: boolean; suspendMap?: boolean; onPrepare: () => void; onView3D: () => void;
-  /** Points of the unfinished "Ustvari svojo pot" draft; > 0 shows a way back to it. */
+  /** Points of the unfinished "Ustvari svojo pot" draft. The button opens that draft, or a new one (UI4: Home no longer has it). */
   draftPoints?: number; onResumeDraft?: () => void;
 }) {
   const {manualPlanningRoute, selectedRoute, start, end, target, date, loading, plan, error, planRevision,
@@ -132,7 +132,7 @@ export function PlannerScreen({session, active, onPrepare, onView3D, suspendMap 
         <PlaceSearch search={search} roles={roleOptions} role={target} onRole={setTarget} onChoose={(place: PlaceCandidate) => choose({latitude: place.latitude, longitude: place.longitude}, labelFromPlace(place))}
           onLocate={point => choose(point, {name: placeStrings.myLocationLabel, kind: 'my_location', source: 'device'})} notice={notice} />
       </View>
-      {draftPoints > 0 && onResumeDraft && <Button title={createStrings.resumeDraft(draftPoints)} variant="secondary" icon="map-marker-path" onPress={onResumeDraft} />}
+      {onResumeDraft && <Button title={draftPoints > 0 ? createStrings.resumeDraft(draftPoints) : createStrings.entry} variant="secondary" icon="map-marker-path" onPress={onResumeDraft} />}
       {manualPlanningRoute && <View style={styles.presetNotice}>
         <Text style={typography.heading}>Ročno načrtovanje: {manualPlanningRoute.name}</Text>
         <InlineStatus message="Za ta predlog ni preverjenih koordinat. Izberi točki na zemljevidu. Prikazan je obstoječi načrt med prej izbranima točkama, ne pot na ta cilj. Spremeni točki za nov izračun." />

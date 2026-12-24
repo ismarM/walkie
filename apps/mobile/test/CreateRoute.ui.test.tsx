@@ -15,6 +15,7 @@ import { PlanCancelledError, PlanClientError, requestPlan } from '../src/api';
 import { resetRoutePreviews } from '../src/use-route-preview';
 import { useRouteDraft } from '../src/use-route-draft';
 import { strings } from '../src/strings';
+import { openCreate } from './planner-entry';
 import App from '../App';
 import { editPlan } from './my-routes-harness';
 import { choosePace, openSchedule, setDeparture } from './preparation-actions';
@@ -60,7 +61,7 @@ async function tap(point: typeof A) {
 }
 async function openCreateWithThreePoints() {
   await render(<App />);
-  await fireEvent.press(screen.getByRole('button', {name: 'Ustvari svojo pot'}));
+  await openCreate();
   expect(create().getByText('Kam želiš hoditi? Dotakni se zemljevida in izberi izhodišče.')).toBeTruthy();
   await tap(A); await tap(C); await tap(B);
 }

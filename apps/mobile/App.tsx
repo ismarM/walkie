@@ -1,4 +1,6 @@
 import { MyRoutesScreen } from './src/my-routes/MyRoutesScreen';
+import { NextPlanCard } from './src/my-routes/NextPlanCard';
+import type { OpenPlanProps } from './src/my-routes/stored-plans';
 import { usePlannerSave } from './src/saved/use-planner-save';
 import { PlansStoreProvider, usePlansStore } from './src/saved/PlansStoreProvider';
 import { CreateRouteScreen } from './src/screens/CreateRouteScreen';
@@ -16,7 +18,7 @@ import { CatalogueRouteDetails } from './src/catalogue/CatalogueRouteDetails';
 import { cataloguePreviewLine } from './src/catalogue/preview-line';
 import { isCatalogueRouteId } from './src/favorites';
 import { useSharedFavorites } from './src/FavoritesProvider';
-import type { RouteDetail } from '@walkie/shared';
+import type { ListedRoute, RouteDetail } from '@walkie/shared';
 import { HikerProfileProvider } from './src/profile/HikerProfileProvider';
 import { ProfileGate } from './src/profile/ProfileGate';
 import { useEffect, useRef, useState } from 'react';
@@ -91,7 +93,7 @@ function Walkie() {
   const hike = useHike();
   const [createVisited, setCreateVisited] = useState(false);
   const [catalogueVisited, setCatalogueVisited] = useState(false);
-  // F6C C4: Raziskuj keeps its filters while a route's Details are open; opening it again from Home restarts from the new preset.
+  // UI4: "Vse poti" keeps its search, filters and map while a route's Details are open; opening it again starts anew.
   const [discoverVisited, setDiscoverVisited] = useState(false);
   const [discoverOpened, setDiscoverOpened] = useState(0);
   const discoverPreset = useRef<DiscoverPreset | undefined>(undefined);
@@ -165,18 +167,22 @@ function Walkie() {
         else current.openManualPlanning(handoff === 'manual' ? details.route : null);
         navigate('planner');
       }
+      const openListed = (item: ListedRoute) => open({name: 'routeDetails', params: item.origin.kind === 'catalogue' ? {routeId: item.id, source: 'catalogue'} : {routeId: item.id}});
+      const openPlan: OpenPlanProps = {session, plannerSave, createSession: draft, trailSession: trail, onOpenTrail: openTrail,
+        onOpenPlanner: edit => { setLastPlanning('planner'); if (edit) navigate('planner'); else setOpening('planner'); },
+        onOpenCreate: edit => { setLastPlanning('createRoute'); if (edit) openCreate(); else setOpening('create'); }};
+      // UI4 §4: Home shows the active hike, otherwise the next plan.
+      const hikeOnHome = ['running', 'paused', 'restorable'].includes(hike.snapshot.phase);
       return <View style={styles.root}>
         <View style={{height: insets.top, backgroundColor: colors.forest}} />
         <ScreenHost testID="home-screen" active={screen === 'home'}>
-          <HomeScreen topCard={<HikeHomeCard onOpen={() => open({name: 'hike', params: undefined})} />} onOpenDiscover={openDiscover} onCreateRoute={openCreate} onBrowseRemote={() => {setCatalogueVisited(true); open({name: 'catalogue', params: undefined});}} onSelect={route => open({name: 'routeDetails', params: {routeId: route.id}})}
-            onSelectCatalogue={routeId => open({name: 'routeDetails', params: {routeId, source: 'catalogue'}})} />
+          <HomeScreen onOpenDiscover={openDiscover} onOpen={openListed} topCard={hikeOnHome ? <HikeHomeCard onOpen={() => open({name: 'hike', params: undefined})} /> : <NextPlanCard {...openPlan} />} />
         </ScreenHost>
         {discoverVisited && <ScreenHost testID="discover-screen" active={screen === 'discover'}>
-          <DiscoverScreen active={screen === 'discover'} preset={discoverPreset.current} presetKey={String(discoverOpened)} onBack={back}
-            onSelectCatalogue={routeId => open({name: 'routeDetails', params: {routeId, source: 'catalogue'}})} />
+          <DiscoverScreen active={screen === 'discover'} preset={discoverPreset.current} presetKey={String(discoverOpened)} onBack={back} onOpen={openListed} />
         </ScreenHost>}
         {catalogueVisited && <ScreenHost testID="catalogue-screen" active={screen === 'catalogue'}>
-          <CatalogueScreen active={screen === 'catalogue'} onBack={() => open({name:'home', params:undefined})}
+          <CatalogueScreen active={screen === 'catalogue'} onBack={back}
             onSelect={routeId => open({name:'routeDetails', params:{routeId, source:'server'}})} />
         </ScreenHost>}
         {detailsParams && <ScreenHost testID="route-details-screen" active={screen === 'routeDetails'}>
@@ -230,13 +236,10 @@ function Walkie() {
           if (opening === 'planner') { if (session.plan && session.plannedHike) open({name: 'preparation', params: {plan: 'planner', planRevision: session.planRevision}}); else navigate('planner'); }
           else if (draft.selectedRoute) open({name: 'preparation', params: {plan: 'create'}}); else openCreate();
         }} />
-        {screen === 'profile' && <ProfileScreen />}
+        {screen === 'profile' && <ProfileScreen onBrowseRemote={() => {setCatalogueVisited(true); open({name: 'catalogue', params: undefined});}} />}
         {myRoutesTab.current && <ScreenHost testID="saved-plans-screen" active={screen === 'savedPlans'}>
           <MyRoutesScreen active={screen === 'savedPlans'} tab={myRoutesTab.current} onTab={openMyRoutes} onNewRoute={openNewRoute} onFind={() => openDiscover()}
-            session={session} plannerSave={plannerSave} createSession={draft}
-            onOpenPlanner={edit => { setLastPlanning('planner'); if (edit) navigate('planner'); else setOpening('planner'); }}
-            onOpenCreate={edit => { setLastPlanning('createRoute'); if (edit) openCreate(); else setOpening('create'); }}
-            trailSession={trail} onOpenTrail={openTrail} onStartHike={startHike}
+            {...openPlan} onStartHike={startHike}
             onOpenRoute={routeId => open({name: 'routeDetails', params: {routeId}})} onOpenCatalogue={routeId => open({name: 'routeDetails', params: {routeId, source: 'catalogue'}})} />
         </ScreenHost>}
         {/* The hike screen owns its native map; the planning maps are released while it is active (one MKMapView at a time). */}

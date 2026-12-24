@@ -11,3 +11,14 @@ export async function openPlanner() {
   await fireEvent.press(screen.getByRole('button', {name: 'Podrobnosti: Ojstrica'}));
   await fireEvent.press(screen.getByRole('button', {name: 'Uredi pot'}));
 }
+
+/** UI4 §2: a route of one's own starts in "Moje poti" → "+ Nova pot"; Home has no button for it. */
+export async function openCreate() {
+  await fireEvent.press(screen.getByRole('tab', {name: 'Poti'}));
+  await fireEvent.press(screen.getByRole('button', {name: 'Nova pot'}));
+}
+/** UI4 §2: the gRPC screen "Poti s spleta" opens from the bottom of "Profil". */
+export async function openRemoteCatalogue() {
+  await fireEvent.press(screen.getByRole('tab', {name: 'Profil'}));
+  await fireEvent.press(screen.getByRole('button', {name: 'Poti s spleta'}));
+}

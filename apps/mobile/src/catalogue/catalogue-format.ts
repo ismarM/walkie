@@ -3,7 +3,7 @@ import type { RouteDifficulty } from '../home-routes';
 
 // F6C C3: Slovenian display text for catalogue routes. Pure, so it is unit-tested without React Native.
 // Truth rules: figures are measured from the line or absent; difficulty is from OSM tags or "neocenjena";
-// the walking time is NOT shown anywhere yet (DIN × 0.75 is provisional and unvalidated, spec DC7).
+// the walking time comes from the validated model of "Priprava" (`catalogueWalkingSeconds`), never from the index's provisional `estimate`.
 
 export const UNREVIEWED_LABEL = 'Nepregledano';
 export const UNREVIEWED_EXPLANATION = 'Pot je sestavljena samodejno iz označene poti v OpenStreetMap in višin GURS. Je še nihče ni ročno pregledal na zemljevidu. ' +

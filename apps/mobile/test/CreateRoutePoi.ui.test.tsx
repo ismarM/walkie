@@ -15,7 +15,7 @@ import { PlanClientError, requestPlan } from '../src/api';
 import { requestRoutePois } from '../src/poi-api';
 import { resetRoutePreviews } from '../src/use-route-preview';
 import { stopStrings, strings } from '../src/strings';
-import { openPlanner } from './planner-entry';
+import { openCreate, openPlanner } from './planner-entry';
 import App from '../App';
 import { editPlan } from './my-routes-harness';
 
@@ -67,7 +67,7 @@ beforeEach(() => { resetRoutePreviews(); plan.mockReset(); pois.mockReset(); pro
 const create = () => within(screen.getByTestId('create-route-screen'));
 async function calculatedRoute() {
   await render(<App />);
-  await fireEvent.press(screen.getByRole('button', {name: 'Ustvari svojo pot'}));
+  await openCreate();
   for (const point of [A, B]) await fireEvent(create().getByTestId('native-map'), 'press', {nativeEvent: {coordinate: point}});
   plan.mockResolvedValueOnce(planFor([A, B], 3000));
   await fireEvent.press(create().getByRole('button', {name: 'Izračunaj pot'}));
@@ -300,7 +300,6 @@ test('F4 regression: "Nova pot" returns to the unfinished Create draft; Planner 
   expect(screen.getByTestId('planner-screen')).toBeTruthy();
   expect(screen.queryByRole('button', {name: /Nadaljuj osnutek/})).toBeNull();
 
-  await fireEvent.press(screen.getByRole('tab', {name: 'Domov'}));
   await fireEvent.press(screen.getByRole('button', {name: 'Ustvari svojo pot'}));
   for (const point of [A, B]) await fireEvent(create().getByTestId('native-map'), 'press', {nativeEvent: {coordinate: point}});
   expect(screen.getByRole('tab', {name: 'Poti'})).toBeSelected();

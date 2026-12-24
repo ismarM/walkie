@@ -3,9 +3,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, jest, test } from '@jest/globals';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { Dimensions } from 'react-native';
+import { Dimensions, TextInput } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { CatalogueIndexSchema, type CatalogueClient, type CatalogueState } from '@walkie/shared';
+import { CatalogueIndexSchema, homeRoutes, type CatalogueClient, type CatalogueState, type ListedRoute } from '@walkie/shared';
 import { FavoritesProvider } from '../src/FavoritesProvider';
 import { favoriteStorage } from '../src/favorite-storage';
 import { CatalogueProvider } from '../src/catalogue/CatalogueProvider';
@@ -33,126 +33,169 @@ const state = (kind: CatalogueState['state']): CatalogueState => ({state: kind, 
 const client = (cached: CatalogueState, sync: CatalogueState = cached): CatalogueClient => ({cached: async () => cached, sync: async () => sync,
   getRoute: async () => { throw new Error('unused'); }, prefetch: async ids => ({cached: [...ids], failed: []})});
 
+const NEVER = new Promise<CatalogueState>(() => {});
 async function mount(over: {client?: CatalogueClient; preset?: DiscoverPreset} = {}) {
-  const select = jest.fn(), back = jest.fn();
-  await render(<SafeAreaProvider initialMetrics={metrics}><FavoritesProvider><CatalogueProvider apiUrl="https://dev.test" client={over.client ?? client(state('fresh'))}>
-    <DiscoverScreen preset={over.preset} presetKey="1" onBack={back} onSelectCatalogue={select} /></CatalogueProvider></FavoritesProvider></SafeAreaProvider>);
-  return {select, back};
+  const open = jest.fn<(route: ListedRoute) => void>(), back = jest.fn();
+  const tree = (presetKey: string, preset?: DiscoverPreset) => <SafeAreaProvider initialMetrics={metrics}><FavoritesProvider><CatalogueProvider apiUrl="https://dev.test" client={over.client ?? CLIENT}>
+    <DiscoverScreen preset={preset} presetKey={presetKey} onBack={back} onOpen={open} /></CatalogueProvider></FavoritesProvider></SafeAreaProvider>;
+  const view = await render(tree('1', over.preset));
+  return {open, back, openAgain: () => view.rerender(tree('2'))};
 }
-const count = () => Number(/^(\d+)/.exec(screen.getByTestId('discover-count').props.children.join(''))![1]);
-const rows = () => screen.queryAllByTestId(/^route-row-(?!hold)/).filter(row => !/hold/.test(String(row.props.testID)));
+const CLIENT = client(state('fresh'));
+const open = index.routes.filter(r => r.holds.length === 0), PHOTO = homeRoutes.length;
+const count = () => Number(/^\d+/.exec(String(screen.getByTestId('discover-count').props.children))![0]);
+const loaded = () => waitFor(() => expect(count()).toBeGreaterThan(PHOTO));
+const rows = () => screen.queryAllByTestId(/^route-row-[a-z0-9-]+$/).filter(row => !/warning/.test(String(row.props.testID)));
+const row = (id: string) => within(screen.getByTestId(`route-row-${id}`));
+const search = (text: string) => fireEvent.changeText(screen.getByLabelText('Išči pot, vrh ali kraj'), text);
+const sheet = () => within(screen.getByTestId('discover-filters-panel'));
+const choose = (name: string) => fireEvent.press(sheet().getByRole('button', {name}));
+const openFilters = () => fireEvent.press(screen.getByTestId('discover-filters-toggle'));
+const apply = () => fireEvent.press(sheet().getByRole('button', {name: /^Pokaži/}));
 
-test('C4 Raziskuj: lists the catalogue without held routes, every row honest: unreviewed, difficulty, measured figures, no walking time', async () => {
-  await mount();
-  await waitFor(() => expect(screen.getByTestId('discover-count')).toBeTruthy());
-  expect(count()).toBe(index.routes.length - heldRoutes.length);
+test('AC1/AC3 lists the photo routes and the catalogue without held routes; catalogue rows say "Nepregledano" and show measured figures and the time', async () => {
+  await mount(); await loaded();
+  expect(count()).toBe(open.length + PHOTO);
   expect(screen.queryByTestId(`route-row-${held.id}`)).toBeNull();
-  expect(screen.getByText('Poti iz OpenStreetMap, ki jih še nihče ni ročno pregledal. Časa hoje ne prikazujemo.')).toBeTruthy();
-  const first = screen.getAllByTestId(/^route-row-osm/)[0]!;
-  expect(within(first).getByText('Nepregledano')).toBeTruthy();
-  expect(within(first).getByTestId('route-trace', {includeHiddenElements: true})).toBeTruthy();
-  expect(within(first).queryByText(/\b\d+ h\b|\bmin\b|≈/)).toBeNull();
+  expect(screen.getByText('Razdalje in časi so ocene v eno smer, pri krožnih poteh za cel krog.')).toBeTruthy();
+  expect(row('storzic').getByText('3,6 km · ↑ 1.015 m · ≈ 3 h 5 min')).toBeTruthy();
+  expect(row('storzic').queryByText('Nepregledano')).toBeNull();
+  await search('Rogla – Lovrenška jezera');
+  const rogla = row('osm-r2122851');
+  expect(rogla.getByText('7,0 km · ↑ 140 m · ≈ 1 h 50 min')).toBeTruthy();
+  expect(rogla.getByText('Nepregledano')).toBeTruthy();
+  expect(rogla.getByTestId('route-trace', {includeHiddenElements: true})).toBeTruthy();
+  expect(rogla.getByRole('button', {name: 'Podrobnosti: Rogla – Lovrenška jezera'}).props.accessibilityValue.text).toBe('Dolžina: 7,0 km. Vzpon: 140 m. Čas hoje: približno 1 h 50 min. Nepregledano');
   expect(screen.queryByText(/preverjena trasa/i)).toBeNull();
+  // A route without measured heights shows its length only.
+  const flat = index.routes.find(r => r.ascentMeters === null)!;
+  await search(flat.name);
+  expect(row(flat.id).queryByText(/↑|≈/)).toBeNull();
 });
 
-test('C4 Raziskuj: text search finds held routes, with their caution; clearing returns to browsing', async () => {
-  const {select} = await mount();
-  await waitFor(() => expect(screen.getByTestId('discover-count')).toBeTruthy());
-  await fireEvent.changeText(screen.getByLabelText('Išči po katalogu poti'), 'mangart');
-  await waitFor(() => expect(screen.getByTestId(`route-row-${held.id}`)).toBeTruthy());
-  expect(screen.getByTestId(`route-row-hold-${held.id}`)).toBeTruthy();
-  await fireEvent.press(within(screen.getByTestId(`route-row-${held.id}`)).getByRole('button', {name: `Podrobnosti: ${held.name}`}));
-  expect(select).toHaveBeenCalledWith(held.id);
+test('AC1/AC7 search ignores case and č/š/ž, finds photo and held routes, and a held row says why', async () => {
+  const {open: select} = await mount(); await loaded();
+  await search('STORZIC');
+  expect(screen.getByTestId('route-row-storzic')).toBeTruthy();
+  await search('mangart');
+  expect(row(held.id).getByText(/Ne predlagamo\.$/)).toBeTruthy();
+  await fireEvent.press(row(held.id).getByRole('button', {name: `Podrobnosti: ${held.name}`}));
+  expect(select).toHaveBeenCalledWith(expect.objectContaining({id: held.id, origin: expect.objectContaining({kind: 'catalogue'})}));
   await fireEvent.press(screen.getByRole('button', {name: 'Počisti iskanje'}));
-  await waitFor(() => expect(screen.queryByTestId(`route-row-${held.id}`)).toBeNull());
+  expect(screen.queryByTestId(`route-row-${held.id}`)).toBeNull();
 });
 
-test('C4 Raziskuj: filters narrow the list, show removable chips and a count; ascent filters say how many routes lack elevation', async () => {
-  await mount();
-  await waitFor(() => expect(screen.getByTestId('discover-count')).toBeTruthy());
+test('AC5 the sheet shows a live count, applies only with its button, and every way of closing it changes nothing', async () => {
+  await mount(); await loaded();
   const total = count();
-  await fireEvent.press(screen.getByTestId('discover-filters-toggle'));
-  await fireEvent.press(within(screen.getByTestId('discover-filters-panel')).getByRole('button', {name: 'Pohorje in Kozjak'}));
-  const pohorje = count();
-  expect(pohorje).toBeLessThan(total);
-  await fireEvent.press(within(screen.getByTestId('discover-filters-panel')).getByRole('button', {name: 'nad 1200 m'}));
-  expect(count()).toBeLessThanOrEqual(pohorje);
-  expect(screen.getByRole('button', {name: 'Filtri, 2 aktivnih'})).toBeTruthy();
-  await fireEvent.press(screen.getByTestId('discover-filters-toggle'));
-  const chips = within(screen.getByTestId('discover-active-chips'));
-  expect(chips.getByRole('button', {name: 'Odstrani filter: Pohorje in Kozjak'})).toBeTruthy();
-  await fireEvent.press(chips.getByRole('button', {name: 'Odstrani filter: vzpon nad 1200 m'}));
-  expect(count()).toBe(pohorje);
-  await fireEvent.press(screen.getByTestId('discover-filters-toggle'));
-  await fireEvent.press(within(screen.getByTestId('discover-filters-panel')).getByRole('button', {name: 'do 300 m'}));
-  if (index.routes.some(r => r.area === 'pohorje-kozjak' && r.ascentMeters === null && r.holds.length === 0)) expect(screen.getByTestId('discover-excluded')).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', {name: 'Počisti filtre'}));
+  await openFilters();
+  expect(sheet().getByRole('button', {name: `Pokaži ${total} poti`})).toBeTruthy();
+  await choose('Pohorje in Kozjak'); await choose('5–10 km');
+  expect(sheet().getByRole('button', {name: 'Pokaži 12 poti'})).toBeTruthy();
+  expect(count()).toBe(total);
+  await fireEvent.press(sheet().getByRole('button', {name: 'Zapri'}));
+  expect(screen.queryByTestId('discover-filters-panel')).toBeNull();
+  expect(count()).toBe(total);
+  await openFilters();
+  expect(sheet().getByRole('button', {name: '5–10 km'})).not.toBeSelected();
+  await choose('Pohorje in Kozjak'); await choose('5–10 km'); await apply();
+  expect(count()).toBe(12);
+  expect(screen.getByRole('button', {name: 'Filtri, izbrani: 2'})).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', {name: 'Odstrani filter: 5–10 km'}));
+  expect(count()).toBe(open.filter(r => r.area === 'pohorje-kozjak').length + 1);   // and Lovrenška jezera
+  await openFilters();
+  await fireEvent.press(sheet().getByRole('button', {name: 'Počisti'}));
+  await apply();
   expect(count()).toBe(total);
 });
 
-test('C4 Raziskuj: held routes can be added to browsing on request and are labelled', async () => {
-  await mount();
-  await waitFor(() => expect(screen.getByTestId('discover-count')).toBeTruthy());
-  const before = count();
-  await fireEvent.press(screen.getByTestId('discover-filters-toggle'));
-  await fireEvent.press(screen.getByRole('button', {name: 'Pokaži tudi poti, ki čakajo na pregled'}));
-  expect(count()).toBe(before + heldRoutes.length);
+test('AC5 no match: the button says "Ni poti" and cannot be pressed; several difficulties can be chosen, one ascent', async () => {
+  await mount(); await loaded();
+  await openFilters();
+  await choose('Lahka'); await choose('Neocenjena'); await choose('do 300 m'); await choose('nad 1200 m');
+  for (const name of ['Lahka', 'Neocenjena', 'nad 1200 m']) expect(sheet().getByRole('button', {name})).toBeSelected();
+  expect(sheet().getByRole('button', {name: 'do 300 m'})).not.toBeSelected();
+  await choose('Kamniško-Savinjske Alpe');
+  expect(sheet().getByRole('button', {name: 'Ni poti'})).toBeDisabled();
 });
 
-test('C4 Raziskuj: sorting by distance and by ascent orders the list; there is no time sort', async () => {
-  await mount();
-  await waitFor(() => expect(screen.getByTestId('discover-count')).toBeTruthy());
-  await fireEvent.press(screen.getByTestId('discover-sort-toggle'));
-  const labels = within(screen.getByTestId('discover-sort-panel')).getAllByRole('button').map(b => b.props.accessibilityLabel);
-  expect(labels).toEqual(['Priporočeno', 'Najkrajše', 'Najdaljše', 'Najmanj vzpona', 'Največ vzpona', 'Ime A–Ž']);
-  await fireEvent.press(within(screen.getByTestId('discover-sort-panel')).getByRole('button', {name: 'Najkrajše'}));
-  const shortest = index.routes.filter(r => r.holds.length === 0).sort((a, b) => a.distanceMeters - b.distanceMeters || (a.id < b.id ? -1 : 1))[0]!;
-  expect(screen.getAllByTestId(/^route-row-osm/)[0]!.props.testID).toBe(`route-row-${shortest.id}`);
-  expect(screen.getByRole('button', {name: 'Razvrsti: Najkrajše'})).toBeTruthy();
+test('AC6 a filter on ascent or length says how many routes were left out because the value is unknown', async () => {
+  await mount(); await loaded();
+  await openFilters(); await choose('do 300 m'); await apply();
+  const unknown = open.filter(r => r.ascentMeters === null).length + homeRoutes.filter(r => r.ascentMeters === undefined).length;
+  expect(screen.getByTestId('discover-excluded').props.children).toBe(`Skrite poti brez podatka o vzponu: ${unknown}`);
+  await fireEvent.press(screen.getByRole('button', {name: 'Odstrani filter: vzpon do 300 m'}));
+  expect(screen.queryByTestId('discover-excluded')).toBeNull();
+  await openFilters(); await choose('do 5 km'); await apply();
+  expect(screen.getByTestId('discover-excluded').props.children).toBe('Skrite poti brez podatka o dolžini: 2');
 });
 
-test('C4 Raziskuj: opened from a Home collection or an area it starts on that filter', async () => {
-  await mount({preset: {collection: 'loops'}});
-  await waitFor(() => expect(screen.getByTestId('discover-count')).toBeTruthy());
-  expect(count()).toBe(index.routes.filter(r => r.loop && r.holds.length === 0).length);
-  expect(within(screen.getByTestId('discover-active-chips')).getByRole('button', {name: 'Odstrani filter: krožne poti'})).toBeTruthy();
-  await screen.unmount();
-  await mount({preset: {area: 'julijske-alpe'}});
-  await waitFor(() => expect(screen.getByTestId('discover-count')).toBeTruthy());
-  expect(count()).toBe(index.routes.filter(r => r.area === 'julijske-alpe' && r.holds.length === 0).length);
+test('AC7 the end of the list counts the held routes; "Pokaži" adds them with the reason and "Skrij" removes them', async () => {
+  await mount(); await loaded();
+  const total = count();
+  const end = () => within(screen.getByTestId('discover-held'));
+  expect(end().getByText(`${heldRoutes.length} poti ne predlagamo`)).toBeTruthy();
+  await fireEvent.press(end().getByRole('button', {name: /^Pokaži/}));
+  expect(count()).toBe(total + heldRoutes.length);
+  await fireEvent.press(within(screen.getByTestId('discover-held-shown')).getByRole('button', {name: /^Skrij/}));
+  expect(count()).toBe(total);
 });
 
-test('C4 Raziskuj: nothing matches → an explicit empty state with a way out', async () => {
-  await mount();
-  await waitFor(() => expect(screen.getByTestId('discover-count')).toBeTruthy());
-  await fireEvent.changeText(screen.getByLabelText('Išči po katalogu poti'), 'zzzzqqqq');
-  await waitFor(() => expect(screen.getByText('Ni najdenih poti.')).toBeTruthy());
+test('AC11 nothing matches: an explicit empty state with a way out', async () => {
+  await mount(); await loaded();
+  const total = count();
+  await search('zzzzqqqq');
+  expect(screen.getByText('Ni najdenih poti.')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', {name: 'Počisti vse'}));
-  await waitFor(() => expect(screen.getByTestId('discover-count')).toBeTruthy());
+  expect(count()).toBe(total);
+  expect(screen.getByLabelText('Išči pot, vrh ali kraj')).toHaveDisplayValue('');
 });
 
-test('C4 Raziskuj: from the device cache it says so; with no catalogue at all it says the catalogue is unavailable and offers a retry', async () => {
-  await mount({client: client(state('stale'), state('stale'))});
-  await waitFor(() => expect(screen.getByTestId('discover-note')).toBeTruthy());
-  expect(screen.getByTestId('discover-note').props.children).toBe('Prikazujem shranjene poti · posodobljeno 7. 12. 2026');
-  expect(rows().length).toBeGreaterThan(0);
+test('AC11 loading: the photo routes are there at once with a message; offline from the device it says the date', async () => {
+  await mount({client: {...CLIENT, cached: () => NEVER, sync: () => NEVER}});
+  expect(rows()).toHaveLength(PHOTO);
+  expect(screen.getByText('Nalagam ostale poti …')).toBeTruthy();
+  await search('zzzz');
+  expect(screen.queryByText('Ni najdenih poti.')).toBeNull();   // not known before the catalogue is read
   await screen.unmount();
+  await mount({client: client(state('stale'), state('stale'))}); await loaded();
+  expect(screen.getByTestId('discover-note').props.children).toBe('Prikazujem shranjene poti · posodobljeno 7. 12. 2026');
+});
+
+test('AC11 offline without a saved catalogue: the photo routes, "Ni povezave" and a retry that works', async () => {
   const sync = jest.fn(async () => state('unavailable'));
   await mount({client: {...client(state('unavailable')), sync}});
-  await waitFor(() => expect(screen.getByText('Katalog ni na voljo')).toBeTruthy());
-  expect(screen.getByText(/Štiri poti na domu delujejo brez povezave/)).toBeTruthy();
+  await waitFor(() => expect(within(screen.getByTestId('discover-offline')).getByText('Ni povezave')).toBeTruthy());
+  expect(rows()).toHaveLength(PHOTO);
+  sync.mockResolvedValue(state('fresh'));
   await fireEvent.press(screen.getByRole('button', {name: 'Poskusi znova'}));
-  await waitFor(() => expect(sync.mock.calls.length).toBeGreaterThan(1));
+  await loaded();
+  expect(screen.queryByTestId('discover-offline')).toBeNull();
 });
 
-test('C4 Raziskuj: hearts save catalogue ids, back works', async () => {
+test('AC2 from the search field the input is focused; opening the screen anew starts clean', async () => {
+  const focus = (TextInput as unknown as {prototype: {focus: jest.Mock}}).prototype.focus;   // the native focus call, mocked by the React Native preset
+  await mount(); expect(focus).not.toHaveBeenCalled(); await screen.unmount();
+  const {openAgain} = await mount({preset: {search: true}}); await loaded();
+  expect(focus).toHaveBeenCalledTimes(1);
+  await search('mangart');
+  await openAgain();
+  expect(screen.getByLabelText('Išči pot, vrh ali kraj')).toHaveDisplayValue('');
+  expect(focus).toHaveBeenCalledTimes(1);
+  expect(count()).toBe(open.length + PHOTO);
+});
+
+test('hearts save catalogue ids, back works, and controls are at least 48 pt', async () => {
   const write = jest.spyOn(favoriteStorage, 'write').mockResolvedValue(undefined);
-  const {back} = await mount();
-  await waitFor(() => expect(screen.getByTestId('discover-count')).toBeTruthy());
-  const heart = screen.getAllByRole('button', {name: /^Dodaj med priljubljene:/})[0]!;
-  await waitFor(() => expect(heart.props.accessibilityState?.disabled).toBeFalsy());
+  const {back, open: select} = await mount(); await loaded();
+  await search('Rogla – Lovrenška jezera');
+  const heart = row('osm-r2122851').getByRole('button', {name: /^Dodaj med priljubljene:/});
+  await waitFor(() => expect(heart).toBeEnabled());
+  expect(heart).toHaveStyle({width: 48, height: 48});
   await fireEvent.press(heart);
-  await waitFor(() => expect(write).toHaveBeenCalledWith(expect.stringMatching(/^\{"version":1,"ids":\["osm-r\d+"\]\}$/)));
+  await waitFor(() => expect(write).toHaveBeenCalledWith('{"version":1,"ids":["osm-r2122851"]}'));
+  expect(select).not.toHaveBeenCalled();
+  expect(screen.getByTestId('discover-filters-toggle')).toHaveStyle({minHeight: 48}); expect(screen.getByTestId('discover-mode')).toHaveStyle({minHeight: 52});
   await fireEvent.press(screen.getByRole('button', {name: 'Nazaj na prejšnji zaslon'}));
   expect(back).toHaveBeenCalled();
 });

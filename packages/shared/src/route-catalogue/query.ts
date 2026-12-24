@@ -2,7 +2,7 @@
 // Pure and deterministic: no I/O, no clock, no network. The same functions serve the build report and (from C3) the app,
 // so the profile answers and the user's position never leave the device.
 import { haversineMeters } from '../geo';
-import { HIKING_AREA_LABELS, HIKING_AREAS, HOME_OUTSIDE, HOME_REGION_LABELS, type HikerAnswers, type HikingArea, type HomeRegion } from '../hiker-profile';
+import { HIKING_AREA_LABELS, HOME_OUTSIDE, HOME_REGION_LABELS, type HikerAnswers, type HikingArea, type HomeRegion } from '../hiker-profile';
 import type { RouteStatus, RouteSummary } from './schema';
 
 export type DifficultyLevel = RouteSummary['difficulty']['level'];
@@ -40,7 +40,7 @@ const within = (value: number, range: Range) => (range.min === undefined || valu
 const byId = (a: RouteSummary, b: RouteSummary) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
 /** Fields the text query looks at, in order of weight. */
-function haystack(route: RouteSummary): {field: string; weight: number}[] {
+function haystack(route: RouteSummary): SearchField[] {
   return [
     {field: fold(route.name), weight: 4},
     {field: fold([route.from, route.to, route.destination.name].filter(Boolean).join(' ')), weight: 3},
@@ -50,11 +50,14 @@ function haystack(route: RouteSummary): {field: string; weight: number}[] {
   ];
 }
 
+export type SearchField = {field: string; weight: number};
+/** Text as the search compares it: no case, no č/š/ž, words separated by one space. */
+export const searchField = (parts: readonly (string | null | undefined)[], weight: number): SearchField => ({field: fold(parts.filter(Boolean).join(' ')), weight});
+
 /** 0 = no match. Every query word must appear in some field; earlier words in the name and prefixes score higher. */
-export function searchScore(route: RouteSummary, text: string): number {
+export function scoreFields(fields: readonly SearchField[], text: string): number {
   const words = fold(text).split(' ').filter(Boolean);
   if (!words.length) return 1;
-  const fields = haystack(route);
   let score = 0;
   for (const word of words) {
     let best = 0;
@@ -69,6 +72,7 @@ export function searchScore(route: RouteSummary, text: string): number {
   }
   return score;
 }
+export const searchScore = (route: RouteSummary, text: string): number => scoreFields(haystack(route), text);
 
 export function filterCatalogue(routes: readonly RouteSummary[], query: CatalogueQuery): {routes: RouteSummary[]; excludedUnknown: CatalogueResult['excludedUnknown']} {
   const excludedUnknown = {ascent: 0, duration: 0};
@@ -173,6 +177,3 @@ export function rankCatalogue(routes: readonly RouteSummary[], answers: HikerAns
   // `deferred` already holds everything after the window in ranked order, with the overflow interleaved at its ranked position.
   return [...top, ...deferred];
 }
-
-export const AREAS_WITH_ROUTES = (routes: readonly RouteSummary[]): {area: HikingArea; count: number}[] =>
-  HIKING_AREAS.map(area => ({area, count: routes.filter(route => route.area === area).length})).filter(item => item.count > 0);

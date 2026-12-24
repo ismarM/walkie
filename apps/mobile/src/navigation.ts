@@ -1,6 +1,5 @@
 import { CommonActions } from '@react-navigation/routers';
-import { HIKING_AREAS } from '@walkie/shared';
-import { isCollectionId, type DiscoverPreset } from './catalogue/discover-filters';
+import type { DiscoverPreset } from './catalogue/discover-filters';
 
 // UI1: the tabs of "Moje poti" (Načrti, Opravljeni, Shranjene).
 export const MY_ROUTES_TABS = ['plans', 'completed', 'saved'] as const;
@@ -15,7 +14,7 @@ export type ScreenContracts = {
   // F7: the live hike (start sheet, active hike, summary).
   hike: undefined;
   catalogue: undefined;
-  // F6C C4: Raziskuj, optionally opened with an area, a Home collection or a search text.
+  // UI4: "Vse poti", from the search field on Home with the keyboard up.
   discover: DiscoverPreset | undefined;
   planner: undefined;
   createRoute: undefined;
@@ -50,11 +49,9 @@ export function readDestination(route: {name: string; params?: unknown}): Destin
   if (route.name === 'discover') {
     if (route.params === undefined || route.params === null) return {name: 'discover', params: undefined};
     if (typeof route.params !== 'object') throw new Error('Invalid navigation destination.');
-    const {area, collection, query, ...extra} = route.params as Record<string, unknown>;
-    if (Object.keys(extra).length || (area !== undefined && !(HIKING_AREAS as readonly unknown[]).includes(area)) ||
-        (collection !== undefined && !isCollectionId(collection)) || (query !== undefined && (typeof query !== 'string' || query.length > 80))) throw new Error('Invalid navigation destination.');
-    return {name: 'discover', params: {...(area !== undefined ? {area: area as DiscoverPreset['area']} : {}), ...(collection !== undefined ? {collection: collection as DiscoverPreset['collection']} : {}),
-      ...(query !== undefined ? {query: query as string} : {})}};
+    const {search, ...extra} = route.params as Record<string, unknown>;
+    if (Object.keys(extra).length || search !== true) throw new Error('Invalid navigation destination.');
+    return {name: 'discover', params: {search}};
   }
   if (route.name === 'navigationPreview') {
     if (route.params === undefined || route.params === null) return {name: 'navigationPreview', params: undefined};

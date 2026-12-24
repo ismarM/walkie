@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {HikerProfileSchema, buildProfile, readProfile, emptyAnswers, answersOf, hasAnyAnswer, newPlanDefaults,
-  placeSearchFocus, rankHomeRoutes, recommendationReasons, publishedLengthBand, anyRecommendationMatch, routesInHomeRegion,
+  placeSearchFocus, rankHomeRoutes, recommendationReasons, publishedLengthBand,
   homeRoutes, homeAnswerLabel, HOME_REGIONS, HOME_REGION_CENTRES, HIKING_AREAS, HOME_REGION_LABELS, HIKING_AREA_LABELS,
   computeSchedule, scheduleFingerprint, ROUTE_PROFILE_TAGS, SelectedRouteSnapshotSchema, type HikerAnswers, type HomeRoute} from '../src';
 
@@ -90,7 +90,6 @@ test('published length bands use the upper bound of a range', () => {
 test('ranking: an empty profile keeps the editorial order and gives no reasons', () => {
   const ranked = rankHomeRoutes(homeRoutes, emptyAnswers());
   assert.deepEqual(ids(ranked), homeRoutes.map(route => route.id));
-  assert.equal(anyRecommendationMatch(ranked), false);
   assert.ok(ranked.every(item => !item.demoted));
 });
 
@@ -132,11 +131,6 @@ test('ranking: abroad home answer and untagged routes never produce a region rea
   assert.deepEqual(recommendationReasons(untagged, answers({homeRegion: 'podravska', preferredAreas: ['pohorje-kozjak']})).reasons, []);
   assert.ok(homeRoutes.every(route => ROUTE_PROFILE_TAGS[route.id]), 'every editorial route has a (possibly empty) tag entry');
   assert.ok(homeRoutes.every(route => !('homeRegion' in route) && !('areas' in route)), 'the published record shape is unchanged');
-});
-
-test('home region routes: matches only tagged routes; a region without routes is empty (general fallback is the UI rule)', () => {
-  assert.deepEqual(routesInHomeRegion(homeRoutes, 'podravska').map(route => route.id), ['lovrenska-jezera', 'piramida']);
-  assert.deepEqual(routesInHomeRegion(homeRoutes, 'pomurska'), []);
 });
 
 test('search focus: home region only while nothing more relevant is known', () => {

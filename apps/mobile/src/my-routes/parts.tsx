@@ -20,8 +20,8 @@ export function UnreviewedChip() {
   return <View style={styles.chip}><Text style={styles.chipText}>{UNREVIEWED_LABEL}</Text></View>;
 }
 /** One route: the row is one button; `action` (menu, heart) is a separate target beside it. */
-export function RouteRow({thumb, title, figures, note, unreviewed = false, first, label, spoken, onPress, expanded, action, testID}: {
-  thumb: ReactNode; title: string; figures?: string | undefined; note?: string | undefined; unreviewed?: boolean; first: boolean;
+export function RouteRow({thumb, title, figures, note, warning, unreviewed = false, first, label, spoken, onPress, expanded, action, testID}: {
+  thumb: ReactNode; title: string; figures?: string | undefined; note?: string | undefined; warning?: string | undefined; unreviewed?: boolean; first: boolean;
   label: string; spoken?: string | undefined; onPress?: () => void; expanded?: boolean; action?: ReactNode; testID?: string;
 }) {
   const content = <>{thumb}<View style={styles.text}>
@@ -29,6 +29,7 @@ export function RouteRow({thumb, title, figures, note, unreviewed = false, first
     {figures ? <Text style={styles.figures}>{figures}</Text> : null}
     {note ? <Text style={typography.caption}>{note}</Text> : null}
     {unreviewed && <UnreviewedChip />}
+    {warning ? <Text testID={testID && `${testID}-warning`} style={styles.warning}>{warning}</Text> : null}
   </View></>;
   return <View testID={testID} style={[styles.row, !first && styles.divided]}>
     {onPress ? <Pressable accessibilityRole="button" accessibilityLabel={label} {...(spoken ? {accessibilityValue: {text: spoken}} : {})}
@@ -39,8 +40,8 @@ export function RouteRow({thumb, title, figures, note, unreviewed = false, first
     {action}
   </View>;
 }
-export function IconAction({icon, label, onPress, disabled = false, color = colors.muted}: {icon: IconName; label: string; onPress: () => void; disabled?: boolean; color?: string}) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{disabled}} disabled={disabled} onPress={onPress}
+export function IconAction({icon, label, onPress, disabled = false, selected, color = colors.muted}: {icon: IconName; label: string; onPress: () => void; disabled?: boolean; selected?: boolean; color?: string}) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{disabled, ...(selected === undefined ? {} : {selected})}} disabled={disabled} onPress={onPress}
     style={({pressed}) => [styles.action, (pressed || disabled) && styles.pressed]}><Icon name={icon} size={26} color={color} /></Pressable>;
 }
 export function EmptyState({icon, text, onFind}: {icon: IconName; text: string; onFind?: () => void}) {
@@ -66,6 +67,7 @@ const styles = StyleSheet.create({
   row: {flexDirection: 'row', alignItems: 'center', gap: spacing.xs}, divided: {borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.divider},
   main: {flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md},
   text: {flex: 1, minWidth: 0, gap: 2}, figures: {fontSize: 14, lineHeight: 20, color: colors.text, fontVariant: ['tabular-nums']},
+  warning: {fontSize: 13, lineHeight: 18, color: colors.amber},
   action: {width: 48, height: 48, alignItems: 'center', justifyContent: 'center'}, pressed: {opacity: 0.6},
   empty: {alignItems: 'center', gap: spacing.lg, paddingTop: 88, paddingBottom: spacing.xxl, paddingHorizontal: spacing.lg}, centre: {textAlign: 'center'},
   emptyIcon: {width: 88, height: 88, borderRadius: 44, backgroundColor: colors.mint, alignItems: 'center', justifyContent: 'center'},

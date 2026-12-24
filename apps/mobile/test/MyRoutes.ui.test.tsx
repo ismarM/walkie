@@ -177,7 +177,7 @@ test('AC8/AC9: unreadable and newer plans stay visible as rows that say so', asy
   expect(screen.queryByTestId('my-routes-empty')).toBeNull();
 });
 
-test('AC8: loading is not an empty state; after the first read the empty state leads to Raziskuj and Back returns', async () => {
+test('AC8: loading is not an empty state; after the first read the empty state leads to "Vse poti" and Back returns', async () => {
   let release: (records: unknown[]) => void = () => {};
   cloud.fetchRecords.mockImplementation((_uid, kind) => kind === 'plans' ? new Promise(resolve => { release = resolve; }) : Promise.resolve([]));
   await openMyRoutes();
@@ -228,11 +228,29 @@ test('AC8: an unreadable local copy is an error; the retry reads it again', asyn
   await waitFor(() => expect(my().getByText('Prvi')).toBeTruthy());
 });
 
+test('UI4 AC12: Home shows the same next plan as "Moje poti", opens it, and shows nothing without one', async () => {
+  await render(<App />);
+  await waitFor(() => expect(screen.getByTestId('home-suggestions')).toBeTruthy());
+  expect(screen.queryByTestId('home-next-plan')).toBeNull();
+  await screen.unmount();
+  await seedPlans(ors('later', 'Kasnejši', '2099-06-01'), ors('next', 'Naslednji', '2099-05-15'));
+  await render(<App />);
+  const card = await screen.findByTestId('home-next-plan');
+  expect(within(card).getByText('Naslednji')).toBeTruthy();
+  const date = String(card.props.accessibilityValue.text);
+  await fireEvent.press(screen.getByRole('tab', {name: 'Poti'}));
+  expect(within(await screen.findByTestId('saved-plan-next')).getByText(date)).toBeTruthy();
+  await fireEvent.press(screen.getByRole('tab', {name: 'Domov'}));
+  await fireEvent.press(screen.getByTestId('home-next-plan'));
+  await waitFor(() => expect(screen.getByTestId('preparation-screen')).toBeTruthy());
+  expect(within(screen.getByTestId('preparation-screen')).getAllByText('Naslednji').length).toBeGreaterThan(0);
+});
+
 test('AC6: favourites open, are removed with the heart, and an unavailable catalogue route stays removable', async () => {
   await seed('favorites', {storzic: 'true', 'osm-r999999': 'true'});
   await openMyRoutes(); await tab('Shranjene');
   await waitFor(() => expect(my().getByText('Storžič')).toBeTruthy());
-  expect(my().getByText('3,6 km · ≈ 3 h 5 min · ↑ 1.015 m')).toBeTruthy();
+  expect(my().getByText('3,6 km · ↑ 1.015 m · ≈ 3 h 5 min')).toBeTruthy();
   const missing = within(screen.getByTestId('saved-route-osm-r999999'));
   expect(missing.getByText('Shranjena pot iz kataloga')).toBeTruthy();
   await fireEvent.press(my().getByRole('button', {name: 'Podrobnosti: Storžič'}));
