@@ -10,7 +10,7 @@ export const PACE_LABELS: Record<PacePreset, {name: string; detail: string}> = {
   standard: {name: 'Običajen', detail: 'po oceni poti'},
   brisk: {name: 'Hiter', detail: 'približno −15 % časa'},
 };
-export const PACE_NOTE = 'Približna prilagoditev ocene poti; ne temelji na vaši izmerjeni hitrosti.';
+export const PACE_NOTE = 'Približna prilagoditev ocene poti; ne temelji na tvoji izmerjeni hitrosti.';
 export const paceFactor = (pace: PacePreset): number => PACE_MODEL.factors[pace];
 /** Per-hike override, then the (future, F5P) profile default, then Standard. */
 export function resolvePace({perHike, profileDefault}: {perHike?: PacePreset | null; profileDefault?: PacePreset | null}): PacePreset {

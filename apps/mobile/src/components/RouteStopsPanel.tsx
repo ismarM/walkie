@@ -173,23 +173,6 @@ function Delta({label, value}: {label: string; value: string}) {
   return <View style={styles.delta}><Text style={styles.deltaLabel}>{label}</Text><Text style={styles.deltaValue}>{value}</Text></View>;
 }
 
-/** Break stepper for an intermediate point (D7: any via point can carry a break). */
-export function BreakStepper({label, minutes, onChange}: {label: string; minutes: number; onChange: (value: number) => void}) {
-  return <View style={styles.stepper}>
-    <Icon name="coffee-outline" size={16} color={colors.muted} />
-    <Text style={styles.stepperLabel}>{t.breakLabel}</Text>
-    <StepButton icon="minus" label={t.breakLess(label)} disabled={minutes <= 0} onPress={() => onChange(minutes - 5)} />
-    <Text style={styles.stepperValue} accessibilityLabel={`${t.breakLabel}: ${t.minutes(minutes)}`}>{t.minutes(minutes)}</Text>
-    <StepButton icon="plus" label={t.breakMore(label)} disabled={minutes >= 240} onPress={() => onChange(minutes + 5)} />
-  </View>;
-}
-function StepButton({icon, label, disabled, onPress}: {icon: 'minus' | 'plus'; label: string; disabled: boolean; onPress: () => void}) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{disabled}} disabled={disabled} onPress={onPress}
-    hitSlop={6} style={({pressed}) => [styles.step, disabled && styles.addDisabled, pressed && styles.pressed]}>
-    <Icon name={icon} size={16} color={disabled ? colors.disabledText : colors.primary} />
-  </Pressable>;
-}
-
 const styles = StyleSheet.create({
   stack: {gap: spacing.lg},
   card: {backgroundColor: colors.surface, borderRadius: radii.card, padding: spacing.md, gap: spacing.sm},
@@ -213,9 +196,5 @@ const styles = StyleSheet.create({
   delta: {flex: 1, gap: 2, padding: spacing.sm, borderRadius: radii.control, backgroundColor: colors.soft},
   deltaLabel: {...typography.overline, fontSize: 10},
   deltaValue: {...typography.metric, fontSize: 16},
-  stepper: {flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4},
-  stepperLabel: {...typography.caption, marginRight: 2},
-  stepperValue: {...typography.caption, fontWeight: '700', color: colors.forest, minWidth: 48, textAlign: 'center', fontVariant: ['tabular-nums']},
-  step: {width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.soft},
   pressed: {opacity: 0.75},
 });

@@ -30,6 +30,11 @@ export function SavedPlansHarness({session, onOpenPlanner = () => {}, onStartHik
 export const storedPlans = () => plansStore.records.map(record => { const plan = JSON.parse(record.payload) as {name: string; revision: number}; return `${plan.name} v${plan.revision}`; }).sort();
 type AlertMock = {mock: {calls: unknown[][]}};
 const press = (alert: AlertMock, text: string) => (alert.mock.calls.at(-1)![2] as {text: string; onPress?: () => void}[]).find(button => button.text === text)!.onPress?.();
+/** "…" → Uredi pot: opens a stored Planner or Create plan in its editor (UI2 §3.1). */
+export async function editPlan(name: string, alert: AlertMock, run: (callback: () => Promise<void>) => Promise<unknown>) {
+  await fireEvent.press(screen.getByRole('button', {name: `Možnosti: ${name}`}));
+  await run(async () => { press(alert, 'Uredi pot'); });
+}
 /** "…" → Izbriši → confirm. `run` is the caller's act(). */
 export async function deletePlan(name: string, alert: AlertMock, run: (callback: () => Promise<void>) => Promise<unknown>) {
   await fireEvent.press(screen.getByRole('button', {name: `Možnosti: ${name}`}));

@@ -50,7 +50,7 @@ test('F5 forecast client validates the response against the exact route and sche
 
 test('F5R D5: backend errors map to local messages; FORECAST_RATE_LIMITED and the legacy PREPARATION_RATE_LIMITED both read as a rate limit', async () => {
   for (const [status, code, expected] of [
-    [400, 'INVALID_REQUEST', /Preverite/], [429, 'FORECAST_RATE_LIMITED', /omejitev/], [429, 'PREPARATION_RATE_LIMITED', /omejitev/],
+    [400, 'INVALID_REQUEST', /Preveri /], [429, 'FORECAST_RATE_LIMITED', /omejitev/], [429, 'PREPARATION_RATE_LIMITED', /omejitev/],
     [503, 'FORECAST_UNAVAILABLE', /ni na voljo/], [500, 'INTERNAL_ERROR', /ni na voljo/], [503, 'PREPARATION_UNAVAILABLE', /ni na voljo/],
   ] as const) {
     await assert.rejects(requestForecast('https://host', input, undefined,

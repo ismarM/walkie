@@ -7,7 +7,7 @@ import {requestPlan} from '../src/api';
 import {homeRoutes} from '../src/home-routes';
 import {supportedPreset} from '../src/route-details';
 import {usePlanningSession} from '../src/use-planning-session';
-import {SavedPlansHarness, plansStore, storedPlans} from './my-routes-harness';
+import { editPlan, SavedPlansHarness, plansStore, storedPlans } from './my-routes-harness';
 import {PlansStoreProvider} from '../src/saved/PlansStoreProvider';
 
 jest.mock('../src/api', () => ({
@@ -46,8 +46,8 @@ async function setup(uid: string) {
   await fireEvent.press(screen.getByRole('button', {name: 'Shrani v Moje poti'}));
   await waitFor(() => expect(storedPlans()).toEqual(['Načrt X v1']));
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-  await fireEvent.press(screen.getByRole('button', {name: 'Odpri: Načrt X'}));
-  await act(async () => alert.mock.calls[0]![2]![1]!.onPress?.());
+  await editPlan('Načrt X', alert, act);
+  await act(async () => alert.mock.calls.at(-1)![2]![1]!.onPress?.());
   alert.mockRestore();
   await rerender();
   expect(screen.getByText(editing)).toBeTruthy();

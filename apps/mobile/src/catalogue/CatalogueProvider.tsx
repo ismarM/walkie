@@ -78,7 +78,7 @@ export function CatalogueProvider({children, apiUrl = process.env.EXPO_PUBLIC_AP
   const value = useMemo<CatalogueData>(() => ({
     status, routes: state?.index?.routes ?? [], freshness: state?.index ? (state.state === 'fresh' ? 'fresh' : 'stale') : null,
     checkedAt: state?.checkedAt ?? null, version: state?.version ?? null, error: state?.error ?? null, refreshing, refresh,
-    getRoute: id => { if (!client) throw new Error('The catalogue is not available.'); return client.getRoute(id); },
+    getRoute: async id => { if (!client) throw new Error('The catalogue is not available.'); return client.getRoute(id); },
     summary: id => byId.get(id) ?? null,
   }), [status, state, refreshing, refresh, client, byId]);
   // Keep favourites and saved-plan routes on the device: warm them once the index is there.

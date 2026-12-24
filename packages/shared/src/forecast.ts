@@ -87,3 +87,21 @@ export const SCHEDULE_WARNING_TEXT: Record<ScheduleWarningCode, string> = {
   TIME_OFFSET_CHANGES: 'Na poti se spremeni časovni odmik (preklop ure ali časovni pas).',
   ESTIMATE_APPROXIMATE: 'Časi so približna ocena. Pri strmih ali zahtevnih poteh je lahko dejanski čas daljši.',
 };
+
+// UI2 §3.4: hourly rain and wind warnings (limits approved by the user, 2026-12-24). The whole number on the screen decides, so a
+// displayed 60 % always counts. No warning means only that no known value reaches a limit, never that the hike is safe.
+export const WEATHER_WARNING_LIMITS = {rainPercent: 60, windKmh: 50} as const;
+type HourValues = Pick<z.infer<typeof WeatherPointSchema>, 'precipitationProbability' | 'windSpeedKmh'>;
+export const heavyRain = (point: HourValues) => roundInt(point.precipitationProbability) >= WEATHER_WARNING_LIMITS.rainPercent;
+export const strongWind = (point: HourValues) => roundInt(point.windSpeedKmh) >= WEATHER_WARNING_LIMITS.windKmh;
+/** `value` is the displayed whole number: % for rain, km/h for wind. */
+export type WeatherWarning = {kind: 'rain' | 'wind'; pointIndex: number; at: string; value: number};
+/** The first point with likely rain and the windiest point with strong wind. Pass only a forecast that is current for the schedule. */
+export function deriveWeatherWarnings(weather: ScheduleWeather | null): WeatherWarning[] {
+  if (!weather || weather.status === 'unavailable') return [];
+  const points = [...weather.points].sort((a, b) => a.pointIndex - b.pointIndex);
+  const rain = points.find(heavyRain);
+  const wind = points.filter(strongWind).reduce<(typeof points)[number] | null>((top, point) => top && top.windSpeedKmh >= point.windSpeedKmh ? top : point, null);
+  return [...(rain ? [{kind: 'rain' as const, pointIndex: rain.pointIndex, at: rain.at, value: roundInt(rain.precipitationProbability)}] : []),
+    ...(wind ? [{kind: 'wind' as const, pointIndex: wind.pointIndex, at: wind.at, value: roundInt(wind.windSpeedKmh)}] : [])];
+}

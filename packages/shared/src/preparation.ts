@@ -37,10 +37,11 @@ export const PREPARATION_RULES = {
 export type ChecklistGroup = 'clothing' | 'gear';
 /** Stable rule IDs. Packing progress is stored by these IDs, so renaming one is a data change. */
 export const CHECKLIST_ITEM_IDS = ['footwear', 'shell', 'warm-layer', 'hat-gloves', 'sun', 'rain-cover', 'spare-shirt',
-  'water', 'food', 'first-aid', 'phone', 'headlamp', 'poles'] as const;
+  'water', 'food', 'first-aid', 'phone', 'map', 'headlamp', 'poles'] as const;
 export const ChecklistItemIdSchema = z.enum(CHECKLIST_ITEM_IDS);
 export type ChecklistItemId = z.infer<typeof ChecklistItemIdSchema>;
-export type ChecklistItem = {id: ChecklistItemId; group: ChecklistGroup; label: string; reasons: string[]};
+/** `label` is the short text in the list; `detail` (UI2) is the full wording, shown with the reasons when it says more. */
+export type ChecklistItem = {id: ChecklistItemId; group: ChecklistGroup; label: string; detail?: string; reasons: string[]};
 export type ChecklistNote = 'NO_DEPARTURE' | 'NO_FORECAST' | 'WEATHER_UNAVAILABLE' | 'WEATHER_PARTIAL' | 'NO_TIMING' | 'NO_ELEVATION';
 export type PreparationChecklist = {items: ChecklistItem[]; notes: ChecklistNote[]};
 
@@ -54,7 +55,7 @@ export const CHECKLIST_NOTE_TEXT: Record<ChecklistNote, string> = {
 };
 export const CHECKLIST_DISCLAIMER = 'Seznam je sestavljen po stalnih, previdno nastavljenih pravilih iz poti, časovnice in napovedi (npr. dodatna plast pod 12 °C, nepremočljiva jakna od 30 % verjetnosti padavin, okoli 0,5 L vode na uro hoje). To so smernice, ne varnostne zahteve ali zagotovilo: prilagodi jih sebi, izkušnjam in razmeram ter pred odhodom preveri uradno napoved in stanje poti.';
 /** Short line shown on the checklist card itself. */
-export const CHECKLIST_GUIDANCE = 'Previdni predlogi po poti, časovnici in napovedi — smernice, ne zagotovilo varnosti. Prilagodi jih sebi in razmeram.';
+export const CHECKLIST_GUIDANCE = 'Previdni predlogi, ne zagotovilo varnosti.';
 
 export type ChecklistInput = {
   route: SelectedRouteSnapshot;
@@ -111,27 +112,30 @@ export function buildPreparationChecklist(input: ChecklistInput): PreparationChe
   const wind = windiest !== null && windiest.windSpeedKmh >= R.windFromKmh;
 
   const items: ChecklistItem[] = [];
-  const add = (id: ChecklistItemId, group: ChecklistGroup, label: string, reasons: string[]) => items.push({id, group, label, reasons});
+  const add = (id: ChecklistItemId, group: ChecklistGroup, label: string, reasons: string[], detail?: string) => items.push({id, group, label, ...(detail ? {detail} : {}), reasons});
 
   // Clothing
-  add('footwear', 'clothing', 'Pohodni čevlji z oprijemljivim podplatom', ['Osnovna oprema za vsak pohod.']);
+  add('footwear', 'clothing', 'Pohodni čevlji', ['Osnovna oprema za vsak pohod.'], 'Pohodni čevlji z oprijemljivim podplatom');
   const shellReasons = ['V gorah se vreme hitro spremeni.'];
   if (rain) shellReasons.push(`Verjetnost padavin do ${formatSlovenianNumber(Math.round(wettest!.precipitationProbability))} % (${at(wettest!)}).`);
   if (wind) shellReasons.push(`Veter do ${formatSlovenianNumber(Math.round(windiest!.windSpeedKmh))} km/h (${at(windiest!)}).`);
-  add('shell', 'clothing', rain ? 'Nepremočljiva jakna' : 'Vetrovka ali lahka jakna', shellReasons);
+  if (rain) add('shell', 'clothing', 'Nepremočljiva jakna', shellReasons);
+  else add('shell', 'clothing', 'Vetrovka', shellReasons, 'Vetrovka ali lahka jakna');
   if (coldest && coldest.temperatureC < R.coolBelowC) {
     const reason = `Najnižja napoved na poti: ${deg(coldest.temperatureC)} (${at(coldest)}).`;
     const cold = coldest.temperatureC < R.coldBelowC;
-    add('warm-layer', 'clothing', cold ? 'Topla plast (flis ali puhovka)' : 'Dodatna topla plast (flis ali pulover)', [reason]);
+    add('warm-layer', 'clothing', 'Topla plast', [reason], cold ? 'Topla plast (flis ali puhovka)' : 'Dodatna topla plast (flis ali pulover)');
     if (cold) add('hat-gloves', 'clothing', 'Kapa in rokavice', [reason]);
   }
-  if (hot) add('sun', 'clothing', 'Zaščita pred soncem: pokrivalo, sončna očala in krema', [`Najvišja napoved na poti: ${deg(warmest!.temperatureC)} (${at(warmest!)}).`]);
+  if (hot) add('sun', 'clothing', 'Zaščita pred soncem', [`Najvišja napoved na poti: ${deg(warmest!.temperatureC)} (${at(warmest!)}).`],
+    'Zaščita pred soncem: pokrivalo, sončna očala in krema');
   if (wettest && wettest.precipitationProbability >= R.heavyRainFromPercent) {
-    add('rain-cover', 'clothing', 'Prevleka za nahrbtnik in suha rezervna oblačila',
-      [`Verjetnost padavin do ${formatSlovenianNumber(Math.round(wettest.precipitationProbability))} % (${at(wettest)}).`]);
+    add('rain-cover', 'clothing', 'Prevleka in suha oblačila',
+      [`Verjetnost padavin do ${formatSlovenianNumber(Math.round(wettest.precipitationProbability))} % (${at(wettest)}).`],
+      'Prevleka za nahrbtnik in suha rezervna oblačila');
   }
   if (gain !== null && gain >= R.spareShirtFromAscentM) {
-    add('spare-shirt', 'clothing', 'Rezervna majica', [`Vzpon ${formatSlovenianNumber(Math.round(gain))} m: po vzponu se preoblecite v suho.`]);
+    add('spare-shirt', 'clothing', 'Rezervna majica', [`Vzpon ${formatSlovenianNumber(Math.round(gain))} m: po vzponu se preobleci v suho.`]);
   }
 
   // Gear
@@ -149,15 +153,16 @@ export function buildPreparationChecklist(input: ChecklistInput): PreparationChe
   add('food', 'gear', long ? 'Obrok in prigrizki' : 'Prigrizek', [long
     ? `Pohod z odmori traja ≈ ${formatHikingDuration(elapsedSeconds!)}.`
     : 'Za energijo med hojo.']);
-  add('first-aid', 'gear', 'Osnovna prva pomoč (obliži, povoj, osebna zdravila)', ['Osnovna oprema za vsak pohod.']);
+  add('first-aid', 'gear', 'Prva pomoč', ['Osnovna oprema za vsak pohod.'], 'Osnovna prva pomoč (obliži, povoj, osebna zdravila)');
   const veryLong = elapsedHours !== null && elapsedHours >= R.powerBankFromHours;
-  add('phone', 'gear', veryLong ? 'Napolnjen telefon in prenosna baterija' : 'Napolnjen telefon', veryLong
-    ? ['Klic v sili: 112.', `Pohod z odmori traja ≈ ${formatHikingDuration(elapsedSeconds!)}.`]
-    : ['Klic v sili: 112.']);
+  if (veryLong) add('phone', 'gear', 'Telefon in prenosna baterija', ['Klic v sili: 112.', `Pohod z odmori traja ≈ ${formatHikingDuration(elapsedSeconds!)}.`], 'Napolnjen telefon in prenosna baterija');
+  else add('phone', 'gear', 'Napolnjen telefon', ['Klic v sili: 112.']);
+  // UI2: on every list (user decision, 2026-12-24).
+  add('map', 'gear', 'Zemljevid', ['Osnovna oprema za vsak pohod. Zemljevid v aplikaciji brez povezave morda ne bo na voljo.'], 'Zemljevid območja, ki deluje brez povezave (papirni ali v telefonu)');
   const dark = darknessReasons(available, input.weather);
   if (dark.length) add('headlamp', 'gear', 'Čelna svetilka', dark);
   if (gain !== null && gain >= R.polesFromAscentM) {
-    add('poles', 'gear', 'Pohodne palice (priporočeno)', [`Vzpon ${formatSlovenianNumber(Math.round(gain))} m: palice razbremenijo kolena pri sestopu.`]);
+    add('poles', 'gear', 'Pohodne palice', [`Vzpon ${formatSlovenianNumber(Math.round(gain))} m: palice razbremenijo kolena pri sestopu.`], 'Pohodne palice (priporočeno)');
   }
   return {items, notes};
 }

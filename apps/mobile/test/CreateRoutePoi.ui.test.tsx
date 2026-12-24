@@ -17,6 +17,7 @@ import { resetRoutePreviews } from '../src/use-route-preview';
 import { stopStrings, strings } from '../src/strings';
 import { openPlanner } from './planner-entry';
 import App from '../App';
+import { editPlan } from './my-routes-harness';
 
 // F4 UI flows (docs/product/F4_POI_STOPS.md AC8/AC9/AC11). Only the native map, the
 // planning HTTP client and the POI HTTP client are mocked; sessions and storage are real.
@@ -49,7 +50,8 @@ const HUT = {latitude: 46.3005, longitude: 14.02};
 function planFor(points: {latitude: number; longitude: number}[], distanceMeters: number, elevationGainMeters: number | null = 300): HikePlanResponse {
   return {route: {distanceMeters, durationSeconds: 3000 + distanceMeters / 10, elevationGainMeters,
     geometry: {type: 'LineString', coordinates: points.map(p => [p.longitude, p.latitude] as [number, number])},
-    legs: points.slice(1).map((_, i) => ({distanceMeters: 1000, durationSeconds: 600, startIndex: i, endIndex: i + 1}))},
+    // Like real ORS answers, the legs add up to the totals; otherwise there is no selected route to prepare for.
+    legs: points.slice(1).map((_, i) => ({distanceMeters: distanceMeters / (points.length - 1), durationSeconds: (3000 + distanceMeters / 10) / (points.length - 1), startIndex: i, endIndex: i + 1}))},
     weather: {status: 'unavailable', samples: []}, pointsOfInterest: {status: 'unavailable', items: []}, warnings: []};
 }
 const hut: RoutePoi = {id: 'osm-node-11', osmType: 'node', osmId: 11, category: 'mountain_hut', name: 'Koča pod Vrhom',
@@ -245,15 +247,24 @@ test('F4 AC8: a failed or offline detour keeps the previous plan; a far snap is 
 });
 const createRetry = 'Poskusi znova';
 
+/** Breaks are edited on "Priprava" (UI2 §3.3); Back returns to the editor. */
+async function editBreak(...steps: string[]) {
+  await fireEvent.press(create().getByRole('button', {name: 'Priprava'}));
+  const prep = within(screen.getByTestId('create-preparation-screen'));
+  await fireEvent.press(prep.getByRole('button', {name: /^Odmori: |^Dodaj odmor$/}));
+  const sheet = within(screen.getByTestId('breaks-sheet'));
+  for (const name of steps) await fireEvent.press(sheet.getByRole('button', {name}));
+  await fireEvent.press(sheet.getByRole('button', {name: 'Shrani'}));
+  await fireEvent.press(prep.getByRole('button', {name: 'Nazaj'}));
+}
 test('F4 AC9/AC10: break edits never route; stops are saved and reopened from Moje poti', async () => {
   await calculatedRoute();
   await findPois();
   plan.mockResolvedValueOnce(planFor([A, HUT, B], 4200));
   await fireEvent.press(create().getByRole('button', {name: 'Dodaj kot postanek: Koča pod Vrhom'}));
   await fireEvent.press(create().getByRole('button', {name: stopStrings.accept}));
-  await fireEvent.press(create().getByRole('button', {name: 'Daljši odmor: Vmesna točka 1'}));
-  await fireEvent.press(create().getByRole('button', {name: 'Daljši odmor: Vmesna točka 1'}));
-  expect(create().getByText('25 min')).toBeTruthy();
+  await editBreak('Daljši odmor: Koča pod Vrhom', 'Daljši odmor: Koča pod Vrhom');
+  expect(create().getByText('Odmor: 25 min')).toBeTruthy();
   expect(create().getByText('Skupaj načrtovanih odmorov: 25 min')).toBeTruthy();
   expect(create().queryByText(/Prejšnji izračun/)).toBeNull();
   expect(plan).toHaveBeenCalledTimes(2);
@@ -267,14 +278,14 @@ test('F4 AC9/AC10: break edits never route; stops are saved and reopened from Mo
   await fireEvent.press(screen.getByRole('tab', {name: 'Poti'}));
   const saved = within(screen.getByTestId('saved-plans-screen'));
   await waitFor(() => expect(saved.getByText('S kočo')).toBeTruthy());
-  await fireEvent.press(saved.getByRole('button', {name: 'Odpri: S kočo'}));
+  await editPlan('S kočo', alert, act);
   expect(create().getByText('Urejaš shranjeni načrt: S kočo (različica 1)')).toBeTruthy();
   expect(create().getByText('Postanek: Koča pod Vrhom')).toBeTruthy();
-  expect(create().getByText('25 min')).toBeTruthy();
+  expect(create().getByText('Odmor: 25 min')).toBeTruthy();
   expect(plan).toHaveBeenCalledTimes(2);
   expect(pois).toHaveBeenCalledTimes(1);
 
-  await fireEvent.press(create().getByRole('button', {name: 'Krajši odmor: Vmesna točka 1'}));
+  await editBreak('Krajši odmor: Koča pod Vrhom');
   await fireEvent.press(create().getByRole('button', {name: 'Shrani spremembe'}));
   await waitFor(() => expect(create().getByText('Shranjeno v Moje poti (različica 2).')).toBeTruthy());
   alert.mockRestore();

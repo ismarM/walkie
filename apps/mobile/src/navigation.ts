@@ -23,21 +23,17 @@ export type ScreenContracts = {
   // Without routeId the 3D preview shows the planning session's calculation;
   // with routeId it shows that route's associated plan or cached ORS preview.
   navigationPreview: {routeId?: string} | {source: 'createRoute'} | undefined;
-  preparation: {planRevision: number};
+  // UI2: "Priprava" of the Planner's calculation, the Create draft, or a plan on a catalogue route's own line (F6b).
+  preparation: {plan: 'planner'; planRevision: number} | {plan: 'create'} | {plan: 'trail'; routeId: string};
   routeDetails: {routeId: string; source?: 'server' | 'catalogue'};
-  // F6b: plan a hike on the actual line of a catalogue route.
-  trailPlan: {routeId: string};
 };
 export type MountedScreens = ScreenContracts;
 export type ScreenName = keyof MountedScreens;
 export type Destination = {[K in ScreenName]: {name: K; params: MountedScreens[K]}}[ScreenName];
 
 export function destinationAction(destination: Destination) {
-  if (destination.name === 'preparation' &&
-      (!Number.isSafeInteger(destination.params.planRevision) || destination.params.planRevision < 0)) {
-    throw new Error('A valid plan revision is required.');
-  }
-  if ((destination.name === 'routeDetails' || destination.name === 'trailPlan') && !validRouteId(destination.params.routeId)) throw new Error('A route ID is required.');
+  if (destination.name === 'preparation' && !readPreparation(destination.params)) throw new Error('A valid plan is required.');
+  if (destination.name === 'routeDetails' && !validRouteId(destination.params.routeId)) throw new Error('A route ID is required.');
   // Pop to existing destinations instead of pushing duplicate history entries.
   return CommonActions.navigate(destination.name, destination.params, {pop: true});
 }
@@ -71,10 +67,9 @@ export function readDestination(route: {name: string; params?: unknown}): Destin
     }
     throw new Error('Invalid navigation destination.');
   }
-  if (route.name === 'preparation' && typeof route.params === 'object' && route.params !== null &&
-      'planRevision' in route.params && typeof route.params.planRevision === 'number' &&
-      Number.isSafeInteger(route.params.planRevision) && route.params.planRevision >= 0) {
-    return {name: 'preparation', params: {planRevision: route.params.planRevision}};
+  if (route.name === 'preparation') {
+    const params = readPreparation(route.params);
+    if (params) return {name: 'preparation', params};
   }
   if (route.name === 'routeDetails' && typeof route.params === 'object' && route.params !== null &&
       'routeId' in route.params && validRouteId(route.params.routeId)) {
@@ -82,11 +77,18 @@ export function readDestination(route: {name: string; params?: unknown}): Destin
     if (source !== undefined && source !== 'server' && source !== 'catalogue') throw new Error('Invalid catalogue source.');
     return {name: 'routeDetails', params: {routeId: route.params.routeId, ...(source === 'server' || source === 'catalogue' ? {source} : {})}};
   }
-  if (route.name === 'trailPlan' && typeof route.params === 'object' && route.params !== null && 'routeId' in route.params && validRouteId(route.params.routeId) &&
-      Object.keys(route.params).length === 1) return {name: 'trailPlan', params: {routeId: route.params.routeId}};
   throw new Error('Invalid navigation destination.');
 }
 
+/** Exactly one of the three plan kinds with its own identifier; anything else is rejected. */
+function readPreparation(params: unknown): ScreenContracts['preparation'] | null {
+  if (typeof params !== 'object' || params === null) return null;
+  const {plan, planRevision, routeId, ...extra} = params as Record<string, unknown>;
+  if (Object.keys(extra).length) return null;
+  if (plan === 'create') return planRevision === undefined && routeId === undefined ? {plan} : null;
+  if (plan === 'trail') return planRevision === undefined && validRouteId(routeId) ? {plan, routeId} : null;
+  return plan === 'planner' && routeId === undefined && typeof planRevision === 'number' && Number.isSafeInteger(planRevision) && planRevision >= 0 ? {plan, planRevision} : null;
+}
 function validRouteId(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0 && value.length <= 100 && value.trim() === value;
 }

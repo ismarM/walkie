@@ -1,4 +1,5 @@
 import { formatHikingDistance, formatHikingDuration, formatSlovenianNumber, planDay, type PlanFigures, type StoredPlan } from '@walkie/shared';
+import { clockLabel, longDateLabel } from '../plan-schedule';
 import { myRoutesStrings as t } from '../strings';
 
 // UI1 display text. Pure, so it is unit-tested without React Native. A missing figure is left out, never estimated.
@@ -17,8 +18,6 @@ export function figuresLine(figures: PlanFigures): Line {
 export function planDateLabel(stored: StoredPlan): string {
   const day = planDay(stored);
   if (!day) return t.undated;
-  const [year, month, date] = day.date.split('-').map(Number) as [number, number, number];
-  const weekday = new Intl.DateTimeFormat('sl-SI', {weekday: 'long', timeZone: 'UTC'}).format(new Date(Date.UTC(year, month - 1, date)));
-  const label = `${weekday.charAt(0).toLocaleUpperCase('sl-SI')}${weekday.slice(1)}, ${date}. ${month}. ${year}`;
-  return day.time === null ? label : `${label} · ${t.departure(`${Number(day.time.slice(0, 2))}.${day.time.slice(3)}`)}`;
+  const label = longDateLabel(day.date);
+  return day.time === null ? label : `${label} · ${t.departure(clockLabel(`${day.date}T${day.time}`))}`;
 }

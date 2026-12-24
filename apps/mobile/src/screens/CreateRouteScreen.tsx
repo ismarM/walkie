@@ -9,14 +9,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ROUTE_FIGURE_LABELS, formatHikingDistance, formatHikingDuration, formatSlovenianNumber, labelFromPlace, routeFigures, type PlaceCandidate, type PointLabel } from '@walkie/shared';
 import { PlaceSearch } from '../components/PlaceSearch';
 import { usePlaceSearch } from '../use-place-search';
-import { PreparationPanel } from '../PreparationPanel';
 import { Button, ForestHeader, Icon, InlineStatus } from '../components/ui';
 import { EndPin, StartPin, ViaPin } from '../components/MapPins';
 import { colors, elevation, radii, spacing, typography } from '../theme';
-import { createStrings as t, placeStrings, poiCategoryLabels, stopStrings, strings } from '../strings';
+import { createStrings as t, placeStrings, poiCategoryLabels, prepStrings, stopStrings, strings } from '../strings';
 import { mapCoordinates } from '../planning';
 import { MAX_ROUTE_POINTS, pointRole, type PlaceRole, stopLabel, totalBreakMinutes } from '../route-draft';
-import { BreakStepper, RouteStopsPanel, poiIcons } from '../components/RouteStopsPanel';
+import { RouteStopsPanel, poiIcons } from '../components/RouteStopsPanel';
 import type { RouteDraftSession } from '../use-route-draft';
 import type { PlansStore } from '../saved/PlansStoreProvider';
 
@@ -29,8 +28,10 @@ const roleOptions = (Object.keys(placeStrings.roles) as PlaceRole[]).map(key => 
 
 // F3 standalone "Ustvari svojo pot". All routing and persistence logic lives in
 // useRouteDraft / route-draft; this component only renders and dispatches commands.
-export function CreateRouteScreen({session, store, active, suspendMap = false, onView3D, onStartHike}: {
+export function CreateRouteScreen({session, store, active, suspendMap = false, onView3D, onStartHike, onPrepare}: {
   session: RouteDraftSession; store: PlansStore; active: boolean; suspendMap?: boolean; onView3D: () => void;
+  /** UI2: departure, breaks, weather and gear of the calculated route. */
+  onPrepare: () => void;
   // F7: start a hike on the calculated route; the plan need not be saved.
   onStartHike?: (source: HikeSource | null) => void;
 }) {
@@ -42,8 +43,7 @@ export function CreateRouteScreen({session, store, active, suspendMap = false, o
   // F5P D7: the home region biases search only while the map is still untouched.
   const homeRegion = useOptionalHikerProfile()?.profile?.homeRegion ?? null;
   const [ready, setReady] = useState(false);
-  const [name, setName] = useState(draft.origin?.name ?? t.defaultName);
-  useEffect(() => { setName(draft.origin?.name ?? t.defaultName); }, [draft.origin?.id]);
+  const {name, setName} = session;
   // F5S: search only offers places; choosing one is an explicit edit of the points and never calculates or saves.
   const search = usePlaceSearch({focus: () => placeSearchFocus({latitude: viewport.current.latitude, longitude: viewport.current.longitude}, INITIAL_CENTRE, homeRegion)});
   const [role, setRole] = useState<PlaceRole>('auto');
@@ -163,7 +163,7 @@ export function CreateRouteScreen({session, store, active, suspendMap = false, o
               <Text style={styles.coordinates}>
                 {formatSlovenianNumber(entry.point.latitude, 5)}; {formatSlovenianNumber(entry.point.longitude, 5)}
               </Text>
-              {via && <BreakStepper label={label} minutes={stop?.breakMinutes ?? 0} onChange={value => session.setBreak(entry.id, value)} />}
+              {via && !!stop?.breakMinutes && <Text style={styles.stopName}>{stopStrings.breakLabel}: {stopStrings.minutes(stop.breakMinutes)}</Text>}
             </View>
             <RowButton icon="swap-horizontal" label={placeStrings.change(entry.label?.name ?? label)} disabled={loading} onPress={() => { setReplaceIndex(index); setNotice(null); }} />
             <RowButton icon="arrow-up" label={t.moveUp(label)} disabled={index === 0 || loading} onPress={() => session.movePoint(index, -1)} />
@@ -209,9 +209,7 @@ export function CreateRouteScreen({session, store, active, suspendMap = false, o
 
       <RouteStopsPanel session={session} />
 
-      {session.selectedRoute && <View style={[styles.card, elevation.card]} testID="create-preparation">
-        <PreparationPanel route={session.selectedRoute} schedule={session.schedule} active={active} />
-      </View>}
+      {session.selectedRoute && <Button title={prepStrings.open} icon="clipboard-check-outline" trailingIcon="chevron-right" onPress={onPrepare} />}
 
       {(draft.calculated || draft.origin) && <View style={[styles.card, elevation.card]}>
         <Text accessibilityRole="header" style={typography.heading}>{t.saveHeading}</Text>

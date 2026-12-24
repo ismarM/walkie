@@ -35,10 +35,10 @@ const item = (result: ReturnType<typeof run>, id: ChecklistItemId) => result.ite
 
 test('F5R-1 base checklist is always present, in a fixed order, each item with at least one reason', () => {
   const result = run(weather(mild()));
-  assert.deepEqual(ids(result), ['footwear', 'shell', 'water', 'food', 'first-aid', 'phone']);
+  assert.deepEqual(ids(result), ['footwear', 'shell', 'water', 'food', 'first-aid', 'phone', 'map']);
   assert.ok(result.items.every(entry => entry.reasons.length > 0 && entry.reasons.every(reason => reason.trim().length > 0)));
   assert.deepEqual(result.notes, []);
-  assert.equal(item(result, 'shell')!.label, 'Vetrovka ali lahka jakna');
+  assert.equal(item(result, 'shell')!.label, 'Vetrovka'); assert.equal(item(result, 'shell')!.detail, 'Vetrovka ali lahka jakna');
 });
 test('F5R-2 deterministic: identical input gives an identical checklist', () => {
   const w = weather([{t: 3, p: 70, w: 40}, {t: 28}, {}]);
@@ -47,12 +47,12 @@ test('F5R-2 deterministic: identical input gives an identical checklist', () => 
 test('F5R-3 temperature boundaries: < 12 °C extra layer, < 5 °C warm layer + hat/gloves, reason names value, place and time', () => {
   assert.equal(item(run(weather([{t: 12}, {}, {}])), 'warm-layer'), undefined);
   const cool = run(weather([{}, {t: 11.6}, {}]), route({breakMinutes: 0}));
-  assert.equal(item(cool, 'warm-layer')!.label, 'Dodatna topla plast (flis ali pulover)');
+  assert.equal(item(cool, 'warm-layer')!.label, 'Topla plast'); assert.equal(item(cool, 'warm-layer')!.detail, 'Dodatna topla plast (flis ali pulover)');
   assert.equal(item(cool, 'hat-gloves'), undefined);
   assert.deepEqual(item(cool, 'warm-layer')!.reasons, ['Najnižja napoved na poti: 12 °C (Koča, 09:00).']); // rounded for display
   assert.equal(item(run(weather([{t: 5}, {}, {}])), 'hat-gloves'), undefined);
   const cold = run(weather([{}, {}, {t: 4.9}]));
-  assert.equal(item(cold, 'warm-layer')!.label, 'Topla plast (flis ali puhovka)');
+  assert.equal(item(cold, 'warm-layer')!.label, 'Topla plast'); assert.equal(item(cold, 'warm-layer')!.detail, 'Topla plast (flis ali puhovka)');
   assert.match(item(cold, 'hat-gloves')!.reasons[0]!, /5 °C \(cilj, 10:00\)/);
 });
 test('F5R-4 heat ≥ 25 °C adds sun protection and raises water to 0.75 L/h', () => {
@@ -63,13 +63,13 @@ test('F5R-4 heat ≥ 25 °C adds sun protection and raises water to 0.75 L/h', (
   assert.equal(item(run(weather(mild())), 'water')!.label, 'Voda: okoli 1 L'); // 2 h × 0.5
 });
 test('F5R-5 precipitation: ≥ 30 % waterproof jacket, ≥ 60 % rain cover; wind ≥ 30 km/h adds a reason to the shell', () => {
-  assert.equal(item(run(weather([{p: 29}, {}, {}])), 'shell')!.label, 'Vetrovka ali lahka jakna');
+  assert.equal(item(run(weather([{p: 29}, {}, {}])), 'shell')!.label, 'Vetrovka'); assert.equal(item(run(weather([{p: 29}, {}, {}])), 'shell')!.detail, 'Vetrovka ali lahka jakna');
   const wet = run(weather([{}, {p: 30}, {}]));
   assert.equal(item(wet, 'shell')!.label, 'Nepremočljiva jakna');
   assert.equal(item(wet, 'rain-cover'), undefined);
   assert.match(item(run(weather([{p: 60}, {}, {}])), 'rain-cover')!.reasons[0]!, /60 %/);
   const windy = run(weather([{w: 30}, {}, {}]));
-  assert.equal(item(windy, 'shell')!.label, 'Vetrovka ali lahka jakna');
+  assert.equal(item(windy, 'shell')!.label, 'Vetrovka'); assert.equal(item(windy, 'shell')!.detail, 'Vetrovka ali lahka jakna');
   assert.ok(item(windy, 'shell')!.reasons.some(reason => reason.includes('30 km/h')));
   assert.equal(item(run(weather([{w: 29}, {}, {}])), 'shell')!.reasons.length, 1);
 });
@@ -88,7 +88,7 @@ test('F5R-7 duration: water scales and rounds up to 0.5 L; meal from 4 h and pow
   assert.equal(item(run(weather(mild()), withBreak), 'food')!.label, 'Obrok in prigrizki');
   assert.equal(item(run(weather(mild()), withBreak), 'phone')!.label, 'Napolnjen telefon');
   const long = route({seconds: 6 * 3600});
-  assert.equal(item(run(null, long, '2027-07-10T06:00:00+02:00'), 'phone')!.label, 'Napolnjen telefon in prenosna baterija');
+  assert.equal(item(run(null, long, '2027-07-10T06:00:00+02:00'), 'phone')!.label, 'Telefon in prenosna baterija'); assert.equal(item(run(null, long, '2027-07-10T06:00:00+02:00'), 'phone')!.detail, 'Napolnjen telefon in prenosna baterija');
 });
 test('F5R-8 darkness: start before sunrise or finish later than 60 min before sunset → headlamp with the times', () => {
   assert.equal(item(run(weather(mild())), 'headlamp'), undefined);
@@ -104,7 +104,7 @@ test('F5R-9 missing data never produces weather items: no departure, no forecast
   const none = run(cold, route(), null);
   assert.deepEqual(none.notes, ['NO_DEPARTURE']);
   assert.ok(weatherItems.every(id => item(none, id) === undefined));
-  assert.equal(item(none, 'shell')!.label, 'Vetrovka ali lahka jakna');
+  assert.equal(item(none, 'shell')!.label, 'Vetrovka'); assert.equal(item(none, 'shell')!.detail, 'Vetrovka ali lahka jakna');
   assert.equal(item(none, 'water')!.label, 'Voda: okoli 1 L'); // from the route's walking estimate
   assert.deepEqual(run(null).notes, ['NO_FORECAST']);
   assert.deepEqual(run({status: 'unavailable', reason: 'provider_error', points: [], daily: []}).notes, ['WEATHER_UNAVAILABLE']);

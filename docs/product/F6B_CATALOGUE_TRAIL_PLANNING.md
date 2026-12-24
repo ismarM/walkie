@@ -2,6 +2,7 @@
 
 Status: **rev. 2 (2026-12-08): decisions approved by the user, F6b-0…3 implemented on a draft PR (not merged; iPhone review pending). ETAs are OFF: model v1 failed the independent validation (§8, [F6B_DURATION_VALIDATION](../testing/F6B_DURATION_VALIDATION.md)).**
 Verification and iPhone steps: [F6B_VERIFICATION](../testing/F6B_VERIFICATION.md).
+Since [UI2](UI2_PRIPRAVA.md) (2026-12-24) a catalogue plan uses the shared "Priprava" screen; the separate trail plan screen is gone. The rules below still apply.
 
 ### Rev. 2 — what the user decided and what changed
 - **Approved:** D1 and D5–D14 as recommended ("with appropriate safeguards for difficult routes, return trips and saved-plan compatibility").

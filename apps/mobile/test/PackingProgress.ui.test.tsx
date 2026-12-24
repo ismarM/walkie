@@ -3,9 +3,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { afterEach, beforeEach, expect, jest, test } from '@jest/globals';
 import { Alert } from 'react-native';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { SavedPlanSchema, type HikePlanResponse } from '@walkie/shared';
-import { requestForecast } from '../src/api';
-import { PreparationPanel } from '../src/PreparationPanel';
+import { SavedPlanSchema, preparePlan, type HikePlanResponse } from '@walkie/shared';
+import { ChecklistCard } from '../src/preparation/ChecklistCard';
 import { PackingProgressProvider, packingStorageKey } from '../src/packing-progress';
 import { emptyScheduleState, usePlanSchedule } from '../src/plan-schedule';
 import { SavedPlansHarness, deletePlan } from './my-routes-harness';
@@ -13,18 +12,16 @@ import { PlansStoreProvider } from '../src/saved/PlansStoreProvider';
 import { usePlanningSession } from '../src/use-planning-session';
 import { homeRoutes } from '../src/home-routes';
 import { supportedPreset } from '../src/route-details';
-import { forecastFixture, routeSnapshot } from './preparation-fixtures';
+import { routeSnapshot } from './preparation-fixtures';
 
 // F5R: packing checklist progress survives app restarts and reopening saved plans, and never mixes plans.
-jest.mock('../src/api', () => ({...jest.requireActual<typeof import('../src/api')>('../src/api'), requestForecast: jest.fn()}));
-const forecast = jest.mocked(requestForecast);
 const UID = 'packing-user';
-const PHONE = 'Napolnjen telefon', BOOTS = 'Pohodni čevlji z oprijemljivim podplatom';
+const PHONE = 'Napolnjen telefon', BOOTS = 'Pohodni čevlji';
 
 let session: ReturnType<typeof usePlanSchedule>;
 function Panel() {
   const schedule = usePlanSchedule(); session = schedule;
-  return <PreparationPanel route={routeSnapshot()} schedule={schedule} />;
+  return <ChecklistCard checklist={preparePlan(routeSnapshot(), schedule.state).checklist} packed={schedule.state.packed} onPackedChange={schedule.setPacked} />;
 }
 /** One "app launch": a fresh provider that reads the device store, like after a restart. */
 async function launch(uid = UID) {
@@ -36,7 +33,7 @@ const open = async (planId: string | null) => act(async () => { session.restore(
 const checked = (name: string) => within(screen.getByTestId('preparation-checklist')).getByRole('checkbox', {name}).props.accessibilityState.checked;
 const stored = async (uid = UID) => JSON.parse((await AsyncStorage.getItem(packingStorageKey(uid))) ?? '{}');
 
-beforeEach(() => { process.env.EXPO_PUBLIC_API_URL = 'https://test.example'; forecast.mockImplementation(async (_url, input) => forecastFixture(input)); });
+beforeEach(() => { process.env.EXPO_PUBLIC_API_URL = 'https://test.example'; });
 afterEach(() => { jest.restoreAllMocks(); });
 
 test('ticks of a saved plan survive a restart; another plan starts empty; reopening restores each plan separately', async () => {
@@ -44,16 +41,16 @@ test('ticks of a saved plan survive a restart; another plan starts empty; reopen
   await open('plan-a');
   await fireEvent.press(screen.getByRole('checkbox', {name: PHONE}));
   await fireEvent.press(screen.getByRole('checkbox', {name: BOOTS}));
-  expect(screen.getByText('2/6 pripravljeno')).toBeTruthy();
+  expect(screen.getByTestId('packed-count')).toHaveTextContent('2/7');
   await waitFor(async () => expect((await stored())['plan-a'].items).toEqual(['phone', 'footwear']));
   await view.unmount();                                   // app closed
 
   view = await launch();                                  // app restarted
   await open('plan-a');
   expect(checked(PHONE)).toBe(true); expect(checked(BOOTS)).toBe(true);
-  expect(screen.getByText('2/6 pripravljeno')).toBeTruthy();
+  expect(screen.getByTestId('packed-count')).toHaveTextContent('2/7');
   await open('plan-b');
-  expect(checked(PHONE)).toBe(false); expect(screen.getByText('0/6 pripravljeno')).toBeTruthy();
+  expect(checked(PHONE)).toBe(false); expect(screen.getByTestId('packed-count')).toHaveTextContent('0/7');
   await fireEvent.press(screen.getByRole('checkbox', {name: BOOTS}));
   await open('plan-a');
   expect(checked(PHONE)).toBe(true); expect(checked(BOOTS)).toBe(true);
@@ -102,7 +99,7 @@ test('damaged stored progress never blocks the checklist; accounts do not share 
   await AsyncStorage.setItem(packingStorageKey(UID), '{not json');
   let view = await launch();
   await open('plan-a');
-  expect(screen.getByText('0/6 pripravljeno')).toBeTruthy();
+  expect(screen.getByTestId('packed-count')).toHaveTextContent('0/7');
   await fireEvent.press(screen.getByRole('checkbox', {name: PHONE}));
   await waitFor(async () => expect((await stored())['plan-a'].items).toEqual(['phone']));
   await view.unmount();
@@ -115,7 +112,7 @@ test('damaged stored progress never blocks the checklist; accounts do not share 
 test('the card explains that recommendations are conservative guidance', async () => {
   const view = await launch();
   await open(null);
-  expect(screen.getByTestId('checklist-guidance')).toHaveTextContent(/smernice, ne zagotovilo varnosti/);
+  expect(screen.getByTestId('checklist-guidance')).toHaveTextContent('Previdni predlogi, ne zagotovilo varnosti.');
   await view.unmount();
 });
 

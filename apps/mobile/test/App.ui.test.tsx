@@ -17,6 +17,7 @@ import { File, Paths } from 'expo-file-system';
 import { PlanClientError, requestPlan } from '../src/api';
 import type { HikePlanResponse } from '@walkie/shared';
 import { openPlanner } from './planner-entry';
+import { confirmSchedule, openSchedule } from './preparation-actions';
 import App from '../App';
 import { favoriteStorage } from '../src/favorite-storage';
 import { usePlanningSession } from '../src/use-planning-session';
@@ -159,7 +160,7 @@ test('Phase 1C bottom navigation remains outside Home scroll content with access
 
 test('Home H5: returning Home preserves plan, date, map, preparation preferences/checklist/disclosure and catalogue search', async () => {
   await plannedScreen();
-  await fireEvent.changeText(screen.getByLabelText('Razpoložljivi čas v minutah'), '180');
+  await setAvailableTime('180');
   await enterPreparation();
   await fireEvent.press(screen.getByRole('checkbox', {name:WATER}));
   await fireEvent.press(screen.getByRole('button', {name:`Zakaj: ${WATER}`}));
@@ -180,8 +181,8 @@ test('Home H5: returning Home preserves plan, date, map, preparation preferences
   expect(screen.getByRole('checkbox', {name:WATER}).props.accessibilityState.checked).toBe(true);
   expect(screen.getByRole('button', {name:`Zakaj: ${WATER}`}).props.accessibilityState.expanded).toBe(true);
   expect(screen.getByText(WATER_REASON)).toBeTruthy();
-  expect(screen.getByText('1/6 pripravljeno')).toBeTruthy();
-  expect(screen.getByText('180 min na voljo')).toBeTruthy();
+  expect(screen.getByTestId('packed-count')).toHaveTextContent('1/7');
+  expect(await availableTime()).toBe('180');
   expect(request).toHaveBeenCalledTimes(1);
   await fireEvent.press(screen.getByRole('tab', {name:'Domov'}));
   expect(screen.getByLabelText('Išči pohodniške poti')).toHaveDisplayValue('maribor');
@@ -426,22 +427,29 @@ async function plannedScreen() {
   request.mockResolvedValue(plan);
   await mountReady();
   await userEvent.press(screen.getByRole('button', {name: 'Načrtuj pot'}));
-  await enterPreparation();await openPreparationPreferences();
+  await enterPreparation();
 }
 const retainedPlanner = () => within(screen.getByTestId('planner-screen', {includeHiddenElements:true}));
 const retainedRoute = () => retainedPlanner().getByTestId('route-line', {includeHiddenElements:true});
 const retainedMetric = (label: string) => retainedPlanner().getByLabelText(label, {includeHiddenElements:true});
 async function backToPlanner() {
-  const back=screen.queryByRole('button',{name:'Nazaj na načrt poti'});if(back) {await fireEvent.press(back);
+  const back=screen.queryByRole('button',{name:'Nazaj'});if(back) {await fireEvent.press(back);
     await fireEvent(screen.getByTestId('native-map'),'layout',{nativeEvent:{layout:{width:390,height:300}}});}
 }
 async function enterPreparation() {
   const action=screen.queryByRole('button',{name:'Pripravi se na pohod'});if(action) await fireEvent.press(action);
 }
 
-async function openPreparationPreferences() {
-  const disclosure = screen.getByRole('button', {name:'Razpoložljivi čas'});
-  if (!disclosure.props.accessibilityState.expanded) await fireEvent.press(disclosure);
+/** "Razpoložljivi čas" is a field of the schedule sheet (UI2 §3.3); no departure is set here. */
+async function setAvailableTime(minutes: string) {
+  const sheet = await openSchedule();
+  await fireEvent.changeText(sheet.getByLabelText('Ura odhoda'), '');
+  await fireEvent.changeText(sheet.getByLabelText('Razpoložljivi čas v minutah'), minutes); await confirmSchedule();
+}
+async function availableTime() {
+  const sheet = await openSchedule(), {value} = sheet.getByLabelText('Razpoložljivi čas v minutah').props;
+  await fireEvent.press(sheet.getByRole('button', {name:'Zapri'}));
+  return value as string;
 }
 
 test('Phase 1 P1-B: endpoint buttons expose selection, wrap without truncation and have accessible touch targets', async () => {
@@ -566,10 +574,10 @@ for (const [width, fontScale, basis] of [[390, 1, 96], [320, 1, '100%'], [430, 2
   });
 }
 
-// F5R: the Planner plan (6789 s, no ascent, no departure) gets the six base checklist items, with no AI request.
+// F5R: the Planner plan (6789 s, no ascent, no departure) gets the seven base checklist items (UI2 adds "Zemljevid"), with no AI request.
 const WATER = 'Voda: okoli 1 L';
 const WATER_REASON = 'Groba ocena: ≈ 1 h 53 min hoje × 0,5 L na uro, najmanj 1 L.';
-const FIRST_AID = 'Osnovna prva pomoč (obliži, povoj, osebna zdravila)';
+const FIRST_AID = 'Prva pomoč', FIRST_AID_DETAIL = 'Osnovna prva pomoč (obliži, povoj, osebna zdravila)';
 async function interactiveScreen() {
   await plannedScreen();
 }
@@ -579,15 +587,15 @@ test('Phase 2B checklist toggles accessible checked state, progress and exact ex
   const water=()=>screen.getByRole('checkbox',{name:WATER});
   expect(water().props.accessibilityState.checked).toBe(false);
   expect(water()).toHaveStyle({minHeight:48,minWidth:48});
-  expect(screen.getByText('0/6 pripravljeno')).toBeTruthy();
-  expect(screen.getByRole('progressbar',{name:'Pripravljena oprema'}).props.accessibilityValue).toEqual({min:0,max:6,now:0});
+  expect(screen.getByTestId('packed-count')).toHaveTextContent('0/7');
+  expect(screen.getByTestId('packed-count').props.accessibilityLabel).toBe('Pripravljeno: 0 od 7');
   await fireEvent.press(water());expect(water().props.accessibilityState.checked).toBe(true);
-  expect(screen.getByText('1/6 pripravljeno')).toBeTruthy();
+  expect(screen.getByTestId('packed-count')).toHaveTextContent('1/7');
   await fireEvent.press(screen.getByRole('checkbox',{name:FIRST_AID}));
-  expect(screen.getByText('2/6 pripravljeno')).toBeTruthy();
+  expect(screen.getByTestId('packed-count')).toHaveTextContent('2/7');
   expect(screen.queryByText(/AI ni strokovno|ustvarjen z UI|Mistral/)).toBeNull(); // F5R: no AI wording remains
   expect(screen.queryByText('Pripravljen sem')).toBeNull();
-  await fireEvent.press(water());expect(screen.getByText('1/6 pripravljeno')).toBeTruthy();
+  await fireEvent.press(water());expect(screen.getByTestId('packed-count')).toHaveTextContent('1/7');
   const reason=()=>screen.getByRole('button',{name:`Zakaj: ${WATER}`});
   expect(reason().props.accessibilityState.expanded).toBe(false);
   expect(screen.queryByText(WATER_REASON)).toBeNull();
@@ -607,14 +615,14 @@ test('Phase 2B small-screen large-text controls wrap and expose usable targets w
       expect(checkbox).toHaveStyle({minHeight:48,minWidth:48});
       expect(checkbox.props.style.height).toBeUndefined();
     }
-    for(const text of [WATER,FIRST_AID,'Oblačila','Oprema in hrana']) {
+    for(const text of [WATER,FIRST_AID,'Oprema']) {
       const label=screen.getByText(text);
       expect(label.props.allowFontScaling).not.toBe(false);
       expect(label.props.maxFontSizeMultiplier).toBeUndefined();expect(label.props.numberOfLines).toBeUndefined();
     }
     expect(screen.getByRole('button',{name:`Zakaj: ${WATER}`})).toHaveStyle({minHeight:48,minWidth:48});
     expect(screen.getByRole('button',{name:`Zakaj: ${FIRST_AID}`})).toHaveStyle({minHeight:48,minWidth:48});
-    expect(screen.getByRole('button',{name:'Razpoložljivi čas'})).toHaveStyle({minHeight:48});
+    expect(screen.getByRole('button',{name:'Izberi dan in uro'})).toHaveStyle({minHeight:52});
   } finally {await act(async()=>ReactNative.Dimensions.set(original));}
 });
 
@@ -628,35 +636,35 @@ test('Recovery navigation starts on planner, opens focused preparation without a
   expect(screen.getAllByLabelText('Razdalja: 4,3 km')).toHaveLength(1);
   expect(screen.queryByRole('button',{name:'Pripravi AI priporočila'})).toBeNull();
   await enterPreparation();
-  expect(screen.getByRole('header',{name:'Priprava na pohod'})).toBeTruthy();
+  expect(screen.getByText('Priprava na pohod')).toBeTruthy(); expect(screen.getByRole('button',{name:'Začni pohod'})).toBeEnabled();
+  expect(screen.queryByRole('button',{name:'Dodaj odmor'})).toBeNull();   // UI2 §3.3: a Planner route has no intermediate points
   expect(screen.queryByTestId('native-map')).toBeNull();
   expect(screen.queryByLabelText('Datum pohoda (LLLL-MM-DD)')).toBeNull();
-  expect(screen.getByRole('button',{name:'Razpoložljivi čas'}).props.accessibilityState.expanded).toBe(false);
-  expect(screen.getByText('Čas ni določen')).toBeTruthy();
+  expect(await availableTime()).toBe('');
   expect(screen.getAllByLabelText('Razdalja: 4,3 km')).toHaveLength(1);
   await backToPlanner();
   expect(screen.getByTestId('route-line').props.coordinates).toEqual(original);
-  expect(screen.queryByRole('button',{name:'Razpoložljivi čas'})).toBeNull();
+  expect(screen.queryByRole('button',{name:'Izberi dan in uro'})).toBeNull();
   expect(request).toHaveBeenCalledTimes(1);
 });
 
-test('Recovery back/forward preserves six-item checklist, reasons, preferences and disclosures with no regeneration',async()=>{
+test('Recovery back/forward preserves seven-item checklist, reasons, preferences and disclosures with no regeneration',async()=>{
   await plannedScreen();
-  await fireEvent.changeText(screen.getByLabelText('Razpoložljivi čas v minutah'),'180');await enterPreparation();
-  expect(screen.getAllByRole('checkbox')).toHaveLength(6);
-  for(const name of ['Pohodni čevlji z oprijemljivim podplatom',WATER,FIRST_AID]) await fireEvent.press(screen.getByRole('checkbox',{name}));
+  await setAvailableTime('180');
+  expect(screen.getAllByRole('checkbox')).toHaveLength(7);
+  for(const name of ['Pohodni čevlji',WATER,FIRST_AID]) await fireEvent.press(screen.getByRole('checkbox',{name}));
   await fireEvent.press(screen.getByRole('button',{name:`Zakaj: ${FIRST_AID}`}));
   await fireEvent.press(screen.getByRole('button',{name:'Viri in omejitve'}));
-  expect(screen.getByText('3/6 pripravljeno')).toBeTruthy();
+  expect(screen.getByTestId('packed-count')).toHaveTextContent('3/7');
   await backToPlanner();
   expect(screen.getByLabelText('Razdalja: 4,3 km')).toBeTruthy();
   expect(screen.getAllByTestId('marker')).toHaveLength(2);
   expect(screen.queryByRole('checkbox')).toBeNull();
   await enterPreparation();
-  expect(screen.getByText('3/6 pripravljeno')).toBeTruthy();
-  expect(screen.getByText('Osnovna oprema za vsak pohod.')).toBeTruthy();
+  expect(screen.getByTestId('packed-count')).toHaveTextContent('3/7');
+  expect(screen.getByText('Osnovna oprema za vsak pohod.')).toBeTruthy(); expect(screen.getByText(FIRST_AID_DETAIL)).toBeTruthy();
   expect(screen.getByRole('button',{name:'Viri in omejitve'}).props.accessibilityState.expanded).toBe(true);
-  expect(screen.getByText('180 min na voljo')).toBeTruthy();
+  expect(await availableTime()).toBe('180');
   expect(request).toHaveBeenCalledTimes(1);
 });
 
@@ -671,7 +679,7 @@ test('Recovery Android Back returns to planner without resetting preparation',as
     await act(async()=>{expect(handlers.at(-1)!({type:'hardwareBackPress',timeStamp:Date.now()})).toBe(true);});
     expect(screen.getByTestId('native-map')).toBeTruthy();
     expect(handlers).toHaveLength(1); // Container listener survives screen changes.
-    await enterPreparation();expect(screen.getByText('1/6 pripravljeno')).toBeTruthy();
+    await enterPreparation();expect(screen.getByTestId('packed-count')).toHaveTextContent('1/7');
 
   } finally {subscription.mockRestore();}
 });
@@ -680,13 +688,13 @@ test('Recovery Android Back returns to planner without resetting preparation',as
 // date keeps them; a different route or plan starts empty (PackingProgress.ui).
 test('Recovery editing the route after back removes preparation until replanned; the same hike keeps its packing progress',async()=>{
   await plannedScreen();await enterPreparation();
-  await fireEvent.press(screen.getByRole('checkbox',{name:WATER}));expect(screen.getByText('1/6 pripravljeno')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('checkbox',{name:WATER}));expect(screen.getByTestId('packed-count')).toHaveTextContent('1/7');
   await backToPlanner();await fireEvent.changeText(screen.getByLabelText('Datum pohoda (LLLL-MM-DD)'),'2026-11-14');
   expect(screen.queryByTestId('preparation-screen',{includeHiddenElements:true})).toBeNull();
   expect(screen.queryByRole('button',{name:'Pripravi se na pohod'})).toBeNull();
   await fireEvent.press(screen.getByRole('button',{name:'Načrtuj pot'}));await enterPreparation();
-  expect(screen.getByText('1/6 pripravljeno')).toBeTruthy();expect(screen.getByRole('checkbox',{name:WATER})).toBeChecked();
-  expect(screen.getByText('Čas ni določen')).toBeTruthy();
+  expect(screen.getByTestId('packed-count')).toHaveTextContent('1/7');expect(screen.getByRole('checkbox',{name:WATER})).toBeChecked();
+  expect(await availableTime()).toBe('');
   expect(request).toHaveBeenCalledTimes(2);
 });
 
@@ -824,7 +832,7 @@ test('M2B B4: unsupported presets explain manual planning while retaining existi
   expect(request).toHaveBeenCalledTimes(1);
 });
 
-test('M2B B4/B5/B6: matching preset resumes plan/preparation and direct Details AI Back returns to Planner', async () => {
+test('M2B B4/B5/B6: matching preset resumes plan/preparation and "Priprava" opened from Details goes back to Details (UI2 §3.1)', async () => {
   request.mockResolvedValueOnce(plan);
   await render(<App />);
   await fireEvent.press(screen.getByRole('button',{name:'Podrobnosti: Storžič'}));
@@ -845,8 +853,8 @@ test('M2B B4/B5/B6: matching preset resumes plan/preparation and direct Details 
     expect(screen.getByRole('button',{name:'Vreme in priprava'}).props.accessibilityState.expanded).toBe(true);
     await fireEvent.press(screen.getByRole('button',{name:'Odpri pripravo'}));
     expect(screen.getByRole('checkbox',{name:WATER}).props.accessibilityState.checked).toBe(true);
-    await fireEvent.press(screen.getByRole('button',{name:'Nazaj na načrt poti'}));
-    expect(screen.getByTestId('planner-screen')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button',{name:'Nazaj'}));
+    expect(screen.getByTestId('route-details-screen')).toBeTruthy();
     expect(request).toHaveBeenCalledTimes(1);
   } finally {alert.mockRestore();}
 });

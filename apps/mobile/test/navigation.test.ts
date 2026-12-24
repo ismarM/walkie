@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { CommonActions, StackRouter } from '@react-navigation/routers';
 import { MY_ROUTES_TABS, destinationAction, readDestination, type Destination, type ScreenContracts } from '../src/navigation';
 
-const options = {routeNames: ['home', 'planner', 'preparation', 'routeDetails', 'catalogue'], routeParamList: {}, routeGetIdList: {}};
+const options = {routeNames: ['home', 'planner', 'preparation', 'routeDetails', 'catalogue', 'savedPlans'], routeParamList: {}, routeGetIdList: {}};
 function session() {
   const router = StackRouter({initialRouteName: 'home'});
   let state = router.getInitialState(options);
@@ -26,8 +26,8 @@ test('M2A A1: built-in stack preserves typed revision params and reverses contex
   const navigation = session();
   assert.equal(navigation.back(), false);
   navigation.open({name: 'planner', params: undefined});
-  navigation.open({name: 'preparation', params: {planRevision: 7}});
-  assert.deepEqual(navigation.current(), {name: 'preparation', params: {planRevision: 7}});
+  navigation.open({name: 'preparation', params: {plan: 'planner', planRevision: 7}});
+  assert.deepEqual(navigation.current(), {name: 'preparation', params: {plan: 'planner', planRevision: 7}});
   assert.deepEqual(navigation.names(), ['home', 'planner', 'preparation']);
   assert.equal(navigation.back(), true);
   assert.deepEqual(navigation.current(), {name: 'planner', params: undefined});
@@ -38,12 +38,12 @@ test('M2A A1: built-in stack preserves typed revision params and reverses contex
 test('M2A A1: repeated destinations, preparation reopening and tab root shortcuts never duplicate history', () => {
   const navigation = session();
   for (let i = 0; i < 3; i++) navigation.open({name: 'planner', params: undefined});
-  for (let i = 0; i < 3; i++) navigation.open({name: 'preparation', params: {planRevision: 7}});
+  for (let i = 0; i < 3; i++) navigation.open({name: 'preparation', params: {plan: 'planner', planRevision: 7}});
   assert.deepEqual(navigation.names(), ['home', 'planner', 'preparation']);
   navigation.open({name: 'planner', params: undefined});
   assert.deepEqual(navigation.names(), ['home', 'planner']);
-  navigation.open({name: 'preparation', params: {planRevision: 8}});
-  assert.deepEqual(navigation.current(), {name: 'preparation', params: {planRevision: 8}});
+  navigation.open({name: 'preparation', params: {plan: 'planner', planRevision: 8}});
+  assert.deepEqual(navigation.current(), {name: 'preparation', params: {plan: 'planner', planRevision: 8}});
   navigation.open({name: 'home', params: undefined});
   assert.deepEqual(navigation.names(), ['home']);
   navigation.open({name: 'planner', params: undefined});
@@ -52,10 +52,10 @@ test('M2A A1: repeated destinations, preparation reopening and tab root shortcut
 
 test('M2A A1: malformed revision references and unimplemented destinations are rejected', () => {
   for (const planRevision of [-1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
-    assert.throws(() => destinationAction({name: 'preparation', params: {planRevision}}));
-    assert.throws(() => readDestination({name: 'preparation', params: {planRevision}}));
+    assert.throws(() => destinationAction({name: 'preparation', params: {plan: 'planner', planRevision}}));
+    assert.throws(() => readDestination({name: 'preparation', params: {plan: 'planner', planRevision}}));
   }
-  for (const params of [undefined, null, '7', {}, {planRevision: '7'}]) {
+  for (const params of [undefined, null, '7', {}, {planRevision: 7}, {plan: 'planner'}, {plan: 'planner', planRevision: '7'}]) {
     assert.throws(() => readDestination({name: 'preparation', params}));
   }
   assert.deepEqual(readDestination({name: 'routeDetails', params: {routeId: 'storzic'}}), {name: 'routeDetails', params: {routeId: 'storzic'}});
@@ -65,7 +65,7 @@ test('M2A A1: malformed revision references and unimplemented destinations are r
 
 // Compile-only assertions enforce the public destination contract in strict mode.
 function destinationTypes() {
-  destinationAction({name: 'preparation', params: {planRevision: 1}});
+  destinationAction({name: 'preparation', params: {plan: 'planner', planRevision: 1}});
   const details: ScreenContracts['routeDetails'] = {routeId: 'storzic'};
   // @ts-expect-error preparation requires a revision
   destinationAction({name: 'preparation', params: undefined});
@@ -86,7 +86,7 @@ test('M2B B6: Details IDs update without duplicates and contextual Back returns 
   assert.deepEqual(navigation.names(), ['home','routeDetails']);
   assert.deepEqual(navigation.current(), {name:'routeDetails',params:{routeId:'ojstrica'}});
   navigation.open({name:'planner',params:undefined});
-  navigation.open({name:'preparation',params:{planRevision:4}});
+  navigation.open({name:'preparation',params:{plan: 'planner', planRevision:4}});
   assert.equal(navigation.back(),true); assert.equal(navigation.current().name,'planner');
   assert.equal(navigation.back(),true); assert.deepEqual(navigation.current(),{name:'routeDetails',params:{routeId:'ojstrica'}});
   assert.equal(navigation.back(),true); assert.equal(navigation.current().name,'home');
@@ -123,4 +123,22 @@ test('UI1 AC1: "Moje poti" takes an optional known tab; the removed hike history
   for (const tab of MY_ROUTES_TABS) assert.deepEqual(readDestination({name: 'savedPlans', params: {tab}}), {name: 'savedPlans', params: {tab}});
   for (const params of [{}, {tab: 'other'}, {tab: 1}, {tab: 'plans', plan: {}}, 'plans']) assert.throws(() => readDestination({name: 'savedPlans', params}));
   assert.throws(() => readDestination({name: 'hikeHistory'}));
+});
+
+test('UI2 AC1: "Priprava" takes exactly one of the three plans; anything else and the removed trail plan screen are rejected', () => {
+  for (const params of [{plan: 'planner', planRevision: 3}, {plan: 'create'}, {plan: 'trail', routeId: 'osm-r123'}] as const) {
+    assert.deepEqual(readDestination({name: 'preparation', params}), {name: 'preparation', params});
+    assert.doesNotThrow(() => destinationAction({name: 'preparation', params}));
+  }
+  for (const params of [{plan: 'other'}, {plan: 'create', planRevision: 1}, {plan: 'create', routeId: 'x'}, {plan: 'trail'}, {plan: 'trail', routeId: ' '}, {plan: 'trail', routeId: 'x', planRevision: 1},
+    {plan: 'planner', planRevision: 1, routeId: 'x'}, {plan: 'planner', planRevision: 1, route: {}}]) assert.throws(() => readDestination({name: 'preparation', params}), JSON.stringify(params));
+  assert.throws(() => readDestination({name: 'trailPlan', params: {routeId: 'osm-r123'}}));
+});
+test('UI2 AC1: "Priprava" opened from "Moje poti" goes back to it, and another plan replaces it instead of stacking', () => {
+  const navigation = session();
+  navigation.open({name: 'savedPlans', params: {tab: 'plans'}});
+  navigation.open({name: 'preparation', params: {plan: 'create'}});
+  navigation.open({name: 'preparation', params: {plan: 'trail', routeId: 'osm-r1'}});
+  assert.deepEqual(navigation.current(), {name: 'preparation', params: {plan: 'trail', routeId: 'osm-r1'}});
+  assert.equal(navigation.back(), true); assert.equal(navigation.current().name, 'savedPlans');
 });

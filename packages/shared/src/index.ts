@@ -34,4 +34,5 @@ export * from './route-catalogue/duration-validation-record';
 export * from './saved-trail-plan';
 export * from './hike';
 export * from './my-routes';
+export * from './plan-preparation';
 export * as offline from './offline';

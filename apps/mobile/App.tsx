@@ -20,7 +20,7 @@ import type { RouteDetail } from '@walkie/shared';
 import { HikerProfileProvider } from './src/profile/HikerProfileProvider';
 import { ProfileGate } from './src/profile/ProfileGate';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { SafeAreaProvider, initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HomeScreen } from './src/screens/HomeScreen';
@@ -33,8 +33,8 @@ import { NavigationPreviewScreen } from './src/screens/NavigationPreviewScreen';
 import { HomeNavigation } from './src/components/HomeNavigation';
 import { ScreenHost } from './src/components/ScreenHost';
 import { FavoritesProvider } from './src/FavoritesProvider';
-import { PreparationPanel } from './src/PreparationPanel';
-import { TrailPlanScreen } from './src/trail/TrailPlanScreen';
+import { CreatePreparation, PlannerPreparation } from './src/preparation/OrsPreparation';
+import { TrailPreparation } from './src/trail/TrailPreparation';
 import { useTrailPlan } from './src/trail/use-trail-plan';
 import { buildCatalogueTrailRoute } from '@walkie/shared';
 import { usePlanningSession } from './src/use-planning-session';
@@ -82,6 +82,8 @@ function Walkie() {
   const trail = useTrailPlan();
   const [trailVisited, setTrailVisited] = useState(false);
   const lastTrail = useRef<string | null>(null);
+  // UI2: a stored plan opened from "Moje poti" goes to "Priprava" once its session has taken it over.
+  const [opening, setOpening] = useState<'planner' | 'create' | null>(null);
   const plansStore = usePlansStore();
   const plannerSave = usePlannerSave(session, plansStore);
   // UI1: "Moje poti" keeps its tab while the app runs.
@@ -111,8 +113,9 @@ function Walkie() {
       const detailsParams = lastDetails.current;
       const Details = detailsParams?.source === 'server' ? RemoteRouteDetails : RouteDetailsScreen;
       currentDetailsId.current = route.name === 'routeDetails' ? route.params.routeId : null;
-      if (route.name === 'trailPlan') lastTrail.current = route.params.routeId;
-      function openTrail(routeId: string) { setTrailVisited(true); open({name: 'trailPlan', params: {routeId}}); }
+      const preparing = route.name === 'preparation' ? route.params : null;
+      if (preparing?.plan === 'trail') lastTrail.current = preparing.routeId;
+      function openTrail(routeId: string) { setTrailVisited(true); open({name: 'preparation', params: {plan: 'trail', routeId}}); }
       // "Spremeni potek": the trail's start, stops and end become the points of a Create draft (ORS). The trail plan itself stays until it is saved.
       function changeRoute() {
         const built = trail.draft ? buildCatalogueTrailRoute({copy: trail.draft.copy, direction: 'one-way', stops: trail.draft.stops, includeHighest: false, validated: false}) : null;
@@ -185,33 +188,29 @@ function Walkie() {
             onOpenPlanner={() => openPlannerFromDetails(detailsParams.routeId)} onPrepare={() => {
               const associated = associatedRoutePlan(detailsParams.routeId, currentSession.current);
               if (!associated) {openPlannerFromDetails(detailsParams.routeId); return;}
-              // Keep the contextual Back destination even when entering from Details.
-              navigate('planner');
-              open({name: 'preparation', params: {planRevision: associated.revision}});
+              open({name: 'preparation', params: {plan: 'planner', planRevision: associated.revision}});
             }} />}
         </ScreenHost>}
-        {trailVisited && lastTrail.current && <ScreenHost testID="trail-plan-screen" active={screen === 'trailPlan'}>
-          <TrailPlanScreen session={trail} routeId={lastTrail.current} active={screen === 'trailPlan'} onBack={back} onChangeRoute={changeRoute} onStartHike={startHike}
-            onShowSaved={() => openMyRoutes('plans')} />
+        {/* UI2: one "Priprava" per plan kind; each keeps its state while its plan exists. */}
+        {trailVisited && lastTrail.current && <ScreenHost testID="trail-preparation-screen" active={preparing?.plan === 'trail'}>
+          <TrailPreparation session={trail} routeId={lastTrail.current} active={preparing?.plan === 'trail'} onBack={back} onChangeRoute={changeRoute} onStartHike={startHike} />
         </ScreenHost>}
         {plannerVisited && <ScreenHost testID="planner-screen" active={screen === 'planner'}>
           <PlannerScreen session={session} save={plannerSave} active={screen === 'planner'} onStartHike={startHike}
             draftPoints={draft.draft.points.length} onResumeDraft={openCreate} suspendMap={screen === 'routeDetails' || screen === 'navigationPreview' || screen === 'createRoute' || screen === 'hike'} onPrepare={() => {
-            if (session.plan && session.plannedHike) open({name: 'preparation', params: {planRevision: session.planRevision}});
+            if (session.plan && session.plannedHike) open({name: 'preparation', params: {plan: 'planner', planRevision: session.planRevision}});
           }} onView3D={() => open({name: 'navigationPreview', params: undefined})} />
         </ScreenHost>}
         {/* The Create map renders only while Create is active, so 3D and Planner never share a native map with it. */}
         {createVisited && <ScreenHost testID="create-route-screen" active={screen === 'createRoute'}>
-          <CreateRouteScreen session={draft} store={plansStore} active={screen === 'createRoute'} onStartHike={startHike}
+          <CreateRouteScreen session={draft} store={plansStore} active={screen === 'createRoute'} onStartHike={startHike} onPrepare={() => open({name: 'preparation', params: {plan: 'create'}})}
             onView3D={() => { if (draft.result) open({name: 'navigationPreview', params: {source: 'createRoute'}}); }} />
         </ScreenHost>}
-        {session.plan && session.plannedHike && <ScreenHost testID="preparation-screen" active={screen === 'preparation'}>
-          <ScrollView contentContainerStyle={{flexGrow: 1, backgroundColor: colors.canvas, paddingBottom: insets.bottom + spacing.xxl}}
-            keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="never" automaticallyAdjustKeyboardInsets>
-            <View style={styles.overscroll} />
-            <PreparationPanel key={session.planRevision} route={session.selectedPlanRoute} schedule={session.schedule}
-              active={screen === 'preparation'} onBack={back} />
-          </ScrollView>
+        {session.plan && session.plannedHike && <ScreenHost testID="preparation-screen" active={preparing?.plan === 'planner'}>
+          <PlannerPreparation key={`${session.planRevision}:${session.schedule.epoch}`} session={session} plannerSave={plannerSave} active={preparing?.plan === 'planner'} onBack={back} onStartHike={startHike} />
+        </ScreenHost>}
+        {draft.selectedRoute && <ScreenHost testID="create-preparation-screen" active={preparing?.plan === 'create'}>
+          <CreatePreparation key={draft.schedule.epoch} session={draft} store={plansStore} active={preparing?.plan === 'create'} onBack={back} onStartHike={startHike} />
         </ScreenHost>}
         {/* Preview geometry lives outside this map. Planner and Details release their
             native maps while 3D is active, so only one MKMapView renders at a time. */}
@@ -223,13 +222,20 @@ function Walkie() {
         {/* Development-only entry for the no-route preview state; Planner owns the real one. */}
         {__DEV__ && screen === 'home' &&
           <DevPreviewEntry onPress={() => open({name: 'navigationPreview', params: undefined})} />}
-        <PreparationRouteGuard routeRevision={route.name === 'preparation' ? route.params.planRevision : null}
-          validRevision={session.plan && session.plannedHike ? session.planRevision : null}
-          onInvalid={() => navigate('planner')} />
+        <PreparationRouteGuard valid={preparing?.plan === 'planner' ? !!session.plan && !!session.plannedHike && preparing.planRevision === session.planRevision
+          : preparing?.plan === 'create' ? draft.selectedRoute !== null : true}
+          onInvalid={() => { if (preparing?.plan === 'create') openCreate(); else navigate('planner'); }} />
+        <OpenWhenReady plan={opening} onOpen={() => {
+          setOpening(null);
+          if (opening === 'planner') { if (session.plan && session.plannedHike) open({name: 'preparation', params: {plan: 'planner', planRevision: session.planRevision}}); else navigate('planner'); }
+          else if (draft.selectedRoute) open({name: 'preparation', params: {plan: 'create'}}); else openCreate();
+        }} />
         {screen === 'profile' && <ProfileScreen />}
         {myRoutesTab.current && <ScreenHost testID="saved-plans-screen" active={screen === 'savedPlans'}>
           <MyRoutesScreen active={screen === 'savedPlans'} tab={myRoutesTab.current} onTab={openMyRoutes} onNewRoute={openNewRoute} onFind={() => openDiscover()}
-            session={session} plannerSave={plannerSave} onOpenPlanner={() => navigate('planner')} createSession={draft} onOpenCreate={openCreate}
+            session={session} plannerSave={plannerSave} createSession={draft}
+            onOpenPlanner={edit => { setLastPlanning('planner'); if (edit) navigate('planner'); else setOpening('planner'); }}
+            onOpenCreate={edit => { setLastPlanning('createRoute'); if (edit) openCreate(); else setOpening('create'); }}
             trailSession={trail} onOpenTrail={openTrail} onStartHike={startHike}
             onOpenRoute={routeId => open({name: 'routeDetails', params: {routeId}})} onOpenCatalogue={routeId => open({name: 'routeDetails', params: {routeId, source: 'catalogue'}})} />
         </ScreenHost>}
@@ -286,17 +292,17 @@ function DevPreviewEntry({onPress}: {onPress: () => void}) {
 }
 
 // A removed plan cannot leave an empty preparation route active.
-function PreparationRouteGuard({routeRevision, validRevision, onInvalid}: {
-  routeRevision: number | null; validRevision: number | null; onInvalid: () => void;
-}) {
-  useEffect(() => {
-    if (routeRevision !== null && routeRevision !== validRevision) onInvalid();
-  }, [routeRevision, validRevision, onInvalid]);
+function PreparationRouteGuard({valid, onInvalid}: {valid: boolean; onInvalid: () => void}) {
+  useEffect(() => { if (!valid) onInvalid(); }, [valid]);
+  return null;
+}
+/** Runs in the commit in which the session already holds the restored plan, so the route gets that plan's revision. */
+function OpenWhenReady({plan, onOpen}: {plan: 'planner' | 'create' | null; onOpen: () => void}) {
+  useEffect(() => { if (plan) onOpen(); }, [plan]);
   return null;
 }
 const styles = StyleSheet.create({
   root: {flex: 1, backgroundColor: colors.canvas},
-  overscroll: {position: 'absolute', top: -600, left: 0, right: 0, height: 600, backgroundColor: colors.forest},
   devEntry: {position: 'absolute', right: spacing.lg, paddingHorizontal: spacing.sm, paddingVertical: 5,
     borderRadius: 999, backgroundColor: 'rgba(25,61,41,0.55)', borderWidth: 1, borderColor: colors.glassLine},
   devEntryText: {fontSize: 11, fontWeight: '800', color: colors.onForest},
