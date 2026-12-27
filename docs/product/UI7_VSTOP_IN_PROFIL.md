@@ -1,6 +1,6 @@
 # UI7 — Welcome, "Kako hodiš?" and Profil
 
-Status: **Approved 2026-12-27, without the home region and with deleting an account. In progress.**
+Status: **Approved 2026-12-27, without the home region and with deleting an account. Built; iPhone check pending** ([verification](../testing/UI7_VERIFICATION.md)).
 Baseline: `main` @ `dcb1967`. Design: [1 Vstop](../design/openpencil/exports/1-vstop.jpg) and [5 Moje](../design/openpencil/exports/5-moje.jpg)
 (fourth screen), approved 2026-12-24.
 Builds on: [F1 sign-in](../auth/F1_SETUP.md), [F5P profile](F5P_ONBOARDING.md), [UI4](UI4_VSE_POTI.md), [UI6](UI6_NOVA_POT.md).

@@ -105,7 +105,7 @@ Without the field nothing changes. When openrouteservice says that there were to
 
 | State | What the user sees |
 |---|---|
-| No points | map of Slovenia, or of the home region from the profile, and one sentence in the panel |
+| No points | map of Slovenia, or of the one area chosen in the profile (since [UI7](UI7_VSTOP_IN_PROFIL.md)), and one sentence in the panel |
 | One point | "Dodaj še cilj." |
 | Two equal neighbours | the message says which ones; no calculation |
 | 10 points | search and taps say that the limit is reached; points can still be replaced |

@@ -1,6 +1,8 @@
 # F5P — Personalized Onboarding & Hiker Profile
 
 Status: **APPROVED (D1–D8), IMPLEMENTED and MERGED — PR #18, `main` @ `c381dfd` (2026-12-06), after the user's iPhone review ("looks and works great", design approved) and passing CI.**
+Since [UI7](UI7_VSTOP_IN_PROFIL.md) the questions are one screen, the home region is not asked or used (D7 and AC14 included) and areas without
+routes are not offered. The profile format, sync, pace seed and "never block on errors" below still apply.
 Rev. 2 records the approvals and clarifications below, and the refinements made during implementation (§13).
 
 Approval clarifications (user, 2026-12-06):

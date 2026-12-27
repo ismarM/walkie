@@ -106,6 +106,7 @@ Run on iPhone and Android, recording device/OS/build, date and actual result:
 - Legacy device favorites remain unassigned; do not import them automatically.
 - Exercise Home, catalogue gRPC, Details, Planner, 3D, weather and preparation without
   making a paid Mistral call. Verify keyboard, safe areas, large text and busy taps.
+- Delete a **test** account in Profil → "Izbriši račun" (UI7): its user is gone in Authentication and `users/{uid}` is empty in Firestore.
 - Disable/revoke a user remotely; online auth failures must require signing in again.
   Offline cached Firebase sessions are not proof of current server authorization.
 
