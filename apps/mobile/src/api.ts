@@ -12,6 +12,7 @@ export class PlanCancelledError extends Error {}
 
 export { requestForecast } from './preparation-api';
 
+/** UI6: always asks for the route only; no screen shows the daily weather or the points of interest of this answer. */
 export async function requestPlan(baseUrl: string, input: HikePlanRequest, fetcher: typeof fetch = fetch, timeoutMs = 35000,
   cancel?: AbortSignal): Promise<HikePlanResponse> {
   let url: URL;
@@ -28,7 +29,7 @@ export async function requestPlan(baseUrl: string, input: HikePlanRequest, fetch
   cancel?.addEventListener('abort', onCancel, {once: true});
   try {
     const response = await fetcher(`${baseUrl.replace(/\/$/, '')}/api/hikes/plan`, {
-      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body), signal: controller.signal,
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({...body, routeOnly: true}), signal: controller.signal,
     });
     if (typeof __DEV__ !== 'undefined' && __DEV__) console.info('Walkie planning response', {
       apiOrigin: url.origin, requestId: response.headers.get('X-Walkie-Request-Id'),
@@ -42,7 +43,7 @@ export async function requestPlan(baseUrl: string, input: HikePlanRequest, fetch
       const error = ApiErrorSchema.safeParse(data);
       const code = error.success ? error.data.error.code : null;
       const message = code === 'INVALID_REQUEST' ? strings.errors.invalidInput
-        : code === 'ROUTE_NOT_FOUND' ? strings.errors.noRoute : strings.errors.unavailable;
+        : code === 'ROUTE_NOT_FOUND' ? strings.errors.noRoute : code === 'ROUTING_RATE_LIMITED' ? strings.errors.rateLimited : strings.errors.unavailable;
       throw new PlanClientError(message);
     }
     const result = HikePlanResponseSchema.safeParse(data);

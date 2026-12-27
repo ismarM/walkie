@@ -58,6 +58,17 @@ test('F3 AC2: inconsistent ORS segments with via points are an invalid response,
   }
 });
 
+test('UI6 AC5: a round route A→B→A is routed through the HTTP endpoint', async () => {
+  let sent: unknown;
+  const app = createApp(createRouter('key', async (_url, options) => {
+    sent = JSON.parse(options!.body as string).coordinates;
+    return Response.json(provider([[14.00, 46.30, 500], [14.02, 46.31, 700], [14.00, 46.30, 500]], undefined, [0, 1, 2]));
+  }), createWeather(offline), createPois(offline));
+  const response = await request(app).post('/api/hikes/plan').send({start: A, via: [B], end: A, date: '2026-11-24', routeOnly: true}).expect(200);
+  assert.deepEqual(sent, [[14.00, 46.30], [14.02, 46.31], [14.00, 46.30]]);
+  assert.equal(response.body.route.legs.length, 2);
+});
+
 test('F3 AC2: HTTP endpoint rejects >8 via, consecutive duplicates and invalid via before routing; 503 on bad segments', async () => {
   let calls = 0;
   const app = createApp(async () => { calls++; throw new Error('must not be reached'); }, createWeather(offline), createPois(offline));

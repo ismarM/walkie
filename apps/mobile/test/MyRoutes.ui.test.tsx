@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, jest, test } from '@jest/globals';
 import { Alert } from 'react-native';
-import { editPlan } from './my-routes-harness';
+import { editPlan, savePlan } from './my-routes-harness';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
@@ -17,7 +17,7 @@ import { createHikeStore } from '../src/hike/hike-store';
 import { HikeProvider } from '../src/hike/HikeProvider';
 import { CompletedTab } from '../src/my-routes/CompletedTab';
 import { packingStorageKey } from '../src/packing-progress';
-import { openPlanner } from './planner-entry';
+import { leaveNewRoute, markers, newRoute, panel, tapMap } from './new-route-actions';
 import { choosePace } from './preparation-actions';
 import { weatherFor } from './preparation-fixtures';
 
@@ -27,7 +27,7 @@ jest.mock('react-native-maps', () => {
   const { View } = require('react-native');
   return {__esModule: true,
     default: React.forwardRef((props: object, ref: unknown) => { React.useImperativeHandle(ref, () => ({fitToCoordinates: jest.fn(), animateToRegion: jest.fn()})); return React.createElement(View, {...props, testID: 'native-map'}); }),
-    Marker: (props: object) => React.createElement(View, props), Polyline: (props: object) => React.createElement(View, props)};
+    Marker: (props: object) => React.createElement(View, {testID: 'marker', ...props}), Polyline: (props: object) => React.createElement(View, props)};
 });
 const cloud = jest.requireMock<{fetchRecords: jest.Mock<(uid: string, kind: string) => Promise<unknown[]>>; pushRecord: jest.Mock<(uid: string, kind: string, record: {id: string}) => Promise<void>>}>('../src/saved/cloud');
 const files = (jest.requireMock('../src/hike/hike-files') as {nativeHikeFiles: Parameters<typeof createHikeStore>[0]}).nativeHikeFiles;
@@ -70,21 +70,18 @@ const choose = (text: string) => act(async () => { (alert.mock.calls.at(-1)![2] 
 beforeEach(async () => { alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {}); for (const name of await files.list()) await files.remove(name); });
 afterEach(() => { alert.mockRestore(); });
 
-test('AC1: "Poti" opens Moje poti with three tabs; "Nova pot" opens Create first and the Planner after it was used; the tab is kept', async () => {
+test('AC1: "Poti" opens Moje poti with three tabs; "Nova pot" opens the one planning screen with the unfinished work; the tab is kept', async () => {
   await openMyRoutes();
   expect(screen.getByRole('tab', {name: 'Poti'})).toBeSelected();
   expect(my().getByRole('header', {name: 'Moje poti'})).toBeTruthy();
   expect(my().getByRole('tab', {name: 'Načrti'})).toBeSelected();
   await fireEvent.press(my().getByRole('button', {name: 'Nova pot'}));
-  expect(screen.getByTestId('create-route-screen')).toBeTruthy();
+  expect(markers()).toEqual([]);
+  await tapMap(from); await leaveNewRoute();
   expect(screen.getByRole('tab', {name: 'Poti'})).toBeSelected();
-  await fireEvent.press(screen.getByRole('tab', {name: 'Domov'}));
-  await openPlanner();
-  expect(screen.getByRole('tab', {name: 'Poti'})).toBeSelected();
-  await fireEvent.press(screen.getByRole('tab', {name: 'Poti'}));
   await fireEvent.press(my().getByRole('button', {name: 'Nova pot'}));
-  expect(screen.getByTestId('planner-screen')).toBeTruthy();
-  await fireEvent.press(screen.getByRole('tab', {name: 'Poti'}));
+  expect(markers()).toEqual([from]);
+  await leaveNewRoute();
   await tab('Opravljeni');
   expect(my().getByRole('tab', {name: 'Opravljeni'})).toBeSelected();
   expect(my().queryByRole('button', {name: 'Nova pot'})).toBeNull();
@@ -110,41 +107,26 @@ test('AC2/AC3/AC9: stored plans show the next hike as a card and the rest in ord
   expect(my().queryByText('Sinhronizirano')).toBeNull();          // sync status only when it needs attention
 });
 
-test('AC3: "Uredi pot" opens a Planner plan in the Planner, asks before replacing unfinished work, and can be saved there', async () => {
-  await seedPlans(ors('a', 'Prvi', '2099-05-15'), ors('b', 'Drugi', '2099-05-16'));
+const QUESTION = ['Zamenjam nedokončano pot?', 'V »Nova pot« imaš pot, ki ni shranjena. Če nadaljuješ, bo odstranjena.', expect.any(Array)] as const;
+test('AC3, UI6 AC8/AC10: "Uredi pot" opens plans of both old kinds in "Nova pot"; only unfinished work is asked about', async () => {
+  await seedPlans(ors('a', 'Prvi', '2099-05-15'), ors('b', 'Drugi', '2099-05-16', {editor: 'create'}));
   await openMyRoutes();
   await screen.findByTestId('saved-plan-a');
   await editPlan('Prvi', alert, act);
-  const planner = within(screen.getByTestId('planner-screen'));
   expect(alert).toHaveBeenCalledTimes(1);   // the menu only; there was nothing to replace
-  expect(planner.getByText('Urejaš shranjeni načrt: Prvi (različica 1)')).toBeTruthy();
-  expect(planner.getByLabelText('Ime načrta')).toHaveDisplayValue('Prvi');
-  await waitFor(() => expect(planner.getByRole('button', {name: 'Shrani spremembe'})).toBeEnabled());
-  await fireEvent.press(planner.getByRole('button', {name: 'Shrani spremembe'}));
-  await waitFor(() => expect(planner.getByText('Shranjeno v Moje poti (različica 2).')).toBeTruthy());
-  await fireEvent.changeText(planner.getByLabelText('Ime načrta'), 'Prvi, popravljen');
-  expect(planner.queryByText(/^Shranjeno v Moje poti/)).toBeNull();   // the shown name is no longer the saved one
-  await fireEvent.press(screen.getByRole('tab', {name: 'Poti'}));
+  expect(panel().getByText('Urejaš načrt »Prvi«.')).toBeTruthy();
+  expect(newRoute().getByRole('button', {name: 'Naprej'})).toBeEnabled();
+  await leaveNewRoute();
   await editPlan('Drugi', alert, act);
-  expect(alert).toHaveBeenLastCalledWith('Odpri shranjeni načrt?', 'Trenutna izbira v planerju bo zamenjana.', expect.any(Array));
+  expect(alert).toHaveBeenCalledTimes(2);   // a saved plan is not unfinished work
+  expect(panel().getByText('Urejaš načrt »Drugi«.')).toBeTruthy();
+  await tapMap({latitude: 45.6, longitude: 14.6});
+  await leaveNewRoute();
+  await editPlan('Prvi', alert, act);
+  expect(alert).toHaveBeenLastCalledWith(...QUESTION);
   expect(screen.getByTestId('saved-plans-screen')).toBeTruthy();
-  await choose('Odpri');
-  expect(planner.getByLabelText('Ime načrta')).toHaveDisplayValue('Drugi');
-});
-
-test('AC3: "Uredi pot" opens a Create plan in Create and asks before replacing an unfinished draft', async () => {
-  await seedPlans(ors('own', 'Moja krožna', '2099-05-15', {editor: 'create'}));
-  await openMyRoutes();
-  await screen.findByTestId('saved-plan-own');
-  await fireEvent.press(my().getByRole('button', {name: 'Nova pot'}));
-  const create = within(screen.getByTestId('create-route-screen'));
-  await fireEvent(create.getByTestId('native-map'), 'press', {nativeEvent: {coordinate: from}});
-  await fireEvent.press(screen.getByRole('tab', {name: 'Poti'}));
-  await editPlan('Moja krožna', alert, act);
-  expect(alert).toHaveBeenLastCalledWith('Odpri shranjeni načrt?', 'Trenutni osnutek v »Ustvari svojo pot« bo zamenjan.', expect.any(Array));
-  expect(screen.getByTestId('saved-plans-screen')).toBeTruthy();
-  await choose('Odpri');
-  expect(create.getByText('Urejaš shranjeni načrt: Moja krožna (različica 1)')).toBeTruthy();
+  await choose('Zamenjaj');
+  expect(panel().getByText('Urejaš načrt »Prvi«.')).toBeTruthy(); expect(markers()).toEqual([from, to]);
 });
 
 test('AC3: both plan kinds start a hike from the card or the menu; deleting asks and removes the packing progress', async () => {
@@ -212,8 +194,10 @@ test('AC8: a conflict with another device is shown while the plans stay listed',
   await fireEvent.press(await screen.findByRole('button', {name: 'Možnosti: Prvi'}));
   cloud.pushRecord.mockRejectedValue(new Error('sync/conflict'));
   await editPlan('Prvi', alert, act);
-  await fireEvent.press(await screen.findByRole('button', {name: 'Shrani spremembe'}));
-  await fireEvent.press(screen.getByRole('tab', {name: 'Poti'}));
+  await fireEvent.press(newRoute().getByRole('button', {name: 'Naprej'}));
+  await choosePace(/^Počasen/, within(screen.getByTestId('create-preparation-screen')));
+  await savePlan('Shrani spremembe');
+  await fireEvent.press(screen.getByRole('button', {name: 'Nazaj'})); await leaveNewRoute();
   await waitFor(() => expect(within(screen.getByTestId('my-routes-problem')).getByText(/Konflikt z drugo napravo/)).toBeTruthy());
   expect(my().getByText('Prvi')).toBeTruthy();
 });
@@ -242,8 +226,8 @@ test('UI4 AC12: Home shows the same next plan as "Moje poti", opens it, and show
   expect(within(await screen.findByTestId('saved-plan-next')).getByText(date)).toBeTruthy();
   await fireEvent.press(screen.getByRole('tab', {name: 'Domov'}));
   await fireEvent.press(screen.getByTestId('home-next-plan'));
-  await waitFor(() => expect(screen.getByTestId('preparation-screen')).toBeTruthy());
-  expect(within(screen.getByTestId('preparation-screen')).getAllByText('Naslednji').length).toBeGreaterThan(0);
+  await waitFor(() => expect(screen.getByTestId('create-preparation-screen')).toBeTruthy());
+  expect(within(screen.getByTestId('create-preparation-screen')).getAllByText('Naslednji').length).toBeGreaterThan(0);
 });
 
 test('AC6: favourites open, are removed with the heart, and an unavailable catalogue route stays removable', async () => {
@@ -320,7 +304,7 @@ function withForecast<T extends {id: string}>(plan: T): T {
 }
 const trailTimed = {...trail, departureDateTime: departure};
 const kinds = [
-  ['Planner', 'preparation-screen', ors('p', 'Pot', '2099-05-15', {departureDateTime: departure})],
+  ['old Planner', 'create-preparation-screen', ors('p', 'Pot', '2099-05-15', {departureDateTime: departure})],
   ['Create', 'create-preparation-screen', ors('p', 'Pot', '2099-05-15', {departureDateTime: departure, editor: 'create'})],
   ['catalogue', 'trail-preparation-screen', {...trailTimed, id: 'p', name: 'Pot'}],
 ] as const;
@@ -376,11 +360,10 @@ test('UI2 §3.1: opening "Priprava" from "Moje poti" still asks before it replac
   await fireEvent.press(my().getByRole('button', {name: 'Možnosti: Pot iz kataloga'}));
   expect((alert.mock.calls.at(-1)![2] as Button[]).map(button => button.text)).not.toContain('Uredi pot');
   await fireEvent.press(my().getByRole('button', {name: 'Nova pot'}));
-  await fireEvent(within(screen.getByTestId('create-route-screen')).getByTestId('native-map'), 'press', {nativeEvent: {coordinate: from}});
-  await fireEvent.press(screen.getByRole('tab', {name: 'Poti'}));
+  await tapMap(from); await leaveNewRoute();
   await fireEvent.press(my().getByRole('button', {name: /^Priprava: Moja krožna/}));
-  expect(alert).toHaveBeenLastCalledWith('Odpri shranjeni načrt?', 'Trenutni osnutek v »Ustvari svojo pot« bo zamenjan.', expect.any(Array));
+  expect(alert).toHaveBeenLastCalledWith(...QUESTION);
   expect(screen.getByTestId('saved-plans-screen')).toBeTruthy();
-  await choose('Odpri');
+  await choose('Zamenjaj');
   expect(within(screen.getByTestId('create-preparation-screen')).getByRole('header', {name: 'Moja krožna'})).toBeTruthy();
 });

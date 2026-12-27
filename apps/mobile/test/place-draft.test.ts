@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { SavedPlanSchema, labelFromPlace, type HikePlanResponse, type PointLabel } from '@walkie/shared';
-import { addPoint, currentResult, draftFingerprint, draftFromSaved, draftRequest, emptyDraft, isStale, placePoint, replacePoint,
-  revertToCalculated, toSavedPlan, MAX_ROUTE_POINTS, type RouteDraft } from '../src/route-draft';
+import { addPoint, currentResult, draftFingerprint, draftFromSaved, draftRequest, emptyDraft, insertPoint, isStale, replacePoint,
+  restorePoints, toSavedPlan, MAX_ROUTE_POINTS, type RouteDraft } from '../src/route-draft';
 
 // F5S: place search commands on the pure draft (spec docs/product/LOCATION_SEARCH.md, AC-D1..D8).
 const A = {latitude: 46.30, longitude: 14.00}, B = {latitude: 46.31, longitude: 14.02}, C = {latitude: 46.33, longitude: 14.05}, D = {latitude: 46.36, longitude: 14.1};
@@ -15,10 +15,10 @@ const peak: PointLabel = labelFromPlace({name: 'Triglav', kind: 'peak', source: 
 const hut: PointLabel = {name: 'Aljažev dom', kind: 'hut', source: 'gazetteer'};
 let counter = 0; const id = () => `p${counter++}`;
 function build(): RouteDraft {
-  return [[A, undefined], [C, undefined], [B, undefined]].reduce((draft, [point, label]) => addPoint(draft, point as typeof A, id(), label as PointLabel | undefined), emptyDraft('2026-11-24'));
+  return [[A, undefined], [B, undefined], [C, undefined]].reduce((draft, [point, label]) => addPoint(draft, point as typeof A, id(), label as PointLabel | undefined), emptyDraft('2026-11-24'));
 }
 const calculate = (draft: RouteDraft): RouteDraft => ({...draft,
-  calculated: {fingerprint: draftFingerprint(draft.points, draft.date), points: draft.points, request: draftRequest(draft)!, plan}});
+  calculated: {fingerprint: draftFingerprint(draft.points, draft.date), request: draftRequest(draft)!, plan}});
 
 test('AC-D1/D2 a label never changes route identity: same coordinates, different name, still current', () => {
   const draft = calculate(build());
@@ -27,33 +27,30 @@ test('AC-D1/D2 a label never changes route identity: same coordinates, different
   assert.equal(isStale(named), false);
   assert.equal(currentResult(named), named.calculated);
 });
-test('AC-D1/D6 auto/via/end/start roles; a new place keeps the calculation as stale and never touches it', () => {
+test('AC-D1/D6, UI6 AC5 a new place is the end, or goes in between, or replaces a point; it keeps the calculation as stale and never touches it', () => {
   const draft = calculate(build());
-  const via = placePoint(draft, 'via', D, 'new', peak);
+  const via = insertPoint(draft, 2, D, 'new', peak);
   assert.deepEqual(via.points.map(entry => entry.point), [A, B, D, C]);
   assert.equal(via.calculated, draft.calculated, 'calculation object untouched');
   assert.equal(isStale(via), true);
   assert.equal(via.points[2]!.label?.name, 'Triglav');
-  assert.equal(placePoint(draft, 'auto', D, 'x', peak).points[2]!.point, D);
-  const start = placePoint(draft, 'start', D, 's', hut);
+  assert.deepEqual(addPoint(draft, D, 'x', peak).points.map(entry => entry.point), [A, B, C, D]);
+  const start = replacePoint(draft, 0, D, 's', hut);
   assert.deepEqual(start.points.map(entry => entry.point), [D, B, C]);
   assert.equal(start.points[0]!.label, hut);
-  const end = placePoint(draft, 'end', D, 'e', hut);
+  const end = replacePoint(draft, 2, D, 'e', hut);
   assert.deepEqual(end.points.map(entry => entry.point), [A, B, D]);
-  // A short draft: finish appends, start on an empty draft becomes the first point.
-  assert.deepEqual(placePoint(emptyDraft('2026-11-24'), 'start', A, 'a').points.map(entry => entry.point), [A]);
-  assert.deepEqual(placePoint(placePoint(emptyDraft('2026-11-24'), 'start', A, 'a'), 'end', C, 'c').points.map(entry => entry.point), [A, C]);
 });
 test('AC-D6 the 10-point limit applies to search like the map; replacing is still allowed at the limit', () => {
   let draft = emptyDraft('2026-11-24');
   for (let index = 0; index < MAX_ROUTE_POINTS; index++) draft = addPoint(draft, {latitude: 46 + index / 100, longitude: 14}, id());
   assert.equal(draft.points.length, 10);
-  assert.equal(placePoint(draft, 'auto', D, 'x', peak), draft);
-  assert.equal(placePoint(draft, 'via', D, 'x', peak), draft);
+  assert.equal(addPoint(draft, D, 'x', peak), draft);
+  assert.equal(insertPoint(draft, 2, D, 'x', peak), draft);
   assert.equal(replacePoint(draft, 3, D, 'r', peak).points.length, 10);
-  assert.equal(placePoint(draft, 'end', D, 'x', peak).points.at(-1)!.point, D, 'end replaces the finish at the limit');
+  assert.equal(replacePoint(draft, 9, D, 'x', peak).points.at(-1)!.point, D, 'the finish can be replaced at the limit');
 });
-test('AC-D3 replacePoint keeps order, ids and other labels; only the replaced point loses its stop; revert restores the labelled calculation', () => {
+test('AC-D3 replacePoint keeps order, ids and other labels; only the replaced point loses its stop; undo restores the labelled points', () => {
   const base = build();
   const labelled = {...base, points: base.points.map((entry, index) => index === 0 ? {...entry, label: hut} : entry)};
   const viaId = labelled.points[1]!.id;
@@ -66,8 +63,9 @@ test('AC-D3 replacePoint keeps order, ids and other labels; only the replaced po
   assert.deepEqual(replaced.stops.map(stop => stop.pointId), [done.points[2]!.id], 'the replaced point stop is gone, others stay');
   assert.equal(replaced.calculated, done.calculated);
   assert.equal(isStale(replaced), true);
-  const reverted = revertToCalculated(replaced);
+  const reverted = restorePoints(replaced, done);
   assert.deepEqual(reverted.points, done.points);
+  assert.deepEqual(reverted.stops, done.stops); assert.ok(currentResult(reverted));
   assert.equal(reverted.points[0]!.label, hut);
   assert.equal(replacePoint(done, 9, D, 'n'), done);
 });

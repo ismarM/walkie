@@ -1,6 +1,7 @@
 # UI6 — "Nova pot", one screen for planning your own route
 
-Status: **Approved 2026-12-27, with new points at the end of the route. In progress.**
+Status: **Approved 2026-12-27, with new points at the end of the route. Built on `feat/nova-pot`; iPhone check pending.**
+Verification and iPhone steps: [UI6_VERIFICATION](../testing/UI6_VERIFICATION.md).
 Baseline: `main` @ `efe084c`. Design: [3 Načrtuj](../design/openpencil/exports/3-nacrtuj.jpg) (first two screens), approved 2026-12-24.
 Builds on: [F4 stops](F4_POI_STOPS.md), [place search](LOCATION_SEARCH.md), [UI1](UI1_MOJE_POTI.md), [UI2](UI2_PRIPRAVA.md), [UI5](UI5_PODROBNOSTI_POTI.md).
 
@@ -51,8 +52,10 @@ without a connection, and keeping unfinished work after the app is closed (it is
 - "Razveljavi" takes back the last change of points: added, moved, replaced, removed or everything cleared.
 - A place from the search also becomes the new end. The message "Dodano" offers "Premakni pred prejšnji cilj".
   "Moja lokacija" is in the search, and location is requested only when it is tapped.
-- A tap on a point in the panel: "Zamenjaj", "Premakni gor", "Premakni dol", "Odstrani". VoiceOver has the same actions, so nothing needs dragging.
-- A point tapped on the map is called "Izhodišče", "Cilj" or "Vmesna točka 2". Its coordinates are in its actions.
+- A tap on a point, in the panel or on its pin: "Zamenjaj", "Premakni gor", "Premakni dol", "Dodaj kot nov cilj", "Odstrani". VoiceOver can move and
+  remove points too, so nothing needs dragging. "Dodaj kot nov cilj" on the start makes a round route.
+- A point tapped on the map is called "Izhodišče", "Cilj" or "Vmesna točka"; its number is next to the name and on the pin. Its coordinates are in
+  its actions.
 - "Začni znova" removes everything after a question.
 - The map moves to the whole line the first time it appears and when a plan is opened. Later it moves only if the new point or line is out of view.
 

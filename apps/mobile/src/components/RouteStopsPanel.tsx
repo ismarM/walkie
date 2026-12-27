@@ -1,8 +1,8 @@
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { formatHikingDistance, formatHikingDuration, formatSlovenianNumber, type PoiCategory, type RoutePoi } from '@walkie/shared';
 import { Badge, Button, Icon, IconChip, InlineStatus, type IconName } from './ui';
-import { colors, elevation, radii, spacing, typography } from '../theme';
-import { createStrings, poiCategoryLabels, stopStrings as t, strings } from '../strings';
+import { colors, radii, spacing, typography } from '../theme';
+import { newRouteStrings, poiCategoryLabels, stopStrings as t, strings } from '../strings';
 import { MAX_ROUTE_POINTS, pointRole } from '../route-draft';
 import { SNAP_WARNING_METERS, insertionOptions, type InsertionOption, type RouteDelta } from '../route-stops';
 import type { RouteDraftSession } from '../use-route-draft';
@@ -23,11 +23,12 @@ export function unavailableMessage(reason: string | null) {
 }
 export function pointName(index: number, count: number) {
   const role = pointRole(index, count);
-  return role === 'start' ? createStrings.start : role === 'end' ? createStrings.end : createStrings.via(index);
+  return role === 'start' ? newRouteStrings.start : role === 'end' ? newRouteStrings.end : newRouteStrings.via(index);
 }
 
+/** "Ob poti": the list. A proposal is shown on the map with `ProposalCard`, not here. */
 export function RouteStopsPanel({session}: {session: RouteDraftSession}) {
-  const {discovery, proposal, undo, result, draft} = session;
+  const {discovery, proposal, accepted, result, draft} = session;
   if (!result) return session.discoveryOutdated ? <InlineStatus message={t.routeChanged} /> : null;
   const full = draft.points.length >= MAX_ROUTE_POINTS;
   const inPlan = new Set(draft.stops.flatMap(stop => stop.poi && draft.points.some(point => point.id === stop.pointId) ? [stop.poi.id] : []));
@@ -50,20 +51,12 @@ export function RouteStopsPanel({session}: {session: RouteDraftSession}) {
   }
 
   return <View style={styles.stack}>
-    {undo && !proposal && <View style={[styles.card, styles.undoCard, elevation.card]}>
-      <InlineStatus icon="check-circle-outline" message={t.accepted(undo.label)} />
-      <Button title={t.undo} variant="secondary" icon="undo-variant" onPress={session.undoAccept} />
+    {accepted && !proposal && <View style={[styles.card, styles.undoCard]}>
+      <InlineStatus icon="check-circle-outline" message={t.accepted(accepted.label)} />
+      <Button title={t.undo} variant="secondary" icon="undo-variant" onPress={session.undo} />
     </View>}
-    {proposal && <ProposalCard session={session} />}
-
-    <View style={[styles.card, elevation.card]}>
-      <View style={styles.headingRow}>
-        <IconChip name="map-search-outline" size={36} />
-        <View style={styles.flex}>
-          <Text accessibilityRole="header" style={typography.heading}>{t.heading}</Text>
-          <Text style={typography.caption}>{t.intro}</Text>
-        </View>
-      </View>
+    <View style={styles.list}>
+      <Text style={typography.caption}>{t.intro}</Text>
       {session.discoveryOutdated && !discovery && <InlineStatus message={t.routeChanged} />}
       {!discovery && <OptionalToggle session={session} />}
       {!discovery && <Button title={t.find} icon="map-marker-star-outline" disabled={busy} onPress={() => void session.discover(session.includeOptional)} />}
@@ -73,7 +66,7 @@ export function RouteStopsPanel({session}: {session: RouteDraftSession}) {
       </>}
       {discovery?.kind === 'error' && <>
         <InlineStatus kind="error" message={discovery.message} />
-        <Button title={createStrings.retry} variant="secondary" icon="refresh" onPress={() => { session.cancelDiscovery(); void session.discover(discovery.includeOptional); }} />
+        <Button title={newRouteStrings.retry} variant="secondary" icon="refresh" onPress={() => { session.cancelDiscovery(); void session.discover(discovery.includeOptional); }} />
       </>}
       {discovery?.kind === 'done' && (() => {
         const {response} = discovery;
@@ -128,10 +121,12 @@ function PoiRow({poi, inPlan, disabled, onAdd}: {poi: RoutePoi; inPlan: boolean;
   </View>;
 }
 
-function ProposalCard({session}: {session: RouteDraftSession}) {
-  const proposal = session.proposal!;
+/** F4: the route through a new stop, before it is accepted. It sits under the map, where the dashed line shows it. */
+export function ProposalCard({session}: {session: RouteDraftSession}) {
+  const {proposal} = session;
+  if (!proposal) return null;
   const name = proposal.poi.name ?? poiCategoryLabels[proposal.poi.category];
-  return <View style={[styles.card, styles.proposal, elevation.card]} accessibilityLiveRegion="polite">
+  return <View testID="stop-proposal" style={styles.list} accessibilityLiveRegion="polite">
     <Text accessibilityRole="header" style={typography.heading}>{t.proposalHeading}</Text>
     <Text style={styles.poiName}>{name}</Text>
     {proposal.kind === 'loading' && <>
@@ -140,7 +135,7 @@ function ProposalCard({session}: {session: RouteDraftSession}) {
     </>}
     {proposal.kind === 'error' && <>
       <InlineStatus kind="error" message={proposal.message} />
-      <Button title={createStrings.retry} variant="secondary" icon="refresh"
+      <Button title={newRouteStrings.retry} variant="secondary" icon="refresh"
         onPress={() => void session.propose(proposal.poi, proposal.retrievedAt, proposal.insertAt)} />
       <Button title={t.discard} variant="ghost" icon="close" onPress={session.discardProposal} />
     </>}
@@ -177,7 +172,7 @@ const styles = StyleSheet.create({
   stack: {gap: spacing.lg},
   card: {backgroundColor: colors.surface, borderRadius: radii.card, padding: spacing.md, gap: spacing.sm},
   undoCard: {borderWidth: 1, borderColor: colors.mint},
-  proposal: {borderWidth: 2, borderColor: colors.leaf},
+  list: {gap: spacing.sm},
   headingRow: {flexDirection: 'row', alignItems: 'center', gap: spacing.sm},
   flex: {flex: 1, gap: 2},
   summary: {...typography.heading, fontSize: 15},

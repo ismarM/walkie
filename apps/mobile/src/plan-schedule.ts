@@ -3,8 +3,8 @@ import { formatHikingDuration, usableDepartureIn, type PacePreset, type Preparat
   type StoredForecast, type ChecklistItemId } from '@walkie/shared';
 import { usePackingProgress } from './packing-progress';
 
-// F5 schedule state of ONE selected route (Create draft or Planner plan). Lives in the session that owns
-// the route, so 3D, Details, Planner and Create read the same pace and departure. Pure helpers below.
+// F5 schedule state of ONE selected route ("Nova pot" or a catalogue trail). Lives in the session that owns
+// the route, so 3D, Details, "Nova pot" and "Priprava" read the same pace and departure. Pure helpers below.
 export type PlanScheduleState = {
   departureDateTime: string | null; pace: PacePreset | null; zones: string[] | null;
   forecast: StoredForecast | null; preferences: PreparationPreferences;

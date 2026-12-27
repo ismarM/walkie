@@ -51,7 +51,7 @@ Request:
 - Latitude must be between -90 and 90.
 - Longitude must be between -180 and 180.
 - Coordinates must be finite numbers.
-- Start and end must not be identical.
+- Start and end must not be identical, unless the route has a point in between (see F3 below).
 - `date` must be a valid ISO calendar date in YYYY-MM-DD format.
 - Unsupported forecast dates must not produce fabricated weather values.
 - Route availability is determined by the routing provider.
@@ -61,7 +61,7 @@ Request:
 The request may include `"via": [{"latitude": …, "longitude": …}, …]` with 0–8 points.
 ORS receives `[start, ...via, end]` in that order. Validation additionally requires
 that no two **consecutive** points (start, via…, end) are identical; non-consecutive
-revisits are allowed. Requests without `via` behave exactly as before.
+revisits are allowed, so a round route may end at its start over a point in between. Requests without `via` behave exactly as before.
 
 When ORS returns per-segment data, `route.legs` is present:
 

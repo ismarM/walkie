@@ -1,6 +1,6 @@
 # UI1 — "Moje poti" with three tabs
 
-Status: **Approved by the user on 2026-12-24 (including the "Not in UI1" list). Implemented; iPhone check pending**
+Status: **Approved by the user on 2026-12-24 (including the "Not in UI1" list). Implemented; iPhone check pending; saving, "+ Nova pot" and "Uredi pot" changed in [UI6](UI6_NOVA_POT.md)**
 ([verification](../testing/UI1_VERIFICATION.md)).
 Baseline: `main` @ `77c55a9`. Design: [5 Moje](../design/openpencil/exports/5-moje.jpg) and
 [6.1 Brez načrtov](../design/openpencil/exports/6-posebna-stanja.jpg), approved 2026-12-24.

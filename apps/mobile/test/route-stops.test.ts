@@ -5,7 +5,7 @@ import { PlanCancelledError, PlanClientError } from '../src/api';
 import { requestRoutePois } from '../src/poi-api';
 import { activeStops, addPoint, draftFingerprint, draftFromSaved, draftRequest, emptyDraft, movePoint, removePoint, toSavedPlan,
   totalBreakMinutes, type DraftPoint, type RouteDraft } from '../src/route-draft';
-import { candidatesForRoute, clampBreak, insertionOptions, routeDelta, setBreak, snapOffsetMeters, stopFromPoi, withInsertedPoint } from '../src/route-stops';
+import { candidatesForRoute, clampBreak, insertionOptions, lineTapOptions, routeDelta, setBreak, snapOffsetMeters, stopFromPoi, withInsertedPoint } from '../src/route-stops';
 
 // F4 AC7/AC9/AC10 (docs/product/F4_POI_STOPS.md): pure insertion, delta and stop logic.
 type P = {latitude: number; longitude: number};
@@ -18,7 +18,7 @@ function planThrough(points: P[], distanceMeters = 4500, elevationGainMeters: nu
 }
 function draftOf(points: P[], plan = planThrough(points)): RouteDraft {
   const draft = {...emptyDraft('2026-12-06'), points: points.map((point, i) => ({id: `p${i}`, point}))};
-  return {...draft, calculated: {fingerprint: draftFingerprint(draft.points, draft.date), points: draft.points, request: draftRequest(draft)!, plan}};
+  return {...draft, calculated: {fingerprint: draftFingerprint(draft.points, draft.date), request: draftRequest(draft)!, plan}};
 }
 const poi = (point: P, extra: Partial<RoutePoi> = {}): RoutePoi => ({id: 'osm-node-7', osmType: 'node', osmId: 7, category: 'mountain_hut',
   name: 'Koča', locationKind: 'node', distanceFromRouteMeters: 50, alongRouteMeters: 0, ...point, ...extra});
@@ -64,6 +64,15 @@ test('F4 AC7: no insertion without a current result or with 10 points', () => {
   assert.deepEqual(insertionOptions(fullDraft, north(B, 10)), []);
 });
 
+test('UI6 AC5: a tap on the line offers the place between its neighbours, both where the line passes twice, and nothing beside it', () => {
+  const near = (draft: RouteDraft, point: P) => lineTapOptions(draft, point, 100).map(option => option.insertAt);
+  assert.deepEqual(near(draftOf([A, B, C, D]), north({latitude: 46.30, longitude: 14.03}, 40)), [2]);
+  assert.deepEqual(near(draftOf([A, C, A]), north(B, 40)), [1, 2]);
+  assert.deepEqual(near(draftOf([A, B, C, D]), north(B, 150)), [], 'beside the line');
+  const stale = draftOf([A, B, C]);
+  assert.deepEqual(near({...stale, points: stale.points.slice(0, 2)}, north(B, 10)), [], 'the line does not match the points');
+});
+
 test('F4 AC8: delta uses ORS values and keeps unknown ascent unknown', () => {
   const before = planThrough([A, C], 4000, 300).route, after = planThrough([A, B, C], 5200, 420).route;
   assert.deepEqual(routeDelta(before, {...after, durationSeconds: 4500}), {distanceMeters: 1200, durationSeconds: 900, ascentMeters: 120});
@@ -83,7 +92,7 @@ test('F4 AC9: stops follow their point on reorder, disappear with it, and breaks
   let draft = draftOf([A, B, C, D]);
   draft = {...draft, stops: [stopFromPoi('p1', poi(B), '2026-12-06T10:00:00.000Z', 12, 15)]};
   const fingerprint = draftFingerprint(draft.points, draft.date);
-  const moved = movePoint(draft, 1, 1);
+  const moved = movePoint(draft, 1, 2);
   assert.deepEqual(activeStops(moved).map(s => [s.stop.pointId, s.index]), [['p1', 2]]);
   const edited = setBreak(draft, 'p1', 32);
   assert.equal(edited.stops[0]!.breakMinutes, 30, 'rounded to 5 minutes');

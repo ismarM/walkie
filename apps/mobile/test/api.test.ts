@@ -17,7 +17,7 @@ test('route preview: client accepts twenty seconds routing plus eight seconds en
 test('client sends documented request and validates route response', async () => {
   const fetcher: typeof fetch = async (url, options) => {
     assert.equal(url,'http://localhost:3000/api/hikes/plan'); assert.equal(options?.method,'POST');
-    assert.deepEqual(JSON.parse(options?.body as string),input);
+    assert.deepEqual(JSON.parse(options?.body as string),{...input,routeOnly:true});
     return Response.json(plan,{headers:{'X-Walkie-Data-Source':'development-mock'}});
   };
   assert.deepEqual(await requestPlan('http://localhost:3000/',input,fetcher),plan);
@@ -81,13 +81,14 @@ test('route preview fix: client deadline allows thirty-five seconds for routing 
 for (const [code, message] of [
   ['INVALID_REQUEST', 'Preveri izhodišče, cilj in datum pohoda.'],
   ['ROUTE_NOT_FOUND', 'Poti med izbranima točkama ni bilo mogoče najti. Poskusi z drugima točkama.'],
+  ['ROUTING_RATE_LIMITED', 'Preveč izračunov naenkrat. Poskusi znova čez minuto.'],
   ['ROUTING_UNAVAILABLE', 'Načrtovanje trenutno ni na voljo. Poskusi znova pozneje.'],
   ['INTERNAL_ERROR', 'Načrtovanje trenutno ni na voljo. Poskusi znova pozneje.'],
 ]) {
   test(`Phase 1: ${code} maps to exact Slovenian copy and never displays backend text`, async () => {
     await assert.rejects(requestPlan('https://host', input, mockFetch(Response.json({
       error: {code, message: 'private-provider-detail'},
-    }, {status: code === 'INVALID_REQUEST' ? 400 : code === 'ROUTE_NOT_FOUND' ? 404 : 503}))), {message});
+    }, {status: code === 'INVALID_REQUEST' ? 400 : code === 'ROUTE_NOT_FOUND' ? 404 : code === 'ROUTING_RATE_LIMITED' ? 429 : 503}))), {message});
   });
 }
 test('Phase 1: unknown error codes, non-JSON failures and unexpected transport errors use safe copy', async () => {

@@ -1,5 +1,8 @@
 # F3 — "Ustvari svojo pot" / Planner 2.0
 
+> **UI6 (2026-12-27):** "Ustvari svojo pot" and the Planner are now one screen, "Nova pot". It calculates by itself, a new point becomes the **end** of the route
+> (this document puts it before the end), and round routes are allowed. The saved format and the API for `via` still apply. See [UI6_NOVA_POT](UI6_NOVA_POT.md).
+
 Status: **approved by the user on 2026-11-24** (decisions 1–4 as recommended; decision 5
 changed: via points get dedicated 3D markers).
 Branch: `feat/f3-planner` (from `origin/main` @ `f3e4507`).

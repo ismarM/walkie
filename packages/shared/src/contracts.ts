@@ -17,8 +17,8 @@ export const MAX_VIA_POINTS = 8;
 /** Two-point request used where intermediate points are not supported (preparation). */
 export const EndpointHikeRequestSchema = EndpointRequestSchema
   .refine(({start, end}) => !samePoint(start, end), 'Start and end must differ.');
+// UI6: a route may end where it started, but only over a point in between; two equal neighbours cannot be routed.
 export const HikePlanRequestSchema = EndpointRequestSchema.extend({via: z.array(GeoPointSchema).max(MAX_VIA_POINTS).optional()})
-  .refine(({start, end}) => !samePoint(start, end), 'Start and end must differ.')
   .refine(request => orderedRequestPoints(request).every((point, index, all) => index === 0 || !samePoint(point, all[index - 1]!)),
     'Consecutive points must differ.');
 // UI6: "Nova pot" recalculates after every change and shows neither the daily weather nor the points of interest of this answer.

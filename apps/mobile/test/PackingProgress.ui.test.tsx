@@ -7,9 +7,8 @@ import { SavedPlanSchema, preparePlan, type HikePlanResponse } from '@walkie/sha
 import { ChecklistCard } from '../src/preparation/ChecklistCard';
 import { PackingProgressProvider, packingStorageKey } from '../src/packing-progress';
 import { emptyScheduleState, usePlanSchedule } from '../src/plan-schedule';
-import { SavedPlansHarness, deletePlan } from './my-routes-harness';
+import { SavedPlansHarness, deletePlan, draft, savePlan } from './my-routes-harness';
 import { PlansStoreProvider } from '../src/saved/PlansStoreProvider';
-import { usePlanningSession } from '../src/use-planning-session';
 import { homeRoutes } from '../src/home-routes';
 import { supportedPreset } from '../src/route-details';
 import { routeSnapshot } from './preparation-fixtures';
@@ -116,48 +115,46 @@ test('the card explains that recommendations are conservative guidance', async (
   await view.unmount();
 });
 
-// Planner wiring: "Shrani v Moje poti" binds the ticks to the saved plan; deleting the plan removes its progress.
+// "Nova pot" wiring: "Shrani v Moje poti" binds the ticks to the saved plan; deleting the plan removes its progress.
 const start = {latitude: 46, longitude: 14}, end = {latitude: 47, longitude: 15};
 const results: HikePlanResponse = {route: {distanceMeters: 1000, durationSeconds: 600, geometry: {type: 'LineString', coordinates: [[14, 46], [15, 47]]}},
   weather: {status: 'unavailable', samples: []}, pointsOfInterest: {status: 'unavailable', items: []}, warnings: []};
 const seed = SavedPlanSchema.parse({id: 'seed', name: 'Seed', routeId: null, geometrySource: 'openrouteservice', orderedWaypoints: [start, end],
   departureDateTime: null, plannedStops: [], revision: 1, lastModified: '2026-11-23T10:00:00.000Z', request: {start, end, date: '2026-11-24'}, results});
 
-let planner: ReturnType<typeof usePlanningSession>;
-function Planner() {
-  planner = usePlanningSession();
-  return <PlansStoreProvider uid={UID}><SavedPlansHarness session={planner} /></PlansStoreProvider>;
-}
+const plans = () => render(<PackingProgressProvider uid={UID}><PlansStoreProvider uid={UID}><SavedPlansHarness /></PlansStoreProvider></PackingProgressProvider>);
 test('Moje poti: saving binds the ticks shown to the new plan (the opened plan keeps its own); deleting removes the progress', async () => {
-  const view = await render(<PackingProgressProvider uid={UID}><Planner /></PackingProgressProvider>);
+  const view = await plans();
   await waitFor(() => expect(screen.getByText('Sinhronizirano')).toBeTruthy());
-  await act(async () => { planner.restore(seed); });
-  expect(planner.schedule.state.planId).toBe('seed');
-  await act(async () => { planner.schedule.setPacked(['water', 'phone']); });
-  await fireEvent.press(screen.getByRole('button', {name: 'Shrani v Moje poti'}));
-  await waitFor(() => expect(planner.schedule.state.planId).toMatch(/^plan-/));
-  const id = planner.schedule.state.planId!;
-  expect(planner.schedule.state.packed).toEqual(['water', 'phone']);
-  await act(async () => { planner.schedule.setPacked(['water']); });
+  await act(async () => { draft.restore(seed); });
+  expect(draft.schedule.state.planId).toBe('seed');
+  await act(async () => { draft.schedule.setPacked(['water', 'phone']); });
+  await act(async () => { draft.setName('Drugo ime'); });
+  await savePlan('Shrani kot kopijo');
+  await waitFor(() => expect(draft.schedule.state.planId).toMatch(/^plan-/));
+  const id = draft.schedule.state.planId!;
+  expect(draft.schedule.state.packed).toEqual(['water', 'phone']);
+  await act(async () => { draft.schedule.setPacked(['water']); });
   await waitFor(async () => expect((await stored())[id].items).toEqual(['water']));
   expect((await stored())['seed'].items).toEqual(['water', 'phone']);
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-  await deletePlan('Moj pohod', alert, act);
+  await deletePlan('Drugo ime', alert, act);
   await waitFor(async () => expect(id in await stored()).toBe(false));
   expect('seed' in await stored()).toBe(true);
   await view.unmount();
 });
 
-test('choosing a different catalogue route in the Planner starts with an empty checklist (no mixing between hikes)', async () => {
-  const view = await render(<PackingProgressProvider uid={UID}><Planner /></PackingProgressProvider>);
+test('a different photo route starts with an empty checklist (no mixing between hikes)', async () => {
+  const view = await plans();
   await waitFor(() => expect(screen.getByText('Sinhronizirano')).toBeTruthy());
-  await act(async () => { planner.restore(seed); });
-  await act(async () => { planner.schedule.setPacked(['water']); });
-  await act(async () => { planner.selectRoute(homeRoutes.find(route => supportedPreset(route))!); });
-  expect(planner.schedule.state.planId).toBeNull();
-  expect(planner.schedule.state.packed).toEqual([]);
-  await act(async () => { planner.restore(seed); });
-  expect(planner.schedule.state.packed).toEqual(['water']);   // the saved plan still has its own progress
+  await act(async () => { draft.restore(seed); });
+  await act(async () => { draft.schedule.setPacked(['water']); });
+  const other = homeRoutes.find(route => supportedPreset(route))!;
+  await act(async () => { draft.start({routeId: other.id, points: [other.preset!.start, other.preset!.end]}); });
+  expect(draft.schedule.state.planId).toBeNull();
+  expect(draft.schedule.state.packed).toEqual([]);
+  await act(async () => { draft.restore(seed); });
+  expect(draft.schedule.state.packed).toEqual(['water']);   // the saved plan still has its own progress
   await view.unmount();
 });
 

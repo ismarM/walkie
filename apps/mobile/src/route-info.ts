@@ -72,7 +72,7 @@ export function photoRouteInfo(route: HomeRoute): RouteInfo {
       checksIntro: trail ? [VERIFIED_EXPLANATION, t.exactLine,
         ...(trail.trimmedStartMeters > 0 ? [`Trasa se začne pri izhodišču objavljenega opisa; prvih ${meters(trail.trimmedStartMeters)} označene poti skozi naselje ni vključenih.`] : []),
         `Preverjeno ${slovenianDate(trail.provenance.verifiedAt)} · primerjava z opisom in OpenStreetMap, ne terenski ogled.`]
-        : [t.noTrail, route.preset ? t.plannerPoints : t.plannerManual, t.checkBefore],
+        : [t.noTrail, route.preset ? t.planPoints : t.planManual, t.checkBefore],
       checks: trail?.checks.map(({id, label, passed}) => ({id, label, passed})) ?? [],
       credits: [...(trail ? [`Trasa: ${trail.provenance.attribution}, ${trail.provenance.licence.name}`, ...(trail.elevation.status === 'verified' ? [`Višine: ${trail.elevation.attribution}`] : [])] : []),
         `Foto: ${route.photo.title} · ${route.photo.author} · ${route.photo.license}`],
