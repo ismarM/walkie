@@ -1,6 +1,6 @@
 # UI4 — "Vse poti": one place to find a route, and a simpler Home
 
-Status: **Approved 2026-12-25. Implemented on `feat/vse-poti`; iPhone check pending.**
+Status: **Approved 2026-12-25. Merged as #50 (`c4c7f2f`); iPhone check pending.**
 Verification: [UI4_VERIFICATION](../testing/UI4_VERIFICATION.md).
 Baseline: `main` @ `04b678a`. Design: [2 Odkrij](../design/openpencil/exports/2-odkrij.jpg) (first four screens), approved 2026-12-24.
 Builds on: [F6c catalogue](F6C_CATALOGUE_DISCOVERY.md), [F5P profile](F5P_ONBOARDING.md), [UI1](UI1_MOJE_POTI.md), [UI2](UI2_PRIPRAVA.md).
@@ -39,7 +39,7 @@ No change to the API, catalogue files, stored data, Firestore rules or gRPC. No 
 - Values that are not known are left out: 5 catalogue routes have no measured height, so no ascent and no time.
 - **Walking time is new in the list.** It was hidden while the estimate was unchecked. The current model passed its
   [check](../testing/F6B_DURATION_VALIDATION.md) on 91 routes, though narrowly (84 % of the times within ±25 %), and "Priprava" already uses it. The time is for the standard pace, one way (whole loop for a loop).
-  Photo routes keep their published time.
+  Photo routes keep their published time. (Changed by [UI5](UI5_PODROBNOSTI_POTI.md): the two with a verified trail show measured figures and Walkie's time.)
 - One line above the list: "Razdalje in časi so ocene v eno smer, pri krožnih poteh za cel krog."
 - The reasons for a suggestion ("V tvoji regiji") stay on Home and are removed from the list.
 - **Held routes** (15, for example with a T5–T6 section) are not listed at first, as today. Search finds them. The end of the list says

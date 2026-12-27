@@ -3,7 +3,7 @@ import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'rea
 import type { ListedRoute } from '@walkie/shared';
 import { HOLD_TEXT, UNREVIEWED_LABEL } from '../catalogue/catalogue-format';
 import { figuresLine } from '../my-routes/format';
-import { IconAction, RouteRow, Thumb, UnreviewedChip } from '../my-routes/parts';
+import { IconAction, RouteRow, Thumb, StatusLabel } from '../my-routes/parts';
 import { routePhoto } from '../route-photos';
 import { allRoutesStrings as t, homeStrings, myRoutesStrings } from '../strings';
 import { colors, elevation, spacing, typography } from '../theme';
@@ -20,7 +20,7 @@ const spokenOf = (route: ListedRoute, ...more: (string | undefined)[]) => [figur
 
 export const ListedRouteRow = memo(function ListedRouteRow({route, onOpen, favorite, favoritesBusy, onToggleFavorite, first, away, testID}: Props & {first: boolean; /** "12 km od tebe" */ away?: string | undefined; testID: string}) {
   const hold = route.holds[0], warning = hold ? `${HOLD_TEXT[hold]} ${t.heldRow}` : undefined;
-  return <RouteRow testID={testID} first={first} title={route.name} figures={figuresLine(route).text} note={away} warning={warning} unreviewed={unreviewed(route)}
+  return <RouteRow testID={testID} first={first} title={route.name} figures={figuresLine(route).text} note={away} warning={warning} status={unreviewed(route) ? 'unreviewed' : null}
     thumb={<Thumb photo={routePhoto(route.id)} line={route.overview ?? undefined} />} label={myRoutesStrings.details(route.name)} spoken={spokenOf(route, away, warning)} onPress={() => onOpen(route)}
     action={<IconAction icon={favorite ? 'heart' : 'heart-outline'} label={favorite ? t.unsave(route.name) : t.save(route.name)} color={favorite ? colors.route : colors.muted}
       selected={favorite} disabled={favoritesBusy} onPress={() => onToggleFavorite(route.id)} />} />;
@@ -41,7 +41,7 @@ export const ListedRouteCard = memo(function ListedRouteCard({route, onOpen, fav
       <View style={styles.body}>
         <Text style={typography.heading}>{route.name}</Text>
         <Text style={styles.figures}>{figuresLine(route).text}</Text>
-        {unreviewed(route) && <UnreviewedChip />}
+        {unreviewed(route) && <StatusLabel status="unreviewed" />}
         {reason && <Text testID={`home-reason-${route.id}`} style={styles.reason}>{reason}</Text>}
       </View>
     </Pressable>

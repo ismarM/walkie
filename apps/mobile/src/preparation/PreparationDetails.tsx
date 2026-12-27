@@ -4,7 +4,7 @@ import { Disclosure } from '../components/ui';
 import { typography } from '../theme';
 
 /** "Viri in omejitve": how the times, the forecast and the list were made, and what they do not say. */
-export function PreparationDetails({route, weather, timed, lineNote}: {route: SelectedRouteSnapshot; weather: ScheduleWeather | null; timed: boolean; lineNote?: string | undefined}) {
+export function PreparationDetails({route, weather, timed, lineNote, lineSources}: {route: SelectedRouteSnapshot; weather: ScheduleWeather | null; timed: boolean; lineNote?: string | undefined; /** Replaces the standard list of sources. */ lineSources?: string | undefined}) {
   return <Disclosure title="Viri in omejitve">
     {timed && <Text style={typography.caption}>{SCHEDULE_WARNING_TEXT.ESTIMATE_APPROXIMATE} {PACE_NOTE}</Text>}
     {lineNote && <Text style={typography.caption}>{lineNote}</Text>}
@@ -15,7 +15,7 @@ export function PreparationDetails({route, weather, timed, lineNote}: {route: Se
         : 'Ocena trajanja za to pot ni na voljo, zato je ne prikazujemo.'
       : `Ocena trajanja: ${route.stats.statsSource === 'ors' ? 'ocena poti openrouteservice' : 'izračun iz GPX'}, prilagojena izbranemu tempu (približno, ni preverjena).`}</Text>
     {weather && weather.status !== 'unavailable' && <Text style={typography.caption}>Napoved: Open-Meteo, urne vrednosti ob prihodih na točke; pridobljeno {weather.retrievedAt.slice(0, 16).replace('T', ' ')} UTC.</Text>}
-    <Text style={typography.caption}>{route.geometryOrigin === 'catalogue-osm' ? 'Viri: pot iz kataloga (OpenStreetMap, višine GURS) · Open-Meteo · © OpenStreetMap contributors. Pot je nepregledana.' : 'Viri: openrouteservice · Open-Meteo · © OpenStreetMap contributors.'}</Text>
+    <Text style={typography.caption}>{lineSources ?? (route.geometryOrigin === 'catalogue-osm' ? 'Viri: pot iz kataloga (OpenStreetMap, višine GURS) · Open-Meteo · © OpenStreetMap contributors. Pot je nepregledana.' : 'Viri: openrouteservice · Open-Meteo · © OpenStreetMap contributors.')}</Text>
     <Text style={typography.caption}>Podatki o točkah ne potrjujejo dostopa, odpiralnega časa, varnosti vode ali razpoložljivosti zavetja.</Text>
   </Disclosure>;
 }

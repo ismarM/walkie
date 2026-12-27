@@ -36,8 +36,8 @@ test('Home H1/H2: initial composition contains four identifiable cards and each 
     await fireEvent.press(screen.getByRole('button', {name: `Podrobnosti: ${name}`}));
     expect(select).toHaveBeenLastCalledWith(expect.objectContaining({name}));
   }
-  expect(screen.getByText('≈ 3 h 35 min')).toBeTruthy();
-  expect(screen.getByText('10,4 km')).toBeTruthy();
+  expect(screen.getByText('≈ 4 h 10 min')).toBeTruthy();
+  expect(screen.getByText('10,2 km')).toBeTruthy();
   expect(screen.getByText('≈ 20 min')).toBeTruthy();
   expect(screen.getByText('≈ 15–30 min')).toBeTruthy();
   expect(screen.queryByText('18 °C')).toBeNull();
@@ -75,9 +75,9 @@ test('Phase 1B hero arrow opens the supported planner selection', async () => {
   expect(select).toHaveBeenCalledWith(expect.objectContaining({id:'lovrenska-jezera'}));
 });
 
-test('UI4 AC3: suggestion cards show the published figures; unknown values are left out and a summit height is never shown as ascent', async () => {
+test('UI4 AC3: suggestion cards show the figures of the list; unknown values are left out and a summit height is never shown as ascent', async () => {
   await mount();
-  expect(within(screen.getByTestId('home-card-storzic')).getByText('3,6 km · ↑ 1.015 m · ≈ 3 h 5 min')).toBeTruthy();
+  expect(within(screen.getByTestId('home-card-storzic')).getByText('3,5 km · ↑ 1.010 m · ≈ 2 h 45 min')).toBeTruthy();
   const bled=within(screen.getByTestId('home-card-ojstrica'));
   expect(bled.getByText('≈ 20 min')).toBeTruthy();
   expect(bled.queryByText(/—|km|↑|611/)).toBeNull();

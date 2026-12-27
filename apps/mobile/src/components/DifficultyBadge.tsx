@@ -7,7 +7,7 @@ const levels = {
   easy: {label: 'Lahka', color: colors.primary, background: colors.soft, bars: 2},
   demanding: {label: 'Zahtevna', color: colors.amber, background: colors.warning, bars: 3},
   'very-demanding': {label: 'Zelo zahtevna', color: colors.error, background: colors.errorSoft, bars: 4},
-  unknown: {label: 'Neocenjeno', color: colors.muted, background: colors.canvas, bars: 0},
+  unknown: {label: 'Neocenjena', color: colors.muted, background: colors.canvas, bars: 0},
 };
 
 export function DifficultyBadge({difficulty, inline = false}: {difficulty: RouteDifficulty; inline?: boolean}) {

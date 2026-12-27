@@ -31,11 +31,11 @@ describe('UI4 list items', () => {
     assert.equal(run({text: 'lovrenska jezera'}).routes[0]!.id, 'lovrenska-jezera');
     assert.deepEqual(run({text: 'zzzzqqqq'}).routes, []);
   });
-  it('AC3 unknown values stay null; a photo route keeps its published time', () => {
+  it('AC3 unknown values stay null; a photo route without a verified trail keeps its published time (UI5 §4)', () => {
     const photo = Object.fromEntries(homeRoutes.map(route => [route.id, listedPhotoRoute(route)]));
     assert.deepEqual([photo.piramida!.distanceMeters, photo.piramida!.ascentMeters, photo.piramida!.walkingSeconds, photo.piramida!.walkingUpperSeconds], [null, null, 900, 1800]);
     assert.equal(photo.ojstrica!.start, null);
-    assert.deepEqual([photo.storzic!.distanceMeters, photo.storzic!.ascentMeters, photo.storzic!.walkingSeconds], [3590, 1015, 11100]);
+    assert.deepEqual([photo.storzic!.distanceMeters, photo.storzic!.ascentMeters, photo.storzic!.walkingSeconds], [3539, 1010, 9900]);
     const flat = index.routes.filter(route => route.ascentMeters === null);
     assert.ok(flat.length > 0);
     for (const route of flat) assert.equal(listedCatalogueRoute(route).walkingSeconds, null);

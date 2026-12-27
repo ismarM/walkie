@@ -7,6 +7,7 @@ import { recommendationReasons } from '../recommendations';
 import { TRAIL_TIMING_VALIDATED, tripSeconds } from '../trail-plan';
 import { rankReasons, scoreFields, searchField, searchScore, type DifficultyLevel, type Range } from './query';
 import type { RouteSummary } from './schema';
+import { verifiedTrail } from '../trail/registry';
 
 type Point = {latitude: number; longitude: number};
 export type ListedRoute = {
@@ -16,7 +17,7 @@ export type ListedRoute = {
   areas: readonly HikingArea[]; level: DifficultyLevel;
   /** null = not known. It is left out on screen, never guessed. */
   distanceMeters: number | null; ascentMeters: number | null;
-  /** One way (the whole loop for a loop) at the standard pace; a photo route keeps its published time, which can be a range. */
+  /** One way (the whole loop for a loop) at the standard pace. A photo route without a verified trail keeps its published time, which can be a range. */
   walkingSeconds: number | null; walkingUpperSeconds: number | null;
   start: Point | null;
   /** Encoded line for the thumbnail and the map; photo routes have none. */
@@ -24,10 +25,13 @@ export type ListedRoute = {
   holds: RouteSummary['holds'];
 };
 
+/** With a verified trail: the figures of that line, as "Priprava" plans it (UI5 §4). Without one: the published figures. */
 export function listedPhotoRoute(route: HomeRoute): ListedRoute {
+  const trail = verifiedTrail(route.id), seconds = trail ? catalogueWalkingSeconds(trail.stats) : null, first = trail?.geometry.coordinates[0];
   return {id: route.id, name: route.name, origin: {kind: 'photo', route}, areas: ROUTE_PROFILE_TAGS[route.id]?.areas ?? [], level: route.difficulty.level,
-    distanceMeters: route.distanceMeters ?? null, ascentMeters: route.ascentMeters ?? null,
-    walkingSeconds: route.durationSeconds, walkingUpperSeconds: route.durationUpperSeconds ?? null, start: route.preset?.start ?? null, overview: null, holds: []};
+    ...(trail && seconds !== null ? {distanceMeters: trail.stats.distanceMeters, ascentMeters: trail.stats.ascentMeters, walkingSeconds: seconds, walkingUpperSeconds: null}
+      : {distanceMeters: route.distanceMeters ?? null, ascentMeters: route.ascentMeters ?? null, walkingSeconds: route.durationSeconds, walkingUpperSeconds: route.durationUpperSeconds ?? null}),
+    start: first ? {latitude: first[1], longitude: first[0]} : route.preset?.start ?? null, overview: null, holds: []};
 }
 /** The same model and figures as "Priprava" (`buildCatalogueTrailRoute`), so both screens show the same time. No heights = no time. */
 export function catalogueWalkingSeconds(route: Pick<RouteSummary, 'distanceMeters' | 'ascentMeters' | 'descentMeters'>, validated = TRAIL_TIMING_VALIDATED): number | null {

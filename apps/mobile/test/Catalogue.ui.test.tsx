@@ -8,7 +8,7 @@ jest.mock('../src/favorite-storage', () => {
 });
 import React from 'react';
 import { jest, test, expect, beforeEach, afterEach } from '@jest/globals';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { File, Paths } from 'expo-file-system';
 import { homeRoutes } from '@walkie/shared';
 import { AppState } from 'react-native';
@@ -63,7 +63,7 @@ test('M3C all user actions use the four adapters; remote Details/favorites/back 
   await waitFor(() => expect(screen.getByTestId('route-details-scroll')).toBeTruthy());
   expect(details).toHaveBeenCalledWith('storzic',expect.any(AbortSignal));
   // F6: the verified trail is bundled and resolved by id; the server catalogue contract is unchanged.
-  expect(screen.getByTestId('published-geometry-verified')).toBeTruthy();
+  expect(within(screen.getByTestId('details-status')).getByText('Preverjena trasa')).toBeTruthy();
   await press('Dodaj med priljubljene: Storžič');
   await waitFor(() => expect(screen.getByRole('button',{name:'Odstrani iz priljubljenih: Storžič'})).toBeTruthy());
   await press('Nazaj na prejšnji zaslon');
@@ -137,13 +137,13 @@ test('M3C network failure offers bundled routes and leaves Planner inputs intact
 test('M3C remote Details handles unknown/invalid data, retry, explicit bundled fallback, and selection races', async () => {
   details.mockRejectedValueOnce(new ConnectError('not found',Code.NotFound));
   function SafeArea({children}:{children:React.ReactNode}) {return <SafeAreaProvider initialMetrics={{frame:{x:0,y:0,width:390,height:844},insets:{top:0,left:0,right:0,bottom:0}}}>{children}</SafeAreaProvider>;}
-  const callbacks={onBack:jest.fn(),onOpenPlanner:jest.fn(),onPrepare:jest.fn()};
-  const mounted = await render(<FavoritesProvider><RemoteRouteDetails onView3D={jest.fn()} routeId="storzic" associated={null} {...callbacks} /></FavoritesProvider>, {wrapper:SafeArea});
+  const callbacks={onBack:jest.fn(),onPlan:jest.fn()};
+  const mounted = await render(<FavoritesProvider><RemoteRouteDetails onView3D={jest.fn()} routeId="storzic" {...callbacks} /></FavoritesProvider>, {wrapper:SafeArea});
   await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Te poti ni v spletnem katalogu.'));
   await press('Poskusi znova');
   await waitFor(() => expect(screen.getByTestId('route-details-scroll')).toBeTruthy());
   const gate=deferred<Awaited<ReturnType<typeof details>>>(); details.mockReturnValueOnce(gate.promise);
-  await mounted.rerender(<FavoritesProvider><RemoteRouteDetails onView3D={jest.fn()} routeId="ojstrica" associated={null} {...callbacks} /></FavoritesProvider>);
+  await mounted.rerender(<FavoritesProvider><RemoteRouteDetails onView3D={jest.fn()} routeId="ojstrica" {...callbacks} /></FavoritesProvider>);
   const signal=details.mock.calls[2]![1];
   await press('Odpri shranjeni opis'); expect(signal.aborted).toBe(true);
   await act(async () => {gate.resolve(resolveRouteDetails('storzic')!);});
@@ -172,7 +172,7 @@ test('M3C leaving catalogue and backgrounding abort pending work; old callbacks 
 
 test('M3C remote Details rejects invalid IDs and ignores an obsolete selection on a new route', async () => {
   function SafeArea({children}:{children:React.ReactNode}) {return <SafeAreaProvider initialMetrics={{frame:{x:0,y:0,width:390,height:844},insets:{top:0,left:0,right:0,bottom:0}}}>{children}</SafeAreaProvider>;}
-  const props={associated:null,onBack:jest.fn(),onOpenPlanner:jest.fn(),onPrepare:jest.fn()};
+  const props={onBack:jest.fn(),onPlan:jest.fn()};
   details.mockRejectedValueOnce(new ConnectError('invalid',Code.InvalidArgument));
   const mounted=await render(<FavoritesProvider><RemoteRouteDetails onView3D={jest.fn()} {...props} routeId="../invalid" /></FavoritesProvider>,{wrapper:SafeArea});
   await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Preveri iskalni izraz ali izbrano pot.'));

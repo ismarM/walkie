@@ -1,4 +1,4 @@
-import { GeoPointSchema, HikePlanRequestSchema, type PacePreset, type GeoPoint, type HikePlanRequest, type HikePlanResponse } from '@walkie/shared';
+import { GeoPointSchema, type PacePreset, type GeoPoint, type HikePlanRequest, type HikePlanResponse } from '@walkie/shared';
 import { homeRoutes, type HomeRoute } from './home-routes';
 
 export function resolveRouteDetails(routeId: unknown) {
@@ -33,16 +33,6 @@ export function plannerHandoff(route: HomeRoute, session: PlanningReference): 'm
   if (session.selectedRoute?.id === route.id && samePoint(session.start, preset.start) && samePoint(session.end, preset.end)) return 'resume';
   return session.start || session.end || session.plan || session.loading ? 'confirm' : 'apply';
 }
-
-export function associatedRoutePlan(routeId: string, session: PlanningReference) {
-  if (session.selectedRoute?.id !== routeId || !supportedPreset(session.selectedRoute) ||
-      !session.plan || !session.plannedHike || session.loading || !Number.isSafeInteger(session.planRevision) || session.planRevision < 0 ||
-      !HikePlanRequestSchema.safeParse({start: session.start, end: session.end, date: session.date}).success ||
-      session.date !== session.plannedHike.date || !samePoint(session.start, session.plannedHike.start) ||
-      !samePoint(session.end, session.plannedHike.end)) return null;
-  return {routeId, revision: session.planRevision, hike: session.plannedHike, plan: session.plan, pace: session.schedule?.state.pace ?? null};
-}
-export type AssociatedRoutePlan = Omit<NonNullable<ReturnType<typeof associatedRoutePlan>>, 'pace'> & {pace?: PacePreset | null};
 
 // Captured by replacement confirmation, then checked against the current session.
 export function planningSelectionKey(session: PlanningReference) {

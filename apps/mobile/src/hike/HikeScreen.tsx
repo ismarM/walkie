@@ -44,7 +44,7 @@ function StartView({source, onBack, active}: {source: HikeSource; onBack: () => 
     </ForestHeader>
     <View style={styles.body}>
       <View style={styles.preview}>{active && <HikeMapPreview source={source} />}</View>
-      {source.plan.kind === 'catalogue-trail' && <InlineStatus kind="info" message={t.unreviewed} />}
+      {source.plan.kind === 'catalogue-trail' && <InlineStatus kind="info" message={source.verifiedLine ? t.verified : t.unreviewed} />}
       {source.points === null && <InlineStatus kind="info" message={t.noTiming} />}
       <DaylightCard latitude={first[1]} longitude={first[0]} />
       <Card style={styles.before} >

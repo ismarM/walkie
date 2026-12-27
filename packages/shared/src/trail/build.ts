@@ -44,6 +44,8 @@ function find(overpass: OverpassFile, ref: OsmRef): OsmElement {
   if (!element) throw new TrailBuildError(`Source data lacks ${ref.type} ${ref.id}; refetch the trail sources.`);
   return element;
 }
+/** What a key point is, from its own OSM tags. */
+const kindOf = ({tags = {}}: OsmElement) => tags.tourism === 'alpine_hut' ? 'hut' : tags.place ? 'place' : tags.natural ?? 'place';
 /** Points describing an OSM element: a node, a way's vertices or a relation's member vertices. */
 function elementPoints(element: OsmElement): LngLat[] {
   if (element.type === 'node') return [[element.lon!, element.lat!]];
@@ -165,12 +167,13 @@ export function buildTrail(config: TrailConfig, overpass: OverpassFile, elevatio
     stats: {distanceMeters: Math.round(length), ...stats},
     profile,
     elevation: config.elevation.status === 'verified' ? {...config.elevation, retrievedAt: elevationFile!.retrievedAt} : config.elevation,
-    keyPoints: keyResults.map(({point, best}) => ({label: point.label, alongMeters: Math.round(best.n.alongMeters),
+    keyPoints: keyResults.map(({point, best}) => ({label: point.label, kind: kindOf(find(overpass, point.osm)), osmId: `${point.osm.type}/${point.osm.id}`, alongMeters: Math.round(best.n.alongMeters),
       latitude: best.p[1], longitude: best.p[0]})).sort((a, b) => a.alongMeters - b.alongMeters),
     trimmedStartMeters: Math.round(trimmed),
     provenance: {tier: 'osm' as const,
       relation: {id: config.relationId, version: relation.version!, timestamp: relation.timestamp!, name: relation.tags?.name ?? config.itinerary.name,
-        operator, url: `https://www.openstreetmap.org/relation/${config.relationId}`},
+        operator, url: `https://www.openstreetmap.org/relation/${config.relationId}`, wayCount: ways.length},
+      osmBase: overpass.osm3s?.timestamp_osm_base ?? overpass.retrievedAt,
       licence: {name: 'ODbL 1.0', url: 'https://opendatacommons.org/licenses/odbl/1-0/'}, attribution: '© OpenStreetMap contributors',
       itinerary: config.itinerary, retrievedAt: overpass.retrievedAt, verifiedAt: config.verifiedAt, review: config.review},
     checks,

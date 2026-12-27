@@ -5,11 +5,11 @@ import { afterEach, beforeEach, expect, jest, test } from '@jest/globals';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { Alert, Button, Dimensions } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { CatalogueError, CatalogueIndexSchema, RouteDetailSchema, formatHikingDistance, type CatalogueClient, type CatalogueState, type RouteResult } from '@walkie/shared';
+import { CatalogueError, CatalogueIndexSchema, RouteDetailSchema, formatHikingDistance, type CatalogueClient, type CatalogueState, type RouteResult, verifiedTrail } from '@walkie/shared';
 import { FavoritesProvider } from '../src/FavoritesProvider';
 import { favoriteStorage } from '../src/favorite-storage';
 import { CatalogueProvider } from '../src/catalogue/CatalogueProvider';
-import { CatalogueRouteDetailsScreen } from '../src/screens/CatalogueRouteDetailsScreen';
+import { CatalogueRouteDetails } from '../src/catalogue/CatalogueRouteDetails';
 import { PackingProgressProvider } from '../src/packing-progress';
 import { PlansStoreProvider } from '../src/saved/PlansStoreProvider';
 import { SavedPlansHarness } from './my-routes-harness';
@@ -79,7 +79,8 @@ const mount = (client: CatalogueClient, routeId: string, uid?: string, validated
 
 test('F6b Details: "Načrtuj pohod" is offered on a catalogue route and calls onPlan', async () => {
   const onPlan = jest.fn();
-  await render(<SafeAreaProvider initialMetrics={metrics}><FavoritesProvider><CatalogueRouteDetailsScreen detail={detailOf(hut.id)} source="cache" outdated={false} onBack={() => undefined} onView3D={() => undefined} onPlan={onPlan} /></FavoritesProvider></SafeAreaProvider>);
+  await render(<SafeAreaProvider initialMetrics={metrics}><FavoritesProvider><CatalogueProvider apiUrl="https://dev.test" client={fakeClient()}><CatalogueRouteDetails routeId={hut.id} onBack={() => undefined} onView3D={() => undefined} onPlan={onPlan} /></CatalogueProvider></FavoritesProvider></SafeAreaProvider>);
+  await waitFor(() => expect(screen.getByRole('button', {name: 'Načrtuj pohod'})).toBeEnabled());
   await fireEvent.press(screen.getByRole('button', {name: 'Načrtuj pohod'}));
   expect(onPlan).toHaveBeenCalledTimes(1);
 });
@@ -203,6 +204,30 @@ test('F6b: save, find in Moje poti, reopen from the stored copy with the catalog
   await fireEvent.press(screen.getByRole('button', {name: 'Shrani'}));
   await fireEvent.press(within(screen.getByTestId('save-sheet')).getByRole('button', {name: 'Shrani spremembe'}));
   await waitFor(() => expect(screen.getByText('Načrt je shranjen.')).toBeTruthy());
+});
+
+test('UI5 AC4/AC5: a verified trail is planned, saved, found, reopened and started with nothing online; it is "Preverjena trasa" everywhere', async () => {
+  const getRoute = jest.fn(async (): Promise<RouteResult> => { throw new CatalogueError('NEEDS_CONNECTION', 'offline'); });
+  const net = jest.spyOn(global, 'fetch').mockRejectedValue(new Error('no network in this test'));
+  await mount(fakeClient(getRoute), 'storzic', 'verified-user');
+  expect(within(await screen.findByTestId('trail-status-chip')).getByText('Preverjena trasa')).toBeTruthy();
+  expect(screen.getByRole('header', {name: 'Storžič'})).toBeTruthy();
+  expect(screen.getByTestId('walking-time')).toHaveTextContent('Čas hoje: ≈ 2 h 45 min');
+  await savePlan('Na Storžič');
+  await fireEvent.press(screen.getByText('Odpri Moje poti'));
+  const row = await screen.findByTestId(/^saved-trail-/);
+  expect(within(row).getByText('Preverjena trasa')).toBeTruthy();
+  expect(within(row).getByText(/3,5 km · ↑ 1\.010 m · ≈ 2 h 45 min/)).toBeTruthy();
+  await fireEvent.press(within(row).getByRole('button', {name: 'Priprava: Na Storžič'}));
+  expect(within(await screen.findByTestId('trail-status-chip')).getByText('Preverjena trasa')).toBeTruthy();
+  expect(screen.queryByTestId('trail-newer')).toBeNull();
+  expect(screen.queryByText(/Nepregledano|iz kataloga/)).toBeNull();
+  await fireEvent.press(screen.getByRole('button', {name: 'Začni pohod'}));
+  const source = started.mock.calls.at(-1)![0] as {line: {coordinates: [number, number][]}; verifiedLine?: boolean};
+  expect(source.verifiedLine).toBe(true);
+  expect(source.line.coordinates).toEqual(verifiedTrail('storzic')!.geometry.coordinates.map(([longitude, latitude]) => [longitude, latitude]));
+  expect(getRoute).not.toHaveBeenCalled();
+  expect(net.mock.calls.filter(([url]) => /route|plan(?!s)|directions/i.test(String(url)))).toEqual([]);   // the line is never calculated
 });
 
 test('F6b: with a departure the catalogue plan gets a timeline with ETAs, the summit and the return, and no routing request is made (AC6)', async () => {

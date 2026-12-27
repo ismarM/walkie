@@ -12,6 +12,7 @@ export const hikeStrings = {
     'Preverite vreme in razmere, vzemite zemljevid in povejte nekomu, kam greste. Walkie ne zagotavlja varnosti na poti.',
     'V sili pokličite 112.',
   ],
+  verified: 'Trasa se ujema z objavljenim opisom, vendar se lahko razlikuje od poti na terenu.',
   unreviewed: 'Pot iz kataloga ni pregledana; črta je lahko nepopolna in se razlikuje od poti na terenu.',
   listError: 'Seznama pohodov ni mogoče prebrati.',
   battery: 'Naj bo telefon napolnjen; GPS in zaslon porabljata baterijo.',

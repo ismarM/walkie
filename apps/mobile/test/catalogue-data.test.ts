@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
-import { createCatalogueClient, CatalogueIndexSchema, RouteDetailSchema, sha256Hex, type CatalogueFetch } from '@walkie/shared';
+import { catalogueWalkingSeconds, createCatalogueClient, formatHikingDuration, CatalogueIndexSchema, RouteDetailSchema, sha256Hex, type CatalogueFetch } from '@walkie/shared';
 import { catalogueBaseUrl } from '../src/catalogue/catalogue-config';
-import { catalogueNote, checkedDate, difficultyOf, itineraryOf, measuredFigures, routeTitleLine, STATUS_LABEL, UNREVIEWED_LABEL } from '../src/catalogue/catalogue-format';
+import { catalogueNote, checkedDate, difficultyOf, measuredFigures, routeTitleLine, STATUS_LABEL, UNREVIEWED_LABEL } from '../src/catalogue/catalogue-format';
 import { createFileCatalogueStore, fileNameFor, type CatalogueFiles } from '../src/catalogue/file-store';
 import { cataloguePreviewLine } from '../src/catalogue/preview-line';
 
@@ -64,7 +64,7 @@ test('F6C C3: the shared client works on the file store with the device SHA-256,
 test('F6C C3 format: only measured figures, never a walking time; difficulty only from tags', () => {
   const route = index.routes.find(r => r.ascentMeters !== null && r.difficulty.level !== 'unknown')!;
   const figures = measuredFigures(route);
-  assert.deepEqual(figures.map(f => f.key), ['distance', 'ascent', 'descent', 'highest']);
+  assert.deepEqual(figures.map(f => f.key), ['distance', 'ascent']);
   assert.ok(figures.every(f => !/ur|min|h\b/.test(f.value)), 'no time unit appears');
   const noElevation = index.routes.find(r => r.ascentMeters === null)!;
   assert.deepEqual(measuredFigures(noElevation).map(f => f.key), ['distance'], 'missing elevation shows no ascent, no highest point');
@@ -73,8 +73,6 @@ test('F6C C3 format: only measured figures, never a walking time; difficulty onl
   assert.ok(known.level !== 'unknown' && known.classification.includes('sac_scale') && known.sourceUrl.startsWith('https://www.openstreetmap.org/relation/'));
   assert.equal(STATUS_LABEL.unreviewed, UNREVIEWED_LABEL);
   assert.ok(routeTitleLine(route).includes('·'));
-  assert.equal(itineraryOf({from: 'A', to: 'B', loop: false}), 'A → B · enosmerno');
-  assert.equal(itineraryOf({from: null, to: null, loop: true}), 'Krožna pot');
 });
 
 test('F6C C3 format: the offline note is calm, dated and absent when nothing needs saying', () => {
@@ -96,8 +94,8 @@ test('F6C C3 3D: a catalogue route previews its own line with measured figures a
   assert.deepEqual(line.coordinates[0], {latitude: detail.geometry.coordinates[0]![1], longitude: detail.geometry.coordinates[0]![0]});
   assert.ok(line.caption.includes(UNREVIEWED_LABEL));
   assert.ok(!/preverjen/i.test(`${line.caption} ${line.sheetTitle} ${line.note.replace('ni preverjen', '')}`), 'does not call itself verified');
-  assert.deepEqual(line.metrics.map(m => m[1]), ['Dolžina', 'Vzpon', 'Najvišje']);
-  assert.ok(line.note.includes('Časa ne prikazujemo'));
+  assert.deepEqual(line.metrics.map(m => m[1]), ['Dolžina', 'Vzpon', 'Čas hoje']);
+  assert.equal(line.metrics[2]![2], `≈ ${formatHikingDuration(catalogueWalkingSeconds(detail)!)}`);   // UI5 §4: the time of the list and of the details
 });
 
 test('F6C C3 data: every route in the committed index opens through the same validation the device uses', () => {

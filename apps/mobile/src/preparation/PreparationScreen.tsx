@@ -28,14 +28,14 @@ export type PreparationScreenProps = {
   /** UI3: the line and facts for the PDF; null while the plan has no line to draw. */
   exportSource?: ExportSource | null;
   // Catalogue routes only
-  badges?: ReactNode; subtitle?: string; figuresNote?: string; notices?: ReactNode; direction?: ReactNode; belowSchedule?: ReactNode; daylightAt?: GeoPoint; lineNote?: string; more?: ReactNode;
+  badges?: ReactNode; subtitle?: string; figuresNote?: string; notices?: ReactNode; direction?: ReactNode; belowSchedule?: ReactNode; daylightAt?: GeoPoint; lineSources?: string; lineNote?: string; more?: ReactNode;
   /** Shown instead of the preparation until the hiker has acknowledged something (a held route). */
   gate?: ReactNode;
 };
 
 /** UI2: the one preparation screen of Planner, Create and catalogue plans (docs/product/UI2_PRIPRAVA.md §3.2). */
 export function PreparationScreen({title, route, schedule, active, onBack, onStart, save, names = [], plannedDay = null, breaks, badges, subtitle, figuresNote, notices, direction,
-  belowSchedule, daylightAt, lineNote, more, gate, exportSource = null}: PreparationScreenProps) {
+  belowSchedule, daylightAt, lineNote, lineSources, more, gate, exportSource = null}: PreparationScreenProps) {
   const {prepared, zone, now, busy, load, retryZone} = usePreparation(route, schedule, active);
   const [sheet, setSheet] = useState<'schedule' | 'breaks' | 'save' | 'export' | null>(null);
   const [ambiguous, setAmbiguous] = useState(false);
@@ -91,7 +91,7 @@ export function PreparationScreen({title, route, schedule, active, onBack, onSta
         </View>}
         {available && <WeatherCard route={route} prepared={prepared} schedule={available} names={names} stored={state.forecast} busy={busy} now={now} onLoad={load} />}
         <ChecklistCard checklist={prepared.checklist} packed={state.packed} onPackedChange={schedule.setPacked} />
-        <PreparationDetails route={route} weather={prepared.forecast?.weather ?? null} timed={timed} lineNote={lineNote} />
+        <PreparationDetails route={route} weather={prepared.forecast?.weather ?? null} timed={timed} lineNote={lineNote} lineSources={lineSources} />
         {save.version && !save.dirty && <Button title={t.rename} variant="ghost" icon="pencil-outline" onPress={() => { setJustSaved(false); setSheet('save'); }} />}
         {more}
       </View>

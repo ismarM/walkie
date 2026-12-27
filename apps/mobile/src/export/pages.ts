@@ -15,7 +15,7 @@ const logo = (x: number, y: number) => `<path d="M${x} ${y}l3.2-5.2l1.7 2.6l1-1.
 const rule = (y: number) => `<path d="M${M} ${round(y)}h${INNER}" stroke="${LINE}" stroke-width="0.25"/>`;
 const mapPoints = (plan: ExportPlan): MapPoint[] => plan.points.map(({number, at}) => ({number, at}));
 function creditsOf(maps: readonly (MapAreaResponse | null)[], plan: ExportPlan): string {
-  return [`${t.map}: ${MAP_CREDITS.osm}.`, maps.some(map => map?.relief) && `${t.relief}: ${MAP_CREDITS.relief}.`, plan.profile && t.gursCredit].filter(Boolean).join(' ');
+  return [`${t.map}: ${MAP_CREDITS.osm}.`, maps.some(map => map?.relief) && `${t.relief}: ${MAP_CREDITS.relief}.`, plan.profile && plan.heightsCredit && t.heightsCredit(plan.heightsCredit)].filter(Boolean).join(' ');
 }
 
 /** The small map has no roads, but the towns and villages already loaded for the detailed pages help to place it. */
@@ -33,6 +33,7 @@ export function planPage(plan: ExportPlan, sections: ExportSections, maps: Expor
   y += 6.4 - titleSize * 1.1;
   if (plan.subtitle) { out.push(svgText(M, y, fitText(plan.subtitle, INNER, 3.5), 3.5, {fill: MUTED})); y += 5; }
   if (plan.unreviewed) { out.push(`<g data-part="unreviewed">${svgText(M, y, t.unreviewed, 3.2, {bold: true, fill: AMBER})}</g>`); y += 4.8; }
+  if (plan.verified) { out.push(`<g data-part="verified">${svgText(M, y, t.verified, 3.2, {bold: true, fill: GREEN})}</g>`); y += 4.8; }
   for (const hold of plan.holds) { out.push(`<g data-part="hold">${svgText(M, y, fitText(`${t.warning}: ${hold}`, INNER, 3.2, true), 3.2, {bold: true, fill: RED})}</g>`); y += 4.8; }
 
   const size = overviewSize(plan), gearRows = Math.ceil(plan.gear.length / 3);

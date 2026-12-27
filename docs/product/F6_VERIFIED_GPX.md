@@ -5,6 +5,10 @@ iPhone verification not confirmed.** D11, D13, D14, D15, D16 approved as recomme
 approved** — DIN 33466 must first be validated against more published times (§16.3), so no trail ETA/time is calculated.
 Evidence: [F6a source investigation](../testing/F6A_SOURCE_INVESTIGATION.md).
 
+Since [UI5](UI5_PODROBNOSTI_POTI.md) (approved 2026-12-27): Storžič has verified heights from the GURS 5 m model (D13 closed for it, without lidar; D14 no
+longer applies to it); both trails are planned on their own line with the time model validated in
+[F6B_DURATION_VALIDATION](../testing/F6B_DURATION_VALIDATION.md), which replaces D12; published figures moved to "Opis, viri in licence" (replaces D7).
+
 Approval adjustments (user, 2026-12-06):
 1. D1 — OSM + own recordings; investigate PZS permission without blocking F6 on it.
 2. D2–D4 — bundle verified trails; validate elevation quality; proposed checks plus manual review.
