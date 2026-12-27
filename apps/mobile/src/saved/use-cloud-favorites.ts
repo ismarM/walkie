@@ -6,6 +6,7 @@ import { favoriteStorage, accountFavoriteStorage } from '../favorite-storage';
 import { decodeFavorites, isCatalogueRouteId } from '../favorites';
 import { homeRoutes } from '../home-routes';
 const known = homeRoutes.map(r => r.id);
+export const importConsentKey = (uid: string) => `walkie-f2-import:${encodeURIComponent(uid)}`;
 export function useCloudFavorites(uid: string) {
   const store = useRecords(uid, 'favorites');
   const failed = useRef<{id:string; deleted:boolean}|null>(null);
@@ -18,7 +19,7 @@ export function useCloudFavorites(uid: string) {
   const [importIds, setImportIds] = useState<string[]|null>(null);
   const [importing, setImporting] = useState(false);
   const ids = store.records.filter(r => (known.includes(r.id) || isCatalogueRouteId(r.id)) && r.payload === 'true').map(r => r.id);
-  const consentKey = `walkie-f2-import:${encodeURIComponent(uid)}`;
+  const consentKey = importConsentKey(uid);
   useEffect(() => {
     let active = true;
     void (async () => {

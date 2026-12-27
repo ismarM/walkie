@@ -31,7 +31,8 @@ original brief's no-auth/no-database scope.
 | `use-auto-calculate.ts` | UI6: decides only **when** that session calculates by itself (1 s after the last change, at most one start every 3 s, never after an error). |
 | `use-route-preview.ts` | Independent ORS catalogue-preview cache and in-flight requests. It does not own the result of "Nova pot" and is cleared across authentication boundaries. |
 | `PlansStoreProvider`, `saved/use-records.ts` | One plans store per UID. AsyncStorage records + pending outbox survive restarts; direct Firestore reads/transactions synchronize them. Favorites use the same record mechanism through `FavoritesProvider`. |
-| `profile/` (`HikerProfileProvider`, `ProfileGate`, `OnboardingFlow`, `HikerProfileCard`, `cloud.ts`) | F5P hiker profile per UID: Firestore `users/{uid}/profile/hiker` (typed, rule-validated fields) + AsyncStorage cache with pending write. `ProfileGate` in `AuthGate` shows first-run onboarding only on a definitive "no record"; errors never block. Seeds new plans (`usePlanSeed`), personal Home order (`rankHomeRoutes`, `ROUTE_PROFILE_TAGS` in shared) and the place-search bias (`placeSearchFocus`). No backend involvement. |
+| `profile/` (`HikerProfileProvider`, `ProfileGate`, `WalkingStyleScreen`, `ProfileScreen`, `about.ts`, `cloud.ts`) | F5P hiker profile per UID: Firestore `users/{uid}/profile/hiker` (typed, rule-validated fields) + AsyncStorage cache with pending write. `ProfileGate` in `AuthGate` shows "Kako hodiš?" only on a definitive "no record"; errors never block. Seeds new plans (`usePlanSeed`), the order of Home (`rankRoutes`, `suggestRoutes`) and the first map of "Nova pot" (`startingArea`). `homeRegion` stays in the format and is always null since UI7. `about.ts` holds "Zasebnost" and "Viri in licence": change it together with the code that it describes. |
+| `account/` | UI7 "Izbriši račun". `AuthProvider` confirms the identity, then `AuthGate` closes the whole app while `cloud-records.ts` deletes the documents in transactions, Firebase deletes the account and `local-data.ts` deletes the data on the phone. A mark in AsyncStorage finishes the last part at the next start. New per-account data must be added in both files. |
 | `saved/cloud.ts`, `firestore.rules` | `users/{uid}/plans` and `users/{uid}/favorites`. Version comparison prevents silent cross-device overwrites; rules restrict access by UID. Deleted records use tombstones; payload is serialized validated plan data. |
 
 Firestore is configured for `europe-west3` (F2 setup); Firebase JS SDK selects
@@ -120,6 +121,8 @@ UI6 "Nova pot": one `screens/NewRouteScreen.tsx` replaced the Planner and Create
 list with drag handles in `RoutePointList.tsx`, and the geometry of taps, visibility and dragging in `new-route-map.ts` (pure). `App.tsx` asks one
 question before any entry replaces unfinished work (`replaceDraft`). Plans of the old Planner (no `editor` field) open in the same session and are
 saved with `editor: 'create'` under the same ID. See [UI6 spec](product/UI6_NOVA_POT.md).
+UI7 sign-in and Profil: `auth/AuthScreens.tsx` has the welcome and the three e-mail screens, `profile/WalkingStyleScreen.tsx` the four questions (first
+run and later changes), `profile/ProfileScreen.tsx` the account. See [UI7 spec](product/UI7_VSTOP_IN_PROFIL.md).
 F6 verified trails: `packages/shared/src/trail/` holds the schema, a pure build/verification pipeline and the
 generated, bundled trails (`VERIFIED_TRAILS`, currently Lovrenška jezera and Storžič), built by `scripts/build-trails.ts`
 from committed OSM/elevation sources in `data/trails/` (`npm run trails:check` in `verify`). Route Details and 3D show a

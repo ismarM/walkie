@@ -57,6 +57,10 @@ RGB is (9, 25, 16). Both native image dimensions must explicitly fill the card.
 The remaining three photographs are intentionally reused; explicit size and clipped
 panels fix their native crops without changing their bytes, source or license.
 
+`../welcome-shade.png` (UI7) is a code-generated 1 × 256 RGBA ramp in the app's green (25, 61, 41) over the Lovrenška jezera photo on the welcome
+screen: alpha 62/34/0/45/100/100 % at 0/20/42/66/90/100 % of the height. `../google-g*.png` is Google's own "G", rendered unchanged from the logo in the
+[Sign in with Google branding guidelines](https://developers.google.com/identity/branding-guidelines). It may be used only for signing in with Google.
+
 ## Catalogue facts and endpoint presets
 
 - **Lovrenška jezera:** [authored Hribi.net itinerary](https://www.hribi.net/izlet/lovrenc_na_pohorju_lovrenska_jezera/4/514/4912) by pohodnik38; 10.42 km, 3 h 35 min, ascent along trail 1050 m, easy marked path. These are published estimates for the one-way Lovrenc ascent, not a loop or an ORS result. Start 46.53480, 15.37920 from that itinerary; [destination](https://www.hribi.net/gora/lovrenska_jezera/4/514) 46.48336, 15.31557. The tourism catalogue describes a differing 8.5 km / 3.5 h variant; those figures are deliberately not mixed into this record.

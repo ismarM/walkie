@@ -2,10 +2,9 @@
 // order and walking time. Pure: no I/O, no clock, no network, so the profile and the user's position never leave the device.
 import { ROUTE_PROFILE_TAGS, type HomeRoute } from '../catalogue';
 import { haversineMeters } from '../geo';
-import { HIKING_AREA_LABELS, HIKING_AREAS, HOME_REGION_LABELS, type HikerAnswers, type HikingArea } from '../hiker-profile';
-import { recommendationReasons } from '../recommendations';
+import { HIKING_AREA_LABELS, HIKING_AREAS, HOME_REGION_LABELS, type HikeLength, type HikerAnswers, type HikingArea } from '../hiker-profile';
 import { TRAIL_TIMING_VALIDATED, tripSeconds } from '../trail-plan';
-import { rankReasons, scoreFields, searchField, searchScore, type DifficultyLevel, type Range } from './query';
+import { scoreFields, searchField, searchScore, type DifficultyLevel, type Range } from './query';
 import type { RouteSummary } from './schema';
 import { verifiedTrail } from '../trail/registry';
 
@@ -76,13 +75,43 @@ export function listedScore(item: ListedRoute, text: string): number {
 const within = (value: number, range: Range) => (range.min === undefined || value >= range.min) && (range.max === undefined || value <= range.max);
 export const metersToStart = (item: ListedRoute, from: Point): number | null => item.start ? haversineMeters(from, item.start) : null;
 
-/** Order for the profile: demoted routes later, then more reasons first, then the given order. Held routes come last. */
-export function orderForProfile(routes: readonly ListedRoute[], answers: HikerAnswers): ListedRoute[] {
-  return routes.map((item, index) => {
-    const {reasons, demoted} = item.origin.kind === 'photo' ? recommendationReasons(item.origin.route, answers) : rankReasons(item.origin.route, answers);
-    return {item, index, reasons: reasons.length, demoted};
-  }).sort((a, b) => Number(a.item.holds.length > 0) - Number(b.item.holds.length > 0) || Number(a.demoted) - Number(b.demoted) || b.reasons - a.reasons || a.index - b.index)
-    .map(entry => entry.item);
+const HOUR = 3600;
+/** Length of a hike, as the answers name it (do 2 h, 2–5 h, nad 5 h), by the walking time on its card (the longer one of a published range). null = no time is known. */
+export function lengthBand({walkingSeconds, walkingUpperSeconds}: Pick<ListedRoute, 'walkingSeconds' | 'walkingUpperSeconds'>): HikeLength | null {
+  const seconds = walkingUpperSeconds ?? walkingSeconds;
+  return seconds === null ? null : seconds < 2 * HOUR ? 'short' : seconds <= 5 * HOUR ? 'half-day' : 'full-day';
+}
+
+const LENGTH_REASONS: Record<HikeLength, string> = {short: 'Krajši pohod, kot želiš', 'half-day': 'Pohod za pol dneva, kot želiš', 'full-day': 'Celodnevni pohod, kot želiš'};
+export type RankReason = {kind: 'area' | 'length' | 'easy'; label: string};
+export type RankedRoute = {route: ListedRoute; reasons: RankReason[]; demoted: boolean};
+/** F5P rules, one for every route since UI7: facts on the card against the answers. An unknown difficulty is never called easy. */
+export function rankReasons(route: ListedRoute, answers: HikerAnswers): RankedRoute {
+  const reasons: RankReason[] = [], {level} = route;
+  const area = route.areas.find(item => answers.preferredAreas.includes(item));
+  if (area) reasons.push({kind: 'area', label: `Tvoje območje: ${HIKING_AREA_LABELS[area].name}`});
+  if (answers.hikeLength !== null && lengthBand(route) === answers.hikeLength) reasons.push({kind: 'length', label: LENGTH_REASONS[answers.hikeLength]});
+  if (answers.experience === 'beginner' && level === 'easy') reasons.push({kind: 'easy', label: 'Lahka označena pot po viru'});
+  const demoted = (answers.experience === 'beginner' && (level === 'demanding' || level === 'very-demanding')) || (answers.experience === 'regular' && level === 'very-demanding');
+  return {route, reasons, demoted};
+}
+/** Only reorders, never hides: held routes last, demoted ones later, then more reasons first, then the given order. */
+export function rankRoutes(routes: readonly ListedRoute[], answers: HikerAnswers): RankedRoute[] {
+  return routes.map((route, index) => ({...rankReasons(route, answers), index}))
+    .sort((a, b) => Number(a.route.holds.length > 0) - Number(b.route.holds.length > 0) || Number(a.demoted) - Number(b.demoted) || b.reasons.length - a.reasons.length || a.index - b.index)
+    .map(({index: _index, ...ranked}) => ranked);
+}
+
+export const MAX_SAME_AREA_IN_TOP = 3, DIVERSITY_WINDOW = 10;
+/** Suggestions for Home: ranked, without held routes, and at most MAX_SAME_AREA_IN_TOP of one area among the first DIVERSITY_WINDOW; the rest keeps its order below. */
+export function suggestRoutes(routes: readonly ListedRoute[], answers: HikerAnswers): RankedRoute[] {
+  const top: RankedRoute[] = [], deferred: RankedRoute[] = [], perArea = new Map<string, number>();
+  for (const item of rankRoutes(routes.filter(route => route.holds.length === 0), answers)) {
+    const key = item.route.areas[0] ?? 'none', count = perArea.get(key) ?? 0;
+    if (top.length >= DIVERSITY_WINDOW || count >= MAX_SAME_AREA_IN_TOP) { deferred.push(item); continue; }
+    top.push(item); perArea.set(key, count + 1);
+  }
+  return [...top, ...deferred];
 }
 
 /** What "Vse poti" shows, on the list and on the map. Nothing disappears silently: both kinds of left-out routes are counted. */
@@ -104,7 +133,7 @@ export function queryRoutes(routes: readonly ListedRoute[], query: RouteListQuer
     if (unknown) { hiddenUnknown++; continue; }
     found.push(item);
   }
-  const ordered = orderForProfile(found, answers);
+  const ordered = rankRoutes(found, answers).map(entry => entry.route);
   if (near) {
     const meters = new Map(ordered.map(item => [item.id, metersToStart(item, near) ?? Infinity]));
     ordered.sort((a, b) => { const x = meters.get(a.id)!, y = meters.get(b.id)!; return x === y ? 0 : x - y; });

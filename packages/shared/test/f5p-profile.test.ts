@@ -1,19 +1,19 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {HikerProfileSchema, buildProfile, readProfile, emptyAnswers, answersOf, hasAnyAnswer, newPlanDefaults,
-  placeSearchFocus, rankHomeRoutes, recommendationReasons, publishedLengthBand,
-  homeRoutes, homeAnswerLabel, HOME_REGIONS, HOME_REGION_CENTRES, HIKING_AREAS, HOME_REGION_LABELS, HIKING_AREA_LABELS,
-  computeSchedule, scheduleFingerprint, ROUTE_PROFILE_TAGS, SelectedRouteSnapshotSchema, type HikerAnswers, type HomeRoute} from '../src';
+import {HikerProfileSchema, buildProfile, readProfile, emptyAnswers, answersOf, newPlanDefaults,
+  AREA_VIEWS, offeredAreas, startingArea, lengthBand, listedPhotoRoute, rankReasons, rankRoutes,
+  homeRoutes, HOME_REGIONS, HIKING_AREAS, HOME_REGION_LABELS, HIKING_AREA_LABELS,
+  computeSchedule, scheduleFingerprint, ROUTE_PROFILE_TAGS, SelectedRouteSnapshotSchema, type HikerAnswers, type RankedRoute} from '../src';
 
 const NOW = new Date('2026-12-06T10:00:00.000Z');
 const answers = (over: Partial<HikerAnswers> = {}): HikerAnswers => ({...emptyAnswers(), ...over});
-const ids = (list: {route: HomeRoute}[]) => list.map(item => item.route.id);
+const ids = (list: RankedRoute[]) => list.map(item => item.route.id);
+const photos = homeRoutes.map(listedPhotoRoute);
 
-test('profile schema: strict write shape, enums, unique max-3 areas, outside-Slovenia home answer', () => {
-  const profile = buildProfile(answers({homeRegion: 'gorenjska', preferredAreas: ['julijske-alpe'], experience: 'regular', pace: 'brisk', hikeLength: 'half-day'}), 'completed', NOW);
+test('profile schema: strict write shape, enums, unique max-3 areas', () => {
+  const profile = buildProfile(answers({preferredAreas: ['julijske-alpe'], experience: 'regular', pace: 'brisk', hikeLength: 'half-day'}), 'completed', NOW);
   assert.deepEqual(profile, {schemaVersion: 1, onboarding: {status: 'completed', version: 1, at: NOW.toISOString()},
-    homeRegion: 'gorenjska', preferredAreas: ['julijske-alpe'], experience: 'regular', pace: 'brisk', hikeLength: 'half-day', updatedAt: NOW.toISOString()});
-  assert.equal(buildProfile(answers({homeRegion: 'outside-slovenia'}), 'skipped', NOW).homeRegion, 'outside-slovenia');
+    homeRegion: null, preferredAreas: ['julijske-alpe'], experience: 'regular', pace: 'brisk', hikeLength: 'half-day', updatedAt: NOW.toISOString()});
   assert.throws(() => buildProfile(answers({preferredAreas: ['karavanke', 'karavanke']}), 'completed', NOW));
   assert.throws(() => buildProfile(answers({preferredAreas: ['karavanke', 'julijske-alpe', 'pohorje-kozjak', 'severovzhod']}), 'completed', NOW));
   assert.equal(HikerProfileSchema.safeParse({...profile, extra: 1}).success, false);
@@ -49,15 +49,29 @@ test('tolerant read: unknown values become "not told", broken onboarding counts 
   assert.deepEqual(readProfile(good), good);
 });
 
-test('answers helpers', () => {
+test('answers helpers and labels', () => {
   assert.deepEqual(answersOf(null), emptyAnswers());
-  assert.equal(hasAnyAnswer(emptyAnswers()), false);
-  assert.equal(hasAnyAnswer(answers({hikeLength: 'short'})), true);
-  assert.equal(homeAnswerLabel('outside-slovenia'), 'Zunaj Slovenije');
-  assert.equal(homeAnswerLabel(null), null);
   assert.equal(HOME_REGIONS.length, 12);
-  for (const region of HOME_REGIONS) { assert.ok(HOME_REGION_LABELS[region]); assert.ok(HOME_REGION_CENTRES[region].latitude > 45.4); }
+  for (const region of HOME_REGIONS) assert.ok(HOME_REGION_LABELS[region]);
   for (const area of HIKING_AREAS) assert.ok(HIKING_AREA_LABELS[area].name);
+});
+
+test('UI7 AC5: a profile with a home region is still read, and the region is neither used nor written again', () => {
+  for (const homeRegion of ['gorenjska', 'outside-slovenia']) {
+    const old = {...buildProfile(answers({pace: 'brisk', preferredAreas: ['karavanke']}), 'completed', NOW), homeRegion};
+    assert.equal(HikerProfileSchema.safeParse(old).success, true, 'a copy on the phone from an earlier version is valid');
+    const read = readProfile(old)!;
+    assert.deepEqual([read.homeRegion, read.pace, read.preferredAreas], [null, 'brisk', ['karavanke']]);
+    assert.equal('homeRegion' in answersOf(read), false);
+    assert.equal(buildProfile(answersOf(read), 'completed', NOW, read).homeRegion, null);
+  }
+});
+
+test('UI7 AC6/AC8: areas with routes are offered, an area answered earlier stays, and one area sets the first view of a map', () => {
+  assert.deepEqual(offeredAreas([]), ['julijske-alpe', 'kamnisko-savinjske-alpe', 'pohorje-kozjak']);
+  assert.deepEqual(offeredAreas(['severovzhod']), ['julijske-alpe', 'kamnisko-savinjske-alpe', 'pohorje-kozjak', 'severovzhod']);
+  assert.equal(startingArea(['pohorje-kozjak']), AREA_VIEWS['pohorje-kozjak']);
+  for (const chosen of [[], ['severovzhod'], ['pohorje-kozjak', 'julijske-alpe']] as const) assert.equal(startingArea(chosen), null);
 });
 
 test('D4 snapshot: new plans inherit the profile pace and experience; no profile means Standard', () => {
@@ -79,68 +93,55 @@ test('a stored plan pace is independent of the profile: schedule and fingerprint
   assert.equal(a.status, 'available'); assert.deepEqual(a, b);
 });
 
-test('published length bands use the upper bound of a range', () => {
-  assert.equal(publishedLengthBand({durationSeconds: 900, durationUpperSeconds: 1800}), 'short');
-  assert.equal(publishedLengthBand({durationSeconds: 7199}), 'short');
-  assert.equal(publishedLengthBand({durationSeconds: 7200}), 'half-day');
-  assert.equal(publishedLengthBand({durationSeconds: 5 * 3600}), 'full-day');
-  assert.equal(publishedLengthBand({durationSeconds: 3600, durationUpperSeconds: 7200}), 'half-day');
+test('length bands use the time on the card, the upper bound of a range, and stay unknown without a time', () => {
+  const band = (walkingSeconds: number | null, walkingUpperSeconds: number | null = null) => lengthBand({walkingSeconds, walkingUpperSeconds});
+  assert.equal(band(900, 1800), 'short');
+  assert.equal(band(7199), 'short');
+  assert.equal(band(7200), 'half-day');
+  assert.equal(band(5 * 3600), 'half-day', '"nad 5 h" starts above five hours');
+  assert.equal(band(5 * 3600 + 1), 'full-day');
+  assert.equal(band(3600, 7200), 'half-day');
+  assert.equal(band(null), null);
 });
 
 test('ranking: an empty profile keeps the editorial order and gives no reasons', () => {
-  const ranked = rankHomeRoutes(homeRoutes, emptyAnswers());
+  const ranked = rankRoutes(photos, emptyAnswers());
   assert.deepEqual(ids(ranked), homeRoutes.map(route => route.id));
-  assert.ok(ranked.every(item => !item.demoted));
+  assert.ok(ranked.every(item => !item.demoted && item.reasons.length === 0));
 });
 
-test('ranking: area, home region and length reasons reorder real routes without hiding any', () => {
-  const ranked = rankHomeRoutes(homeRoutes, answers({homeRegion: 'gorenjska', preferredAreas: ['julijske-alpe'], hikeLength: 'short'}));
-  assert.equal(ranked.length, homeRoutes.length);
-  assert.deepEqual(ids(ranked), ['ojstrica', 'storzic', 'piramida', 'lovrenska-jezera']);
-  assert.deepEqual(ranked[0]!.reasons.map(reason => reason.kind), ['area', 'home', 'length']);
-  assert.match(ranked[0]!.reasons[1]!.label, /Gorenjska/);
+test('ranking: area and length reasons reorder real routes without hiding any', () => {
+  const ranked = rankRoutes(photos, answers({preferredAreas: ['julijske-alpe'], hikeLength: 'short'}));
+  assert.deepEqual(ids(ranked), ['ojstrica', 'piramida', 'lovrenska-jezera', 'storzic']);
+  assert.deepEqual(ranked[0]!.reasons, [{kind: 'area', label: 'Tvoje območje: Julijske Alpe'}, {kind: 'length', label: 'Krajši pohod, kot želiš'}]);
   assert.deepEqual(ranked[3]!.reasons, []);
 });
 
 test('ranking: beginners see sourced-demanding routes last and unknown difficulty is never "easy"', () => {
-  const ranked = rankHomeRoutes(homeRoutes, answers({experience: 'beginner'}));
+  const ranked = rankRoutes(photos, answers({experience: 'beginner'}));
   assert.equal(ranked.at(-1)!.route.id, 'storzic');
   assert.equal(ranked.at(-1)!.demoted, true);
   const ojstrica = ranked.find(item => item.route.id === 'ojstrica')!;
-  assert.equal(ojstrica.route.difficulty.level, 'unknown');
+  assert.equal(ojstrica.route.level, 'unknown');
   assert.deepEqual(ojstrica.reasons, []);
   assert.equal(ojstrica.demoted, false);
   assert.deepEqual(ranked.find(item => item.route.id === 'lovrenska-jezera')!.reasons.map(reason => reason.kind), ['easy']);
   // Even a strong area match does not lift a demanding route above others for a beginner.
-  const area = rankHomeRoutes(homeRoutes, answers({experience: 'beginner', preferredAreas: ['kamnisko-savinjske-alpe']}));
+  const area = rankRoutes(photos, answers({experience: 'beginner', preferredAreas: ['kamnisko-savinjske-alpe']}));
   assert.equal(area.at(-1)!.route.id, 'storzic');
   assert.equal(area.at(-1)!.reasons[0]!.kind, 'area');
 });
 
 test('ranking: regular hikers only demote very demanding routes; experienced hikers are not adjusted', () => {
-  const route = {...homeRoutes[1]!, id: 'x', difficulty: {level: 'very-demanding' as const, classification: 'zelo zahtevna', sourceUrl: 'https://example.org'}};
-  assert.equal(recommendationReasons(route, answers({experience: 'regular'})).demoted, true);
-  assert.equal(recommendationReasons(homeRoutes[1]!, answers({experience: 'regular'})).demoted, false);
-  assert.equal(recommendationReasons(route, answers({experience: 'experienced'})).demoted, false);
+  const route = {...photos[1]!, id: 'x', level: 'very-demanding' as const};
+  assert.equal(rankReasons(route, answers({experience: 'regular'})).demoted, true);
+  assert.equal(rankReasons(photos[1]!, answers({experience: 'regular'})).demoted, false);
+  assert.equal(rankReasons(route, answers({experience: 'experienced'})).demoted, false);
 });
 
-test('ranking: abroad home answer and untagged routes never produce a region reason', () => {
-  const ranked = rankHomeRoutes(homeRoutes, answers({homeRegion: 'outside-slovenia'}));
-  assert.deepEqual(ids(ranked), homeRoutes.map(route => route.id));
-  const untagged = {...homeRoutes[0]!, id: 'not-tagged'};
-  assert.deepEqual(recommendationReasons(untagged, answers({homeRegion: 'podravska', preferredAreas: ['pohorje-kozjak']})).reasons, []);
+test('ranking: a route without tags gets no area reason; the published record shape is unchanged', () => {
+  const untagged = listedPhotoRoute({...homeRoutes[0]!, id: 'not-tagged'});
+  assert.deepEqual(rankReasons(untagged, answers({preferredAreas: ['pohorje-kozjak']})).reasons, []);
   assert.ok(homeRoutes.every(route => ROUTE_PROFILE_TAGS[route.id]), 'every editorial route has a (possibly empty) tag entry');
   assert.ok(homeRoutes.every(route => !('homeRegion' in route) && !('areas' in route)), 'the published record shape is unchanged');
-});
-
-test('search focus: home region only while nothing more relevant is known', () => {
-  const initial = {latitude: 46.15, longitude: 14.8};
-  const moved = {latitude: 46.4, longitude: 13.9};
-  assert.deepEqual(placeSearchFocus(initial, initial, 'pomurska'), {latitude: HOME_REGION_CENTRES.pomurska.latitude, longitude: HOME_REGION_CENTRES.pomurska.longitude});
-  assert.deepEqual(placeSearchFocus(moved, initial, 'pomurska'), moved);
-  // A native nudge of the initial region still counts as untouched; a small real pan (≥ 0.02°) does not.
-  assert.equal(placeSearchFocus({latitude: 46.151, longitude: 14.799}, initial, 'gorenjska').latitude, HOME_REGION_CENTRES.gorenjska.latitude);
-  assert.deepEqual(placeSearchFocus({latitude: 46.2, longitude: 14.8}, initial, 'gorenjska'), {latitude: 46.2, longitude: 14.8});
-  assert.deepEqual(placeSearchFocus(initial, initial, null), initial);
-  assert.deepEqual(placeSearchFocus(initial, initial, 'outside-slovenia'), initial);
 });

@@ -14,6 +14,8 @@ jest.mock('../src/saved/cloud', () => ({fetchRecords: jest.fn(async () => []), p
 const existingProfile = () => ({kind: 'found', data: {schemaVersion: 1, onboarding: {status: 'skipped', version: 1, at: '2026-12-01T00:00:00.000Z'},
   homeRegion: null, preferredAreas: [], experience: null, pace: null, hikeLength: null, updatedAt: '2026-12-01T00:00:00.000Z'}});
 jest.mock('../src/profile/cloud', () => ({fetchProfile: jest.fn(), saveProfile: jest.fn()}));
+// UI7 account deletion boundary; the real one runs against the Firestore emulator (test/firestore.test.mjs).
+jest.mock('../src/account/cloud-data', () => ({deleteCloudData: jest.fn(async () => {})}));
 beforeEach(async () => {await require('@react-native-async-storage/async-storage').clear();});
 beforeEach(() => {
   const cloud = require('../src/saved/cloud');

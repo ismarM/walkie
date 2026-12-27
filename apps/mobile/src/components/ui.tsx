@@ -31,17 +31,17 @@ export function Badge({label, icon, tone = 'green'}: {label: string; icon?: Icon
 }
 export function Button({title, onPress, disabled = false, busy = false, selected, expanded, variant = 'primary', icon, trailingIcon, label}: {
   title: string; /** Accessible name when the title alone does not say which item it acts on. */ label?: string; onPress: () => void; disabled?: boolean; busy?: boolean;
-  selected?: boolean; expanded?: boolean; variant?: 'primary' | 'secondary' | 'ghost';
+  selected?: boolean; expanded?: boolean; variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
   icon?: IconName; trailingIcon?: IconName;
 }) {
   const blocked = disabled || busy;
-  const filled = variant === 'primary' || selected;
+  const filled = variant === 'primary' || variant === 'danger' || selected;
   const foreground = blocked ? colors.disabledText : filled ? colors.onForest : colors.primary;
   return <Pressable accessibilityRole="button" accessibilityLabel={label ?? title}
     accessibilityState={{disabled: blocked, busy, ...(selected === undefined ? {} : {selected}),
       ...(expanded === undefined ? {} : {expanded})}}
     disabled={blocked} onPress={onPress} style={({pressed}) => [styles.button,
-      filled ? styles.primary : variant === 'ghost' ? styles.ghost : styles.secondary,
+      variant === 'danger' ? styles.danger : filled ? styles.primary : variant === 'ghost' ? styles.ghost : styles.secondary,
       filled && !blocked && elevation.card, blocked && styles.disabled, pressed && styles.pressed]}>
     {busy ? <ActivityIndicator size="small" color={foreground} /> : icon && <Icon name={icon} size={20} color={foreground} />}
     <Text style={[styles.buttonText, variant === 'ghost' && styles.ghostText, {color: foreground}]}>{title}</Text>
@@ -114,6 +114,7 @@ const styles = StyleSheet.create({
   button: {minWidth: 48, minHeight: 52, borderRadius: 16, borderWidth: 1, paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md, flexDirection: 'row', gap: spacing.sm, alignItems: 'center', justifyContent: 'center'},
   primary: {backgroundColor: colors.primary, borderColor: colors.primary},
+  danger: {backgroundColor: colors.error, borderColor: colors.error},
   secondary: {backgroundColor: colors.surface, borderColor: colors.divider},
   ghost: {backgroundColor: 'transparent', borderColor: 'transparent', minHeight: 48, paddingVertical: spacing.sm},
   disabled: {backgroundColor: colors.disabled, borderColor: colors.disabled},

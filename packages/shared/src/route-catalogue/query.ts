@@ -2,7 +2,7 @@
 // Pure and deterministic: no I/O, no clock, no network. The same functions serve the build report and (from C3) the app,
 // so the profile answers and the user's position never leave the device.
 import { haversineMeters } from '../geo';
-import { HIKING_AREA_LABELS, HOME_OUTSIDE, HOME_REGION_LABELS, type HikerAnswers, type HikingArea, type HomeRegion } from '../hiker-profile';
+import { HIKING_AREA_LABELS, HOME_REGION_LABELS, type HikingArea, type HomeRegion } from '../hiker-profile';
 import type { RouteStatus, RouteSummary } from './schema';
 
 export type DifficultyLevel = RouteSummary['difficulty']['level'];
@@ -134,46 +134,4 @@ export function nearby(routes: readonly RouteSummary[], point: {latitude: number
   return routes.map(route => ({...route, distanceToStartMeters: Math.round(distanceMeters(point, route.start))}))
     .filter(route => route.distanceToStartMeters <= radiusMeters)
     .sort((a, b) => a.distanceToStartMeters - b.distanceToStartMeters || byId(a, b)).slice(0, limit);
-}
-
-// ---------------------------------------------------------------------------------------------------------------------
-// Personalised ranking (F5P rules, generalised). Only reorders; never hides; `unknown` difficulty is never "easy".
-export type RankReason = {kind: 'area' | 'home' | 'easy'; label: string};
-export type RankedSummary = {route: RouteSummary; reasons: RankReason[]; demoted: boolean};
-export const MAX_SAME_AREA_IN_TOP = 3, DIVERSITY_WINDOW = 10;
-
-/** Ordinary recommendations only offer routes without a hold (road-heavy, very difficult, or flagged by a reviewer). */
-export const isRecommendable = (route: RouteSummary) => route.holds.length === 0;
-
-export function rankReasons(route: RouteSummary, answers: HikerAnswers): RankedSummary {
-  const reasons: RankReason[] = [];
-  if (route.area && answers.preferredAreas.includes(route.area)) reasons.push({kind: 'area', label: `Rad hodiš tod: ${HIKING_AREA_LABELS[route.area].name}`});
-  if (answers.homeRegion !== null && answers.homeRegion !== HOME_OUTSIDE && route.homeRegion === answers.homeRegion) reasons.push({kind: 'home', label: `V tvoji regiji: ${HOME_REGION_LABELS[answers.homeRegion]}`});
-  const level = route.difficulty.level;
-  if (answers.experience === 'beginner' && level === 'easy') reasons.push({kind: 'easy', label: 'Lahka označena pot po viru'});
-  // The duration-band reason is deliberately absent: the catalogue's duration is provisional (DC7) and must not drive a recommendation yet.
-  const demoted = (answers.experience === 'beginner' && (level === 'demanding' || level === 'very-demanding')) || (answers.experience === 'regular' && level === 'very-demanding');
-  return {route, reasons, demoted};
-}
-
-/**
- * Routes with a hold are left out unless `includeHeld` is set (they remain available through search and browsing).
- * Non-demoted first, then more reasons, then the input order. Unless the list is already limited to one area, at most
- * MAX_SAME_AREA_IN_TOP routes of one area appear among the first DIVERSITY_WINDOW; the overflow keeps its relative order below.
- */
-export function rankCatalogue(routes: readonly RouteSummary[], answers: HikerAnswers, options: {diversify?: boolean; includeHeld?: boolean} = {}): RankedSummary[] {
-  const pool = options.includeHeld ? routes : routes.filter(isRecommendable);
-  const ranked = pool.map((route, index) => ({...rankReasons(route, answers), index}))
-    .sort((a, b) => Number(!isRecommendable(a.route)) - Number(!isRecommendable(b.route)) || Number(a.demoted) - Number(b.demoted) || b.reasons.length - a.reasons.length || a.index - b.index)
-    .map(({index: _index, ...item}) => item);
-  if (options.diversify === false) return ranked;
-  const top: RankedSummary[] = [], deferred: RankedSummary[] = [], perArea = new Map<string, number>();
-  for (const item of ranked) {
-    const key = item.route.area ?? 'none';
-    if (top.length < DIVERSITY_WINDOW && (perArea.get(key) ?? 0) >= MAX_SAME_AREA_IN_TOP) { deferred.push(item); continue; }
-    if (top.length < DIVERSITY_WINDOW) { top.push(item); perArea.set(key, (perArea.get(key) ?? 0) + 1); continue; }
-    deferred.push(item);
-  }
-  // `deferred` already holds everything after the window in ranked order, with the overflow interleaved at its ranked position.
-  return [...top, ...deferred];
 }

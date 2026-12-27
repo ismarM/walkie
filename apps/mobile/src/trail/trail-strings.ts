@@ -33,6 +33,6 @@ export const trailStrings = {
   changeConfirm: 'Nadaljuj', cancel: 'Prekliči',
   newerTitle: 'Pot v katalogu je bila posodobljena', newerBody: 'Tvoj načrt ostaja na stari črti. Novo različico uporabiš le, če to izbereš.',
   useNewer: 'Uporabi novo različico', keep: 'Obdrži', withdrawn: 'Te poti ni več v katalogu. Načrt ostaja nespremenjen.',
-  loading: 'Nalagam pot iz kataloga…', failed: 'Poti ni mogoče odpreti.', needsConnection: 'Te poti še nisi odprl, zato je v napravi še ni. Poveži se in poskusi znova.',
+  loading: 'Nalagam pot iz kataloga…', failed: 'Poti ni mogoče odpreti.', needsConnection: 'Ta pot v napravi še ni shranjena. Poveži se in poskusi znova.',
   retry: 'Poskusi znova',
 } as const;

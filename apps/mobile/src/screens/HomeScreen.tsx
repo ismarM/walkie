@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from 'react';
-import { emptyAnswers, listedCatalogueRoute, listedPhotoRoute, rankCatalogue, rankHomeRoutes, type ListedRoute } from '@walkie/shared';
+import { emptyAnswers, listedCatalogueRoute, listedPhotoRoute, rankRoutes, suggestRoutes, type ListedRoute } from '@walkie/shared';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { homeRoutes } from '../home-routes';
@@ -23,12 +23,9 @@ export function HomeScreen({topCard, onOpen, onOpenDiscover}: {topCard?: ReactNo
   const hiker = useOptionalHikerProfile();
   const answers = useMemo(() => hiker?.answers ?? emptyAnswers(), [hiker?.profile]);
   const cat = useCatalogue();
-  const [first, ...others] = useMemo(() => rankHomeRoutes(homeRoutes, answers), [answers]);
-  const suggestions = useMemo(() => [
-    ...others.map(({route, reasons}) => ({route: listedPhotoRoute(route), reason: reasons[0]?.label})),
-    // Routes on hold are never suggested (`rankCatalogue` leaves them out).
-    ...rankCatalogue(cat.routes, answers).slice(0, PICKS).map(({route, reasons}) => ({route: listedCatalogueRoute(route), reason: reasons[0]?.label})),
-  ], [cat.routes, answers]);
+  const [first, ...others] = useMemo(() => rankRoutes(homeRoutes.map(listedPhotoRoute), answers), [answers]);
+  const suggestions = useMemo(() => [...others, ...suggestRoutes(cat.routes.map(listedCatalogueRoute), answers).slice(0, PICKS)], [others, cat.routes, answers]);
+  const featured = first?.route.origin.kind === 'photo' ? first.route.origin.route : null;
   const heart = (id: string) => ({favorite: favorites.ids.includes(id), favoritesBusy: !favorites.ready || favorites.busy, onToggleFavorite: favorites.toggle});
   const side = {paddingLeft: Math.max(14, insets.left), paddingRight: Math.max(14, insets.right)};
   return <ScrollView testID="home-scroll" contentInsetAdjustmentBehavior="never" contentContainerStyle={styles.scroll}>
@@ -46,7 +43,7 @@ export function HomeScreen({topCard, onOpen, onOpenDiscover}: {topCard?: ReactNo
           <InlineStatus kind="error" message={favorites.error} />
           <Button title="Poskusi znova s priljubljenimi" busy={favorites.busy} variant="secondary" onPress={favorites.retry} />
         </View>}
-        <HomeRouteCard route={first!.route} variant="featured" onSelect={route => onOpen(listedPhotoRoute(route))} {...(first!.reasons[0] ? {reason: first!.reasons[0].label} : {})} {...heart(first!.route.id)} />
+        {featured && <HomeRouteCard route={featured} variant="featured" onSelect={() => onOpen(first!.route)} reason={first!.reasons[0]?.label} {...heart(featured.id)} />}
         <View style={styles.heading}>
           <Text accessibilityRole="header" style={styles.title}>{homeStrings.suggestions}</Text>
           <Pressable accessibilityRole="button" accessibilityLabel={allRoutesStrings.title} onPress={() => onOpenDiscover()} style={({pressed}) => [styles.all, pressed && styles.pressed]}>
@@ -54,7 +51,7 @@ export function HomeScreen({topCard, onOpen, onOpenDiscover}: {topCard?: ReactNo
         </View>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} testID="home-suggestions" contentContainerStyle={[styles.rail, side]}>
-        {suggestions.map(({route, reason}) => <ListedRouteCard key={route.id} route={route} reason={reason} onOpen={onOpen} {...heart(route.id)} />)}
+        {suggestions.map(({route, reasons}) => <ListedRouteCard key={route.id} route={route} reason={reasons[0]?.label} onOpen={onOpen} {...heart(route.id)} />)}
       </ScrollView>
     </View>
   </ScrollView>;

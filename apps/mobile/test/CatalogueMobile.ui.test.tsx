@@ -95,10 +95,10 @@ test('C3 F5P: a preferred area moves its routes up and says why; the rest are no
   cloud.fetchProfile.mockResolvedValue({kind: 'found', data: {schemaVersion: 1, onboarding: {status: 'completed', version: 1, at: '2026-12-01T00:00:00.000Z'},
     homeRegion: null, preferredAreas: ['pohorje-kozjak'], experience: null, pace: null, hikeLength: null, updatedAt: '2026-12-01T00:00:00.000Z'}});
   await mountHome(fakeClient(), true);
-  await waitFor(() => expect(suggestions().getAllByText('Rad hodiš tod: Pohorje in Kozjak').length).toBeGreaterThan(0));
+  await waitFor(() => expect(suggestions().getAllByText('Tvoje območje: Pohorje in Kozjak').length).toBeGreaterThan(0));
   const cards = catalogueCards();
-  expect(cards.filter(card => within(card).queryByText('Rad hodiš tod: Pohorje in Kozjak'))).toHaveLength(3);   // the diversity window keeps at most 3 of one area among the first routes
-  expect(within(cards[0]!).getByText('Rad hodiš tod: Pohorje in Kozjak')).toBeTruthy();
+  expect(cards.filter(card => within(card).queryByText('Tvoje območje: Pohorje in Kozjak'))).toHaveLength(3);   // the diversity window keeps at most 3 of one area among the first routes
+  expect(within(cards[0]!).getByText('Tvoje območje: Pohorje in Kozjak')).toBeTruthy();
 });
 
 async function mountDetails(id: string, client: CatalogueClient) {

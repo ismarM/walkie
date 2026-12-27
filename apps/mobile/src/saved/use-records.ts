@@ -3,15 +3,12 @@ import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { acknowledge, emptyState, enqueue, mergeRemote, validRecord, type State } from './store';
 import { fetchRecords, pushRecord, type CloudRecord } from './cloud';
-async function deadline<T>(operation: Promise<T>): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {return await Promise.race([operation, new Promise<never>((_, reject) => {timer = setTimeout(() => reject(new Error('sync/timeout')), 12000);})]);}
-  finally {clearTimeout(timer);}
-}
+import { deadline } from '../deadline';
 /** What needs the user's attention; null while everything is stored or simply waiting to sync. */
 export type RecordsProblem = 'offline' | 'conflict' | 'unreadable';
+export const recordsKey = (uid: string, kind: 'plans'|'favorites') => `walkie-f2:${encodeURIComponent(uid)}:${kind}`;
 export function useRecords(uid: string, kind: 'plans'|'favorites') {
-  const key = `walkie-f2:${encodeURIComponent(uid)}:${kind}`;
+  const key = recordsKey(uid, kind);
   const state = useRef<State>(emptyState());
   const alive = useRef(true), lock = useRef(false), loaded = useRef(false);
   const [records, setRecords] = useState<CloudRecord[]>([]);

@@ -9,6 +9,7 @@ jest.mock('../src/favorite-storage', () => {
 import React from 'react';
 import { beforeEach, expect, jest, test } from '@jest/globals';
 import { Alert } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react-native';
 import type { HikePlanResponse } from '@walkie/shared';
 import { PlanCancelledError, PlanClientError, requestPlan } from '../src/api';
@@ -378,4 +379,21 @@ test('F5 AC-S2/AC-W4/AC-A3: departure → timeline; a longer break shifts later 
   expect(reopened.getByRole('radio', {name: 'Počasen — približno +25 % časa'})).toBeSelected();
   await fireEvent.press(reopened.getByRole('button', {name: 'Zapri'}));
   expect(requestForecast.mock.calls.length).toBe(calls);                    // and never silently refreshes the forecast
+});
+
+test('UI7 AC8: a new map starts at the one chosen area, otherwise with all of Slovenia', async () => {
+  const cloud = jest.requireMock<{fetchProfile: jest.Mock<(...args: unknown[]) => Promise<unknown>>}>('../src/profile/cloud');
+  const startsAt = async (preferredAreas: string[]) => {
+    await AsyncStorage.clear();
+    cloud.fetchProfile.mockResolvedValue({kind: 'found', data: {schemaVersion: 1, onboarding: {status: 'completed', version: 1, at: '2026-12-01T00:00:00.000Z'}, homeRegion: 'pomurska', preferredAreas,
+      experience: null, pace: null, hikeLength: null, updatedAt: '2026-12-01T00:00:00.000Z'}});
+    const view = await render(<App />); await openNewRoute();
+    const {latitude, longitude, latitudeDelta} = map().props.initialRegion;
+    await view.unmount();
+    return {latitude, longitude, latitudeDelta};
+  };
+  const slovenia = {latitude: 46.15, longitude: 14.8, latitudeDelta: 1.6};
+  expect(await startsAt(['pohorje-kozjak'])).toEqual({latitude: 46.47, longitude: 15.33, latitudeDelta: 0.34});
+  // Also for a home region from an earlier version: it is not used any more.
+  for (const areas of [[], ['pohorje-kozjak', 'julijske-alpe'], ['severovzhod']]) expect(await startsAt(areas)).toEqual(slovenia);
 });

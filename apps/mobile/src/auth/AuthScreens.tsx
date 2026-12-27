@@ -1,96 +1,97 @@
-import { useState, type PropsWithChildren } from 'react';
-import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors } from '../theme';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, BackHandler, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, View, type TextInputInstance } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Button, Icon } from '../components/ui';
+import { PrivacySheet } from '../profile/AboutSheets';
+import { routePhoto } from '../route-photos';
+import { authStrings as t, profileStrings } from '../strings';
+import { colors, elevation, radii, spacing, typography } from '../theme';
 import { useAuth } from './AuthProvider';
-import { HikerProfileCard } from '../profile/HikerProfileCard';
-import { useOptionalHikerProfile } from '../profile/HikerProfileProvider';
+import { AuthFeedback, Field, PasswordField } from './fields';
 
-function Frame({children}: PropsWithChildren) {
-  return <SafeAreaView style={styles.root}><KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>{children}</ScrollView>
-  </KeyboardAvoidingView></SafeAreaView>;
-}
-function Button({title, onPress, disabled = false, secondary = false}: {title:string; onPress:()=>void; disabled?:boolean; secondary?:boolean}) {
-  return <Pressable accessibilityRole="button" accessibilityState={{disabled}} disabled={disabled} onPress={onPress}
-    style={[styles.button, secondary && styles.secondary, disabled && {opacity:0.5}]}><Text style={[styles.buttonText, secondary && {color:colors.forest}]}>{title}</Text></Pressable>;
-}
-function Feedback() {
-  const auth = useAuth();
-  return <>{auth.busy && <ActivityIndicator accessibilityLabel="Prosimo, počakaj" color={colors.primary} />}
-    {auth.error && <Text accessibilityRole="alert" style={styles.error}>{auth.error}</Text>}
-    {auth.notice && <Text accessibilityLiveRegion="polite" style={styles.body}>{auth.notice}</Text>}</>;
-}
+type EmailMode = 'login' | 'register' | 'reset';
+
+/** Everything before sign-in (UI7 §3). The e-mail address stays while moving between the screens; the password never does. */
 export function AuthScreen() {
   const auth = useAuth();
-  const [mode, setMode] = useState<'login'|'register'|'reset'>('login');
+  const [mode, setMode] = useState<EmailMode | null>(null);
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [name, setName] = useState('');
-  function change(next: typeof mode) {setPassword(''); setMode(next);}
-  return <Frame>
-    <View style={styles.hero}><Text style={styles.brand}>WALKIE / SLOVENIJA</Text><Text style={styles.title}>Tvoja naslednja pot<Text> </Text>se začne tukaj.</Text>
-      <Text style={styles.intro}>Prijavi se in odkrivaj Slovenijo v svojem ritmu.</Text></View>
-    <View style={styles.card}><Text style={styles.heading}>{mode === 'login' ? 'Dobrodošel nazaj' : mode === 'register' ? 'Ustvari svoj račun' : 'Pozabljeno geslo'}</Text>
-      {mode !== 'reset' && <><Button title="Nadaljuj z Googlom" secondary disabled={auth.busy} onPress={() => void auth.google()} /><Text style={styles.separator}>ali z e-pošto</Text></>}
-      {mode === 'register' && <TextInput accessibilityLabel="Ime" placeholder="Tvoje ime" value={name} onChangeText={setName} maxLength={80} style={styles.input} autoComplete="name" editable={!auth.busy} />}
-      <TextInput accessibilityLabel="E-pošta" placeholder="E-pošta" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" style={styles.input} editable={!auth.busy} />
-      {mode !== 'reset' && <TextInput accessibilityLabel="Geslo" placeholder={mode === 'register' ? 'Geslo (vsaj 8 znakov)' : 'Geslo'} value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoComplete={mode === 'register' ? 'new-password' : 'current-password'} style={styles.input} editable={!auth.busy} />}
-      <Feedback />
-      <Button title={mode === 'login' ? 'Prijavi se' : mode === 'register' ? 'Ustvari račun' : 'Pošlji povezavo'} disabled={auth.busy}
-        onPress={() => {if (mode === 'reset') void auth.reset(email); else void auth.email(email, password, mode === 'register', name);}} />
-      {mode === 'login' && <Button title="Pozabljeno geslo?" secondary disabled={auth.busy} onPress={() => change('reset')} />}
-      <Button title={mode === 'login' ? 'Nov na Walkie? Ustvari račun' : 'Že imaš račun? Prijavi se'} secondary disabled={auth.busy} onPress={() => change(mode === 'login' ? 'register' : 'login')} />
-    </View><Text style={styles.footer}>Manj iskanja. Več narave.</Text>
-  </Frame>;
+  const go = (next: EmailMode | null) => { auth.clear(); setMode(next); };
+  if (!mode) return <Welcome onEmail={() => go('login')} />;
+  return <EmailScreen key={mode} mode={mode} email={email} onEmail={setEmail} onMode={go} onBack={() => go(mode === 'login' ? null : 'login')} />;
 }
-export function ProfileScreen({onBrowseRemote}: {/** UI4: the gRPC screen "Poti s spleta". */ onBrowseRemote?: () => void}) {
-  const auth = useAuth();
-  const hiker = useOptionalHikerProfile();
-  const [name, setName] = useState(auth.user?.displayName ?? '');
-  const shown = auth.user?.displayName || 'Pohodnik';
-  const initials = shown.trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toLocaleUpperCase('sl-SI') ?? '').join('');
-  return <Frame>
-    <View style={styles.profileHero}>
-      {auth.user?.photoURL ? <Image source={{uri:auth.user.photoURL}} accessibilityLabel="Profilna fotografija" style={styles.avatar} />
-        : <View style={[styles.avatar, styles.initials]} accessible={false}><Text style={styles.initialsText}>{initials}</Text></View>}
-      <View style={{flex:1, gap:2}}>
-        <Text accessibilityRole="header" style={styles.profileName}>{shown}</Text>
-        <Text selectable style={styles.profileMeta}>{auth.user?.email}</Text>
-        <Text style={styles.profileMeta}>Prijava: {auth.user?.providerData.map(p => p.providerId === 'google.com' ? 'Google' : 'E-pošta in geslo').join(', ')}</Text>
+
+function Welcome({onEmail}: {onEmail: () => void}) {
+  const auth = useAuth(), insets = useSafeAreaInsets();
+  const [privacy, setPrivacy] = useState(false);
+  return <View testID="welcome" style={styles.welcome}>
+    <View style={styles.photo} accessible={false} importantForAccessibility="no-hide-descendants">
+      <Image source={routePhoto('lovrenska-jezera')} resizeMode="cover" style={styles.fill} />
+      <Image source={require('../../assets/welcome-shade.png')} resizeMode="stretch" style={styles.fill} />
+    </View>
+    <ScrollView contentContainerStyle={[styles.welcomeContent, {paddingTop: insets.top + spacing.xxl, paddingBottom: Math.max(insets.bottom, spacing.lg), paddingLeft: Math.max(insets.left, spacing.lg), paddingRight: Math.max(insets.right, spacing.lg)}]}>
+      <View style={styles.brand}><Icon name="terrain" size={40} color={colors.onForest} /><Text accessibilityRole="header" style={styles.wordmark}>Walkie</Text></View>
+      <View style={styles.actions}>
+        <Text style={styles.tagline}>{t.tagline}</Text>
+        <AuthFeedback />
+        {/* Google's rules: its own coloured logo on white, without changes. */}
+        <Pressable accessibilityRole="button" accessibilityLabel={t.google} accessibilityState={{disabled: auth.busy, busy: auth.busy}} disabled={auth.busy} onPress={() => void auth.google()}
+          style={({pressed}) => [styles.button, styles.google, pressed && styles.pressed]}>
+          {auth.busy ? <ActivityIndicator size="small" color={colors.primary} /> : <Image source={require('../../assets/google-g.png')} accessible={false} style={styles.googleLogo} />}
+          <Text style={styles.googleText}>{t.google}</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={t.email} accessibilityState={{disabled: auth.busy}} disabled={auth.busy} onPress={onEmail}
+          style={({pressed}) => [styles.button, styles.email, (pressed || auth.busy) && styles.pressed]}>
+          <Icon name="email-outline" size={22} color={colors.onForest} /><Text style={styles.emailText}>{t.email}</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={profileStrings.privacy} onPress={() => setPrivacy(true)} style={({pressed}) => [styles.privacy, pressed && styles.pressed]}>
+          <Text style={styles.privacyText}>{profileStrings.privacy}</Text></Pressable>
       </View>
-    </View>
-    {hiker && <HikerProfileCard />}
-    <View style={styles.card}>
-      <Text style={styles.subheading}>Račun</Text>
-      <Text style={styles.body}>Prikazno ime</Text><TextInput accessibilityLabel="Prikazno ime" value={name} onChangeText={setName} maxLength={80} style={styles.input} editable={!auth.busy} />
-      <Button title="Shrani ime" disabled={auth.busy} onPress={() => void auth.saveName(name)} /><Feedback />
-      {auth.user?.providerData.some(p => p.providerId === 'password') && <Button title="Ponastavi geslo" secondary disabled={auth.busy} onPress={() => void auth.reset(auth.user?.email ?? '')} />}
-      <Button title="Odjavi se" secondary disabled={auth.busy} onPress={() => void auth.logout()} />
-    </View>
-    {onBrowseRemote && <Button title="Poti s spleta" secondary onPress={onBrowseRemote} />}
-  </Frame>;
+    </ScrollView>
+    {privacy && <PrivacySheet onClose={() => setPrivacy(false)} />}
+  </View>;
 }
-export function AuthLoading() {
-  return <SafeAreaView style={[styles.root, {justifyContent:'center',alignItems:'center'}]}><Text style={styles.heading}>Walkie</Text><ActivityIndicator color={colors.primary} /><Text style={styles.body}>Pripravljamo tvojo pot …</Text></SafeAreaView>;
+
+function EmailScreen({mode, email, onEmail, onMode, onBack}: {mode: EmailMode; email: string; onEmail: (value: string) => void; onMode: (mode: EmailMode) => void; onBack: () => void}) {
+  const auth = useAuth(), insets = useSafeAreaInsets();
+  const [name, setName] = useState(''), [password, setPassword] = useState('');
+  const passwordField = useRef<TextInputInstance>(null);
+  const back = useRef(onBack); back.current = () => { if (!auth.busy) onBack(); };
+  useEffect(() => {
+    const handler = BackHandler.addEventListener('hardwareBackPress', () => { back.current(); return true; });
+    return () => handler.remove();
+  }, []);
+  function submit() { if (mode === 'reset') void auth.reset(email); else void auth.email(email, password, mode === 'register', name); }
+  return <KeyboardAvoidingView testID={`auth-${mode}`} behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.screen}>
+    <StatusBar barStyle="dark-content" />
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.form, {paddingTop: insets.top + spacing.sm, paddingBottom: Math.max(insets.bottom, spacing.lg), paddingLeft: Math.max(insets.left, spacing.lg), paddingRight: Math.max(insets.right, spacing.lg)}]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t.back} accessibilityState={{disabled: auth.busy}} disabled={auth.busy} onPress={onBack} style={({pressed}) => [styles.back, elevation.card, pressed && styles.pressed]}>
+        <Icon name="chevron-left" size={28} /></Pressable>
+      <Text accessibilityRole="header" style={[typography.display, styles.title]}>{t.titles[mode]}</Text>
+      {mode === 'reset' && <Text style={typography.body}>{t.resetLead}</Text>}
+      {mode === 'register' && <Field label={t.name} value={name} onChangeText={setName} maxLength={80} autoComplete="name" editable={!auth.busy} />}
+      <Field label={t.address} value={email} onChangeText={onEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" editable={!auth.busy}
+        returnKeyType={mode === 'reset' ? 'send' : 'next'} submitBehavior={mode === 'reset' ? 'blurAndSubmit' : 'submit'} onSubmitEditing={() => { if (mode === 'reset') submit(); else passwordField.current?.focus(); }} />
+      {mode !== 'reset' && <PasswordField ref={passwordField} hint={mode === 'register' ? t.newPassword : undefined} value={password} onChangeText={setPassword} editable={!auth.busy}
+        autoComplete={mode === 'register' ? 'new-password' : 'current-password'} returnKeyType="go" onSubmitEditing={submit} />}
+      {mode === 'login' && <Pressable accessibilityRole="button" accessibilityLabel={t.forgot} disabled={auth.busy} onPress={() => onMode('reset')} style={({pressed}) => [styles.forgot, pressed && styles.pressed]}>
+        <Text style={styles.forgotText}>{t.forgot}</Text></Pressable>}
+      <AuthFeedback />
+      <Button title={t.submit[mode]} busy={auth.busy} onPress={submit} />
+      {mode === 'login' && <Button title={t.titles.register} variant="secondary" disabled={auth.busy} onPress={() => onMode('register')} />}
+    </ScrollView>
+  </KeyboardAvoidingView>;
 }
 const styles = StyleSheet.create({
-  root:{flex:1,backgroundColor:colors.canvas},content:{flexGrow:1,padding:24,gap:24},
-  hero:{backgroundColor:colors.forest,borderRadius:28,padding:24,gap:18},
-  brand:{color:colors.onForestMuted,fontSize:12,fontWeight:'800',letterSpacing:2},
-  title:{color:colors.onForest,fontSize:32,lineHeight:39,fontWeight:'800'},
-  intro:{color:colors.onForestMuted,fontSize:16,lineHeight:24},
-  card:{backgroundColor:colors.surface,borderRadius:24,padding:20,gap:14},
-  heading:{color:colors.forest,fontSize:25,fontWeight:'800'},body:{color:colors.text,fontSize:15,lineHeight:23},
-  input:{minHeight:52,borderWidth:1,borderColor:colors.divider,borderRadius:14,padding:14,fontSize:16,color:colors.text,backgroundColor:colors.canvas},
-  button:{minHeight:50,justifyContent:'center',alignItems:'center',padding:12,borderRadius:14,backgroundColor:colors.forest},
-  secondary:{backgroundColor:colors.soft},buttonText:{color:colors.onForest,fontSize:15,fontWeight:'700',textAlign:'center'},
-  separator:{textAlign:'center',color:colors.muted},error:{color:colors.error,fontSize:15,lineHeight:22},
-  footer:{color:colors.muted,textAlign:'center',fontSize:13},
-  profileHero:{flexDirection:'row',alignItems:'center',gap:16,backgroundColor:colors.forest,borderRadius:28,padding:20},
-  avatar:{width:72,height:72,borderRadius:36},initials:{backgroundColor:colors.leaf,alignItems:'center',justifyContent:'center'},
-  initialsText:{color:colors.onForest,fontSize:26,fontWeight:'800'},
-  profileName:{color:colors.onForest,fontSize:24,lineHeight:29,fontWeight:'800',letterSpacing:-0.5},
-  profileMeta:{color:colors.onForestMuted,fontSize:14,lineHeight:20},
-  subheading:{color:colors.forest,fontSize:18,fontWeight:'800'},
+  welcome: {flex: 1, backgroundColor: colors.forest}, photo: {position: 'absolute', top: 0, left: 0, right: 0, height: '74%'}, fill: {position: 'absolute', top: 0, left: 0, width: '100%', height: '100%'},
+  welcomeContent: {flexGrow: 1, justifyContent: 'space-between', gap: spacing.xxl},
+  brand: {flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: spacing.sm}, wordmark: {fontSize: 34, lineHeight: 42, fontWeight: '800', letterSpacing: -1, color: colors.onForest},
+  actions: {gap: spacing.md}, tagline: {fontSize: 30, lineHeight: 37, fontWeight: '800', letterSpacing: -0.8, color: colors.onForest, textAlign: 'center', marginBottom: spacing.md},
+  button: {minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderRadius: 16},
+  google: {backgroundColor: '#ffffff'}, googleLogo: {width: 20, height: 20}, googleText: {fontSize: 16, lineHeight: 22, fontWeight: '700', color: '#1f1f1f', flexShrink: 1},
+  email: {backgroundColor: colors.glass, borderWidth: 1, borderColor: colors.glassLine}, emailText: {fontSize: 16, lineHeight: 22, fontWeight: '700', color: colors.onForest, flexShrink: 1},
+  privacy: {minHeight: 48, alignSelf: 'center', justifyContent: 'center', paddingHorizontal: spacing.lg}, privacyText: {...typography.body, color: colors.onForestMuted}, pressed: {opacity: 0.7},
+  screen: {flex: 1, backgroundColor: colors.canvas}, form: {flexGrow: 1, gap: spacing.md}, title: {marginTop: spacing.sm, marginBottom: spacing.xs},
+  back: {width: 48, height: 48, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface},
+  forgot: {minHeight: 48, alignSelf: 'flex-end', justifyContent: 'center'}, forgotText: {...typography.body, fontWeight: '600', color: colors.primary},
 });

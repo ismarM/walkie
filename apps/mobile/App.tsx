@@ -7,7 +7,10 @@ import { useRouteDraft, type RouteDraftSession } from './src/use-route-draft';
 import { newRouteStrings } from './src/strings';
 import { AuthProvider, useAuth } from './src/auth/AuthProvider';
 import { PackingProgressProvider } from './src/packing-progress';
-import { AuthScreen, AuthLoading, ProfileScreen } from './src/auth/AuthScreens';
+import { AuthLoading } from './src/auth/AuthLoading';
+import { AuthScreen } from './src/auth/AuthScreens';
+import { DeletionScreen } from './src/account/DeletionScreen';
+import { ProfileScreen } from './src/profile/ProfileScreen';
 import { CatalogueScreen } from './src/catalogue/CatalogueScreen';
 import { RemoteRouteDetails } from './src/catalogue/RemoteRouteDetails';
 import { DiscoverScreen } from './src/screens/DiscoverScreen';
@@ -57,11 +60,13 @@ export default function App() {
 export function AuthGate() {
   const auth = useAuth();
   if (auth.initializing) return <AuthLoading />;
+  // UI7 §6: the app is closed while the account is deleted, so nothing can write its data again.
+  if (auth.deletion) return <DeletionScreen />;
   if (!auth.user) return <AuthScreen />;
   // Keyed by account: switching accounts remounts every session, including the Create draft.
-  // F5P: the hiker profile (and first-run onboarding) is per account too; it never blocks the app on errors.
+  // F5P: the hiker profile (with "Kako hodiš?" the first time) is per account too; it never blocks the app on errors.
   return <HikerProfileProvider key={auth.user.uid} uid={auth.user.uid}>
-    <ProfileGate displayName={auth.user.displayName}>
+    <ProfileGate>
       <FavoritesProvider accountId={auth.user.uid}>
         <CatalogueWithFavorites><PlansStoreProvider uid={auth.user.uid}><PackingProgressProvider uid={auth.user.uid}><HikeProvider uid={auth.user.uid}><Walkie /></HikeProvider></PackingProgressProvider></PlansStoreProvider></CatalogueWithFavorites>
       </FavoritesProvider>

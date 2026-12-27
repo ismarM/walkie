@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { homeRoutes } from '../src/catalogue';
-import { emptyAnswers } from '../src/hiker-profile';
-import { areasOf, ASCENT_BANDS, LENGTH_BANDS, listedCatalogueRoute, listedPhotoRoute, listRoutes, metersToStart, NO_FILTERS, orderForProfile, queryRoutes, type RouteFilters, type RouteListQuery } from '../src/route-catalogue/listed-routes';
+import { AREA_VIEWS, emptyAnswers, offeredAreas } from '../src/hiker-profile';
+import { areasOf, ASCENT_BANDS, LENGTH_BANDS, listedCatalogueRoute, listedPhotoRoute, listRoutes, metersToStart, NO_FILTERS, queryRoutes, rankRoutes, suggestRoutes, type RouteFilters, type RouteListQuery } from '../src/route-catalogue/listed-routes';
 import { CatalogueIndexSchema, RouteDetailSchema } from '../src/route-catalogue/schema';
 import { buildCatalogueTrailRoute, trailCopyOf } from '../src/trail-plan';
 
@@ -107,14 +107,34 @@ describe('UI4 filters and order', () => {
   });
   it('without a profile the given order stays; with one the matching routes come first and nothing disappears', () => {
     assert.deepEqual(ids(run().routes), [...homeRoutes.map(route => route.id), ...ids(open)]);
-    const answers = {...none, homeRegion: 'podravska' as const, preferredAreas: ['pohorje-kozjak' as const], experience: 'beginner' as const};
-    const mine = orderForProfile(all, answers);
+    const answers = {...none, preferredAreas: ['pohorje-kozjak' as const], experience: 'beginner' as const};
+    const mine = rankRoutes(all, answers).map(item => item.route);
     assert.equal(mine[0]!.id, 'lovrenska-jezera');
-    assert.ok(mine.slice(0, 10).every(item => item.id === 'piramida' || item.areas.includes('pohorje-kozjak')));
+    assert.ok(mine.slice(0, 10).every(item => item.areas.includes('pohorje-kozjak') || item.level === 'easy'));
     assert.deepEqual(sorted(mine), sorted(all));
   });
   it('the areas offered are exactly those with routes', () => {
     assert.deepEqual(areasOf(all), ['julijske-alpe', 'kamnisko-savinjske-alpe', 'pohorje-kozjak']);
     assert.deepEqual(areasOf([]), []);
+  });
+  it('UI7 AC6: "Kje najraje?" offers exactly the areas with routes, and each first map view holds most starts of its area', () => {
+    assert.deepEqual(offeredAreas([]), areasOf(all));
+    for (const area of areasOf(all)) {
+      const view = AREA_VIEWS[area]!, starts = all.filter(item => item.start && item.areas.includes(area)).map(item => item.start!);
+      const inside = starts.filter(start => Math.abs(start.latitude - view.latitude) <= view.latitudeDelta / 2 && Math.abs(start.longitude - view.longitude) <= view.longitudeDelta / 2);
+      assert.ok(inside.length / starts.length > 0.95, `${area}: ${inside.length}/${starts.length}`);
+    }
+  });
+  it('UI7 AC7: a chosen length puts routes with that time on the card first, for photo and catalogue routes, and hides nothing', () => {
+    const counts = {short: 0, 'half-day': 0, 'full-day': 0};
+    for (const hikeLength of ['short', 'half-day', 'full-day'] as const) {
+      const ranked = rankRoutes(all, {...none, hikeLength}), matching = ranked.filter(item => item.reasons.length > 0);
+      const free = matching.filter(item => item.route.holds.length === 0); counts[hikeLength] = free.length;
+      assert.deepEqual(ranked.slice(0, free.length).map(item => item.route.id), free.map(item => item.route.id));
+      for (const {route} of matching) { const hours = (route.walkingUpperSeconds ?? route.walkingSeconds)! / 3600; assert.ok(hikeLength === 'short' ? hours < 2 : hikeLength === 'half-day' ? hours >= 2 && hours <= 5 : hours > 5, route.id); }
+      assert.equal(ranked.length, all.length);
+      assert.equal(suggestRoutes(all, {...none, hikeLength}).length, open.length + homeRoutes.length);
+    }
+    assert.deepEqual(counts, {short: 44, 'half-day': 55, 'full-day': 5});
   });
 });
