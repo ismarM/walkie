@@ -53,14 +53,14 @@ test('002 AC6/8: provider failures never return synthetic data, retry, or leak c
   for (const [status,body,expected] of [
     [404,{error:{code:2009,message:'test-private-key'}},404],
     [404,{error:{code:2010}},404], [404,{},503],
-    [401,{error:{code:2009}},503], [403,{},503], [429,{},503], [500,{},503],
+    [401,{error:{code:2009}},503], [403,{},503], [429,{},429], [500,{},503],
     [200,{type:'FeatureCollection',features:[]},503],
   ] as const) {
     let calls = 0;
     const app = createApp(createRouter('test-private-key',async () => {calls++; return Response.json(body,{status});}));
     const response = await request(app).post('/api/hikes/plan').send(input).expect(expected);
     assert.deepEqual(Object.keys(response.body),['error']);
-    assert.equal(response.body.error.code,expected === 404 ? 'ROUTE_NOT_FOUND' : 'ROUTING_UNAVAILABLE');
+    assert.equal(response.body.error.code,expected === 404 ? 'ROUTE_NOT_FOUND' : expected === 429 ? 'ROUTING_RATE_LIMITED' : 'ROUTING_UNAVAILABLE');
     assert.ok(!JSON.stringify(response.body).includes('test-private-key'));
     assert.equal(calls,1);
   }

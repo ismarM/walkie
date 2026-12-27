@@ -2,7 +2,7 @@ import { catalogueSpikeTransport } from './catalogue/transport';
 import { catalogueStatic } from './catalogue/static';
 import express, { type ErrorRequestHandler } from 'express';
 import { randomUUID } from 'node:crypto';
-import { HikePlanRequestSchema, MapAreaRequestSchema, RoutePoisRequestSchema, orderedRequestPoints, type ApiError, type HealthResponse } from '@walkie/shared';
+import { HikePlanRequestSchema, PlanOptionsSchema, MapAreaRequestSchema, RoutePoisRequestSchema, orderedRequestPoints, type ApiError, type HealthResponse } from '@walkie/shared';
 import { createRouter, RoutingError } from './routing/ors';
 
 import { createWeather, createPois } from './enrichment';
@@ -100,13 +100,15 @@ export function createApp(route = createRouter(), weather = createWeather(), poi
   app.use(express.json({limit: '16kb'}));
   app.get('/api/health', (_req, res) => { res.json({status: 'ok'} satisfies HealthResponse); });
   app.post('/api/hikes/plan', async (req, res) => {
-    const parsed = HikePlanRequestSchema.safeParse(req.body);
-    if (!parsed.success) {
+    const parsed = HikePlanRequestSchema.safeParse(req.body), options = PlanOptionsSchema.safeParse(req.body);
+    if (!parsed.success || !options.success) {
       res.status(400).json({error: {code: 'INVALID_REQUEST', message: 'Provide distinct valid start/end coordinates, at most 8 via points without consecutive duplicates, and a YYYY-MM-DD calendar date.'}} satisfies ApiError);
       return;
     }
     const plannedRoute = await route(parsed.data);
-    const [dailyWeather, pointsOfInterest] = await Promise.all([weather(plannedRoute, parsed.data.date), pois(plannedRoute)]);
+    // UI6: a caller that shows only the route does not wait for, or spend, an Open-Meteo and an Overpass request.
+    const [dailyWeather, pointsOfInterest] = options.data.routeOnly ? [{status: 'unavailable' as const, samples: []}, {status: 'unavailable' as const, items: []}]
+      : await Promise.all([weather(plannedRoute, parsed.data.date), pois(plannedRoute)]);
     const waypointTimeZones = resolveWaypointZones(resolveZone, orderedRequestPoints(parsed.data));
     res.json({route: plannedRoute, weather: dailyWeather, pointsOfInterest, warnings: [], ...(waypointTimeZones ? {waypointTimeZones} : {})});
   });
@@ -120,7 +122,7 @@ export function createApp(route = createRouter(), weather = createWeather(), poi
     if (error instanceof RoutingError) {
       // Only controlled diagnostic fields: never log credentials or provider bodies.
       console.warn('Walkie routing failed', {code: error.code, reason: error.reason, upstreamStatus: error.upstreamStatus});
-      res.status(error.code === 'ROUTE_NOT_FOUND' ? 404 : 503).json({error: {code: error.code, message: error.message}} satisfies ApiError);
+      res.status(error.code === 'ROUTE_NOT_FOUND' ? 404 : error.code === 'ROUTING_RATE_LIMITED' ? 429 : 503).json({error: {code: error.code, message: error.message}} satisfies ApiError);
       return;
     }
     const status = typeof error === 'object' && error !== null && 'status' in error ? error.status : undefined;

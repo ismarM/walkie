@@ -78,6 +78,15 @@ Legs are contiguous and cover the whole geometry. With `via` points, missing or
 inconsistent segment data is rejected as `503 ROUTING_UNAVAILABLE`; legs are never
 synthesized. Weather and POI enrichment use the returned geometry as before.
 
+### Route only (UI6, optional, backward compatible)
+
+`"routeOnly": true` skips the daily weather and points of interest. No Open-Meteo or Overpass request is made, and both sections are
+`unavailable` with an empty list. `false` or no field behaves exactly as before; any other value is `400 INVALID_REQUEST`. "Nova pot" uses it,
+because it recalculates after every change and shows neither section. The field is never stored in a saved plan. An older server ignores it.
+
+Errors: `404 ROUTE_NOT_FOUND`, `503 ROUTING_UNAVAILABLE` and, since UI6, `429 ROUTING_RATE_LIMITED` when openrouteservice itself answers 429
+(too many routes in a minute). Before UI6 that case was `503 ROUTING_UNAVAILABLE`.
+
 Historical: the former `POST /api/hikes/preparation` accepted only two-point hikes (removed in F5R).
 
 ### Successful Response (HTTP 200)

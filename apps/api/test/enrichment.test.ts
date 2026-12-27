@@ -69,6 +69,17 @@ test('I2 invalid input and route failure never call enrichment',async()=>{
  await request(app).post('/api/hikes/plan').send({}).expect(400);await request(app).post('/api/hikes/plan').send(input).expect(500);assert.equal(calls,0);
 });
 
+test('UI6 AC11: routeOnly answers with the route and calls neither provider; false or absent answers as before',async()=>{
+ let calls=0;const counted=(body:unknown):typeof fetch=>async()=>{calls++;return Response.json(body);};
+ const app=createApp(async()=>route,createWeather(counted({daily}),clock),createPois(counted({elements:[]})));
+ const only=await request(app).post('/api/hikes/plan').send({...input,routeOnly:true}).expect(200);
+ assert.deepEqual(only.body.route,route);assert.deepEqual(only.body.weather,{status:'unavailable',samples:[]});assert.deepEqual(only.body.pointsOfInterest,{status:'unavailable',items:[]});
+ assert.equal(calls,0);
+ await request(app).post('/api/hikes/plan').send({...input,routeOnly:'yes'}).expect(400);assert.equal(calls,0);
+ for(const body of [input,{...input,routeOnly:false}]) {
+  const full=await request(app).post('/api/hikes/plan').send(body).expect(200);assert.equal(full.body.weather.status,'available');assert.equal(full.body.pointsOfInterest.status,'available');
+ }
+});
 test('I3 both adapters start before either enrichment completes',async()=>{
  let weatherStarted=false,poisStarted=false;
  let finishWeather!:()=>void,finishPois!:()=>void;
