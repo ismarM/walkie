@@ -1,4 +1,5 @@
 import { FinishedHikeSchema, parseActiveHike, parseFinishedHike, serializeActiveHike, type ActiveHike, type FinishedHike, type ParseFailure } from '@walkie/shared';
+import { journalName, parseSession, SESSION_FILE } from './background/background-hub';
 import type { HikeFiles } from './hike-files';
 
 // F7-3: one active hike per account, and finished hikes kept on the device for F9 history (spec §9). Account-keyed file names:
@@ -47,6 +48,16 @@ export function createHikeStore(files: HikeFiles) {
       const names = (await files.list()).filter(n => n.startsWith(prefix) && n.endsWith('.json'));
       await queue(async () => { for (const name of names) await files.remove(name); });
       return names.length;
+    },
+    /** UI7 §6: everything of one account, also what is not listed (an unreadable record, a half-written file, the journal of a background hike). */
+    async deleteAccount(uid: string): Promise<void> {
+      const active = activeName(uid), finished = finishedPrefix(uid);
+      const names = await files.list(), session = parseSession(await files.read(SESSION_FILE));
+      const record = parseActiveHike(await files.read(active) ?? '');
+      const hikes = [record.ok ? record.record.id : null, session?.uid === uid ? session.hikeId : null].filter(id => id !== null);
+      const own = names.filter(name => name === active || name === `${active}.tmp` || name.startsWith(`hike-active-${uid}.unreadable-`) || name.startsWith(finished)
+        || (name === SESSION_FILE && session?.uid === uid) || hikes.some(id => name === journalName(id)));
+      await queue(async () => { for (const name of own) await files.remove(name); });
     },
   };
 }

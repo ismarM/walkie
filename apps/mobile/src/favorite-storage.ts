@@ -15,9 +15,10 @@ export const favoriteStorage: FavoriteStorage = {
 };
 
 
+export const accountFavoriteFile = (uid: string) => 'walkie-account-' + Array.from(uid).map(c => c.codePointAt(0)!.toString(16)).join('-') + '-favorites-v1.json';
 // Legacy device favorites remain untouched and are never adopted by a signed-in user.
 export function accountFavoriteStorage(uid: string): FavoriteStorage {
-  const filename = 'walkie-account-' + Array.from(uid).map(c => c.codePointAt(0)!.toString(16)).join('-') + '-favorites-v1.json';
+  const filename = accountFavoriteFile(uid);
   return {
     async read() {
       const file = new File(Paths.document, filename);

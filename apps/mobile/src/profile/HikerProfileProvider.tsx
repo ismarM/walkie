@@ -3,6 +3,7 @@ import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { HikerProfileSchema, answersOf, buildProfile, emptyAnswers, readProfile,
   type HikerAnswers, type HikerProfile, type OnboardingStatus } from '@walkie/shared';
+import { deadline } from '../deadline';
 import { fetchProfile, saveProfile } from './cloud';
 
 /**
@@ -14,18 +15,10 @@ import { fetchProfile, saveProfile } from './cloud';
  * Saving never blocks: the device copy is written first, the cloud copy is retried until it lands.
  */
 export type ProfileStatus = 'loading' | 'needs-onboarding' | 'ready' | 'unknown';
-export type EditorRequest = {mode: 'all'} | {mode: 'single'; step: QuestionStep};
-export type QuestionStep = 'home' | 'areas' | 'experience' | 'rhythm';
 type Cache = {profile: HikerProfile; pending: boolean};
 
 export const LOADING_LIMIT_MS = 4000;
-const DEADLINE_MS = 12000;
-const cacheKey = (uid: string) => `walkie-f5p:${encodeURIComponent(uid)}:profile`;
-async function deadline<T>(operation: Promise<T>): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {return await Promise.race([operation, new Promise<never>((_, reject) => {timer = setTimeout(() => reject(new Error('profile/timeout')), DEADLINE_MS);})]);}
-  finally {clearTimeout(timer);}
-}
+export const cacheKey = (uid: string) => `walkie-f5p:${encodeURIComponent(uid)}:profile`;
 function readCache(raw: string | null): Cache | null {
   if (!raw) return null;
   try {
@@ -39,7 +32,6 @@ function useProfileState(uid: string) {
   const [status, setStatus] = useState<ProfileStatus>('loading');
   const [profile, setProfile] = useState<HikerProfile | null>(null);
   const [pending, setPending] = useState(false);
-  const [editor, setEditor] = useState<EditorRequest | null>(null);
   const alive = useRef(true);
   const current = useRef<Cache | null>(null);
   const syncing = useRef(false);
@@ -59,6 +51,7 @@ function useProfileState(uid: string) {
       const local = current.current;
       if (local?.pending) {
         await deadline(saveProfile(uid, local.profile));
+        if (!alive.current) return;
         if (current.current === local) await apply({profile: local.profile, pending: false});
       }
       const remote = await deadline(fetchProfile(uid));
@@ -98,17 +91,10 @@ function useProfileState(uid: string) {
   }, [apply, sync]);
 
   return useMemo(() => ({
-    status, profile, pending, answers: answersOf(profile), editor,
-    /** Finish or skip the questions (first run or re-run). */
-    save,
-    /** Change answers in Profile; keeps the onboarding status. */
-    update: (answers: HikerAnswers) => save(answers, current.current?.profile.onboarding.status ?? 'skipped'),
-    /** Clear every answer but keep the record, so onboarding does not re-appear by itself. */
-    reset: () => save(emptyAnswers(), current.current?.profile.onboarding.status ?? 'skipped'),
-    openEditor: (request: EditorRequest) => setEditor(request),
-    closeEditor: () => setEditor(null),
-    retry: () => void sync(),
-  }), [status, profile, pending, editor, save, sync]);
+    status, profile, pending, answers: answersOf(profile),
+    /** Stores the answers of "Kako hodiš?" (first run, or a change in "Profil"). */
+    save, retry: () => void sync(),
+  }), [status, profile, pending, save, sync]);
 }
 
 export type HikerProfileContextValue = ReturnType<typeof useProfileState>;

@@ -24,7 +24,7 @@
     "grpc:generate": "node scripts/check-grpc-codegen.mjs --write",
     "grpc:check": "node scripts/check-grpc-codegen.mjs",
     "grpc:probe": "tsx scripts/grpc-probe.ts",
-    "test:rules": "firebase emulators:exec --project demo-walkie-f2 --only firestore \"node --test test/firestore.test.mjs\"",
+    "test:rules": "firebase emulators:exec --project demo-walkie-f2 --only firestore \"tsx --test test/firestore.test.mjs test/account-deletion.test.cts\"",
     "trails:build": "tsx scripts/build-trails.ts",
     "trails:check": "tsx scripts/build-trails.ts --check",
     "catalogue:build": "tsx scripts/build-catalogue.ts build",

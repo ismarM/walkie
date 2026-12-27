@@ -1,20 +1,19 @@
 import React from 'react';
 import { afterEach, beforeEach, expect, jest, test } from '@jest/globals';
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react-native';
-import { Alert, Dimensions, Text } from 'react-native';
+import { Dimensions, Text } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { File, Paths } from 'expo-file-system';
 import { buildProfile, emptyAnswers, type HikerAnswers, type HikerProfile, type SavedPlan } from '@walkie/shared';
 import { HikerProfileProvider, LOADING_LIMIT_MS, useHikerProfile, type HikerProfileContextValue } from '../src/profile/HikerProfileProvider';
 import { ProfileGate } from '../src/profile/ProfileGate';
-import { HikerProfileCard } from '../src/profile/HikerProfileCard';
+import { WalkingStyleScreen } from '../src/profile/WalkingStyleScreen';
 import { FavoritesProvider } from '../src/FavoritesProvider';
 import { HomeScreen } from '../src/screens/HomeScreen';
 import { scheduleFromSaved, usePlanSchedule, type PlanSeed } from '../src/plan-schedule';
 import { useRouteDraft } from '../src/use-route-draft';
 
-jest.mock('../src/auth/AuthProvider', () => ({useAuth: () => ({user: null, busy: false})}));
 const cloud = jest.requireMock<{fetchProfile: jest.Mock<(...args: unknown[]) => Promise<unknown>>; saveProfile: jest.Mock<(...args: unknown[]) => Promise<void>>}>('../src/profile/cloud');
 
 const metrics = {frame: {x: 0, y: 0, width: 390, height: 844}, insets: {top: 47, bottom: 34, left: 0, right: 0}};
@@ -26,10 +25,12 @@ let ctx: HikerProfileContextValue | null = null;
 function Probe() { ctx = useHikerProfile(); return <Text>APP-READY</Text>; }
 async function mountGate(uid = 'alice', children: React.ReactNode = <Probe />) {
   return render(<SafeAreaProvider initialMetrics={metrics}>
-    <HikerProfileProvider key={uid} uid={uid}><ProfileGate displayName="Ana Novak">{children}</ProfileGate></HikerProfileProvider>
+    <HikerProfileProvider key={uid} uid={uid}><ProfileGate>{children}</ProfileGate></HikerProfileProvider>
   </SafeAreaProvider>);
 }
-const press = (id: string) => fireEvent.press(screen.getByTestId(id));
+const answer = (name: string) => screen.getByRole('radio', {name}), area = (name: string) => screen.getByRole('checkbox', {name});
+const press = (name: string) => fireEvent.press(screen.getByRole('button', {name}));
+const onlyScreen = () => screen.getByTestId('walking-style');
 const lastSaved = () => cloud.saveProfile.mock.calls.at(-1)?.[1] as HikerProfile;
 
 beforeEach(() => {
@@ -42,70 +43,86 @@ afterEach(() => {Dimensions.set({window: originalWindow}); jest.restoreAllMocks(
 test('F5P AC1/AC4: an account with a record goes straight to the app; onboarding is not shown', async () => {
   await mountGate();
   expect(await screen.findByText('APP-READY')).toBeTruthy();
-  expect(screen.queryByText('Začniva')).toBeNull();
+  expect(screen.queryByTestId('walking-style')).toBeNull();
   expect(cloud.fetchProfile).toHaveBeenCalledWith('alice');
 });
 
-test('F5P AC1/AC2: no record → welcome; "Preskoči za zdaj" saves a skipped record and opens the app', async () => {
+test('UI7 AC3: no record → "Kako hodiš?"; "Preskoči" saves a skipped record and opens the app', async () => {
   cloud.fetchProfile.mockResolvedValue({kind: 'missing'});
   await mountGate();
-  expect(await screen.findByText('Živjo, Ana!')).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', {name: 'Preskoči za zdaj'}));
+  expect(await screen.findByRole('header', {name: 'Kako hodiš?'})).toBeTruthy();
+  expect(screen.queryByText('APP-READY')).toBeNull();
+  await press('Preskoči');
   expect(await screen.findByText('APP-READY')).toBeTruthy();
   expect(lastSaved()).toMatchObject({onboarding: {status: 'skipped', version: 1}, homeRegion: null, preferredAreas: [], pace: null});
 });
 
-test('F5P AC2/AC3: full flow with back navigation, abroad answer, area cap, then Done with real suggestions', async () => {
+test('UI7 AC3/AC4: all four answers on one screen; "Končaj" saves them once and opens the app without a summary', async () => {
   cloud.fetchProfile.mockResolvedValue({kind: 'missing'});
   await mountGate();
-  await fireEvent.press(await screen.findByRole('button', {name: 'Začniva'}));
-  expect(screen.getByTestId('onboarding-home')).toBeTruthy();
-  expect(screen.getByRole('progressbar', {name: 'Vprašanje 1 od 4'})).toBeTruthy();
-  // An empty answer is valid: the primary button says so instead of blocking.
-  expect(screen.getByRole('button', {name: 'Raje ne povem'})).toBeTruthy();
-  await press('region-outside');
-  expect(screen.getByTestId('region-outside').props.accessibilityState).toMatchObject({selected: true});
-  await press('region-gorenjska');
-  expect(screen.getByTestId('region-outside').props.accessibilityState).toMatchObject({selected: false});
-  await press('onboarding-primary');
-  expect(screen.getByTestId('onboarding-areas')).toBeTruthy();
-  expect(screen.getByRole('button', {name: 'Kjerkoli mi je prav'})).toBeTruthy();
-  for (const area of ['julijske-alpe', 'karavanke', 'pohorje-kozjak']) await press(`area-${area}`);
-  expect(screen.getByText('Izbrano 3 / 3')).toBeTruthy();
-  expect(screen.getByTestId('area-severovzhod').props.accessibilityState).toMatchObject({disabled: true});
-  await press('area-karavanke');
-  expect(screen.getByTestId('area-severovzhod').props.accessibilityState).toMatchObject({disabled: false});
-  await press('onboarding-primary');
-  // Back keeps earlier answers.
-  await fireEvent.press(screen.getByRole('button', {name: 'Nazaj'}));
-  expect(screen.getByText('Izbrano 2 / 3')).toBeTruthy();
-  await press('onboarding-primary');
-  await press('experience-beginner');
-  await press('onboarding-primary');
-  await press('pace-brisk');
-  await press('length-short');
+  await waitFor(() => onlyScreen());
+  // The pace that the app uses anyway is shown as chosen; nothing else is.
+  expect(screen.getAllByRole('radio', {selected: true}).map(item => item.props.accessibilityLabel)).toEqual(['Tempo: Običajen']);
+  expect(screen.getAllByRole('checkbox').map(item => item.props.accessibilityLabel)).toEqual(['Julijske Alpe', 'Kamniško-Savinjske Alpe', 'Pohorje in Kozjak']);
+  await fireEvent.press(answer('Tempo: Hiter'));
+  await fireEvent.press(answer('Dolžina pohoda: Krajši, do 2 h'));
+  await fireEvent.press(answer('Izkušnje: Malo'));
+  await fireEvent.press(area('Julijske Alpe')); await fireEvent.press(area('Pohorje in Kozjak'));
   expect(cloud.saveProfile).not.toHaveBeenCalled();
-  await fireEvent.press(screen.getByRole('button', {name: 'Končaj'}));
-  expect(await screen.findByTestId('onboarding-done')).toBeTruthy();
-  expect(lastSaved()).toMatchObject({onboarding: {status: 'completed'}, homeRegion: 'gorenjska', preferredAreas: ['julijske-alpe', 'pohorje-kozjak'],
-    experience: 'beginner', pace: 'brisk', hikeLength: 'short'});
-  // Done previews real catalogue routes with sourced reasons; the app stays hidden until the user leaves Done.
-  expect(screen.getByText('Ojstrica')).toBeTruthy();
-  expect(screen.getByText(/Rad hodiš tod: Julijske Alpe/)).toBeTruthy();
-  expect(screen.queryByText('APP-READY')).toBeNull();
-  await fireEvent.press(screen.getByRole('button', {name: 'Odpri Walkie'}));
+  const finish = screen.getByRole('button', {name: 'Končaj'});
+  await act(async () => {finish.props.onClick({}); finish.props.onClick({});}); // a double tap
   expect(await screen.findByText('APP-READY')).toBeTruthy();
+  expect(cloud.saveProfile).toHaveBeenCalledTimes(1);
+  expect(lastSaved()).toMatchObject({onboarding: {status: 'completed'}, homeRegion: null, preferredAreas: ['julijske-alpe', 'pohorje-kozjak'],
+    experience: 'beginner', pace: 'brisk', hikeLength: 'short'});
 });
 
-test('F5P: skipping midway keeps the answers already given', async () => {
+test('UI7 AC4: a second tap removes an answer; a removed pace is the usual one again', async () => {
   cloud.fetchProfile.mockResolvedValue({kind: 'missing'});
   await mountGate();
-  await fireEvent.press(await screen.findByRole('button', {name: 'Začniva'}));
-  await press('region-podravska');
-  await press('onboarding-primary');
-  await fireEvent.press(screen.getByRole('button', {name: 'Preskoči vse'}));
+  await waitFor(() => onlyScreen());
+  for (const name of ['Tempo: Počasen', 'Dolžina pohoda: Cel dan, nad 5 h', 'Izkušnje: Veliko']) {
+    await fireEvent.press(answer(name)); expect(answer(name).props.accessibilityState).toMatchObject({selected: true});
+    await fireEvent.press(answer(name)); expect(answer(name).props.accessibilityState).toMatchObject({selected: false});
+  }
+  expect(answer('Tempo: Običajen').props.accessibilityState).toMatchObject({selected: true});
+  await fireEvent.press(area('Julijske Alpe')); await fireEvent.press(area('Julijske Alpe'));
+  await press('Končaj');
+  await screen.findByText('APP-READY');
+  expect(lastSaved()).toMatchObject({preferredAreas: [], experience: null, pace: null, hikeLength: null});
+});
+
+test('UI7 AC3: skipping keeps the answers already given', async () => {
+  cloud.fetchProfile.mockResolvedValue({kind: 'missing'});
+  await mountGate();
+  await waitFor(() => onlyScreen());
+  await fireEvent.press(area('Pohorje in Kozjak'));
+  await press('Preskoči');
   expect(await screen.findByText('APP-READY')).toBeTruthy();
-  expect(lastSaved()).toMatchObject({onboarding: {status: 'skipped'}, homeRegion: 'podravska', preferredAreas: []});
+  expect(lastSaved()).toMatchObject({onboarding: {status: 'skipped'}, preferredAreas: ['pohorje-kozjak']});
+});
+
+test('UI7 AC6: an area answered earlier stays until it is removed, and at most three can be chosen', async () => {
+  const save = jest.fn<(...args: unknown[]) => Promise<void>>().mockResolvedValue(undefined);
+  await render(<SafeAreaProvider initialMetrics={metrics}><WalkingStyleScreen initial={{...emptyAnswers(), preferredAreas: ['karavanke', 'severovzhod', 'julijske-alpe']}} onSave={save} onClose={jest.fn()} /></SafeAreaProvider>);
+  expect(area('Pohorje in Kozjak').props.accessibilityState).toMatchObject({disabled: true});
+  expect(screen.getByText('Izbereš lahko do 3 območja.')).toBeTruthy();
+  await fireEvent.press(area('Karavanke'));
+  // A wrong tap can be undone: the removed area stays on the screen.
+  expect(area('Karavanke').props.accessibilityState).toMatchObject({checked: false, disabled: false});
+  await fireEvent.press(area('Pohorje in Kozjak'));
+  await press('Shrani');
+  expect(save).toHaveBeenCalledWith(expect.objectContaining({preferredAreas: ['severovzhod', 'julijske-alpe', 'pohorje-kozjak']}), 'completed');
+});
+
+test('UI7 AC12: with large text or on a narrow screen the answers stand one below the other', async () => {
+  const direction = () => screen.getAllByLabelText(/^Tempo: /)[0]!.parent!.props.style;
+  const node = <SafeAreaProvider initialMetrics={metrics}><WalkingStyleScreen initial={emptyAnswers()} onSave={async () => {}} /></SafeAreaProvider>;
+  const view = await render(node);
+  expect(JSON.stringify(direction())).not.toContain('"column"');
+  await act(async () => {Dimensions.set({window: {...originalWindow, width: 390, fontScale: 2}});});
+  await view.rerender(node);
+  expect(JSON.stringify(direction())).toContain('"column"');
 });
 
 test('F5P AC5 (E3): a read error never shows onboarding and never blocks the app', async () => {
@@ -113,7 +130,7 @@ test('F5P AC5 (E3): a read error never shows onboarding and never blocks the app
   await mountGate();
   expect(await screen.findByText('APP-READY')).toBeTruthy();
   expect(ctx!.status).toBe('unknown');
-  expect(screen.queryByText('Začniva')).toBeNull();
+  expect(screen.queryByTestId('walking-style')).toBeNull();
   expect(cloud.saveProfile).not.toHaveBeenCalled();
 });
 
@@ -127,14 +144,14 @@ test('F5P AC5: a hanging read opens the app after the loading limit, and a late 
   expect(screen.getByText('APP-READY')).toBeTruthy();
   await act(async () => {answer({kind: 'missing'});});
   expect(screen.getByText('APP-READY')).toBeTruthy();
-  expect(screen.queryByText('Začniva')).toBeNull();
+  expect(screen.queryByTestId('walking-style')).toBeNull();
 });
 
 test('F5P AC6 (E4): a failed save still opens the app; the device copy is pending and is retried', async () => {
   cloud.fetchProfile.mockResolvedValue({kind: 'missing'});
   cloud.saveProfile.mockRejectedValue(new Error('offline'));
   await mountGate();
-  await fireEvent.press(await screen.findByRole('button', {name: 'Preskoči za zdaj'}));
+  await fireEvent.press(await screen.findByRole('button', {name: 'Preskoči'}));
   expect(await screen.findByText('APP-READY')).toBeTruthy();
   await waitFor(() => expect(ctx!.pending).toBe(true));
   const stored = JSON.parse((await AsyncStorage.getItem('walkie-f5p:alice:profile'))!);
@@ -157,10 +174,11 @@ test('F5P: the device copy is used immediately (offline launch) and a newer remo
 });
 
 test('F5P AC17: profiles and caches are isolated per account', async () => {
-  await AsyncStorage.setItem('walkie-f5p:alice:profile', JSON.stringify({profile: profile({homeRegion: 'gorenjska'}), pending: false}));
+  await AsyncStorage.setItem('walkie-f5p:alice:profile', JSON.stringify({profile: profile({pace: 'brisk'}), pending: false}));
   cloud.fetchProfile.mockResolvedValue({kind: 'missing'});
   await mountGate('bob');
-  expect(await screen.findByText('Živjo, Ana!')).toBeTruthy();
+  expect(await screen.findByText('Kako hodiš?')).toBeTruthy();
+  expect(answer('Tempo: Običajen').props.accessibilityState).toMatchObject({selected: true});
   expect(cloud.fetchProfile).toHaveBeenLastCalledWith('bob');
 });
 
@@ -180,32 +198,26 @@ async function mountHome(answers: Partial<HikerAnswers> | null) {
 }
 
 test('F5P AC12/AC13: Home features the best personal match and explains why', async () => {
-  await mountHome({homeRegion: 'gorenjska', preferredAreas: ['julijske-alpe'], hikeLength: 'short'});
-  await waitFor(() => expect(screen.getByRole('button', {name: 'Podrobnosti: Ojstrica'}).props.accessibilityValue.text).toMatch(/Predlagano: Rad hodiš tod: Julijske Alpe/));
-  expect(screen.getByText('Rad hodiš tod: Julijske Alpe')).toBeTruthy();
+  await mountHome({preferredAreas: ['julijske-alpe'], hikeLength: 'short'});
+  await waitFor(() => expect(screen.getByRole('button', {name: 'Podrobnosti: Ojstrica'}).props.accessibilityValue.text).toMatch(/Predlagano: Tvoje območje: Julijske Alpe/));
+  expect(screen.getByText('Tvoje območje: Julijske Alpe')).toBeTruthy();
   expect(screen.getAllByRole('button', {name: /^Podrobnosti:/})).toHaveLength(4);
 });
 
-test('F5P AC14: a region without routes and choices without matches fall back to general recommendations', async () => {
-  await mountHome({homeRegion: 'pomurska'});
+test('F5P AC14: choices without matches fall back to general recommendations', async () => {
+  await mountHome({preferredAreas: ['severovzhod']});
   expect(screen.getByText('Izpostavljena pot')).toBeTruthy();
   expect(screen.getAllByRole('button', {name: /^Podrobnosti:/})).toHaveLength(4);
-  expect(screen.queryByText(/V tvoji regiji|Rad hodiš tod/)).toBeNull();
+  expect(screen.queryByText(/Tvoje območje|kot želiš/)).toBeNull();
 });
 
-test('F5P AC7: Profile edits one answer at a time and reset keeps the record', async () => {
-  cloud.fetchProfile.mockResolvedValue({kind: 'found', data: profile({pace: 'relaxed', experience: 'regular'})});
-  await mountGate('alice', <><Probe /><HikerProfileCard /></>);
-  await fireEvent.press(await screen.findByRole('button', {name: 'Običajni tempo: Počasen · približno +25 % časa'}));
-  expect(await screen.findByTestId('onboarding-rhythm')).toBeTruthy();
-  await press('pace-brisk');
-  await fireEvent.press(screen.getByRole('button', {name: 'Shrani'}));
-  await waitFor(() => expect(lastSaved()).toMatchObject({pace: 'brisk', experience: 'regular', onboarding: {status: 'completed'}}));
-  expect(await screen.findByRole('button', {name: 'Običajni tempo: Hiter · približno −15 % časa'})).toBeTruthy();
-  jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {buttons?.[1]?.onPress?.();});
-  await fireEvent.press(screen.getByRole('button', {name: 'Ponastavi personalizacijo'}));
-  await waitFor(() => expect(lastSaved()).toMatchObject({pace: null, experience: null, onboarding: {status: 'completed'}}));
-  expect(screen.getByRole('button', {name: 'Odgovori na uvodna vprašanja'})).toBeTruthy();
+test('UI7 AC5: a home region from an earlier version is read, changes nothing and is gone after the next save', async () => {
+  cloud.fetchProfile.mockResolvedValue({kind: 'found', data: {...profile({pace: 'brisk'}), homeRegion: 'gorenjska'}});
+  await mountGate();
+  await screen.findByText('APP-READY');
+  await waitFor(() => expect(ctx!.profile).toMatchObject({homeRegion: null, pace: 'brisk'}));
+  await act(async () => {await ctx!.save(ctx!.answers, 'completed');});
+  expect(lastSaved()).toMatchObject({homeRegion: null, pace: 'brisk'});
 });
 
 // ---------- planning seeds (D4) ----------

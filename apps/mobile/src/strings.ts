@@ -311,3 +311,33 @@ export const detailsStrings = {
   invalid: {title: 'Poti ni mogoče odpreti', text: 'Zapis poti ni prestal preverjanja. Poskusi znova.'},
   offlineTitle: 'Pot potrebuje povezavo', unknown: {title: 'Pot ni na voljo', text: 'Te poti ni v trenutnem katalogu. Vrni se in izberi drugo pot.'},
 };
+
+// UI7 (docs/product/UI7_VSTOP_IN_PROFIL.md). No text here may address only men or only women.
+export const authStrings = {
+  tagline: 'Pohodi po Sloveniji', google: 'Nadaljuj z Googlom', email: 'Nadaljuj z e-pošto', back: 'Nazaj', loading: 'Pripravljamo tvojo pot …',
+  titles: {login: 'Prijava', register: 'Ustvari račun', reset: 'Pozabljeno geslo'}, submit: {login: 'Prijavi se', register: 'Ustvari račun', reset: 'Pošlji povezavo'},
+  name: 'Ime', address: 'E-pošta', password: 'Geslo', newPassword: 'Geslo, vsaj 8 znakov', showPassword: 'Pokaži geslo', hidePassword: 'Skrij geslo', forgot: 'Pozabljeno geslo?',
+  resetLead: 'Na tvoj naslov pošljemo povezavo, s katero nastaviš novo geslo.',
+  resetSent: 'Če račun s tem naslovom obstaja, je povezava za novo geslo na poti. Preveri tudi neželeno pošto.',
+  nameInvalid: 'Ime naj vsebuje od 1 do 80 znakov.', registerInvalid: 'Vnesi ime (do 80 znakov) in geslo z vsaj 8 znaki.',
+  nameLater: 'Račun je ustvarjen, ime pa ni shranjeno. Dodaš ga lahko v profilu.', nameSaved: 'Ime je shranjeno.', deleted: 'Račun je izbrisan.',
+};
+export const profileStrings = {
+  // "Kako hodiš?"
+  walking: 'Kako hodiš?', why: 'Po tem razvrstimo predloge in nastavimo tempo novih načrtov.', pace: 'Tempo', length: 'Dolžina pohoda', experience: 'Izkušnje', where: 'Kje najraje?',
+  skip: 'Preskoči', finish: 'Končaj', save: 'Shrani', close: 'Zapri', areaLimit: (max: number) => `Izbereš lahko do ${max} območja.`,
+  // "Profil"
+  title: 'Profil', noName: 'Tvoj račun', avatar: 'Profilna fotografija', lengthShort: 'Dolžina', areas: 'Območja', unset: 'Ni izbrano',
+  pending: 'Odgovori so shranjeni na telefonu. V račun se prenesejo, ko bo povezava.',
+  privacy: 'Zasebnost', sources: 'Viri in licence', remote: 'Poti s spleta', logout: 'Odjava', remove: 'Izbriši račun', linkFailed: 'Povezave ni mogoče odpreti.',
+  // "Račun"
+  account: 'Račun', saveName: 'Shrani ime', signedInWith: (ways: string) => `Prijava: ${ways}`, ways: {google: 'Google', password: 'e-pošta in geslo'},
+  newPassword: 'Pošlji povezavo za novo geslo',
+};
+export const deletionStrings = {
+  title: 'Izbriši račun', what: 'Izbrisali bomo:', items: ['račun in odgovore iz »Kako hodiš?«', 'načrte in shranjene poti', 'opravljene pohode in posnete sledi na tem telefonu'],
+  final: 'Tega ni mogoče razveljaviti. Datoteke PDF, ki jih imaš shranjene drugje, ostanejo.', hike: 'Pohod še ni zaključen. Najprej ga zaključi ali zavrzi, nato lahko izbrišeš račun.',
+  confirmPassword: 'Za potrditev vnesi geslo.', confirmGoogle: 'Za potrditev se še enkrat prijavi z Googlom.', byPassword: 'Izbriši račun', byGoogle: 'Potrdi z Googlom in izbriši',
+  wrongPassword: 'Geslo ni pravilno.', passwordMissing: 'Vnesi geslo.',
+  running: 'Brišem račun …', stay: 'Ne zapiraj aplikacije.', failedTitle: 'Račun še ni izbrisan', failed: 'Račun še obstaja, del podatkov v oblaku pa je morda že izbrisan.', retry: 'Poskusi znova', leave: 'Nazaj v aplikacijo',
+};

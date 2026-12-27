@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { formatHikingDistance, formatHikingDuration, formatSlovenianNumber, labelFromPlace, placeSearchFocus, routeFigures, type GeoPoint, type PlaceCandidate, type PointLabel } from '@walkie/shared';
+import { formatHikingDistance, formatHikingDuration, formatSlovenianNumber, labelFromPlace, routeFigures, startingArea, type GeoPoint, type PlaceCandidate, type PointLabel } from '@walkie/shared';
 import { NumberPin } from '../components/MapPins';
 import { AboutRouteSheet, LineTapSheet, PointSheet, StopsSheet } from '../components/NewRouteSheets';
 import { PlaceSearch } from '../components/PlaceSearch';
@@ -20,7 +20,7 @@ import { useAutoCalculate } from '../use-auto-calculate';
 import { usePlaceSearch } from '../use-place-search';
 import type { RouteDraftSession } from '../use-route-draft';
 
-const SLOVENIA = {latitude: 46.15, longitude: 14.8};
+const SLOVENIA = {latitude: 46.15, longitude: 14.8, latitudeDelta: 1.6, longitudeDelta: 2.5};
 type Open = {kind: 'search'} | {kind: 'point'; index: number} | {kind: 'line'; point: GeoPoint; options: InsertionOption[]} | {kind: 'stops'} | {kind: 'about'};
 /** Outcome of the last action on the points. It goes away with the next change. */
 type Notice = {text: string; beforeEnd?: boolean};
@@ -33,14 +33,11 @@ export function NewRouteScreen({session, active, onBack, onNext, onView3D}: {
   useAutoCalculate(session, active);
   const insets = useSafeAreaInsets();
   const {height} = useWindowDimensions();
-  // F5P D7: a new map starts at the home region of the profile, otherwise it shows all of Slovenia.
-  const homeRegion = useOptionalHikerProfile()?.profile?.homeRegion ?? null;
+  // UI7 §4: a new map starts at the one chosen area, otherwise it shows all of Slovenia.
+  const area = startingArea(useOptionalHikerProfile()?.answers.preferredAreas ?? []);
   const map = useRef<MapView>(null);
   const mapHeight = useRef(Math.round(height * 0.5));
-  const [initial] = useState<MapRegion>(() => {
-    const centre = placeSearchFocus(SLOVENIA, SLOVENIA, homeRegion);
-    return centre.latitude === SLOVENIA.latitude && centre.longitude === SLOVENIA.longitude ? {...SLOVENIA, latitudeDelta: 1.6, longitudeDelta: 2.5} : {...centre, latitudeDelta: 0.5, longitudeDelta: 0.7};
-  });
+  const [initial] = useState<MapRegion>(() => area ?? SLOVENIA);
   const viewport = useRef<MapRegion>(initial);
   // The camera can move only when the map is ready and has a size; right after it is mounted either can come first.
   const [mapReady, setMapReady] = useState(false), [laidOut, setLaidOut] = useState(false), ready = mapReady && laidOut;
