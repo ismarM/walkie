@@ -1,6 +1,6 @@
 # UI5 — one route details screen
 
-Status: **Approved 2026-12-27, with Walkie's times for the two verified trails. Built; iPhone check pending.**
+Status: **Approved 2026-12-27, with Walkie's times for the two verified trails. Merged as #51 (`efe084c`); iPhone check pending.**
 Verification and iPhone steps: [UI5_VERIFICATION](../testing/UI5_VERIFICATION.md).
 Baseline: `main` @ `c4c7f2f`. Design: [2 Odkrij](../design/openpencil/exports/2-odkrij.jpg) (fifth screen), approved 2026-12-24.
 Builds on: [F6 verified trails](F6_VERIFIED_GPX.md), [F6b trail plans](F6B_CATALOGUE_TRAIL_PLANNING.md), [UI2](UI2_PRIPRAVA.md), [UI4](UI4_VSE_POTI.md).
