@@ -1,5 +1,5 @@
 import { BREAK_STEP_MINUTES, MAX_BREAK_MINUTES, POI_CORRIDOR_METERS, haversineMeters, nearestOnLine, passesNear,
-  type PlannedRoute, type RoutePoi } from '@walkie/shared';
+  type GeoPoint, type PlannedRoute, type RoutePoi } from '@walkie/shared';
 import { MAX_ROUTE_POINTS, currentResult, type DraftPoint, type DraftStop, type RouteDraft, type StopPoi } from './route-draft';
 
 // F4 pure stop logic: where a candidate is inserted, what changes, how far the
@@ -20,12 +20,20 @@ export function candidatesForRoute(items: readonly RoutePoi[], route: PlannedRou
 export type InsertionOption = {insertAt: number; afterIndex: number; alongMeters: number};
 
 /**
+ * UI6: where a tap on the line puts a new point: the leg under the finger. More than one option only where the
+ * route passes there several times; none when the tap is farther than `withinMeters` from the line.
+ */
+export function lineTapOptions(draft: RouteDraft, point: GeoPoint, withinMeters: number): InsertionOption[] {
+  const result = currentResult(draft);
+  return result && passesNear(point, result.plan.route.geometry.coordinates, withinMeters).length ? insertionOptions(draft, point, withinMeters) : [];
+}
+/**
  * Where a candidate can be inserted into the ordered points of the current result:
  * before the end point of the leg whose geometry passes closest. Loops / out-and-back
  * routes can pass the candidate more than once; then several options are returned and
  * the user chooses — the app never guesses silently.
  */
-export function insertionOptions(draft: RouteDraft, poi: Pick<RoutePoi, 'latitude' | 'longitude'>): InsertionOption[] {
+export function insertionOptions(draft: RouteDraft, poi: Pick<RoutePoi, 'latitude' | 'longitude'>, corridorMeters?: number): InsertionOption[] {
   const result = currentResult(draft);
   if (!result || draft.points.length >= MAX_ROUTE_POINTS) return [];
   const route = result.plan.route;
@@ -33,7 +41,7 @@ export function insertionOptions(draft: RouteDraft, poi: Pick<RoutePoi, 'latitud
   const last = coordinates.length - 1;
   const legs = route.legs?.length === draft.points.length - 1 ? route.legs : [{startIndex: 0, endIndex: last}];
   const nearest = nearestOnLine(poi, coordinates);
-  const passes = passesNear(poi, coordinates, Math.max(POI_CORRIDOR_METERS, nearest.distanceMeters + 50));
+  const passes = passesNear(poi, coordinates, corridorMeters ?? Math.max(POI_CORRIDOR_METERS, nearest.distanceMeters + 50));
   const options = new Map<number, InsertionOption>();
   for (const pass of passes.length ? passes : [nearest]) {
     let leg = legs.findIndex(entry => pass.segmentIndex >= entry.startIndex && pass.segmentIndex < entry.endIndex);

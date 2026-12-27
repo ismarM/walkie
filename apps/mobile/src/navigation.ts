@@ -16,14 +16,13 @@ export type ScreenContracts = {
   catalogue: undefined;
   // UI4: "Vse poti", from the search field on Home with the keyboard up.
   discover: DiscoverPreset | undefined;
-  planner: undefined;
-  createRoute: undefined;
-  // source 'createRoute' shows the Create Route draft's current calculation (F3).
-  // Without routeId the 3D preview shows the planning session's calculation;
-  // with routeId it shows that route's associated plan or cached ORS preview.
-  navigationPreview: {routeId?: string} | {source: 'createRoute'} | undefined;
-  // UI2: "Priprava" of the Planner's calculation, the Create draft, or a plan on a catalogue route's own line (F6b).
-  preparation: {plan: 'planner'; planRevision: number} | {plan: 'create'} | {plan: 'trail'; routeId: string};
+  // UI6: "Nova pot", the one planning screen.
+  newRoute: undefined;
+  // Without routeId the 3D preview shows the current calculation of "Nova pot";
+  // with routeId it shows that route's own line or cached ORS preview.
+  navigationPreview: {routeId: string} | undefined;
+  // UI2: "Priprava" of the route in "Nova pot", or a plan on a catalogue route's own line (F6b).
+  preparation: {plan: 'create'} | {plan: 'trail'; routeId: string};
   routeDetails: {routeId: string; source?: 'server' | 'catalogue'};
 };
 export type MountedScreens = ScreenContracts;
@@ -39,7 +38,7 @@ export function destinationAction(destination: Destination) {
 
 // Navigation state is not domain data; validate restored/injected route references.
 export function readDestination(route: {name: string; params?: unknown}): Destination {
-  if (route.name === 'hike' || route.name === 'profile' || route.name === 'home' || route.name === 'planner' || route.name === 'catalogue' || route.name === 'createRoute') return {name: route.name, params: undefined};
+  if (route.name === 'hike' || route.name === 'profile' || route.name === 'home' || route.name === 'catalogue' || route.name === 'newRoute') return {name: route.name, params: undefined};
   if (route.name === 'savedPlans') {
     if (route.params === undefined || route.params === null) return {name: 'savedPlans', params: undefined};
     const {tab, ...extra} = Object(route.params) as {tab?: unknown};
@@ -55,10 +54,6 @@ export function readDestination(route: {name: string; params?: unknown}): Destin
   }
   if (route.name === 'navigationPreview') {
     if (route.params === undefined || route.params === null) return {name: 'navigationPreview', params: undefined};
-    if (typeof route.params === 'object' && 'source' in route.params && route.params.source === 'createRoute' &&
-        Object.keys(route.params).length === 1) {
-      return {name: 'navigationPreview', params: {source: 'createRoute'}};
-    }
     if (typeof route.params === 'object' && 'routeId' in route.params && validRouteId(route.params.routeId)) {
       return {name: 'navigationPreview', params: {routeId: route.params.routeId}};
     }
@@ -77,14 +72,13 @@ export function readDestination(route: {name: string; params?: unknown}): Destin
   throw new Error('Invalid navigation destination.');
 }
 
-/** Exactly one of the three plan kinds with its own identifier; anything else is rejected. */
+/** Exactly one of the two plan kinds with its own identifier; anything else is rejected. */
 function readPreparation(params: unknown): ScreenContracts['preparation'] | null {
   if (typeof params !== 'object' || params === null) return null;
-  const {plan, planRevision, routeId, ...extra} = params as Record<string, unknown>;
+  const {plan, routeId, ...extra} = params as Record<string, unknown>;
   if (Object.keys(extra).length) return null;
-  if (plan === 'create') return planRevision === undefined && routeId === undefined ? {plan} : null;
-  if (plan === 'trail') return planRevision === undefined && validRouteId(routeId) ? {plan, routeId} : null;
-  return plan === 'planner' && routeId === undefined && typeof planRevision === 'number' && Number.isSafeInteger(planRevision) && planRevision >= 0 ? {plan, planRevision} : null;
+  if (plan === 'create') return routeId === undefined ? {plan} : null;
+  return plan === 'trail' && validRouteId(routeId) ? {plan, routeId} : null;
 }
 function validRouteId(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0 && value.length <= 100 && value.trim() === value;

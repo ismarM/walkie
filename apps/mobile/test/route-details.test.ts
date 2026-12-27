@@ -1,15 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { homeRoutes } from '../src/home-routes';
-import { plannerHandoff, planningSelectionKey, resolveRouteDetails, supportedPreset, type PlanningReference } from '../src/route-details';
+import { resolveRouteDetails, supportedPreset } from '../src/route-details';
 
 const storzic = homeRoutes[1]!;
-const empty: PlanningReference = {selectedRoute:null,start:null,end:null,date:'2028-02-29',plan:null,plannedHike:null,planRevision:0,loading:false};
-// Synthetic test response, never a published trace.
-const response = {route:{distanceMeters:2400,durationSeconds:4020,elevationGainMeters:1016,geometry:{type:'LineString' as const,coordinates:[[14,46],[15,47]] as [number,number][]}},
-  weather:{status:'unavailable' as const,samples:[]},pointsOfInterest:{status:'unavailable' as const,items:[]},warnings:[]};
-const selected = {...empty,selectedRoute:storzic,start:storzic.preset!.start,end:storzic.preset!.end};
-const planned: PlanningReference = {...selected,planRevision:5,plan:response,plannedHike:{start:selected.start,end:selected.end,date:selected.date}};
 
 test('M2B B1: exact stable catalogue IDs resolve, unknown and malformed values never fall back', () => {
   for (const route of homeRoutes) {
@@ -25,23 +19,9 @@ test('M2B B1: exact stable catalogue IDs resolve, unknown and malformed values n
   assert.equal(sparse.summitMeters,611);
 });
 
-test('M2B B4: preset handoff protects drafts/results and resumes the same selection without invalidation', () => {
-  assert.equal(plannerHandoff(storzic,empty),'apply');
-  assert.equal(plannerHandoff(storzic,{...empty,start:{latitude:46,longitude:14}}),'confirm');
-  assert.equal(plannerHandoff(storzic,{...empty,plan:response}),'confirm');
-  assert.equal(plannerHandoff(storzic,{...empty,loading:true}),'confirm');
-  assert.equal(plannerHandoff(storzic,selected),'resume');
-  assert.equal(plannerHandoff(storzic,planned),'resume');
-  assert.equal(plannerHandoff(homeRoutes[3]!,planned),'confirm');
-  assert.equal(plannerHandoff(homeRoutes[2]!,planned),'manual');
+test('M2B B4, UI6 §5: only two valid, different sourced points can start a route', () => {
+  assert.equal(supportedPreset(storzic),storzic.preset);
+  assert.equal(supportedPreset(homeRoutes[2]!),null);
   assert.equal(supportedPreset({...storzic,preset:{...storzic.preset!,start:{latitude:NaN,longitude:14}}}),null);
   assert.equal(supportedPreset({...storzic,preset:{...storzic.preset!,end:storzic.preset!.start}}),null);
-});
-
-test('M2B B4: replacement snapshot changes with revision, inputs, date and selected catalogue ID', () => {
-  const key = planningSelectionKey(planned);
-  for (const changed of [{planRevision:6},{date:'2028-03-01'},{start:null},{end:null},{selectedRoute:null}]) {
-    assert.notEqual(planningSelectionKey({...planned,...changed}),key);
-  }
-  assert.equal(planningSelectionKey({...planned,loading:true}),key);
 });

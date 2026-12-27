@@ -1,36 +1,39 @@
 import React from 'react';
 import {test,expect,jest} from '@jest/globals';
 import {Alert} from 'react-native';
-import {renderHook,render,act,fireEvent,screen,waitFor} from '@testing-library/react-native';
+import {render,act,fireEvent,screen,waitFor} from '@testing-library/react-native';
 import {SavedPlanSchema} from '@walkie/shared';
-import {usePlanningSession} from '../src/use-planning-session';
-import {SavedPlansHarness, deletePlan, storedPlans} from './my-routes-harness';
+import {SavedPlansHarness, deletePlan, draft, savePlan, storedPlans} from './my-routes-harness';
 import {PlansStoreProvider} from '../src/saved/PlansStoreProvider';
 const start={latitude:46,longitude:14},end={latitude:47,longitude:15};
 const saved=SavedPlanSchema.parse({id:'original',name:'Original',routeId:null,geometrySource:'openrouteservice',orderedWaypoints:[start,end],departureDateTime:null,plannedStops:[],revision:1,lastModified:'2026-11-23T10:00:00.000Z',request:{start,end,date:'2026-11-24'},results:{route:{distanceMeters:1000,durationSeconds:600,geometry:{type:'LineString',coordinates:[[14,46],[15,47]]}},weather:{status:'unavailable',samples:[]},pointsOfInterest:{status:'unavailable',items:[]},warnings:[]}});
-test('save, list, open/edit and delete use the real planning session and durable store',async()=>{
- const hook=await renderHook(()=>usePlanningSession());
- await act(async()=>hook.result.current.restore(saved));
+test('save, list, open and delete use the real session of "Nova pot" and the durable store; an old "Načrtovalnik" plan opens in it (UI6 AC8)',async()=>{
  const open=jest.fn();
- const view=await render(<PlansStoreProvider uid="screen-user"><SavedPlansHarness session={hook.result.current} onOpenPlanner={open} /></PlansStoreProvider>);
+ const view=await render(<PlansStoreProvider uid="screen-user"><SavedPlansHarness onOpenCreate={open} /></PlansStoreProvider>);
  await waitFor(()=>expect(screen.getByText('Sinhronizirano')).toBeTruthy());
- await fireEvent.changeText(screen.getByLabelText('Ime načrta'),'Testni pohod');
- await fireEvent.press(screen.getByRole('button', {name: 'Shrani v Moje poti'}));
- await waitFor(()=>expect(screen.getByText('Shranjeno v Moje poti (različica 1).')).toBeTruthy());
- expect(screen.getByText('Torek, 24. 11. 2026')).toBeTruthy();
- await fireEvent.press(screen.getByRole('button', {name: 'Shrani spremembe'}));
- await waitFor(()=>expect(screen.getByText('Shranjeno v Moje poti (različica 2).')).toBeTruthy());
- expect(storedPlans()).toEqual(['Testni pohod v2']);
+ await act(async()=>draft.start({points:[start,end],plan:saved.results}));
+ await savePlan('Shrani v Moje poti','Testni pohod');
+ await waitFor(()=>expect(screen.getByText('Načrt je shranjen.')).toBeTruthy());
+ expect(storedPlans()).toEqual(['Testni pohod v1']);
+ await act(async()=>draft.schedule.patch({pace: 'brisk'}));
+ await savePlan('Shrani spremembe');
+ await waitFor(()=>expect(storedPlans()).toEqual(['Testni pohod v2']));
+ await act(async()=>draft.start());
  const alert=jest.spyOn(Alert,'alert').mockImplementation(()=>{});
- await fireEvent.press(screen.getByRole('button', {name: 'Priprava: Testni pohod'}));
- expect(open).not.toHaveBeenCalled();
- await act(async()=>alert.mock.calls[0][2]![1].onPress?.());
- expect(open.mock.calls).toEqual([[false]]);   // "Priprava", not the editor
- expect(hook.result.current.plan).toEqual(saved.results);
- expect(hook.result.current.plannedHike).toEqual(saved.request);
+ await fireEvent.press(screen.getByRole('button', {name: /^Priprava: Testni pohod/}));
+ expect(open.mock.calls).toEqual([[false]]);   // "Priprava", not "Nova pot"
+ expect(draft.result?.plan).toEqual(saved.results);
+ expect(draft.draft.points.map(entry=>entry.point)).toEqual([start,end]);
+ expect(draft.schedule.state.pace).toBe('brisk');
  await deletePlan('Testni pohod',alert,act);
  expect(alert).toHaveBeenLastCalledWith('Izbrišem načrt?','Testni pohod',expect.any(Array));
- await waitFor(()=>expect(screen.queryByRole('button',{name:'Priprava: Testni pohod'})).toBeNull());
+ await waitFor(()=>expect(screen.queryByRole('button',{name:/^Priprava: Testni pohod/})).toBeNull());
  expect(storedPlans()).toEqual([]);
- alert.mockRestore(); await view.unmount(); await hook.unmount();
+ // The route stays open and is unsaved work now.
+ expect(draft.draft.origin).toBeNull(); expect(draft.unfinished).toBe(true);
+ // A record exactly as the old "Načrtovalnik" wrote it: no \"editor\" field.
+ expect('editor' in saved).toBe(false);
+ await act(async()=>draft.restore(saved));
+ expect(draft.unfinished).toBe(false); expect(draft.pending).toBe(false); expect(draft.name).toBe('Original');
+ alert.mockRestore(); await view.unmount();
 });

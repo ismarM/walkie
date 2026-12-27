@@ -1,5 +1,8 @@
 # F5S — Location Search (trailheads, huts, peaks, addresses, places)
 
+> **UI6 (2026-12-27):** search is one field over the map of "Nova pot". A result becomes the new end, with one tap to move it before the earlier end; the role buttons
+> for start, end and between are gone, and so is the Planner. See [UI6_NOVA_POT](UI6_NOVA_POT.md).
+
 Status: **APPROVED (D1–D5), IMPLEMENTED and MERGED — PR #17, `main` @ `b6fcb97` (2026-12-06), after the user's iPhone review ("works as expected") and passing CI.**
 Rev. 2 records the approvals, the results of spikes S1–S3 (see the
 [verification record](../testing/LOCATION_SEARCH_VERIFICATION.md)) and the deviations found during implementation (§12).

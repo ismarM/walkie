@@ -51,7 +51,7 @@ Request:
 - Latitude must be between -90 and 90.
 - Longitude must be between -180 and 180.
 - Coordinates must be finite numbers.
-- Start and end must not be identical.
+- Start and end must not be identical, unless the route has a point in between (see F3 below).
 - `date` must be a valid ISO calendar date in YYYY-MM-DD format.
 - Unsupported forecast dates must not produce fabricated weather values.
 - Route availability is determined by the routing provider.
@@ -61,7 +61,7 @@ Request:
 The request may include `"via": [{"latitude": …, "longitude": …}, …]` with 0–8 points.
 ORS receives `[start, ...via, end]` in that order. Validation additionally requires
 that no two **consecutive** points (start, via…, end) are identical; non-consecutive
-revisits are allowed. Requests without `via` behave exactly as before.
+revisits are allowed, so a round route may end at its start over a point in between. Requests without `via` behave exactly as before.
 
 When ORS returns per-segment data, `route.legs` is present:
 
@@ -77,6 +77,15 @@ One leg per pair of consecutive requested points, taken from ORS `segments`, wit
 Legs are contiguous and cover the whole geometry. With `via` points, missing or
 inconsistent segment data is rejected as `503 ROUTING_UNAVAILABLE`; legs are never
 synthesized. Weather and POI enrichment use the returned geometry as before.
+
+### Route only (UI6, optional, backward compatible)
+
+`"routeOnly": true` skips the daily weather and points of interest. No Open-Meteo or Overpass request is made, and both sections are
+`unavailable` with an empty list. `false` or no field behaves exactly as before; any other value is `400 INVALID_REQUEST`. "Nova pot" uses it,
+because it recalculates after every change and shows neither section. The field is never stored in a saved plan. An older server ignores it.
+
+Errors: `404 ROUTE_NOT_FOUND`, `503 ROUTING_UNAVAILABLE` and, since UI6, `429 ROUTING_RATE_LIMITED` when openrouteservice itself answers 429
+(too many routes in a minute). Before UI6 that case was `503 ROUTING_UNAVAILABLE`.
 
 Historical: the former `POST /api/hikes/preparation` accepted only two-point hikes (removed in F5R).
 

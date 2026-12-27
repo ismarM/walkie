@@ -27,9 +27,9 @@ original brief's no-auth/no-database scope.
 |---|---|
 | `auth/AuthProvider.tsx`, `auth/firebase.ts` | Sole identity owner. Firebase JS Auth persists its session through AsyncStorage. Native Google Sign-In supplies a credential to Firebase; email/password also exists. Sign-in is mandatory. |
 | `App.tsx` / React Navigation | Screen history and retained screen hosts. Account UID keys the protected subtree; account changes remount planning/navigation state. |
-| `use-planning-session.ts` | Two-point Planner inputs, date, calculation, errors, request version and selected/saved itinerary identity. Memory only. |
-| `use-route-draft.ts`, `route-draft.ts` | F3 ordered points and current/stale calculation; F4 candidates, detour proposal, selected stops, break durations and undo. Memory only until explicitly saved. |
-| `use-route-preview.ts` | Independent ORS catalogue-preview cache and in-flight requests. It does not own the Planner result and is cleared across authentication boundaries. |
+| `use-route-draft.ts`, `route-draft.ts` | The one planning session behind "Nova pot" (UI6): ordered points, current/stale calculation, the last 10 results, undo steps, link to a photo route, saving; F4 candidates, detour proposal, stops and breaks. Memory only until explicitly saved. |
+| `use-auto-calculate.ts` | UI6: decides only **when** that session calculates by itself (1 s after the last change, at most one start every 3 s, never after an error). |
+| `use-route-preview.ts` | Independent ORS catalogue-preview cache and in-flight requests. It does not own the result of "Nova pot" and is cleared across authentication boundaries. |
 | `PlansStoreProvider`, `saved/use-records.ts` | One plans store per UID. AsyncStorage records + pending outbox survive restarts; direct Firestore reads/transactions synchronize them. Favorites use the same record mechanism through `FavoritesProvider`. |
 | `profile/` (`HikerProfileProvider`, `ProfileGate`, `OnboardingFlow`, `HikerProfileCard`, `cloud.ts`) | F5P hiker profile per UID: Firestore `users/{uid}/profile/hiker` (typed, rule-validated fields) + AsyncStorage cache with pending write. `ProfileGate` in `AuthGate` shows first-run onboarding only on a definitive "no record"; errors never block. Seeds new plans (`usePlanSeed`), personal Home order (`rankHomeRoutes`, `ROUTE_PROFILE_TAGS` in shared) and the place-search bias (`placeSearchFocus`). No backend involvement. |
 | `saved/cloud.ts`, `firestore.rules` | `users/{uid}/plans` and `users/{uid}/favorites`. Version comparison prevents silent cross-device overwrites; rules restrict access by UID. Deleted records use tombstones; payload is serialized validated plan data. |
@@ -40,9 +40,10 @@ client configuration is bundled; it is not a service-account credential.
 
 ## Route-planning data flow
 
-1. Planner or Create validates the selected points/date. Create supports 2–10
-   ordered points. Mobile `src/api.ts` sends `POST /api/hikes/plan` to the bundled
-   `EXPO_PUBLIC_API_URL`, with `start`, `end`, `date` and optional `via` (at most 8).
+1. "Nova pot" validates the points. It supports 2–10 ordered points; only equal
+   neighbours are refused, so a round route is valid. Mobile `src/api.ts` sends `POST /api/hikes/plan` to the bundled
+   `EXPO_PUBLIC_API_URL`, with `start`, `end`, `date`, `routeOnly: true` (UI6) and
+   optional `via` (at most 8).
 The API URL is specifically inlined by `apps/mobile/babel.config.js` from the
 launcher environment. This avoids SDK 58 development dotenv HMR overriding the
 fresh tunnel origin with a stale `.env` value; other public settings retain Expo
@@ -54,7 +55,7 @@ behavior.
    and `elevation: true`. Its deadline is 20 seconds.
 3. API validates/normalizes distance, ORS duration, ascent, geometry and route
    legs. There is no `/api/v2` Walkie endpoint or route snapshot registry.
-4. After routing, `enrichment.ts` requests weather and legacy POIs concurrently,
+4. After routing, unless `routeOnly` is set (the app always sets it), `enrichment.ts` requests weather and legacy POIs concurrently,
    each bounded to 8 seconds. Weather samples start/middle/end with Open-Meteo
    daily values for today through six days ahead (Ljubljana dates). Legacy POIs
    use a 500 m corridor and skip routes over 100 km or 500 vertices.
@@ -101,8 +102,8 @@ resolver (`apps/api/src/timezone`). See [F5 spec](product/F5_SMART_PREPARATION.m
 F5S location search: `POST /api/places/search` (`apps/api/src/places`) merges a bundled OSM gazetteer
 (`apps/api/data/places-si.json`, 13.7k Slovenian peaks/huts/passes/lakes/localities) with the ORS Pelias geocoder (called only when local
 results are thin, for address-like queries or on explicit request), with an in-memory 1 h cache and quota guard. Mobile `use-place-search.ts`
-(debounce, cancellation) feeds `PlaceSearch.tsx`; choosing a result only edits points (`route-draft.ts` `placePoint`/`replacePoint`, labels are not
-part of any fingerprint) and never calculates. Planner point edits keep the displayed route as stale. Optional one-shot "my location" uses
+(debounce, cancellation) feeds `PlaceSearch.tsx`; choosing a result only edits points (`route-draft.ts` `addPoint`/`replacePoint`, labels are not
+part of any fingerprint). Every change of points keeps the displayed route as stale until the new calculation arrives. Optional one-shot "my location" uses
 `expo-location` in the foreground only. See [F5S spec](product/LOCATION_SEARCH.md).
 UI3 PDF export: `apps/mobile/src/export` draws the plan and its map pages as SVG on the phone (`pages.ts`, `map-drawing.ts`, pure functions fed
 by `preparePlan`), shows them in a WebView without scripts and makes the PDF from the same HTML (`export-native.ts`, loaded only when the build
@@ -115,6 +116,10 @@ is still called `discover`. The gRPC catalogue is a separate screen opened from 
 UI5 route details: one `screens/RouteDetailsScreen.tsx` for every route. `route-info.ts` (pure) turns a photo route, a catalogue entry or a loaded
 catalogue route into one `RouteInfo`; `catalogue/PhotoRouteDetails.tsx`, `CatalogueRouteDetails.tsx` and `RemoteRouteDetails.tsx` only load the data.
 Descriptions, checks, sources and licences are in `components/RouteInfoSheet.tsx`. See [UI5 spec](product/UI5_PODROBNOSTI_POTI.md).
+UI6 "Nova pot": one `screens/NewRouteScreen.tsx` replaced the Planner and Create screens. Its sheets are in `components/NewRouteSheets.tsx`, the
+list with drag handles in `RoutePointList.tsx`, and the geometry of taps, visibility and dragging in `new-route-map.ts` (pure). `App.tsx` asks one
+question before any entry replaces unfinished work (`replaceDraft`). Plans of the old Planner (no `editor` field) open in the same session and are
+saved with `editor: 'create'` under the same ID. See [UI6 spec](product/UI6_NOVA_POT.md).
 F6 verified trails: `packages/shared/src/trail/` holds the schema, a pure build/verification pipeline and the
 generated, bundled trails (`VERIFIED_TRAILS`, currently Lovrenška jezera and Storžič), built by `scripts/build-trails.ts`
 from committed OSM/elevation sources in `data/trails/` (`npm run trails:check` in `verify`). Route Details and 3D show a

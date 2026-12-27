@@ -2,10 +2,10 @@ import { z } from 'zod';
 import { orderedRequestPoints, PlannedRouteSchema, toGeoJsonCoordinate, type HikePlanRequest, type PlannedRoute } from '@walkie/shared';
 
 export class RoutingError extends Error {
-  constructor(public readonly code: 'ROUTE_NOT_FOUND' | 'ROUTING_UNAVAILABLE',
+  constructor(public readonly code: 'ROUTE_NOT_FOUND' | 'ROUTING_UNAVAILABLE' | 'ROUTING_RATE_LIMITED',
     public readonly reason: 'missing_key' | 'upstream_http' | 'timeout' | 'network' | 'invalid_response' = 'upstream_http',
     public readonly upstreamStatus?: number) {
-    super(code === 'ROUTE_NOT_FOUND' ? 'No hiking route was found near these points. Try different locations.' : 'Routing is unavailable. Check server configuration or try again later.');
+    super(code === 'ROUTE_NOT_FOUND' ? 'No hiking route was found near these points. Try different locations.' : code === 'ROUTING_RATE_LIMITED' ? 'Too many route requests. Try again in a minute.' : 'Routing is unavailable. Check server configuration or try again later.');
   }
 }
 const number = z.number().finite().nonnegative();
@@ -34,6 +34,8 @@ export function createRouter(apiKey = process.env.ORS_API_KEY, fetcher: typeof f
         body: JSON.stringify({coordinates: points.map(toGeoJsonCoordinate), elevation: true}),
       });
       upstreamStatus = response.status;
+      // UI6: more than 40 routes a minute. The answer may have no JSON body.
+      if (response.status === 429) throw new RoutingError('ROUTING_RATE_LIMITED', 'upstream_http', 429);
       const data: unknown = await response.json();
       if (!response.ok) {
         const error = z.object({error: z.object({code: z.number()})}).safeParse(data);

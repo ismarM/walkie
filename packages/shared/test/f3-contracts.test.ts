@@ -9,6 +9,11 @@ test('F3: via is optional and ordered start, via..., end', () => {
  // A non-consecutive revisit (loop through the start area) remains allowed.
  assert.ok(HikePlanRequestSchema.safeParse({start:A,end:C,via:[B,A,B],date:'2026-11-24'}).success);
 });
+test('UI6 AC5: a round route may end at its start over a point in between; without one, start and end must differ', () => {
+ assert.ok(HikePlanRequestSchema.safeParse({start:A,end:A,via:[B],date:'2026-11-24'}).success);
+ for (const via of [undefined, [], [A]])
+  assert.equal(HikePlanRequestSchema.safeParse({start:A,end:A,via,date:'2026-11-24'}).success, false);
+});
 test('F3: rejects >8 via and consecutive duplicate points', () => {
  const nine = Array.from({length:9}, (_, i) => ({latitude:45 + i / 10, longitude:13}));
  for (const via of [nine, [A], [C], [B,B]])

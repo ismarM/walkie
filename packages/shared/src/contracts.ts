@@ -17,10 +17,13 @@ export const MAX_VIA_POINTS = 8;
 /** Two-point request used where intermediate points are not supported (preparation). */
 export const EndpointHikeRequestSchema = EndpointRequestSchema
   .refine(({start, end}) => !samePoint(start, end), 'Start and end must differ.');
+// UI6: a route may end where it started, but only over a point in between; two equal neighbours cannot be routed.
 export const HikePlanRequestSchema = EndpointRequestSchema.extend({via: z.array(GeoPointSchema).max(MAX_VIA_POINTS).optional()})
-  .refine(({start, end}) => !samePoint(start, end), 'Start and end must differ.')
   .refine(request => orderedRequestPoints(request).every((point, index, all) => index === 0 || !samePoint(point, all[index - 1]!)),
     'Consecutive points must differ.');
+// UI6: "Nova pot" recalculates after every change and shows neither the daily weather nor the points of interest of this answer.
+// The flag belongs to the request only: HikePlanRequestSchema drops it, so it is never stored in a plan.
+export const PlanOptionsSchema = z.object({routeOnly: z.boolean().optional()});
 /** Routing order: start, every via point in order, end. */
 export function orderedRequestPoints(request: {start: GeoPoint; end: GeoPoint; via?: GeoPoint[] | undefined}): GeoPoint[] {
   return [request.start, ...(request.via ?? []), request.end];
@@ -58,7 +61,7 @@ export const HikingWarningSchema = z.object({code: z.string(), severity: z.enum(
 // F5 (additive): IANA zone of every ordered point (start, via…, end), resolved from coordinates on the server.
 export const HikePlanResponseSchema = z.object({route: PlannedRouteSchema, weather: WeatherResultSchema, pointsOfInterest: PointsOfInterestResultSchema, warnings: z.array(HikingWarningSchema),
   waypointTimeZones: z.array(TimeZoneIdSchema).min(2).max(MAX_VIA_POINTS + 2).optional()});
-export const ApiErrorSchema = z.object({error: z.object({code: z.enum(['INVALID_REQUEST', 'ROUTE_NOT_FOUND', 'ROUTING_UNAVAILABLE', 'INTERNAL_ERROR',
+export const ApiErrorSchema = z.object({error: z.object({code: z.enum(['INVALID_REQUEST', 'ROUTE_NOT_FOUND', 'ROUTING_UNAVAILABLE', 'ROUTING_RATE_LIMITED', 'INTERNAL_ERROR',
   // F5R: forecast rate limit. PREPARATION_RATE_LIMITED is the pre-F5R name, still accepted from an older API.
   'FORECAST_RATE_LIMITED', 'PREPARATION_RATE_LIMITED', 'FORECAST_UNAVAILABLE', 'PLACES_RATE_LIMITED', 'PLACES_UNAVAILABLE', 'MAP_RATE_LIMITED']), message: z.string()})});
 export const HealthResponseSchema = z.object({status: z.literal('ok')});

@@ -11,7 +11,7 @@ import type { ExportSource } from '../src/export/export-plan';
 import { requestMapArea } from '../src/export/map-area-api';
 import { PackingProgressProvider } from '../src/packing-progress';
 import { usePlanSchedule } from '../src/plan-schedule';
-import { CreatePreparation, PlannerPreparation } from '../src/preparation/OrsPreparation';
+import { CreatePreparation } from '../src/preparation/OrsPreparation';
 import { PreparationScreen, type PreparationScreenProps } from '../src/preparation/PreparationScreen';
 import { PlansStoreProvider } from '../src/saved/PlansStoreProvider';
 import { TrailPreparation } from '../src/trail/TrailPreparation';
@@ -99,15 +99,13 @@ test('AC5: without relief or without any map the export still works and says so'
   await fireEvent.press(screen.getByRole('button', {name: 'Shrani ali deli PDF'})); await waitFor(() => expect(share).toHaveBeenCalled());
 });
 
-test('AC1: Planner and Create plans hand over the calculated line', async () => {
+test('AC1: a route from "Nova pot" hands over the calculated line and the names of its points', async () => {
   const plan = {route: {geometry: {type: 'LineString', coordinates: own.line}, legs: []}};
-  function Planner() { const schedule = usePlanSchedule(); return <SafeAreaProvider initialMetrics={metrics}><PlannerPreparation active onBack={() => {}} onStartHike={() => {}} session={{schedule, plan, selectedPlanRoute: routeSnapshot(), selectedRoute: null, stale: false, plannedHike: null, startLabel: {name: 'Bled'}, endLabel: null} as never} plannerSave={{...saved, editing: null} as never} /></SafeAreaProvider>; }
   function Create() { const schedule = usePlanSchedule(); return <SafeAreaProvider initialMetrics={metrics}><CreatePreparation active onBack={() => {}} onStartHike={() => {}} store={{ready: true, busy: false} as never}
-    session={{schedule, result: {plan}, selectedRoute: routeSnapshot(), name: 'Moja pot', dirty: false, saveState: {kind: 'idle'}, setName: () => {}, draft: {origin: null, date: null, stops: [], points: own.line.map((_, i) => ({id: String(i), label: null}))}} as never} /></SafeAreaProvider>; }
-  for (const [App, text] of [[Planner, 'Bled'], [Create, 'Moja pot']] as const) {
-    const view = await render(<App />); await fireEvent.press(openButton()); await waitFor(() => expect(screen.getByTestId('export-preview')).toBeTruthy());
-    expect(html()).toContain(text); expect(html()).toContain('data-part="route"'); await act(async () => { view.unmount(); });
-  }
+    session={{schedule, result: {plan}, selectedRoute: routeSnapshot(), name: 'Moja pot', dirty: false, saveState: {kind: 'idle'}, setName: () => {}, draft: {origin: null, date: null, stops: [], points: own.line.map((_, i) => ({id: String(i), label: i === 0 ? {name: 'Bled'} : null}))}} as never} /></SafeAreaProvider>; }
+  const view = await render(<Create />); await fireEvent.press(openButton()); await waitFor(() => expect(screen.getByTestId('export-preview')).toBeTruthy());
+  for (const text of ['Moja pot', 'Bled', 'data-part="route"']) expect(html()).toContain(text);
+  await act(async () => { view.unmount(); });
 });
 test('AC1/AC8: a catalogue plan brings its heights, "Nepregledano" and, after it was read, its warning', async () => {
   const root = join(__dirname, '../../../catalogue/v1'), version = JSON.parse(readFileSync(join(root, 'manifest.json'), 'utf8')).catalogueVersion as string;

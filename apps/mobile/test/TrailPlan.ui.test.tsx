@@ -14,7 +14,6 @@ import { PackingProgressProvider } from '../src/packing-progress';
 import { PlansStoreProvider } from '../src/saved/PlansStoreProvider';
 import { SavedPlansHarness } from './my-routes-harness';
 import { confirmSchedule, openSchedule, setDeparture } from './preparation-actions';
-import { usePlanningSession } from '../src/use-planning-session';
 import { TrailPreparation } from '../src/trail/TrailPreparation';
 import { useTrailPlan } from '../src/trail/use-trail-plan';
 
@@ -66,13 +65,12 @@ async function savePlan(name?: string) {
 // One shared trail session above both screens, as in App.tsx.
 function Harness({client, routeId, uid = 'trail-user', validated}: {client: CatalogueClient; routeId: string; uid?: string; validated?: boolean}) {
   const trail = useTrailPlan(validated);
-  const planning = usePlanningSession();
   const [screen, setScreen] = useState<'plan' | 'saved'>('plan');
   const [id, setId] = useState(routeId);
   return <PlansStoreProvider uid={uid}><PackingProgressProvider uid={uid}><CatalogueProvider apiUrl="https://dev.test" client={client}>
     {screen === 'plan'
       ? <><TrailPreparation session={trail} routeId={id} onBack={() => undefined} onChangeRoute={() => undefined} onStartHike={started} /><Button title="Odpri Moje poti" onPress={() => setScreen('saved')} /></>
-      : <SavedPlansHarness session={planning} trailSession={trail} onOpenTrail={next => { setId(next); setScreen('plan'); }} />}
+      : <SavedPlansHarness trailSession={trail} onOpenTrail={next => { setId(next); setScreen('plan'); }} />}
   </CatalogueProvider></PackingProgressProvider></PlansStoreProvider>;
 }
 const mount = (client: CatalogueClient, routeId: string, uid?: string, validated?: boolean) => render(<SafeAreaProvider initialMetrics={metrics}><Harness client={client} routeId={routeId} {...(uid ? {uid} : {})} {...(validated !== undefined ? {validated} : {})} /></SafeAreaProvider>);

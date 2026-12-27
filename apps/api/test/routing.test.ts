@@ -44,7 +44,8 @@ test('Phase 1C route audit: provider time and cumulative ascent pass through wit
 });
 test('only explicit provider no-route errors become no-route', async () => {
   for (const code of [2009,2010]) await assert.rejects(createRouter('key',fetchResponse({error:{code}},404))(input),{code:'ROUTE_NOT_FOUND'});
-  for (const status of [400,401,403,429,500]) await assert.rejects(createRouter('key',fetchResponse({error:{code:2003}},status))(input),{code:'ROUTING_UNAVAILABLE'});
+  await assert.rejects(createRouter('key',async()=>new Response('slow down',{status:429}))(input),{code:'ROUTING_RATE_LIMITED',upstreamStatus:429});   // UI6 §4
+  for (const status of [400,401,403,500]) await assert.rejects(createRouter('key',fetchResponse({error:{code:2003}},status))(input),{code:'ROUTING_UNAVAILABLE'});
 });
 test('missing key, invalid response and network failure are unavailable', async () => {
   const never: typeof fetch = async () => {throw new Error('must not fetch');};

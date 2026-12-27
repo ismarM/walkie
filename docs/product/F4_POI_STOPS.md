@@ -1,5 +1,7 @@
 # F4 — Koče, POI in postanki (huts, POI and stops)
 
+> **UI6 (2026-12-27):** stops are the sheet "Ob poti" on "Nova pot". The Planner and its automatic POI markers are gone. Search, proposal, accept and undo are unchanged. See [UI6_NOVA_POT](UI6_NOVA_POT.md).
+
 Status: **implemented; user approved the iPhone result and authorized PR #13 merge on 2026-12-06**, subject to passing CI. Original D1–D9 approval: 2026-12-06; D5 was revised after device feedback. Detailed unrecorded device cases are not claimed as passed.
 Branch: `feat/f4-poi-stops` (from `origin/main` @ `c695b32`, PR #11 merged).
 

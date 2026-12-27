@@ -1,33 +1,11 @@
 import { formatSlovenianNumber } from '@walkie/shared';
 // UI copy only; wire keys, ISO dates and source proper names are unchanged.
 export const strings = {
-  title: 'Načrtuj svoj naslednji pohod', intro: 'Izberi izhodišče, cilj in datum. Za ostalo poskrbi Walkie.',
-  mapHeading: 'Kam gremo?', selectStart: 'Izberi izhodišče', selectingStart: 'Izbiranje izhodišča',
-  selectEnd: 'Izberi cilj', selectingEnd: 'Izbiranje cilja',
-  startHint: 'Dotakni se zemljevida in izberi izhodišče.', endHint: 'Dotakni se zemljevida in izberi cilj.',
-  replaceStartHint: 'Izhodišče je izbrano. Dotakni se zemljevida za zamenjavo izhodišča.',
-  replaceEndHint: 'Cilj je izbran. Dotakni se zemljevida za zamenjavo cilja.',
-  bothStartHint: 'Obe točki sta izbrani. Dotakni se zemljevida za zamenjavo izhodišča.',
-  bothEndHint: 'Obe točki sta izbrani. Dotakni se zemljevida za zamenjavo cilja.',
-  start: 'Izhodišče', end: 'Cilj', selected: 'Izbrano', notSelected: 'Ni izbrano', map: 'Zemljevid za izbiro izhodišča in cilja',
-  date: 'Datum pohoda', dateLabel: 'Datum pohoda (LLLL-MM-DD)', dateHint: 'Oblika: LLLL-MM-DD, na primer 2026-11-10.',
-  validation: 'Izberi različni izhodišče in cilj ter vnesi veljaven datum v obliki LLLL-MM-DD.',
-  plan: 'Načrtuj pot', planning: 'Načrtujem pot…', loading: 'Načrtovanje poti poteka',
-  empty: 'Tvoja pot se začne tukaj. Izberi točki na zemljevidu in načrtuj pohod.',
-  fit: 'Prikaži celotno pot', overview: 'Tvoj načrt poti', distance: 'Razdalja', duration: 'Predvidena hoja', durationShort: 'Čas hoje',
-  elevation: 'Vzpon', unavailable: 'Ni na voljo', weather: 'Napoved na poti',
-  calculatedRoute: 'Izračun ORS med izbranima točkama', providerDuration: 'Ocena poti (ORS)',
+  distance: 'Razdalja',
+  elevation: 'Vzpon',
+  providerDuration: 'Ocena poti (ORS)',
   providerTimeCaveat: 'Čas ORS je ocena usmerjevalnika in je lahko na strmih ali zahtevnih poteh občutno prenizek. Ne potrjuje časa izvedbe pohoda. Preveri objavljen opis poti ter upoštevaj razmere, svojo pripravljenost, odmore in časovno rezervo.',
   providerElevationCaveat: 'Vzpon je višinska ocena ORS za izračunano traso, ne meritev na terenu. Zahtevnost te trase ni preverjena.',
-  weatherDaily: 'Dnevne najvišje vrednosti na lokacijah ob poti. Ne opisujejo vremena ob uri prihoda.',
-  weatherLocations: ['Začetek poti', 'Sredina poti', 'Konec poti'],
-  weatherSampleMissing: 'Za to lokacijo ni ločenega vzorca napovedi.',
-  showWeatherDetails: 'Podrobnosti napovedi', hideWeatherDetails: 'Skrij podrobnosti napovedi',
-  weatherDetails: 'Open-Meteo · Europe/Ljubljana · °C, %, km/h. Koordinate označujejo vzorčne točke poti.',
-  weatherUnavailable: 'Vremenska napoved ni na voljo. Podprti so datumi od danes do šest dni vnaprej; možna je tudi nedosegljivost storitve.',
-  pois: 'Točke ob poti', poisUnavailable: 'Podatki o točkah ob poti niso na voljo. Načrt poti ostaja prikazan.',
-  poisEmpty: 'V bližini poti ni bilo najdenih točk.',
-  sources: 'Napoved: Open-Meteo. Točke ob poti: © OpenStreetMap contributors. Oznake vode ne potrjujejo njene varnosti za pitje.',
   routing: 'Izračun poti: © openrouteservice.org by HeiGIT | Podatki zemljevida © OpenStreetMap contributors',
   safety: 'Načrt je informativen. Pred odhodom preveri stanje poti in lokalne razmere.',
   errors: {
@@ -38,49 +16,49 @@ export const strings = {
     invalidResponse: 'Načrta poti ni mogoče prikazati. Poskusi znova.',
     network: 'Povezave ni mogoče vzpostaviti. Preveri internetno povezavo in poskusi znova.',
     timeout: 'Načrtovanje je trajalo predolgo. Poskusi znova.',
+    rateLimited: 'Preveč izračunov naenkrat. Poskusi znova čez minuto.',
   },
 };
-// F3 "Ustvari svojo pot".
-export const createStrings = {
-  entry: 'Ustvari svojo pot', title: 'Ustvari svojo pot',
-  intro: 'Sestavi svojo pot iz izhodišča, vmesnih točk in cilja.',
-  map: 'Zemljevid za dodajanje točk poti',
-  empty: 'Kam želiš hoditi? Dotakni se zemljevida in izberi izhodišče.',
-  tapStart: 'Dotakni se zemljevida in izberi izhodišče.', tapEnd: 'Dotakni se zemljevida in izberi cilj.',
-  tapVia: 'Dotik zemljevida doda vmesno točko pred ciljem.',
-  full: 'Doseženo je največje število točk (10). Odstrani točko, da dodaš novo.',
-  points: 'Točke poti', start: 'Izhodišče', end: 'Cilj', via: (n: number) => `Vmesna točka ${n}`,
-  moveUp: (label: string) => `Premakni gor: ${label}`, moveDown: (label: string) => `Premakni dol: ${label}`,
-  remove: (label: string) => `Odstrani: ${label}`,
-  clear: 'Počisti vse', clearTitle: 'Počistim vse točke?', clearBody: 'Izbrane točke in prikazan izračun bodo odstranjeni iz osnutka. Shranjeni načrti ostanejo.',
-  cancel: 'Prekliči', confirmClear: 'Počisti',
-  calculate: 'Izračunaj pot', recalculate: 'Izračunaj znova', calculating: 'Računam pot …', cancelCalculation: 'Prekliči izračun',
-  cancelled: 'Izračun je preklican. Prejšnji izračun ostaja prikazan, če obstaja.',
-  retry: 'Poskusi znova', needTwo: 'Za izračun izberi vsaj izhodišče in cilj.',
-  duplicate: 'Zaporedni točki ne smeta biti enaki. Premakni ali odstrani eno od njiju.',
-  stale: 'Prejšnji izračun — ne ustreza več točkam. Izračunaj znova ali razveljavi spremembe.',
-  revert: 'Razveljavi spremembe',
-  noRoute: 'Poti skozi izbrane točke ni bilo mogoče najti. Premakni točke bližje poti ali jih odstrani.',
-  summary: 'Izračunana pot (ORS)', legs: 'Odseki', leg: (from: string, to: string) => `${from} → ${to}`,
-  view3D: 'Ogled v 3D', saveHeading: 'Shrani v Moje poti', name: 'Ime načrta', defaultName: 'Moja pot',
-  save: 'Shrani', saveChanges: 'Shrani spremembe', saveCopy: 'Shrani kot kopijo',
-  saveNeedsCurrent: 'Shraniš lahko samo izračun, ki ustreza trenutnim točkam.',
-  saving: 'Shranjujem …', saved: (revision: number) => `Shranjeno v Moje poti (različica ${revision}).`,
-  saveInvalid: 'Načrta ni mogoče shraniti. Preveri ime in izračun.',
+// UI6 "Nova pot" (docs/product/UI6_NOVA_POT.md).
+export const newRouteStrings = {
+  title: 'Nova pot', back: 'Nazaj', search: 'Dodaj kraj ali tapni zemljevid', map: 'Zemljevid za izbiro točk poti',
+  start: 'Izhodišče', end: 'Cilj', via: (n: number) => `Vmesna točka ${n}`, viaPlain: 'Vmesna točka',
+  // Panel
+  empty: 'Kam želiš? Tapni začetek na zemljevidu ali poišči kraj.', addEnd: 'Dodaj še cilj.',
+  unmapped: (name: string) => `${name}: točnega izhodišča ne poznamo. Začetek in cilj izberi na zemljevidu.`,
+  linked: 'Izračunana povezava med izhodiščem in ciljem. Lahko se razlikuje od objavljenega opisa.',
+  editing: (name: string) => `Urejaš načrt »${name}«.`,
+  point: (number: number, name: string) => `${number}. ${name}`, pointHint: 'Odpre možnosti točke.', next: 'Naprej', startOver: 'Začni znova',
+  startOverTitle: 'Začnem znova?', startOverBody: 'Točke in izračun bodo odstranjeni. Shranjeni načrti ostanejo.',
+  calculating: 'Računam pot …', retry: 'Poskusi znova', estimate: 'Ocena', figures: (values: string) => `${values}. O izračunu`,
+  equal: (first: number, second: number) => `Točki ${first} in ${second} sta na istem mestu. Zamenjaj ali odstrani eno od njiju.`,
+  noRoute: 'Poti skozi te točke ni bilo mogoče najti. Premakni točko bližje poti.', offline: 'Ni povezave. Točke lahko še vedno spreminjaš.',
+  limit: 'Pot ima že 10 točk, kar je največ. Točko lahko zamenjaš ali odstraniš.',
+  added: (name: string) => `Dodano: ${name}`, beforeEnd: 'Premakni pred prejšnji cilj',
+  // Map
+  undo: 'Razveljavi', nearby: 'Ob poti', view3D: 'Ogled v 3D', fit: 'Pokaži celo pot', credit: 'Pot: openrouteservice, © OpenStreetMap',
+  replacing: (name: string) => `Tapni novo mesto za: ${name}`, cancel: 'Prekliči', close: 'Zapri',
+  // A tap on the line
+  lineTitle: 'Nova točka', lineVia: 'Vmesna točka', lineViaAfter: (name: string) => `Vmesna točka, za: ${name}`, lineEnd: 'Nov cilj',
+  // One point
+  replace: 'Zamenjaj', moveUp: 'Premakni gor', moveDown: 'Premakni dol', again: 'Dodaj kot nov cilj', remove: 'Odstrani',
+  // "O izračunu"
+  about: 'O izračunu', legs: 'Odseki', leg: (from: string, to: string) => `${from} → ${to}`,
+  // Saving and replacing
+  saveHeading: 'Shrani v Moje poti', name: 'Ime načrta', saveChanges: 'Shrani spremembe', saveCopy: 'Shrani kot kopijo',
+  defaultName: 'Moja pot', saveInvalid: 'Načrta ni mogoče shraniti. Preveri ime in izračun.',
   saveFailed: 'Načrta ni mogoče shraniti. Počakaj, da se sinhronizacija konča, in poskusi znova.',
-  editing: (name: string, revision: number) => `Urejaš shranjeni načrt: ${name} (različica ${revision})`,
-  newPlan: 'Nov osnutek', newPlanTitle: 'Začnem nov osnutek?', newPlanBody: 'Trenutne točke in izračun bodo odstranjeni iz osnutka. Shranjeni načrti ostanejo.',
-  openTitle: 'Odpri shranjeni načrt?', openBody: 'Trenutni osnutek v »Ustvari svojo pot« bo zamenjan.',
-  resumeDraft: (n: number) => `Nadaljuj osnutek »Ustvari svojo pot« (${n} ${n === 1 ? 'točka' : n === 2 ? 'točki' : n < 5 ? 'točke' : 'točk'})`,
-  preview3D: 'Tvoja pot (ORS)', via3D: (n: number) => `Vmesna točka ${n}`,
+  changedElsewhere: 'Načrt je bil medtem spremenjen', deletedElsewhere: 'Načrt ne obstaja več',
+  elsewhereBody: 'Izvirni načrt ostane, kakršen je. Shranim trenutno pot kot nov načrt?', saveAsNew: 'Shrani kot nov načrt',
+  replaceTitle: 'Zamenjam nedokončano pot?', replaceBody: 'V »Nova pot« imaš pot, ki ni shranjena. Če nadaljuješ, bo odstranjena.', replaceConfirm: 'Zamenjaj',
+  preview3D: 'Tvoja pot (ORS)',
 };
 
-// F4 "Koče, POI in postanki" on the Create screen.
+// F4 huts, water and stops: "Ob poti" on "Nova pot".
 export const stopStrings = {
   heading: 'Točke ob poti', intro: 'Koče, zavetja, razgledišča in voda v pasu 300 m ob izračunani trasi.',
   find: 'Poišči točke ob poti', refresh: 'Poišči znova', searching: 'Iščem točke ob poti …', cancel: 'Prekliči iskanje',
   includeOptional: 'Vključi tudi klopi in prostore za piknik',
-  needsCurrent: 'Točke ob poti lahko poiščeš za trenutni izračun. Najprej izračunaj pot.',
   routeChanged: 'Trasa se je spremenila — prejšnji seznam točk je odstranjen. Poišči znova.',
   previouslyFound: (n: number) => `Prej najdene točke: ${n}`,
   retainedCandidates: 'Prej najdene točke so ohranjene. Razdalje veljajo za trenutno traso; pokritost iskanja velja za prejšnjo traso. Za nove točke uporabi »Poišči znova«.',
@@ -126,16 +104,11 @@ export const stopStrings = {
   breakLess: (label: string) => `Krajši odmor: ${label}`, breakMore: (label: string) => `Daljši odmor: ${label}`,
   totalBreaks: (n: number) => `Skupaj načrtovanih odmorov: ${n} min`,
   stopFar: 'trasa se ne približa točki',
-  stopsInPlan: (n: number) => n === 1 ? '1 postanek' : n === 2 ? '2 postanka' : n < 5 ? `${n} postanki` : `${n} postankov`,
 };
 export const poiCategoryLabels = {
   mountain_hut: 'Planinska koča', wilderness_hut: 'Bivak / zasilno zavetišče', shelter: 'Zavetje', viewpoint: 'Razgledišče',
   drinking_water: 'Vodni vir (oznaka OSM)', spring: 'Izvir', bench: 'Klop', picnic_site: 'Prostor za piknik',
 } as const;
-
-export const poiLabels = {
-  mountain_hut: 'Planinska koča', drinking_water: 'Pitna voda', shelter: 'Zavetje', viewpoint: 'Razgledna točka',
-};
 
 // UI1 "Moje poti" (docs/product/UI1_MOJE_POTI.md).
 const plural = (n: number, forms: [string, string, string, string]) => n % 100 === 1 ? forms[0] : n % 100 === 2 ? forms[1] : n % 100 === 3 || n % 100 === 4 ? forms[2] : forms[3];
@@ -150,7 +123,6 @@ export const myRoutesStrings = {
   departure: (clock: string) => `odhod ${clock}`, undated: 'Brez datuma',
   unreadable: 'Načrta ni mogoče prebrati.', unsupported: 'Nepodprta različica načrta.',
   deleteTitle: 'Izbrišem načrt?', deleteFailed: 'Brisanje ni uspelo. Počakaj trenutek in poskusi znova.',
-  plannerOpenTitle: 'Odpri shranjeni načrt?', plannerOpenBody: 'Trenutna izbira v planerju bo zamenjana.',
   // Opravljeni
   loadingHikes: 'Nalagam pohode …', year: (year: number) => `Leto ${year}`, chooseYear: (year: number) => `Leto ${year}. Izberi drugo leto`,
   hikes: (n: number) => plural(n, ['pohod', 'pohoda', 'pohodi', 'pohodov']), distance: 'razdalja', ascent: 'vzpon',
@@ -165,8 +137,6 @@ export const myRoutesStrings = {
 export const homeStrings = {
   home: 'Domov', search: 'Išči poti', featured: 'Izpostavljena pot', suggestions: 'Predlogi zate',
   photoUnavailable: 'Fotografija ni na voljo', preset: 'Predlog izhodišča in cilja',
-  presetHint: 'Izbrani sta samo izhodišče in cilj; objavljena trasa ni naložena. Izračun lahko sledi drugi poti kot objavljeni opis. Objavljena zahtevnost ne velja samodejno za izračun ORS.',
-  noPreset: 'Za ta predlog ni preverjenih koordinat. Izberi izhodišče pri Veliki Zaki in cilj na zemljevidu.',
 };
 
 // UI4 "Vse poti" (docs/product/UI4_VSE_POTI.md).
@@ -284,13 +254,12 @@ export const exportStrings = {
     signpost: 'kažipot', hut: 'koča, zavetišče', peak: 'vrh', parking: 'parkirišče', drinking: 'voda (ni preverjena)'},
 };
 
-// F5S "Iskanje lokacij" on the Create route and Planner screens.
+// F5S place search on "Nova pot".
 export const placeStrings = {
   heading: 'Poišči lokacijo', label: 'Išči vrhove, koče, izhodišča, kraje in naslove',
-  placeholder: 'Npr. Triglav, Aljažev dom, Bled', hint: 'Vpiši vsaj 3 znake. Točka se doda šele, ko izbereš zadetek; pot se ne izračuna sama.',
+  placeholder: 'Npr. Triglav, Aljažev dom, Bled', hint: 'Vpiši vsaj 3 znake. Točka se doda šele, ko izbereš zadetek.',
   clear: 'Počisti iskanje', loading: 'Iščem …',
-  addAs: 'Dodaj kot', roles: {auto: 'Samodejno', start: 'Kot izhodišče', end: 'Kot cilj', via: 'Kot vmesno točko'},
-  replacing: (label: string) => `Zamenjava lokacije: ${label}`, cancelReplace: 'Prekliči zamenjavo', change: (label: string) => `Zamenjaj lokacijo: ${label}`,
+  replacing: (label: string) => `Zamenjava lokacije: ${label}`, back: 'Nazaj na zemljevid',
   kinds: {peak: 'Vrh', hut: 'Koča', trailhead: 'Izhodišče', pass: 'Sedlo', lake: 'Jezero', place: 'Kraj', address: 'Naslov'},
   result: (name: string, kind: string, context: string | null, elevation: number | null) =>
     [name, kind, context, elevation === null ? null : `${elevation} m`].filter(Boolean).join(', '),
@@ -298,17 +267,15 @@ export const placeStrings = {
   empty: 'Ni zadetkov. Preveri črkovanje ali izberi lokacijo na zemljevidu.',
   emptyPartial: 'Iskanje ni bilo popolno, zato nismo našli zadetkov. To ne pomeni, da kraj ne obstaja. Poskusi znova ali izberi na zemljevidu.',
   partial: 'Prikazani so samo zadetki iz lokalnega seznama; iskanje naslovov in krajev trenutno ni na voljo.',
-  moreRemote: 'Išči tudi naslove in kraje', retry: 'Poskusi znova', pickOnMap: 'Ali izberi točko na zemljevidu.',
+  moreRemote: 'Išči tudi naslove in kraje', retry: 'Poskusi znova', pickOnMap: 'Izberi na zemljevidu',
   scope: 'Iskanje zajema Slovenijo.',
   errors: {
-    offline: 'Brez povezave. Iskanje ni mogoče; zemljevid in osnutek ostajata uporabna.',
+    offline: 'Brez povezave. Iskanje ni mogoče; na zemljevidu lahko še vedno izbiraš točke.',
     timeout: 'Iskanje je trajalo predolgo. Poskusi znova.',
-    unavailable: 'Iskanje trenutno ni na voljo. Osnutek poti je nespremenjen; lokacijo lahko izbereš na zemljevidu.',
+    unavailable: 'Iskanje trenutno ni na voljo. Pot je nespremenjena; kraj lahko izbereš na zemljevidu.',
     rateLimited: 'Preveč iskanj v kratkem času. Počakaj trenutek in poskusi znova.',
     invalid: 'Iskanega niza ni mogoče uporabiti. Spremeni besedilo.',
   },
-  added: (name: string) => `Dodano: ${name}. Pot ni bila ponovno izračunana.`,
-  limit: 'Doseženo je največje število točk (10). Odstrani točko, da dodaš novo.',
   attribution: {osm: '© OpenStreetMap contributors', ors: 'Geokodiranje: openrouteservice (HeiGIT)'},
   myLocation: 'Uporabi mojo lokacijo', locating: 'Iščem lokacijo …', myLocationLabel: 'Moja lokacija',
   location: {
@@ -320,9 +287,6 @@ export const placeStrings = {
     unavailable: 'Lokacije trenutno ni mogoče pridobiti. Uporabi iskanje ali zemljevid.',
   },
   openSettings: 'Odpri nastavitve',
-  staleHint: 'Točke so spremenjene. Prejšnji izračun ostaja prikazan, dokler ne izračunaš znova.',
-  plannerStale: 'Prejšnji izračun — ne ustreza več izbranima točkama. Izračunaj znova ali razveljavi spremembe.',
-  plannerRevert: 'Razveljavi spremembe', plannerRecalculate: 'Izračunaj znova',
 };
 
 /** UI5: the one route details screen. */
@@ -332,7 +296,7 @@ export const detailsStrings = {
   save: (name: string) => `Dodaj med priljubljene: ${name}`, unsave: (name: string) => `Odstrani iz priljubljenih: ${name}`, retrySaved: 'Poskusi znova s priljubljenimi',
   photoUnavailable: 'Fotografija ni na voljo.', map: 'Zemljevid poti', view3D: 'Odpri pot v 3D pogledu', profile: 'Višinski profil',
   calculated: 'Izračunana povezava', calculatedNote: 'Samodejni izračun med izhodiščem in ciljem. Potek, čas in vzpon se lahko razlikujejo od objavljenega opisa.',
-  calculating: 'Računam predogled poti …', noStart: 'Za to pot nimamo točnega izhodišča, zato je ne narišemo. »Načrtuj pohod« odpre načrtovalnik, kjer točki izbereš na zemljevidu.',
+  calculating: 'Računam predogled poti …', noStart: 'Za to pot nimamo točnega izhodišča, zato je ne narišemo. Po dotiku »Načrtuj pohod« točki izbereš na zemljevidu.',
   loading: 'Nalagam pot …', needsConnection: 'Pot v napravi še ni shranjena. Poveži se in poskusi znova; potem bo delovala tudi brez povezave.', retry: 'Poskusi znova',
   offline: 'Pot je shranjena v napravi in deluje tudi brez povezave.', outdated: 'Prikazan je starejši shranjen zapis te poti; novejšega ni mogoče naložiti.',
   sheet: 'Opis, viri in licence', closeSheet: 'Zapri opis, vire in licence', plan: 'Načrtuj pohod', share: 'Deli pot', linkFailed: 'Vira ni mogoče odpreti. Poskusi znova.', shareFailed: 'Poti ni mogoče deliti. Poskusi znova.',
@@ -341,8 +305,8 @@ export const detailsStrings = {
   timeNote: (loop: boolean) => `Čas je ocena ${loop ? 'za cel krog' : 'v eno smer'} brez odmorov.`,
   difficultyUnknown: 'Vir ne navaja zanesljive ocene.', difficultyScope: 'Velja za opisani pristop, ne za trenutno stanje poti.',
   exactLine: 'Načrt uporabi natančno to črto. Poti ne računamo znova.', noTrail: 'Preverjene trase za to pot še nimamo. Potek je opisan v izvirnem viru; vmesnih točk in časov ne ocenjujemo.',
-  plannerPoints: '»Načrtuj pohod« prenese izbrani točki v načrtovalnik; izračun se lahko razlikuje od objavljenega opisa.',
-  plannerManual: '»Načrtuj pohod« odpre ročno izbiro točk in ohrani obstoječi načrt.', checkBefore: 'Pred odhodom preveri trenutno stanje poti.',
+  planPoints: '»Načrtuj pohod« prenese izbrani točki na zemljevid; izračun se lahko razlikuje od objavljenega opisa.',
+  planManual: '»Načrtuj pohod« odpre prazen zemljevid za izbiro točk.', checkBefore: 'Pred odhodom preveri trenutno stanje poti.',
   gone: {title: 'Ta pot ni več v katalogu', text: 'Če je med shranjenimi, ostane tam, dokler je ne odstraniš.'},
   invalid: {title: 'Poti ni mogoče odpreti', text: 'Zapis poti ni prestal preverjanja. Poskusi znova.'},
   offlineTitle: 'Pot potrebuje povezavo', unknown: {title: 'Pot ni na voljo', text: 'Te poti ni v trenutnem katalogu. Vrni se in izberi drugo pot.'},

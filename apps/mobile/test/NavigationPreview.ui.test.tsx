@@ -12,10 +12,11 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react-n
 import { resetRoutePreviews } from '../src/use-route-preview';
 import { requestPlan, requestRoutePreview } from '../src/api';
 import { verifiedTrail, type HikePlanResponse } from '@walkie/shared';
+import { figures, markers, newRoute, settle, tapMap, useFakeClock } from './new-route-actions';
 import App from '../App';
 
 // Regression suite for the physical-device sequence:
-// Home → Piramida → Planner → calculate → Ogled v 3D → back → reopen 3D.
+// Home → Piramida → "Nova pot" → calculated by itself → Ogled v 3D → back → reopen 3D.
 // Mocks only the native map boundary; session, navigation and effects are real.
 jest.mock('react-native-maps', () => {
   const React = require('react');
@@ -29,8 +30,8 @@ jest.mock('react-native-maps', () => {
       React.useEffect(() => { props.onMapReady?.(); }, []);
       return React.createElement(View, {...props, testID: 'native-map'});
     }),
-    Marker: (props: object) => React.createElement(View, {...props, testID: 'marker'}),
-    Polyline: (props: object) => React.createElement(View, {...props, testID: 'route-line'}),
+    Marker: (props: {testID?: string}) => React.createElement(View, {...props, testID: props.testID ?? 'marker'}),
+    Polyline: (props: {testID?: string}) => React.createElement(View, {...props, testID: props.testID ?? 'route-line'}),
     fit, animate,
   };
 });
@@ -51,23 +52,23 @@ const plan: HikePlanResponse = {
 const expectedLine = geometry.coordinates.map(([longitude, latitude]) => ({latitude, longitude}));
 const piramidaMarkers = [{latitude: 46.564, longitude: 15.6481}, {latitude: 46.5680831, longitude: 15.6523331}];
 
+useFakeClock();
 beforeEach(() => { resetRoutePreviews(); jest.mocked(requestRoutePreview).mockReset().mockRejectedValue(new Error('preview offline')); process.env.EXPO_PUBLIC_API_URL = 'https://test.trycloudflare.com'; });
 
-async function openCalculatedPlanner() {
+async function openCalculatedRoute() {
   await render(<App />);
   await fireEvent.press(screen.getByRole('button', {name: 'Podrobnosti: Piramida (Maribor)'}));
   await fireEvent.press(screen.getByRole('button', {name: 'Načrtuj pohod'}));
   request.mockResolvedValueOnce(plan);
-  await fireEvent.press(screen.getByRole('button', {name: 'Načrtuj pot'}));
-  expect(screen.getByLabelText('Razdalja: 10,4 km')).toBeTruthy();
+  await settle();
+  expect(figures()).toMatch(/^10,4 km/);
 }
 const preview = () => within(screen.getByTestId('navigation-preview-screen'));
-const planner = () => within(screen.getByTestId('planner-screen', {includeHiddenElements: true}));
 
-test('3D N1: Planner → 3D shows the same calculated geometry with statistics, then Back preserves the plan without recalculating', async () => {
-  await openCalculatedPlanner();
+test('3D N1: "Nova pot" → 3D shows the same calculated geometry with statistics, then Back preserves the plan without recalculating', async () => {
+  await openCalculatedRoute();
   await fireEvent.press(screen.getByRole('button', {name: 'Ogled v 3D'}));
-  // Same geometry, same stats, rendered from the session, not from Planner's map.
+  // Same geometry, same stats, rendered from the session, not from the map of "Nova pot".
   const lines = preview().getAllByTestId('route-line');
   expect(lines).toHaveLength(2);
   for (const line of lines) expect(line.props.coordinates).toEqual(expectedLine);
@@ -80,13 +81,14 @@ test('3D N1: Planner → 3D shows the same calculated geometry with statistics, 
   expect(markerCoordinates).toContainEqual(expectedLine[2]);
   expect(markerCoordinates).toContainEqual(expectedLine[1]);
   await fireEvent.press(screen.getByRole('button', {name: 'Nazaj'}));
-  // The preview map unmounts entirely; only Planner's retained map remains.
+  // The preview map unmounts entirely; only the map of "Nova pot" is mounted.
   expect(screen.queryByTestId('navigation-preview-screen', {includeHiddenElements: true})).toBeNull();
   expect(screen.getAllByTestId('native-map')).toHaveLength(1);
-  // Planner still holds endpoints, geometry and results; no second request happened.
-  expect(screen.getByLabelText('Razdalja: 10,4 km')).toBeTruthy();
-  expect(planner().getAllByTestId('marker').map(marker => marker.props.coordinate)).toEqual(piramidaMarkers);
-  expect(planner().getAllByTestId('route-line')[0].props.coordinates).toEqual(expectedLine);
+  // "Nova pot" still holds endpoints, geometry and results; no second request happened.
+  expect(figures()).toMatch(/^10,4 km/);
+  expect(markers()).toEqual(piramidaMarkers);
+  expect(newRoute().getByTestId('route-line').props.coordinates).toEqual(expectedLine);
+  await settle();
   expect(request).toHaveBeenCalledTimes(1);
   // Reopening shows the identical current route again.
   await fireEvent.press(screen.getByRole('button', {name: 'Ogled v 3D'}));
@@ -95,7 +97,7 @@ test('3D N1: Planner → 3D shows the same calculated geometry with statistics, 
 });
 
 test('3D N2: 2D/3D toggle keeps the route, drops the dot fallback in 2D and reframes the camera', async () => {
-  await openCalculatedPlanner();
+  await openCalculatedRoute();
   await fireEvent.press(screen.getByRole('button', {name: 'Ogled v 3D'}));
   const dotCount = preview().getAllByTestId('marker').length;
   expect(dotCount).toBeGreaterThan(2);
@@ -117,19 +119,19 @@ test('3D N2: 2D/3D toggle keeps the route, drops the dot fallback in 2D and refr
 });
 
 test('3D N3: recalculating replaces the previous result and the reopened preview never shows stale geometry', async () => {
-  await openCalculatedPlanner();
+  await openCalculatedRoute();
   await fireEvent.press(screen.getByRole('button', {name: 'Ogled v 3D'}));
   await fireEvent.press(screen.getByRole('button', {name: 'Nazaj'}));
   // A new endpoint tap invalidates the current result before recalculation.
-  await fireEvent(planner().getByTestId('native-map'), 'press',
-    {nativeEvent: {coordinate: {latitude: 46.2, longitude: 14.5}}});
+  await tapMap({latitude: 46.2, longitude: 14.5});
   expect(screen.queryByRole('button', {name: 'Ogled v 3D'})).toBeNull();
   const replacement: HikePlanResponse = {...plan,
     route: {...plan.route, distanceMeters: 5200, durationSeconds: 3600,
+      legs: [{distanceMeters: 200, durationSeconds: 600, startIndex: 0, endIndex: 0}, {distanceMeters: 5000, durationSeconds: 3000, startIndex: 0, endIndex: 1}],
       geometry: {type: 'LineString', coordinates: [[14.5, 46.2], [14.6, 46.3]]}}};
   request.mockResolvedValueOnce(replacement);
-  await fireEvent.press(screen.getByRole('button', {name: 'Načrtuj pot'}));
-  expect(screen.getByLabelText('Razdalja: 5,2 km')).toBeTruthy();
+  await settle();
+  expect(figures()).toMatch(/^5,2 km/);
   await fireEvent.press(screen.getByRole('button', {name: 'Ogled v 3D'}));
   expect(preview().getAllByTestId('route-line')[0].props.coordinates).toEqual([
     {latitude: 46.2, longitude: 14.5}, {latitude: 46.3, longitude: 14.6},
@@ -149,7 +151,7 @@ test('3D N4: without a calculated route the preview shows a clean empty state an
 
 // F6: Lovrenška and Storžič now show bundled verified trails, so the ORS auto-preview is exercised on
 // Piramida, the remaining catalogue route with endpoint presets and no verified trail.
-test('Premium D1: automatic Details preview → 3D → Back reuses geometry without editing Planner', async () => {
+test('Premium D1: automatic Details preview → 3D → Back reuses geometry without opening "Nova pot"', async () => {
   jest.mocked(requestRoutePreview).mockResolvedValueOnce(plan);
   await render(<App />);
   await fireEvent.press(screen.getByRole('button', {name: 'Podrobnosti: Piramida (Maribor)'}));
@@ -157,7 +159,7 @@ test('Premium D1: automatic Details preview → 3D → Back reuses geometry with
   expect(within(screen.getByTestId('route-calculated')).getByText('10,4 km · ↑ 1.162 m · ≈ 2 h 4 min')).toBeTruthy();
   expect(within(screen.getByTestId('details-figures')).getByLabelText('Čas hoje: približno 15–30 min')).toBeTruthy();
   expect(screen.queryByTestId('details-status')).toBeNull();
-  expect(screen.queryByTestId('planner-screen', {includeHiddenElements: true})).toBeNull();
+  expect(screen.queryByTestId('new-route-screen', {includeHiddenElements: true})).toBeNull();
   await fireEvent.press(screen.getByRole('button', {name: 'Odpri pot v 3D pogledu'}));
   expect(screen.getAllByTestId('native-map', {includeHiddenElements: true})).toHaveLength(1);
   expect(preview().getAllByTestId('route-line')[0].props.coordinates).toEqual(expectedLine);

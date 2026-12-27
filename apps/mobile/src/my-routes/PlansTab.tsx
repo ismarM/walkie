@@ -23,7 +23,7 @@ const startSource = (stored: StoredPlan): HikeSource | null => { try { return hi
 export function PlansTab({onStartHike, onFind, ...opening}: PlansTabProps) {
   const store = usePlansStore();
   const packing = usePackingProgress();
-  const {plannerSave} = opening, open = useOpenPlan(opening);
+  const open = useOpenPlan(opening);
   const {width} = useWindowDimensions();
   const [error, setError] = useState<string | null>(null);
   const {items, readable, next, others} = useStoredPlans(store.records);
@@ -32,7 +32,7 @@ export function PlansTab({onStartHike, onFind, ...opening}: PlansTabProps) {
 
   const start = (stored: StoredPlan) => onStartHike(startSource(stored));
   async function remove(id: string) {
-    try { await store.write(id, '', true); packing?.remove(id); plannerSave.release(id); setError(null); } catch { setError(t.deleteFailed); }
+    try { await store.write(id, '', true); packing?.remove(id); opening.createSession.release(id); setError(null); } catch { setError(t.deleteFailed); }
   }
   function options(stored: StoredPlan) {
     const {id, name} = stored.plan;

@@ -8,7 +8,7 @@ import { requestForecast } from '../src/api';
 import { PreparationScreen, type PreparationScreenProps } from '../src/preparation/PreparationScreen';
 import { normalizeClock, suggestedDay } from '../src/preparation/ScheduleSheet';
 import { usePlanSchedule } from '../src/plan-schedule';
-import { createStrings } from '../src/strings';
+import { newRouteStrings } from '../src/strings';
 import { colors } from '../src/theme';
 import { choosePace, confirmSchedule, openSchedule, setDeparture, typeDeparture } from './preparation-actions';
 import { forecastFixture, LJ, routeSnapshot } from './preparation-fixtures';
@@ -335,7 +335,7 @@ test('UI2 §3.7: "Shrani" is shown only while the plan is unsaved or changed; th
   await fireEvent.press(screen.getByRole('button', {name: 'Začni pohod'})); expect(onStart).toHaveBeenCalledTimes(1);   // no save needed first
   await fireEvent.press(screen.getByRole('button', {name: 'Shrani'}));
   let sheet = within(screen.getByTestId('save-sheet'));
-  await fireEvent.changeText(sheet.getByLabelText(createStrings.name), 'Nedelja'); expect(saveActions.setName).toHaveBeenCalledWith('Nedelja');
+  await fireEvent.changeText(sheet.getByLabelText(newRouteStrings.name), 'Nedelja'); expect(saveActions.setName).toHaveBeenCalledWith('Nedelja');
   expect(sheet.queryByRole('button', {name: /kopijo/})).toBeNull();
   await fireEvent.press(sheet.getByRole('button', {name: /^Shrani/})); expect(saveActions.save).toHaveBeenLastCalledWith(false);
   await view.rerender(<Harness snapshot={route} save={{...unsaved, error: 'Ni uspelo.'}} />);

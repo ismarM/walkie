@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { StyleSheet, Text, TextInput } from 'react-native';
 import { Button, InlineStatus } from '../components/ui';
 import { Sheet } from '../components/Sheet';
-import { createStrings, prepStrings as t } from '../strings';
+import { newRouteStrings, prepStrings as t } from '../strings';
 import { colors, radii, spacing, typography } from '../theme';
 
 /** How one plan kind is saved. The rules (copies, conflicts, deleted plans) stay with each session. */
@@ -20,11 +20,11 @@ export function SaveSheet({save, onSaved, onClose}: {save: PreparationSave; onSa
   const disabled = !save.canSave || !save.name.trim();
   return <Sheet testID="save-sheet" title={t.saveSheet} closeLabel={t.close} onClose={onClose} footer={<>
     {save.error && <InlineStatus kind="error" message={save.error} />}
-    <Button title={save.version ? createStrings.saveChanges : createStrings.saveHeading} busy={save.busy} disabled={disabled} onPress={() => save.save(false)} />
-    {save.version && <Button title={createStrings.saveCopy} variant="secondary" disabled={disabled || save.busy} onPress={() => save.save(true)} />}
+    <Button title={save.version ? newRouteStrings.saveChanges : newRouteStrings.saveHeading} busy={save.busy} disabled={disabled} onPress={() => save.save(false)} />
+    {save.version && <Button title={newRouteStrings.saveCopy} variant="secondary" disabled={disabled || save.busy} onPress={() => save.save(true)} />}
   </>}>
-    <Text style={typography.overline}>{createStrings.name}</Text>
-    <TextInput accessibilityLabel={createStrings.name} value={save.name} maxLength={100} onChangeText={save.setName} style={styles.input} />
+    <Text style={typography.overline}>{newRouteStrings.name}</Text>
+    <TextInput accessibilityLabel={newRouteStrings.name} value={save.name} maxLength={100} onChangeText={save.setName} style={styles.input} />
   </Sheet>;
 }
 const styles = StyleSheet.create({

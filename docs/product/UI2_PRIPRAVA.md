@@ -1,6 +1,6 @@
 # UI2 — One "Priprava" screen
 
-Status: **Approved by the user on 2026-12-24 (weather warnings, "Zemljevid", no sun or cloud symbols, "Shrani" in the bottom bar). Implemented; iPhone check pending.**
+Status: **Approved by the user on 2026-12-24 (weather warnings, "Zemljevid", no sun or cloud symbols, "Shrani" in the bottom bar). Implemented; iPhone check pending. The Planner parts are replaced by [UI6](UI6_NOVA_POT.md).**
 Verification: [UI2_VERIFICATION.md](../testing/UI2_VERIFICATION.md).
 Baseline: `main` @ `7b58a55`. Design: [3 Načrtuj](../design/openpencil/exports/3-nacrtuj.jpg) ("Priprava" and "Odmori na poti").
 Builds on: [F5R checklist rules](F5R_DETERMINISTIC_PREPARATION.md), [F5 schedule and forecast](F5_SMART_PREPARATION.md),

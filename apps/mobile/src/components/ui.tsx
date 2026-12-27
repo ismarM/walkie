@@ -51,11 +51,6 @@ export function Button({title, onPress, disabled = false, busy = false, selected
 export function Card({children, style}: {children: ReactNode; style?: StyleProp<ViewStyle>}) {
   return <View style={[styles.card, elevation.card, style]}>{children}</View>;
 }
-export function SectionHeader({title, right}: {title: string; right?: ReactNode}) {
-  return <View style={styles.sectionHeader}>
-    <Text accessibilityRole="header" style={styles.sectionTitle}>{title}</Text>{right}
-  </View>;
-}
 // `flat` rows sit inside a grouping card; the default is a self-contained quiet row.
 export function Disclosure({title, children, expanded, onToggle, summary, icon, flat = false}: {
   title: string; children: ReactNode; expanded?: boolean; onToggle?: () => void; summary?: string;
@@ -126,8 +121,6 @@ const styles = StyleSheet.create({
   buttonText: {fontSize: 16, lineHeight: 22, fontWeight: '700', textAlign: 'center', flexShrink: 1},
   ghostText: {fontSize: 14, lineHeight: 20, fontWeight: '600'},
   card: {backgroundColor: colors.surface, borderRadius: radii.card, padding: spacing.lg, gap: spacing.md},
-  sectionHeader: {flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm},
-  sectionTitle: {...typography.section, flexShrink: 1},
   field: {gap: 6},
   input: {...typography.body, fontWeight: '600', minHeight: 48, backgroundColor: colors.canvas,
     borderWidth: 1, borderColor: colors.divider, borderRadius: radii.control, paddingHorizontal: spacing.md, paddingVertical: 10},

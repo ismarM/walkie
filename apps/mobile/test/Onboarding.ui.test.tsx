@@ -12,7 +12,7 @@ import { HikerProfileCard } from '../src/profile/HikerProfileCard';
 import { FavoritesProvider } from '../src/FavoritesProvider';
 import { HomeScreen } from '../src/screens/HomeScreen';
 import { scheduleFromSaved, usePlanSchedule, type PlanSeed } from '../src/plan-schedule';
-import { usePlanningSession } from '../src/use-planning-session';
+import { useRouteDraft } from '../src/use-route-draft';
 
 jest.mock('../src/auth/AuthProvider', () => ({useAuth: () => ({user: null, busy: false})}));
 const cloud = jest.requireMock<{fetchProfile: jest.Mock<(...args: unknown[]) => Promise<unknown>>; saveProfile: jest.Mock<(...args: unknown[]) => Promise<void>>}>('../src/profile/cloud');
@@ -216,7 +216,7 @@ function wrapper(data: HikerProfile) {
 }
 
 test('F5P AC9: a new plan starts with the profile pace and experience', async () => {
-  const {result} = await renderHook(() => usePlanningSession(), {wrapper: wrapper(profile({pace: 'brisk', experience: 'beginner'}))});
+  const {result} = await renderHook(() => useRouteDraft(), {wrapper: wrapper(profile({pace: 'brisk', experience: 'beginner'}))});
   await waitFor(() => expect(result.current.schedule.state.pace).toBe('brisk'));
   expect(result.current.schedule.state.preferences.experience).toBe('beginner');
 });

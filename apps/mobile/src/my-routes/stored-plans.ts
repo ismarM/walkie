@@ -1,11 +1,8 @@
 import { useRef } from 'react';
-import { Alert } from 'react-native';
-import { arrangePlans, parseStoredPlan, planFigures, planLine, storedChecklist, type LngLat, type PlanFigures, type PreparationChecklist, type SavedPlan, type StoredPlan } from '@walkie/shared';
+import { arrangePlans, parseStoredPlan, planFigures, planLine, storedChecklist, type LngLat, type PlanFigures, type PreparationChecklist, type StoredPlan } from '@walkie/shared';
 import { useOptionalHikerProfile } from '../profile/HikerProfileProvider';
-import type { PlannerSave } from '../saved/use-planner-save';
-import { createStrings, myRoutesStrings as t } from '../strings';
+import { myRoutesStrings as t } from '../strings';
 import type { TrailPlanSession } from '../trail/use-trail-plan';
-import type { PlanningSession } from '../use-planning-session';
 import type { RouteDraftSession } from '../use-route-draft';
 
 // Reading and opening saved plans, the same way on "Načrti" (UI1 §3.2) and for the next plan on Home (UI4 §4).
@@ -28,26 +25,17 @@ export function useStoredPlans(records: readonly {id: string; payload: string}[]
 }
 
 export type OpenPlanProps = {
-  session: PlanningSession; plannerSave: PlannerSave; createSession: RouteDraftSession; trailSession: TrailPlanSession;
-  /** UI2: a restored Planner or Create plan opens in "Priprava", or in its editor from "Uredi pot". */
-  onOpenPlanner: (edit: boolean) => void; onOpenCreate: (edit: boolean) => void; onOpenTrail: (routeId: string) => void;
+  createSession: RouteDraftSession; trailSession: TrailPlanSession;
+  /** UI6 §5: runs the action, after one question when it would remove unfinished work. */
+  replaceDraft: (action: () => void) => void;
+  /** UI2: a restored plan opens in "Priprava", or in "Nova pot" from "Uredi pot". */
+  onOpenCreate: (edit: boolean) => void; onOpenTrail: (routeId: string) => void;
 };
-/** Opens a plan; unfinished work in the same planner is replaced only after a question. */
-export function useOpenPlan({session, plannerSave, createSession, trailSession, onOpenPlanner, onOpenCreate, onOpenTrail}: OpenPlanProps) {
+/** Opens a plan. Plans of the old Planner open in the same draft as all others (UI6 §5). */
+export function useOpenPlan({createSession, trailSession, replaceDraft, onOpenCreate, onOpenTrail}: OpenPlanProps) {
   const experience = useOptionalHikerProfile()?.profile?.experience ?? null;
-  function openOrs(plan: SavedPlan, edit: boolean) {
-    if (plan.editor === 'create') {
-      const apply = () => { createSession.restore(plan); onOpenCreate(edit); };
-      if (createSession.draft.points.length) Alert.alert(createStrings.openTitle, createStrings.openBody, [{text: t.cancel, style: 'cancel'}, {text: t.open, onPress: apply}]);
-      else apply();
-      return;
-    }
-    const apply = () => { plannerSave.bind(plan, session.restore(plan)); onOpenPlanner(edit); };
-    if (session.start || session.end || session.plan) Alert.alert(t.plannerOpenTitle, t.plannerOpenBody, [{text: t.cancel, style: 'cancel'}, {text: t.open, onPress: apply}]);
-    else apply();
-  }
   return (stored: StoredPlan, edit = false) => {
-    if (stored.kind === 'ors') { openOrs(stored.plan, edit); return; }
+    if (stored.kind === 'ors') { const {plan} = stored; replaceDraft(() => { createSession.restore(plan); onOpenCreate(edit); }); return; }
     trailSession.restore(stored.plan, experience); onOpenTrail(stored.plan.routeId);
   };
 }

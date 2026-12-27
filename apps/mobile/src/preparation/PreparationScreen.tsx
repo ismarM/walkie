@@ -23,7 +23,7 @@ export type PreparationScreenProps = {
   names?: PointNames;
   /** The hike day the plan already has without a departure time (the request date). */
   plannedDay?: string | null;
-  /** The sheet behind "Dodaj odmor"; without it there is no such button (a Planner route has no intermediate points). */
+  /** The sheet behind "Dodaj odmor"; without it there is no such button. */
   breaks?: (onClose: () => void) => ReactNode;
   /** UI3: the line and facts for the PDF; null while the plan has no line to draw. */
   exportSource?: ExportSource | null;
@@ -33,7 +33,7 @@ export type PreparationScreenProps = {
   gate?: ReactNode;
 };
 
-/** UI2: the one preparation screen of Planner, Create and catalogue plans (docs/product/UI2_PRIPRAVA.md §3.2). */
+/** UI2: the one preparation screen of routes from "Nova pot" and catalogue plans (docs/product/UI2_PRIPRAVA.md §3.2). */
 export function PreparationScreen({title, route, schedule, active, onBack, onStart, save, names = [], plannedDay = null, breaks, badges, subtitle, figuresNote, notices, direction,
   belowSchedule, daylightAt, lineNote, lineSources, more, gate, exportSource = null}: PreparationScreenProps) {
   const {prepared, zone, now, busy, load, retryZone} = usePreparation(route, schedule, active);
