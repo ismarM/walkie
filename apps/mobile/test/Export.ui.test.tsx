@@ -122,3 +122,10 @@ test('AC1/AC8: a catalogue plan brings its heights, "Nepregledano" and, after it
   for (const part of ['data-part="unreviewed"', 'data-part="hold"', 'data-part="profile"', 'data-part="safety"']) expect(html()).toContain(part);
   expect(screen.getByLabelText('Višinski profil')).toBeTruthy();
 });
+test('UI5 AC3/AC5: the plan of a verified trail is exported with its label, profile and the figures of its details, without the catalogue', async () => {
+  function App() { const trail = useTrailPlan(); return <TrailPreparation session={trail} routeId="lovrenska-jezera" onBack={() => {}} onChangeRoute={() => {}} onStartHike={() => {}} />; }
+  await render(<SafeAreaProvider initialMetrics={metrics}><PlansStoreProvider uid="u"><PackingProgressProvider uid="u"><App /></PackingProgressProvider></PlansStoreProvider></SafeAreaProvider>);
+  await fireEvent.press(await screen.findByRole('button', {name: 'Izvozi načrt v PDF'})); await waitFor(() => expect(screen.getByTestId('export-preview')).toBeTruthy());
+  for (const part of ['data-part="verified"', 'data-part="profile"', '10,2 km', '1.053 m', '4 h 10 min', 'Copernicus']) expect(html()).toContain(part);
+  expect(html()).not.toContain('data-part="unreviewed"');
+});

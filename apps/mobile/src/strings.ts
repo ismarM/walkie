@@ -268,11 +268,12 @@ export const exportStrings = {
   failed: 'PDF-ja ni bilo mogoče pripraviti. Poskusi znova.', noSharing: 'Deljenje datotek na tej napravi ni na voljo.', fallbackName: 'Načrt pohoda',
   // Pages
   planPage: 'Načrt pohoda', departure: (clock: string) => `odhod ${clock}`, returns: 'tja in nazaj po isti poti', distance: 'Razdalja', ascent: 'Vzpon', walkingTime: 'Čas hoje', timeWithBreaks: 'Čas z odmori', highest: 'Najvišja točka',
+  verified: 'Preverjena trasa: črta se ujema z objavljenim opisom. To ni terenski ogled.',
   unreviewed: 'Nepregledano: poti še nihče ni pregledal na terenu.', warning: 'Opozorilo', timeline: 'Časovnica in postanki', break: (minutes: number) => `odmor ${minutes} min`,
   profile: 'Višinski profil', profileOneWay: 'Višinski profil (v eno smer)', meters: (low: number, high: number) => `${formatSlovenianNumber(low)} – ${formatSlovenianNumber(high)} m`, gear: 'Oprema',
   gearForecast: (iso: string) => `Upošteva napoved Open-Meteo, ${Number(iso.slice(8, 10))}. ${Number(iso.slice(5, 7))}. ${iso.slice(0, 4)} ob ${Number(iso.slice(11, 13))}.${iso.slice(14, 16)} UTC`,
   safety: 'Časi so ocene. Pot se lahko razlikuje od poti na terenu. V sili pokliči 112.', exported: (date: string) => `Izvoženo ${date}.`,
-  map: 'Zemljevid', relief: 'Višine', gursCredit: 'Višinski profil: Geodetska uprava RS, DMV 5 m, CC BY 4.0.',
+  map: 'Zemljevid', relief: 'Višine', heightsCredit: (credit: string) => `Višinski profil: ${credit.replace(/\.$/, '')}.`,
   detailNext: (pages: number) => pages === 1 ? 'Pregledni zemljevid. Podroben zemljevid s potmi in cestami je na naslednji strani.' : `Pregledni zemljevid. Podrobni zemljevidi s potmi in cestami so na naslednjih ${pages} straneh.`,
   sheet: (n: number, all: number) => all === 1 ? 'Zemljevid' : `Zemljevid ${n}/${all}`, sheetShort: (n: number) => `Zemljevid ${n}`, toSheet: (n: number) => `Naprej: zemljevid ${n}`, fromSheet: (n: number) => `Z zemljevida ${n}`,
   scale: (value: string) => `merilo 1 : ${value}`, contours: (meters: number) => `plastnice na ${meters} m`, north: 'sever je zgoraj',
@@ -322,4 +323,27 @@ export const placeStrings = {
   staleHint: 'Točke so spremenjene. Prejšnji izračun ostaja prikazan, dokler ne izračunaš znova.',
   plannerStale: 'Prejšnji izračun — ne ustreza več izbranima točkama. Izračunaj znova ali razveljavi spremembe.',
   plannerRevert: 'Razveljavi spremembe', plannerRecalculate: 'Izračunaj znova',
+};
+
+/** UI5: the one route details screen. */
+export const detailsStrings = {
+  back: 'Nazaj na prejšnji zaslon', distance: 'Razdalja', ascent: 'Vzpon', walkingTime: 'Čas hoje', oneWay: 'V eno smer', loop: 'Krožna pot',
+  publishedBy: (source: string) => `Podatki po objavljenem opisu · ${source}`,
+  save: (name: string) => `Dodaj med priljubljene: ${name}`, unsave: (name: string) => `Odstrani iz priljubljenih: ${name}`, retrySaved: 'Poskusi znova s priljubljenimi',
+  photoUnavailable: 'Fotografija ni na voljo.', map: 'Zemljevid poti', view3D: 'Odpri pot v 3D pogledu', profile: 'Višinski profil',
+  calculated: 'Izračunana povezava', calculatedNote: 'Samodejni izračun med izhodiščem in ciljem. Potek, čas in vzpon se lahko razlikujejo od objavljenega opisa.',
+  calculating: 'Računam predogled poti …', noStart: 'Za to pot nimamo točnega izhodišča, zato je ne narišemo. »Načrtuj pohod« odpre načrtovalnik, kjer točki izbereš na zemljevidu.',
+  loading: 'Nalagam pot …', needsConnection: 'Pot v napravi še ni shranjena. Poveži se in poskusi znova; potem bo delovala tudi brez povezave.', retry: 'Poskusi znova',
+  offline: 'Pot je shranjena v napravi in deluje tudi brez povezave.', outdated: 'Prikazan je starejši shranjen zapis te poti; novejšega ni mogoče naložiti.',
+  sheet: 'Opis, viri in licence', closeSheet: 'Zapri opis, vire in licence', plan: 'Načrtuj pohod', share: 'Deli pot', linkFailed: 'Vira ni mogoče odpreti. Poskusi znova.', shareFailed: 'Poti ni mogoče deliti. Poskusi znova.',
+  description: 'Opis', points: 'Na poti', published: 'Po objavljenem opisu', difficulty: 'Zahtevnost', checks: 'Kaj je preverjeno', sources: 'Viri in licence',
+  checkSpoken: (label: string, passed: boolean) => `${label}: ${passed ? 'izpolnjeno' : 'ni izpolnjeno'}`,
+  timeNote: (loop: boolean) => `Čas je ocena ${loop ? 'za cel krog' : 'v eno smer'} brez odmorov.`,
+  difficultyUnknown: 'Vir ne navaja zanesljive ocene.', difficultyScope: 'Velja za opisani pristop, ne za trenutno stanje poti.',
+  exactLine: 'Načrt uporabi natančno to črto. Poti ne računamo znova.', noTrail: 'Preverjene trase za to pot še nimamo. Potek je opisan v izvirnem viru; vmesnih točk in časov ne ocenjujemo.',
+  plannerPoints: '»Načrtuj pohod« prenese izbrani točki v načrtovalnik; izračun se lahko razlikuje od objavljenega opisa.',
+  plannerManual: '»Načrtuj pohod« odpre ročno izbiro točk in ohrani obstoječi načrt.', checkBefore: 'Pred odhodom preveri trenutno stanje poti.',
+  gone: {title: 'Ta pot ni več v katalogu', text: 'Če je med shranjenimi, ostane tam, dokler je ne odstraniš.'},
+  invalid: {title: 'Poti ni mogoče odpreti', text: 'Zapis poti ni prestal preverjanja. Poskusi znova.'},
+  offlineTitle: 'Pot potrebuje povezavo', unknown: {title: 'Pot ni na voljo', text: 'Te poti ni v trenutnem katalogu. Vrni se in izberi drugo pot.'},
 };

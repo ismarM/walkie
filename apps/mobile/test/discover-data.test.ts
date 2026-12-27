@@ -48,7 +48,7 @@ test('UI4 §3.1 chips: one per active filter, each clears only itself', () => {
 test('UI4 §3.2 figures: unknown values are left out, a published range stays a range', () => {
   const line = (id: string) => figuresLine(listedPhotoRoute(homeRoutes.find(route => route.id === id)!));
   assert.equal(line('piramida').text, '≈ 15–30 min');
-  assert.equal(line('storzic').text, '3,6 km · ↑ 1.015 m · ≈ 3 h 5 min');
+  assert.equal(line('storzic').text, '3,5 km · ↑ 1.010 m · ≈ 2 h 45 min');
   assert.equal(figuresLine(listedCatalogueRoute(routes.find(route => route.id === 'osm-r2122851')!)).text, '7,0 km · ↑ 140 m · ≈ 1 h 50 min');
   const flat = routes.find(route => route.ascentMeters === null)!;
   assert.match(figuresLine(listedCatalogueRoute(flat)).text, /^\d+,\d km$/);

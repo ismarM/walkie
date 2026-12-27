@@ -87,6 +87,13 @@ test('AC8: credits, "Nepregledano", the warning and the safety line stay when ev
   assert.ok(!pageTexts(planOf())[0]!.includes('Nepregledano'));
 });
 
+test('UI5 AC5: a verified trail says "Preverjena trasa" and credits the makers of its own heights', () => {
+  const {unreviewed: _, holds: __, ...line} = catalogue;
+  const [first] = pageTexts(planOf({source: {...line, verified: true, heightsCredit: 'Produced using Copernicus data.'}}), {...ALL, timeline: false, gear: false}), text = first!.replace(/\n/g, ' ');
+  assert.ok(text.includes('Preverjena trasa: črta se ujema z objavljenim opisom. To ni terenski ogled.'));
+  assert.ok(text.includes('Višinski profil: Produced using Copernicus data.')); assert.ok(!text.includes('Nepregledano'));
+});
+
 test('AC9: ten points, the longest gear list and long names stay on the paper', () => {
   const long = 'Pot od Koče pri Triglavskih jezerih čez Prehodavce in Dolič do Triglavskega doma na Kredarici', count = 10;
   const line: LngLat[] = Array.from({length: count}, (_, i) => [14 + i * 0.012, 46.3 + (i % 3) * 0.01]);

@@ -16,7 +16,7 @@ import { act, fireEvent, render, renderHook, screen, userEvent, waitFor, within 
 import { File, Paths } from 'expo-file-system';
 import { PlanClientError, requestPlan } from '../src/api';
 import type { HikePlanResponse } from '@walkie/shared';
-import { openPlanner, openRemoteCatalogue } from './planner-entry';
+import { leaveDetails, openPlanner, openRemoteCatalogue } from './planner-entry';
 import { confirmSchedule, openSchedule } from './preparation-actions';
 import App from '../App';
 import { favoriteStorage } from '../src/favorite-storage';
@@ -76,16 +76,16 @@ test('Home H1: starts with routes, no hidden map mount and no automatic network 
   expect(request).not.toHaveBeenCalled();
 });
 
-test('Home H4: selecting a verified route populates the real planner without requesting or replacing the date', async () => {
+test('Home H4: selecting a route with sourced points populates the real planner without requesting or replacing the date', async () => {
   await renderPlanner();
   await fireEvent.changeText(screen.getByLabelText('Datum pohoda (LLLL-MM-DD)'), '2028-02-29');
   await fireEvent.press(screen.getByRole('tab', {name:'Domov'}));
-  await fireEvent.press(screen.getByRole('button', {name:'Podrobnosti: Lovrenška jezera'}));
-  await fireEvent.press(screen.getByRole('button', {name:'Uredi pot'}));
+  await fireEvent.press(screen.getByRole('button', {name:'Podrobnosti: Piramida (Maribor)'}));
+  await fireEvent.press(screen.getByRole('button', {name:'Načrtuj pohod'}));
   expect(screen.getByRole('tab', {name: 'Poti'})).toBeSelected();
   expect(screen.queryByLabelText('Išči poti')).toBeNull();
   expect(screen.getAllByTestId('marker').map(marker => marker.props.coordinate)).toEqual([
-    {latitude:46.53480,longitude:15.37920}, {latitude:46.48336,longitude:15.31557},
+    {latitude:46.564,longitude:15.6481}, {latitude:46.5680831,longitude:15.6523331},
   ]);
   expect(screen.getByLabelText('Datum pohoda (LLLL-MM-DD)')).toHaveDisplayValue('2028-02-29');
   expect(screen.getByText(/Izračun lahko sledi drugi poti/)).toBeTruthy();
@@ -93,7 +93,7 @@ test('Home H4: selecting a verified route populates the real planner without req
   request.mockResolvedValueOnce(plan);
   await fireEvent.press(screen.getByRole('button', {name:'Načrtuj pot'}));
   expect(request).toHaveBeenCalledWith('https://test.trycloudflare.com', {
-    start:{latitude:46.53480,longitude:15.37920},end:{latitude:46.48336,longitude:15.31557},date:'2028-02-29',
+    start:{latitude:46.564,longitude:15.6481},end:{latitude:46.5680831,longitude:15.6523331},date:'2028-02-29',
   });
   expect(screen.getByLabelText('Razdalja: 4,3 km')).toBeTruthy();
 });
@@ -101,7 +101,7 @@ test('Home H4: selecting a verified route populates the real planner without req
 test('Home H4: selecting a route without coordinates opens manual planning and never fabricates a preset', async () => {
   await render(<App />);
   await fireEvent.press(screen.getByRole('button', {name:'Podrobnosti: Ojstrica'}));
-  await fireEvent.press(screen.getByRole('button', {name:'Uredi pot'}));
+  await fireEvent.press(screen.getByRole('button', {name:'Načrtuj pohod'}));
   expect(screen.getByText(/Za ta predlog ni preverjenih koordinat/)).toBeTruthy();
   expect(screen.queryAllByTestId('marker')).toHaveLength(0);
   expect(screen.getByRole('button', {name:'Načrtuj pot'})).toBeDisabled();
@@ -114,10 +114,10 @@ test('Phase 1C preset provenance, context-aware instructions and provider result
   // Synthetic response: preserves the reported distinction without claiming a live route replay.
   request.mockResolvedValueOnce({...plan,route:{...plan.route,distanceMeters:2400,durationSeconds:4020,elevationGainMeters:1016}});
   await render(<App />);
-  await fireEvent.press(screen.getByRole('button', {name:'Podrobnosti: Storžič'}));
-  await fireEvent.press(screen.getByRole('button', {name:'Uredi pot'}));
+  await fireEvent.press(screen.getByRole('button', {name:'Podrobnosti: Piramida (Maribor)'}));
+  await fireEvent.press(screen.getByRole('button', {name:'Načrtuj pohod'}));
   expect(screen.getByText('Objavljen opis iz kataloga')).toBeTruthy();
-  expect(screen.getByText('3,6 km · ≈ 3 h 5 min · ↑ 1.015 m')).toBeTruthy();
+  expect(screen.getByText('≈ 15–30 min')).toBeTruthy();
   expect(screen.getByText(/objavljena trasa ni naložena/)).toBeTruthy();
   expect(screen.getByText(/Objavljena zahtevnost ne velja samodejno za izračun ORS/)).toBeTruthy();
   expect(screen.getByText('Obe točki sta izbrani. Dotakni se zemljevida za zamenjavo izhodišča.')).toBeTruthy();
@@ -132,7 +132,7 @@ test('Phase 1C preset provenance, context-aware instructions and provider result
   expect(screen.getByText(/Čas ORS je ocena usmerjevalnika in je lahko/)).toBeTruthy();
   expect(screen.getByText(/Vzpon je višinska ocena ORS za izračunano traso/)).toBeTruthy();
   // Published figures remain separate, while the actual response stays untouched.
-  expect(screen.getByText('3,6 km · ≈ 3 h 5 min · ↑ 1.015 m')).toBeTruthy();
+  expect(screen.getByText('≈ 15–30 min')).toBeTruthy();
   expect(screen.getByTestId('route-line').props.coordinates).toEqual([
     {latitude:46,longitude:14},{latitude:46.4,longitude:14.2},{latitude:47,longitude:15},
   ]);
@@ -224,7 +224,7 @@ test('Home H5: a pending planning result can complete on Home; a new preset reje
   await fireEvent.press(screen.getByRole('tab', {name:'Domov'}));
   await fireEvent.press(screen.getByRole('button', {name:'Podrobnosti: Piramida (Maribor)'}));
   const confirmation = jest.spyOn(ReactNative.Alert, 'alert');
-  await fireEvent.press(screen.getByRole('button', {name:'Uredi pot'}));
+  await fireEvent.press(screen.getByRole('button', {name:'Načrtuj pohod'}));
   const replace = confirmation.mock.calls.at(-1)![2]!.find(button => button.text === 'Zamenjaj izbiro')!;
   await act(async () => replace.onPress!());
   confirmation.mockRestore();
@@ -755,11 +755,11 @@ test('M2B B3/B5: browsing Details and saving a shared favorite preserve the sear
   await fireEvent.changeText(screen.getByLabelText('Išči pot, vrh ali kraj'),'storzic');
   await fireEvent.press(screen.getByRole('button',{name:'Podrobnosti: Storžič'}));
   expect(screen.getByTestId('route-details-screen')).toBeTruthy();
-  expect(screen.getByRole('tab',{name:'Domov'})).toBeSelected();
+  expect(screen.queryByRole('tab')).toBeNull(); // UI5 §3.1: "Načrtuj pohod" is the bottom bar here.
   expect(screen.queryByRole('checkbox')).toBeNull();
   expect(screen.queryByRole('button',{name:'Odpri pripravo'})).toBeNull();
   // F6: Storžič Details shows its bundled verified trail; the suspended Planner map is not rendered alongside it.
-  expect(screen.getAllByTestId('native-map').map(map => map.props.accessibilityLabel)).toEqual(['Zemljevid preverjene trase']);
+  expect(screen.getAllByTestId('native-map').map(map => map.props.accessibilityLabel)).toEqual(['Zemljevid poti']);
   await fireEvent.press(screen.getByRole('button',{name:'Dodaj med priljubljene: Storžič'}));
   expect(screen.getByRole('button',{name:'Odstrani iz priljubljenih: Storžič'})).toBeSelected();
   await fireEvent.press(screen.getByRole('button',{name:'Nazaj na prejšnji zaslon'}));
@@ -797,7 +797,7 @@ test('M2B B4: replacement requires confirmation, Cancel retains plan and Confirm
   await fireEvent.press(screen.getByRole('button',{name:'Podrobnosti: Piramida (Maribor)'}));
   const alert = jest.spyOn(ReactNative.Alert,'alert');
   try {
-    await fireEvent.press(screen.getByRole('button',{name:'Uredi pot'}));
+    await fireEvent.press(screen.getByRole('button',{name:'Načrtuj pohod'}));
     expect(alert).toHaveBeenCalledTimes(1);
     const cancel = alert.mock.calls[0]![2]!.find(button => button.text === 'Prekliči')!;
     expect(cancel.style).toBe('cancel');
@@ -805,7 +805,7 @@ test('M2B B4: replacement requires confirmation, Cancel retains plan and Confirm
     expect(screen.getByTestId('route-details-screen')).toBeTruthy();
     expect(retainedPlanner().getByLabelText('Razdalja: 4,3 km',{includeHiddenElements:true})).toBeTruthy();
     expect(screen.getByTestId('preparation-screen',{includeHiddenElements:true})).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button',{name:'Uredi pot'}));
+    await fireEvent.press(screen.getByRole('button',{name:'Načrtuj pohod'}));
     const replace = alert.mock.calls[1]![2]!.find(button => button.text === 'Zamenjaj izbiro')!;
     await act(async () => {replace.onPress!(); replace.onPress!();});
     expect(screen.getAllByTestId('marker').map(item => item.props.coordinate)).toEqual([
@@ -824,7 +824,7 @@ test('M2B B4: unsupported presets explain manual planning while retaining existi
   const mapInstance = retainedPlanner().getByTestId('native-map',{includeHiddenElements:true});
   await fireEvent.press(screen.getByRole('tab',{name:'Domov'}));
   await fireEvent.press(screen.getByRole('button',{name:'Podrobnosti: Ojstrica'}));
-  await fireEvent.press(screen.getByRole('button',{name:'Uredi pot'}));
+  await fireEvent.press(screen.getByRole('button',{name:'Načrtuj pohod'}));
   expect(screen.getByText('Ročno načrtovanje: Ojstrica')).toBeTruthy();
   expect(screen.getByText(/Za ta predlog ni preverjenih koordinat/)).toBeTruthy();
   expect(screen.getByTestId('native-map')).not.toBe(mapInstance); // Native map remounts; session and markers are checked below.
@@ -834,30 +834,46 @@ test('M2B B4: unsupported presets explain manual planning while retaining existi
   expect(request).toHaveBeenCalledTimes(1);
 });
 
-test('M2B B4/B5/B6: matching preset resumes plan/preparation and "Priprava" opened from Details goes back to Details (UI2 §3.1)', async () => {
+test('M2B B4/B5/B6: a route with sourced points resumes its plan and preparation from Details without a question or a new request', async () => {
   request.mockResolvedValueOnce(plan);
   await render(<App />);
-  await fireEvent.press(screen.getByRole('button',{name:'Podrobnosti: Storžič'}));
-  await fireEvent.press(screen.getByRole('button',{name:'Uredi pot'}));
+  await fireEvent.press(screen.getByRole('button',{name:'Podrobnosti: Piramida (Maribor)'}));
+  await fireEvent.press(screen.getByRole('button',{name:'Načrtuj pohod'}));
   await fireEvent.press(screen.getByRole('button',{name:'Načrtuj pot'}));
   await enterPreparation();
   await fireEvent.press(screen.getByRole('checkbox',{name:WATER}));
   await fireEvent.press(screen.getByRole('tab',{name:'Domov'}));
-  await fireEvent.press(screen.getByRole('button',{name:'Podrobnosti: Storžič'}));
-  await fireEvent.press(screen.getByRole('button',{name:'Vreme in priprava'}));
-  expect(screen.getByRole('button',{name:'Odpri pripravo'})).toBeEnabled();
+  await fireEvent.press(screen.getByRole('button',{name:'Podrobnosti: Piramida (Maribor)'}));
   const alert = jest.spyOn(ReactNative.Alert,'alert');
   try {
-    await fireEvent.press(screen.getByRole('button',{name:'Uredi pot'}));
+    await fireEvent.press(screen.getByRole('button',{name:'Načrtuj pohod'}));
     expect(alert).not.toHaveBeenCalled(); expect(screen.getByLabelText('Razdalja: 4,3 km')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('tab',{name:'Domov'}));
-    await fireEvent.press(screen.getByRole('button',{name:'Podrobnosti: Storžič'}));
-    expect(screen.getByRole('button',{name:'Vreme in priprava'}).props.accessibilityState.expanded).toBe(true);
-    await fireEvent.press(screen.getByRole('button',{name:'Odpri pripravo'}));
+    await enterPreparation();
     expect(screen.getByRole('checkbox',{name:WATER}).props.accessibilityState.checked).toBe(true);
-    await fireEvent.press(screen.getByRole('button',{name:'Nazaj'}));
-    expect(screen.getByTestId('route-details-screen')).toBeTruthy();
     expect(request).toHaveBeenCalledTimes(1);
+  } finally {alert.mockRestore();}
+});
+
+test('UI5 AC4: "Načrtuj pohod" on a verified trail opens "Priprava" on that line with no route request, keeps the Planner, and Back returns to Details', async () => {
+  await interactiveScreen();   // an unrelated Planner plan exists
+  const alert = jest.spyOn(ReactNative.Alert,'alert');
+  try {
+    for (const [name, figures] of [['Storžič',['3,5 km','2 h 45 min']],['Lovrenška jezera',['10,2 km','4 h 10 min']]] as const) {
+      await fireEvent.press(screen.getByRole('tab',{name:'Domov'}));
+      await fireEvent.press(screen.getByRole('button',{name:`Podrobnosti: ${name}`}));
+      for (const figure of figures) expect(within(screen.getByTestId('details-figures')).getByText(new RegExp(figure))).toBeTruthy();
+      await fireEvent.press(screen.getByRole('button',{name:'Načrtuj pohod'}));
+      const prepared = within(screen.getByTestId('trail-preparation-screen'));
+      expect(await prepared.findByText('Preverjena trasa')).toBeTruthy();
+      expect(prepared.queryByText('Nepregledano')).toBeNull();
+      expect(prepared.getByTestId('walking-time')).toHaveTextContent(new RegExp(figures[1]));
+      await fireEvent.press(prepared.getByRole('button',{name:'Nazaj'}));
+      expect(screen.getByTestId('route-details-screen')).toBeTruthy();
+      await leaveDetails();
+    }
+    expect(alert).not.toHaveBeenCalled();
+    expect(request).toHaveBeenCalledTimes(1);   // only the Planner's own calculation
+    await openPlanner(); expect(screen.getByLabelText('Razdalja: 4,3 km')).toBeTruthy();
   } finally {alert.mockRestore();}
 });
 
@@ -867,8 +883,8 @@ test('M2B B6: hardware Back reverses Home -> Details -> Planner and delegates at
   const back = async () => act(async () => handlers[0]!({type:'hardwareBackPress',timeStamp:Date.now()}));
   try {
     await render(<App />);
-    await fireEvent.press(screen.getByRole('button',{name:'Podrobnosti: Storžič'}));
-    await fireEvent.press(screen.getByRole('button',{name:'Uredi pot'}));
+    await fireEvent.press(screen.getByRole('button',{name:'Podrobnosti: Piramida (Maribor)'}));
+    await fireEvent.press(screen.getByRole('button',{name:'Načrtuj pohod'}));
     await back(); expect(screen.getByTestId('route-details-screen')).toBeTruthy();
     await back(); expect(screen.getByTestId('home-screen')).toBeTruthy();
     expect(handlers[0]!({type:'hardwareBackPress',timeStamp:Date.now()})).toBe(false);
@@ -879,10 +895,10 @@ test('M2B B6: hardware Back reverses Home -> Details -> Planner and delegates at
 test('M2B B4: a delayed replacement callback cannot overwrite inputs after leaving Details', async () => {
   await renderPlanner(); await choosePoints();
   await fireEvent.press(screen.getByRole('tab',{name:'Domov'}));
-  await fireEvent.press(screen.getByRole('button',{name:'Podrobnosti: Storžič'}));
+  await fireEvent.press(screen.getByRole('button',{name:'Podrobnosti: Piramida (Maribor)'}));
   const alert = jest.spyOn(ReactNative.Alert,'alert');
   try {
-    await fireEvent.press(screen.getByRole('button',{name:'Uredi pot'}));
+    await fireEvent.press(screen.getByRole('button',{name:'Načrtuj pohod'}));
     const replace = alert.mock.calls[0]![2]!.find(button => button.text === 'Zamenjaj izbiro')!;
     await openPlanner();
     await fireEvent.changeText(screen.getByLabelText('Datum pohoda (LLLL-MM-DD)'),'2028-02-29');
@@ -963,7 +979,7 @@ test('M2C C1: different short/long provider results remain tied to explicit sele
   await fireEvent.press(screen.getByRole('button',{name:'Podrobnosti: Piramida (Maribor)'}));
   const alert=jest.spyOn(ReactNative.Alert,'alert');
   try {
-    await fireEvent.press(screen.getByRole('button',{name:'Uredi pot'}));
+    await fireEvent.press(screen.getByRole('button',{name:'Načrtuj pohod'}));
     expect(alert.mock.calls[0]![2]![0].style).toBe('cancel');
     expect(retainedPlanner().getByLabelText('Razdalja: 10,4 km',{includeHiddenElements:true})).toBeTruthy();
     const replace=alert.mock.calls[0]![2]!.find(button=>button.text==='Zamenjaj izbiro')!;

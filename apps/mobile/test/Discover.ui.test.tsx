@@ -58,7 +58,7 @@ test('AC1/AC3 lists the photo routes and the catalogue without held routes; cata
   expect(count()).toBe(open.length + PHOTO);
   expect(screen.queryByTestId(`route-row-${held.id}`)).toBeNull();
   expect(screen.getByText('Razdalje in časi so ocene v eno smer, pri krožnih poteh za cel krog.')).toBeTruthy();
-  expect(row('storzic').getByText('3,6 km · ↑ 1.015 m · ≈ 3 h 5 min')).toBeTruthy();
+  expect(row('storzic').getByText('3,5 km · ↑ 1.010 m · ≈ 2 h 45 min')).toBeTruthy();
   expect(row('storzic').queryByText('Nepregledano')).toBeNull();
   await search('Rogla – Lovrenška jezera');
   const rogla = row('osm-r2122851');

@@ -12,11 +12,11 @@ export type ExportSource = {
   profile?: readonly (readonly [number, number])[] | null; highestMeters?: number | null;
   /** Names of the first and last place, when the route itself knows them. */
   start?: string | null; end?: string | null;
-  area?: string | null; unreviewed?: boolean; holds?: readonly string[];
+  area?: string | null; unreviewed?: boolean; /** The line of a verified trail (UI5). */ verified?: boolean; /** Who made the heights of `profile`. */ heightsCredit?: string | null; holds?: readonly string[];
 };
 export type ExportPoint = {number: number; name: string; clock: string | null; breakMinutes: number; elevation: string | null; at: LngLat};
 export type ExportPlan = {
-  name: string; subtitle: string; unreviewed: boolean; holds: string[];
+  name: string; subtitle: string; unreviewed: boolean; verified: boolean; holds: string[]; heightsCredit: string | null;
   line: LngLat[]; returns: boolean; points: ExportPoint[]; stats: {label: string; value: string}[];
   timed: boolean; profile: {points: [number, number][]; total: string; returns: boolean} | null; gear: string[]; gearNote: string | null;
   sheets: MapSheet[]; reducedScale: boolean; exportedOn: string;
@@ -43,7 +43,7 @@ export function buildExportPlan({name, route, prepared, source, names, today}: {
   const {sheets, reducedScale} = layoutSheets(line, points.map(point => point.at));
   const weather = prepared.forecast?.weather;
   return {
-    name, holds: [...source.holds ?? []], unreviewed: source.unreviewed ?? false, line, returns: source.returns ?? false, points, sheets, reducedScale,
+    name, holds: [...source.holds ?? []], unreviewed: source.unreviewed ?? false, verified: source.verified ?? false, heightsCredit: source.heightsCredit ?? null, line, returns: source.returns ?? false, points, sheets, reducedScale,
     subtitle: [source.area, schedule && longDateLabel(schedule.departure), schedule && t.departure(clockLabel(schedule.departure)), source.returns && t.returns].filter(Boolean).join(' · '),
     stats: [
       {label: t.distance, value: formatHikingDistance(route.stats.distanceMeters)},
@@ -62,7 +62,7 @@ export function buildExportPlan({name, route, prepared, source, names, today}: {
  * switches, so turning one off never loads a map again. */
 export const OVERVIEW_WIDTH_MM = 182;
 export function overviewSize(plan: ExportPlan): {width: number; height: number} {
-  const head = 27 + (textWidth(plan.name, 8, true) > 148 ? 8 : 0) + (plan.subtitle ? 5 : 0) + (plan.unreviewed ? 5 : 0) + plan.holds.length * 5;
+  const head = 27 + (textWidth(plan.name, 8, true) > 148 ? 8 : 0) + (plan.subtitle ? 5 : 0) + (plan.unreviewed || plan.verified ? 5 : 0) + plan.holds.length * 5;
   const middle = Math.max(plan.points.length * 5 + 8, plan.profile ? 36 : 0), gear = Math.ceil(plan.gear.length / 3) * 5.6 + 14;
   return {width: OVERVIEW_WIDTH_MM, height: Math.round(Math.max(60, Math.min(150, 297 - head - middle - gear - 54)))};
 }

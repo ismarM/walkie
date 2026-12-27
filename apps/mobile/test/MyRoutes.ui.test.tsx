@@ -250,7 +250,7 @@ test('AC6: favourites open, are removed with the heart, and an unavailable catal
   await seed('favorites', {storzic: 'true', 'osm-r999999': 'true'});
   await openMyRoutes(); await tab('Shranjene');
   await waitFor(() => expect(my().getByText('Storžič')).toBeTruthy());
-  expect(my().getByText('3,6 km · ↑ 1.015 m · ≈ 3 h 5 min')).toBeTruthy();
+  expect(my().getByText('3,5 km · ↑ 1.010 m · ≈ 2 h 45 min')).toBeTruthy();
   const missing = within(screen.getByTestId('saved-route-osm-r999999'));
   expect(missing.getByText('Shranjena pot iz kataloga')).toBeTruthy();
   await fireEvent.press(my().getByRole('button', {name: 'Podrobnosti: Storžič'}));

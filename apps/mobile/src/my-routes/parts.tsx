@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { LngLat } from '@walkie/shared';
-import { UNREVIEWED_LABEL } from '../catalogue/catalogue-format';
 import { Button, Icon, InlineStatus, type IconName } from '../components/ui';
+import { STATUS_TEXT, type LineStatus } from '../components/RouteStatusChip';
 import { RouteTrace } from '../components/RouteTrace';
 import { myRoutesStrings as t } from '../strings';
 import { colors, spacing, typography } from '../theme';
@@ -16,19 +16,19 @@ export function Thumb({line, photo, icon = 'map-marker-path'}: {line?: string | 
         : <Icon name={icon} size={26} color={colors.muted} />}
   </View>;
 }
-export function UnreviewedChip() {
-  return <View style={styles.chip}><Text style={styles.chipText}>{UNREVIEWED_LABEL}</Text></View>;
+export function StatusLabel({status}: {status: LineStatus}) {
+  return <View style={styles.chip}><Text style={styles.chipText}>{STATUS_TEXT[status].label}</Text></View>;
 }
 /** One route: the row is one button; `action` (menu, heart) is a separate target beside it. */
-export function RouteRow({thumb, title, figures, note, warning, unreviewed = false, first, label, spoken, onPress, expanded, action, testID}: {
-  thumb: ReactNode; title: string; figures?: string | undefined; note?: string | undefined; warning?: string | undefined; unreviewed?: boolean; first: boolean;
+export function RouteRow({thumb, title, figures, note, warning, status = null, first, label, spoken, onPress, expanded, action, testID}: {
+  thumb: ReactNode; title: string; figures?: string | undefined; note?: string | undefined; warning?: string | undefined; status?: LineStatus | null; first: boolean;
   label: string; spoken?: string | undefined; onPress?: () => void; expanded?: boolean; action?: ReactNode; testID?: string;
 }) {
   const content = <>{thumb}<View style={styles.text}>
     <Text style={typography.heading}>{title}</Text>
     {figures ? <Text style={styles.figures}>{figures}</Text> : null}
     {note ? <Text style={typography.caption}>{note}</Text> : null}
-    {unreviewed && <UnreviewedChip />}
+    {status && <StatusLabel status={status} />}
     {warning ? <Text testID={testID && `${testID}-warning`} style={styles.warning}>{warning}</Text> : null}
   </View></>;
   return <View testID={testID} style={[styles.row, !first && styles.divided]}>

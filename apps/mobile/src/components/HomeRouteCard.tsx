@@ -1,23 +1,23 @@
 import { routePhoto } from '../route-photos';
 import { useState } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { formatHikingDistance, formatHikingDuration, formatSlovenianNumber } from '@walkie/shared';
+import { formatHikingDistance, formatSlovenianNumber, listedPhotoRoute, verifiedTrail } from '@walkie/shared';
 import { missingRouteFacts, type HomeRoute } from '../home-routes';
+import { walkingLabel } from '../my-routes/format';
 import { homeStrings } from '../strings';
 import { colors, elevation } from '../theme';
 import { DifficultyBadge } from './DifficultyBadge';
 import { Icon, type IconName } from './ui';
 
-const duration = (seconds: number) => formatHikingDuration(seconds).replace(' 0 min', '');
-
+/** The same figures as in the list and in the details: measured on the verified trail, otherwise published. */
 function metrics(route: HomeRoute): {icon: IconName; value: string; label: string}[] {
-  const values: {icon: IconName; value: string; label: string}[] = [
-    {icon: 'clock-outline', value: route.durationUpperSeconds
-      ? `${route.durationSeconds / 60}–${route.durationUpperSeconds / 60} min` : `≈ ${duration(route.durationSeconds)}`, label: 'Enosmerna hoja po viru'},
-    {icon: 'arrow-left-right', value: route.distanceMeters === undefined ? '—' : formatHikingDistance(route.distanceMeters), label: 'Dolžina po viru'},
-    {icon: 'terrain', value: route.ascentMeters === undefined ? '—' : `↑ ${formatSlovenianNumber(route.ascentMeters)} m`, label: 'Vzpon po viru'},
+  const {distanceMeters, ascentMeters, walkingSeconds, walkingUpperSeconds} = listedPhotoRoute(route), measured = !!verifiedTrail(route.id);
+  const label = (own: string, published: string) => measured ? own : published;
+  return [
+    ...(walkingSeconds === null ? [] : [{icon: 'clock-outline' as const, value: `≈ ${walkingLabel(walkingSeconds, walkingUpperSeconds)}`, label: label('Čas hoje v eno smer', 'Enosmerna hoja po viru')}]),
+    ...(distanceMeters === null ? [] : [{icon: 'arrow-left-right' as const, value: formatHikingDistance(distanceMeters), label: label('Dolžina', 'Dolžina po viru')}]),
+    ...(ascentMeters === null ? [] : [{icon: 'terrain' as const, value: `↑ ${formatSlovenianNumber(ascentMeters)} m`, label: label('Vzpon', 'Vzpon po viru')}]),
   ];
-  return values.filter(stat => stat.value !== '—');
 }
 function RouteMetrics({route, featured}: {route: HomeRoute; featured: boolean}) {
   return <View style={[styles.metrics, featured && styles.heroMetrics]}>

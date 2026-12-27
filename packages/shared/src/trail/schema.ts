@@ -3,7 +3,7 @@ import { MAX_TRAIL_VERTICES } from './pipeline';
 
 // F6: a verified trail = unchanged source geometry of a published itinerary, checked by a
 // recorded procedure (docs/product/F6_VERIFIED_GPX.md §4). It never means safe, open or
-// currently passable. No duration: the hiking-time rule (D12) is not yet approved.
+// currently passable. The walking time is not stored: `verifiedTrailCopy` plans it with the catalogue's validated model (UI5 §4).
 
 const Url = z.string().url().max(300);
 const Text = (max: number) => z.string().trim().min(1).max(max);
@@ -27,13 +27,13 @@ export const VerifiedTrailSchema = z.strictObject({
     minElevationMeters: z.number().finite().nullable(), maxElevationMeters: z.number().finite().nullable()}),
   profile: z.array(z.tuple([Meters, z.number().finite()])).min(2).max(200).nullable(),
   elevation: TrailElevationSchema,
-  keyPoints: z.array(z.strictObject({label: Text(80), alongMeters: Meters, latitude: z.number(), longitude: z.number()})).max(12),
+  keyPoints: z.array(z.strictObject({label: Text(80), kind: Text(20), osmId: z.string().regex(/^(node|way|relation)\/\d+$/), alongMeters: Meters, latitude: z.number(), longitude: z.number()})).max(12),
   trimmedStartMeters: Meters,
   provenance: z.strictObject({
     tier: z.literal('osm'),
     relation: z.strictObject({id: z.number().int().positive(), version: z.number().int().positive(), timestamp: z.string().datetime(),
-      name: Text(150), operator: Text(150).nullable(), url: Url}),
-    licence: z.strictObject({name: Text(80), url: Url}), attribution: Text(200),
+      name: Text(150), operator: Text(150).nullable(), url: Url, wayCount: z.number().int().positive()}),
+    osmBase: z.string().datetime(), licence: z.strictObject({name: Text(80), url: Url}), attribution: Text(200),
     itinerary: z.strictObject({name: Text(150), url: Url}),
     retrievedAt: z.string().datetime(), verifiedAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), review: Text(300),
   }),

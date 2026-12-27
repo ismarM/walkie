@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { Alert, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { hikeSourceFromStored, packingCount, type HikeSource, type PlanFigures, type StoredPlan } from '@walkie/shared';
 import { Button, Card, InlineStatus } from '../components/ui';
+import { STATUS_TEXT, type LineStatus } from '../components/RouteStatusChip';
 import { RouteTrace } from '../components/RouteTrace';
 import { usePackingProgress } from '../packing-progress';
 import { usePlansStore } from '../saved/PlansStoreProvider';
 import { myRoutesStrings as t } from '../strings';
 import { colors, spacing, typography } from '../theme';
 import { figuresLine, planDateLabel } from './format';
-import { EmptyState, IconAction, LoadingState, Problem, RouteRow, Thumb, UnreviewedChip } from './parts';
+import { EmptyState, IconAction, LoadingState, Problem, RouteRow, Thumb, StatusLabel } from './parts';
 import { useOpenPlan, useStoredPlans, type OpenPlanProps } from './stored-plans';
 
 export type PlansTabProps = OpenPlanProps & {
@@ -66,7 +67,7 @@ export function PlansTab({onStartHike, onFind, ...opening}: PlansTabProps) {
             <Text style={styles.date}>{planDateLabel(next)}</Text>
             <Text accessibilityRole="header" style={typography.section}>{next.plan.name}</Text>
             {nextFigures && <Text accessibilityLabel={nextFigures.spoken} style={typography.body}>{nextFigures.text}</Text>}
-            {next.kind === 'catalogue-trail' && <UnreviewedChip />}
+            {statusOf(next) && <StatusLabel status={statusOf(next)!} />}
           </View>
           {menu(next)}
         </View>
@@ -79,10 +80,10 @@ export function PlansTab({onStartHike, onFind, ...opening}: PlansTabProps) {
     </View></Card>}
     {others.length + broken.length > 0 && <Card style={styles.list}>
       {others.map((stored, index) => {
-        const item = itemOf(stored), figures = line(item.figures), date = planDateLabel(stored), trail = stored.kind === 'catalogue-trail';
+        const item = itemOf(stored), figures = line(item.figures), date = planDateLabel(stored), status = statusOf(stored);
         return <RouteRow key={stored.plan.id} testID={testID(stored)} first={index === 0} thumb={<Thumb line={item.line} />} title={stored.plan.name}
-          figures={figures?.text} note={date} unreviewed={trail} label={t.openPlan(stored.plan.name)}
-          spoken={[figures?.spoken, date, trail ? 'Nepregledano' : null].filter(Boolean).join('. ')} onPress={() => open(stored)} action={menu(stored)} />;
+          figures={figures?.text} note={date} status={status} label={t.openPlan(stored.plan.name)}
+          spoken={[figures?.spoken, date, status && STATUS_TEXT[status].label].filter(Boolean).join('. ')} onPress={() => open(stored)} action={menu(stored)} />;
       })}
       {broken.map(({id, message}, index) => <RouteRow key={id} testID={`saved-broken-${id}`} first={others.length + index === 0} thumb={<Thumb icon="file-alert-outline" />} title={message} label={message} />)}
     </Card>}
@@ -91,6 +92,8 @@ export function PlansTab({onStartHike, onFind, ...opening}: PlansTabProps) {
   </>;
 }
 const BAND = 150;
+/** A plan on its own line says what is known about that line; a calculated plan has no label. */
+const statusOf = (stored: StoredPlan): LineStatus | null => stored.kind !== 'catalogue-trail' ? null : stored.plan.trail.status === 'reviewed' ? 'verified' : 'unreviewed';
 const styles = StyleSheet.create({
   next: {padding: 0, gap: 0}, band: {height: BAND, backgroundColor: colors.mint, borderTopLeftRadius: 22, borderTopRightRadius: 22, overflow: 'hidden'},
   nextBody: {padding: spacing.lg, gap: spacing.md}, nextHead: {flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm}, nextText: {flex: 1, gap: spacing.xs},

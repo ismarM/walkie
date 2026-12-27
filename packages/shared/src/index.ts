@@ -20,6 +20,7 @@ export * from './hiker-profile';
 export * from './recommendations';
 export * from './trail/schema';
 export * from './trail/registry';
+export * from './trail/plan-copy';
 export * from './packing-progress';
 export * from './route-catalogue/schema';
 export * from './route-catalogue/query';

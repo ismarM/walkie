@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CatalogueError, MAX_TRAIL_PLAN_PAYLOAD_CHARS, SavedTrailPlanSchema, returnOffered, trailCopyOf,
-  type HikeSource, type RouteResult, type SavedTrailPlan, type TrailDirection } from '@walkie/shared';
+import { CatalogueError, MAX_TRAIL_PLAN_PAYLOAD_CHARS, SavedTrailPlanSchema, returnOffered, trailCopyOf, verifiedTrailCopy,
+  type CatalogueTrailCopy, type HikeSource, type SavedTrailPlan, type TrailDirection } from '@walkie/shared';
 import { useCatalogue } from '../catalogue/CatalogueProvider';
-import { areaName, difficultyOf, HOLD_TEXT, UNREVIEWED_EXPLANATION, UNREVIEWED_LABEL } from '../catalogue/catalogue-format';
+import { areaName, difficultyOf, HOLD_TEXT } from '../catalogue/catalogue-format';
 import { DifficultyBadge } from '../components/DifficultyBadge';
+import { RouteStatusChip } from '../components/RouteStatusChip';
 import { Button, Icon, InlineStatus } from '../components/ui';
 import { sourceFromTrailSession } from '../hike/start-sources';
 import { savedScheduleFields } from '../plan-schedule';
@@ -20,7 +21,7 @@ import type { TrailPlanSession } from './use-trail-plan';
 
 type Loaded = {kind: 'loading'} | {kind: 'ready'} | {kind: 'error'; code: string};
 
-// F6b on the UI2 screen: plan, prepare for and save a hike on the actual line of a catalogue trail. The line is never rerouted; time and
+// F6b on the UI2 screen: plan, prepare for and save a hike on the actual line of a catalogue trail or a verified trail (UI5 §3.3). The line is never rerouted; time and
 // weather appear only while the time model is validated.
 export function TrailPreparation({session, routeId, active = true, onBack, onChangeRoute, onStartHike}: {
   session: TrailPlanSession; routeId: string; active?: boolean; onBack: () => void; onChangeRoute: () => void;
@@ -35,9 +36,16 @@ export function TrailPreparation({session, routeId, active = true, onBack, onCha
   const [attempt, setAttempt] = useState(0);
   const [message, setMessage] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'error'>('idle');
-  const [newer, setNewer] = useState<RouteResult | null>(null);
+  const [newer, setNewer] = useState<CatalogueTrailCopy | null>(null);
   const [withdrawn, setWithdrawn] = useState(false);
-  const ready = catalogue.status !== 'loading';
+  // A verified trail is bundled with the app, so its plan never waits for the catalogue or a connection.
+  const bundled = verifiedTrailCopy(routeId) !== null, ready = bundled || catalogue.status !== 'loading';
+  const load = async (id: string): Promise<CatalogueTrailCopy> => {
+    const now = new Date().toISOString(), verified = verifiedTrailCopy(id, now);
+    if (verified) return verified;
+    const result = await catalogue.getRoute(id);
+    return trailCopyOf(result.detail, result.version, now);
+  };
 
   // A plan for this route is opened from the catalogue (cache first, offline works for routes that were opened before); a saved plan brings its own copy.
   useEffect(() => {
@@ -45,9 +53,9 @@ export function TrailPreparation({session, routeId, active = true, onBack, onCha
     if (!ready) return;
     let live = true;
     setLoaded({kind: 'loading'});
-    catalogue.getRoute(routeId).then(result => {
+    load(routeId).then(copy => {
       if (!live) return;
-      session.start(trailCopyOf(result.detail, result.version, new Date().toISOString()));
+      session.start(copy);
       setLoaded({kind: 'ready'});
     }, (error: unknown) => { if (live) setLoaded({kind: 'error', code: error instanceof CatalogueError ? error.code : 'NETWORK'}); });
     return () => { live = false; };
@@ -58,8 +66,8 @@ export function TrailPreparation({session, routeId, active = true, onBack, onCha
     setNewer(null); setWithdrawn(false); setMessage(null); setSaveState('idle');
     if (!draft?.saved || !ready) return;
     let live = true;
-    catalogue.getRoute(draft.copy.id).then(result => {
-      if (live && result.detail.contentHash !== draft.copy.contentHash && draft.saved?.keptAgainst !== result.version) setNewer(result);
+    load(draft.copy.id).then(copy => {
+      if (live && copy.contentHash !== draft.copy.contentHash && draft.saved?.keptAgainst !== copy.catalogueVersion) setNewer(copy);
     }, (error: unknown) => { if (live && error instanceof CatalogueError && error.code === 'NOT_FOUND') setWithdrawn(true); });
     return () => { live = false; };
   }, [draft?.saved?.id, draft?.copy.contentHash, ready]);
@@ -120,16 +128,15 @@ export function TrailPreparation({session, routeId, active = true, onBack, onCha
     {newer && draft.saved && <View testID="trail-newer" style={styles.card}>
       <Text style={typography.heading}>{t.newerTitle}</Text><Text style={typography.body}>{t.newerBody}</Text>
       <View style={styles.row}>
-        <Button title={t.useNewer} onPress={() => { const issue = session.replaceCopy(trailCopyOf(newer.detail, newer.version, new Date().toISOString())); if (issue) setMessage(t.issue[issue]); setNewer(null); }} />
-        <Button title={t.keep} variant="secondary" onPress={() => { session.keep(newer.version); setNewer(null); }} /></View>
+        <Button title={t.useNewer} onPress={() => { const issue = session.replaceCopy(newer); if (issue) setMessage(t.issue[issue]); setNewer(null); }} />
+        <Button title={t.keep} variant="secondary" onPress={() => { session.keep(newer.catalogueVersion); setNewer(null); }} /></View>
     </View>}
   </>;
-  return <PreparationScreen key={session.schedule.epoch} title={draft.saved ? draft.name.trim() || fallbackName : copy.name} subtitle={[areaName(copy), t.fromCatalogue].filter(Boolean).join(' · ')}
+  return <PreparationScreen key={session.schedule.epoch} title={draft.saved ? draft.name.trim() || fallbackName : copy.name} subtitle={bundled ? areaName(copy) : [areaName(copy), t.fromCatalogue].filter(Boolean).join(' · ')}
     route={session.route} schedule={session.schedule} active={active} onBack={onBack} notices={notices}
     {...(draft.direction === 'return-same-way' ? {figuresNote: t.bothWays} : {})}
     badges={<>
-      <View testID="trail-status-chip" accessible accessibilityLabel={`${UNREVIEWED_LABEL}. ${UNREVIEWED_EXPLANATION}`} style={styles.statusChip}>
-        <Icon name="account-search-outline" size={15} color={colors.forest} /><Text style={styles.statusText}>{UNREVIEWED_LABEL}</Text></View>
+      <RouteStatusChip testID="trail-status-chip" status={bundled ? 'verified' : 'unreviewed'} />
       <DifficultyBadge difficulty={difficultyOf(copy)} /></>}
     gate={copy.holds.length > 0 && !draft.holdAcknowledged ? <Button title={t.holdAck} icon="check" onPress={session.acknowledgeHold} /> : undefined}
     direction={<View style={styles.direction}>
@@ -145,11 +152,11 @@ export function TrailPreparation({session, routeId, active = true, onBack, onCha
         : <View testID="trail-no-timing"><InlineStatus kind="info" message={`${t.noTimingTitle}. ${t.noTimingBody}`} /></View>}
       <DaylightCard latitude={copy.start.latitude} longitude={copy.start.longitude} />
     </> : undefined}
-    daylightAt={copy.start} lineNote={t.lineNote}
+    daylightAt={copy.start} lineNote={bundled ? t.lineNoteVerified : t.lineNote} {...(bundled ? {lineSources: t.verifiedSources(copy.provenance.elevation?.attribution ?? null)} : {})}
     breaks={close => <TrailStopsSheet session={session} onClose={close} />}
     onStart={() => onStartHike(sourceFromTrailSession(session))}
     exportSource={{line: copy.geometry.coordinates.map(([lon, lat]) => [lon, lat] as const), returns: draft.direction === 'return-same-way', profile: copy.profile, highestMeters: copy.maxElevationMeters,
-      start: copy.from, end: copy.to, area: areaName(copy), unreviewed: copy.status === 'unreviewed', holds: copy.holds.map(hold => HOLD_TEXT[hold])}}
+      start: copy.from, end: copy.to, area: areaName(copy), unreviewed: !bundled, verified: bundled, heightsCredit: copy.provenance.elevation?.attribution ?? null, holds: copy.holds.map(hold => HOLD_TEXT[hold])}}
     more={<Button title={t.changeRoute} variant="ghost" icon="routes" onPress={changeRoute} />}
     save={{version: draft.saved && `${draft.saved.id}:${draft.saved.revision}`, dirty: session.dirty, name: draft.name, setName: session.setName, canSave: store.ready && !store.busy && plan !== null,
       busy: saveState === 'saving', error: saveState === 'error' ? t.saveFailed : null, save: asCopy => { void save(asCopy); }}} />;
@@ -157,8 +164,6 @@ export function TrailPreparation({session, routeId, active = true, onBack, onCha
 
 const styles = StyleSheet.create({
   state: {flex: 1, padding: spacing.xl, justifyContent: 'center', gap: spacing.lg, backgroundColor: colors.canvas}, flex: {flex: 1, gap: 2},
-  statusChip: {flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, paddingVertical: 5, borderRadius: radii.pill, backgroundColor: colors.warning, borderWidth: 1, borderColor: colors.amberLine},
-  statusText: {fontSize: 11, lineHeight: 15, fontWeight: '800', letterSpacing: 0.2, color: colors.forest},
   hold: {flexDirection: 'row', gap: spacing.sm, padding: spacing.md, borderRadius: 16, backgroundColor: colors.warning, borderWidth: 1, borderColor: colors.amberLine},
   holdTitle: {...typography.body, fontWeight: '800', color: colors.amber}, holdText: {...typography.caption, color: colors.amber}, notice: {backgroundColor: colors.surface, borderRadius: radii.control},
   card: {gap: spacing.sm, padding: spacing.lg, backgroundColor: colors.surface, borderRadius: radii.card}, row: {flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, alignItems: 'center'}, direction: {gap: spacing.sm},

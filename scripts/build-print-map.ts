@@ -1,4 +1,5 @@
-// UI3: roads, paths and signposts for the printed map of every catalogue route (docs/product/UI3_IZVOZ_PDF.md §3.4).
+// UI3: roads, paths and signposts for the printed map of every catalogue route (docs/product/UI3_IZVOZ_PDF.md §3.4)
+// and of the verified trails of the photo routes (UI5 §4).
 //   npx tsx scripts/build-print-map.ts prepare   manual: pinned Slovenia extract (+ Overpass for tiles that cross the border)
 //   npx tsx scripts/build-print-map.ts check     offline, part of `npm run verify`: every catalogue route has its data
 import { spawnSync } from 'node:child_process';
@@ -7,6 +8,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { FEATURE_TILE_ZOOM, MapFeaturesSchema, extractFeatures, layoutSheets, tileFeatures, tileFrame, tilesInFrame, type LngLat, type MapFeatures, type OsmElement, type TileXY } from '../packages/shared/src';
+import { VERIFIED_TRAILS } from '../packages/shared/src/trail/registry';
 import { fetchMapElements } from '../apps/api/src/print-map/overpass';
 
 const ROOT = join(__dirname, '..');
@@ -22,8 +24,9 @@ const read = <T>(path: string) => JSON.parse(readFileSync(path, 'utf8')) as T;
 function catalogueTiles(): Map<string, string[]> {
   const version = read<{catalogueVersion: string}>(join(ROOT, 'catalogue/v1/manifest.json')).catalogueVersion;
   const dir = join(ROOT, 'catalogue/v1', version, 'routes'), tiles = new Map<string, string[]>();
-  for (const file of readdirSync(dir).sort()) {
-    const route = read<{id: string; geometry: {coordinates: [number, number, number?][]}}>(join(dir, file));
+  type Route = {id: string; geometry: {coordinates: readonly (readonly [number, number, (number | null)?])[]}};
+  const routes = [...readdirSync(dir).sort().map(file => read<Route>(join(dir, file))), ...Object.values(VERIFIED_TRAILS).map((trail): Route => ({id: trail.routeId, geometry: trail.geometry}))];
+  for (const route of routes) {
     const line = route.geometry.coordinates.map(([lon, lat]): LngLat => [lon, lat]);
     const {sheets, reducedScale} = layoutSheets(line);
     if (!sheets.length || reducedScale) throw new Error(`${route.id}: needs more map pages than allowed`);

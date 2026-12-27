@@ -3,12 +3,14 @@
 //   npx tsx scripts/build-trails.ts                 build every trail, write packages/shared/src/trail/data/*.ts
 //   npx tsx scripts/build-trails.ts --check         build and fail if the committed output differs
 //   npx tsx scripts/build-trails.ts --fetch-osm <id>        refresh overpass.json (network, Overpass)
-//   npx tsx scripts/build-trails.ts --fetch-elevation <id>  refresh elevation.json (network, OpenTopoData)
+//   npx tsx scripts/build-trails.ts --fetch-elevation <id>  refresh elevation.json (OpenTopoData over the network, or the GURS DMV files of the catalogue build)
 //
 // Fetching is a manual curation step; a changed relation version fails the build until the
 // config is re-reviewed. The app never calls these services for trails.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { Dmv } from './catalogue/dmv';
 import { buildTrail, elevationSamplePoints, TrailBuildError, type ElevationFile, type OverpassFile, type TrailConfig } from '../packages/shared/src/trail/build';
 
 const ROOT = join(__dirname, '..');
@@ -46,10 +48,22 @@ async function fetchOsm(id: string) {
   throw new Error('Overpass unavailable.');
 }
 
+/** Steep trails: the 5 m model of the catalogue build (`build-catalogue.ts fetch-dmv`), read from the local cache. */
+function readGurs(id: string, points: [number, number][], dataset: string) {
+  const dir = join(process.env.WALKIE_CATALOGUE_CACHE ?? join(homedir(), '.cache/walkie-catalogue'), 'dmv');
+  const dmv = new Dmv(['DMV0050_SZ.ZIP', 'DMV0050_SV.ZIP'].map(name => join(dir, name)), join(dir, 'sheets.json'));
+  const elevations = points.map(([lon, lat]) => { const value = dmv.elevationAt(lon, lat); return value === null ? null : Math.round(value * 10) / 10; });
+  const file: ElevationFile = {dataset, provider: 'DMV0050_SZ.ZIP, DMV0050_SV.ZIP (SHA-256 in data/catalogue/batches.json)',
+    retrievedAt: new Date().toISOString().replace(/\.\d+Z$/, 'Z'), coordinates: points, elevations};
+  writeFileSync(join(SOURCES, id, 'elevation.json'), JSON.stringify(file) + '\n');
+  console.log(`${id}: ${elevations.length} elevation samples from GURS`);
+}
+
 async function fetchElevation(id: string) {
   const config = read<TrailConfig>(join(SOURCES, id, 'config.json'));
   if (config.elevation.status !== 'verified') throw new Error(`${id}: elevation is ${config.elevation.status}; nothing to fetch.`);
   const points = elevationSamplePoints(config, read<OverpassFile>(join(SOURCES, id, 'overpass.json')));
+  if (config.elevation.dataset.startsWith('GURS')) return readGurs(id, points, config.elevation.dataset);
   const elevations: (number | null)[] = [];
   for (let start = 0; start < points.length; start += 100) {
     const chunk = points.slice(start, start + 100);

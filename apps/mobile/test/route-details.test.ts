@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { homeRoutes } from '../src/home-routes';
-import { associatedRoutePlan, plannerHandoff, planningSelectionKey, resolveRouteDetails, supportedPreset, type PlanningReference } from '../src/route-details';
+import { plannerHandoff, planningSelectionKey, resolveRouteDetails, supportedPreset, type PlanningReference } from '../src/route-details';
 
 const storzic = homeRoutes[1]!;
 const empty: PlanningReference = {selectedRoute:null,start:null,end:null,date:'2028-02-29',plan:null,plannedHike:null,planRevision:0,loading:false};
@@ -36,22 +36,6 @@ test('M2B B4: preset handoff protects drafts/results and resumes the same select
   assert.equal(plannerHandoff(homeRoutes[2]!,planned),'manual');
   assert.equal(supportedPreset({...storzic,preset:{...storzic.preset!,start:{latitude:NaN,longitude:14}}}),null);
   assert.equal(supportedPreset({...storzic,preset:{...storzic.preset!,end:storzic.preset!.start}}),null);
-});
-
-test('M2B B5: associated data requires explicit route identity, current inputs/date and a completed valid revision', () => {
-  const association = associatedRoutePlan('storzic',planned)!;
-  assert.equal(association.routeId,'storzic'); assert.equal(association.revision,5);
-  assert.equal(association.plan,response); assert.equal(association.hike,planned.plannedHike);
-  assert.equal(associatedRoutePlan('piramida',planned),null);
-  for (const changed of [
-    {selectedRoute:null}, {selectedRoute:homeRoutes[2]!}, {plan:null}, {plannedHike:null},
-    {planRevision:-1}, {planRevision:1.5}, {loading:true}, {date:'2028-03-01'}, {date:'invalid'},
-    {start:{latitude:46,longitude:14}}, {end:{latitude:46,longitude:14}},
-  ]) assert.equal(associatedRoutePlan('storzic',{...planned,...changed}),null);
-  // Equal anchors alone cannot assign an unrelated manual plan to a catalogue route.
-  assert.equal(associatedRoutePlan('storzic',{...planned,selectedRoute:null}),null);
-  assert.equal(planned.plan!.route.distanceMeters,2400);
-  assert.equal(storzic.distanceMeters,3590);
 });
 
 test('M2B B4: replacement snapshot changes with revision, inputs, date and selected catalogue ID', () => {

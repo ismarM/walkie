@@ -1,6 +1,6 @@
 {
   "routeId": "storzic",
-  "version": 1,
+  "version": 2,
   "relationId": 16114976,
   "relationVersion": 2,
   "itinerary": {"name": "Hribi.net · Dom pod Storžičem – Storžič (čez Škarjev rob)", "url": "https://www.hribi.net/izlet/dom_pod_storzicem_storzic_cez_skarjev_rob/3/85/229"},
@@ -13,9 +13,13 @@
   "avoid": [
     {"label": "Vrh Žrela (pot skozi Žrelo)", "osm": {"type": "node", "id": 110664961}, "minMeters": 300}
   ],
-  "spotHeights": [],
-  "elevation": {"status": "pending", "reason": "25 m and 90 m elevation models place the summit 66–77 m too low (V9). Awaiting the GURS 1 m lidar model (D13)."},
-  "verifiedAt": "2026-12-06",
-  "review": "F6a desk review (AI-assisted) against the published itinerary and OSM; pending the user's device review. Not a field walk.",
+  "spotHeights": [
+    {"label": "Storžič", "latitude": 46.35028, "longitude": 14.40472, "elevationMeters": 2132, "source": "Hribi.net itinerary header"}
+  ],
+  "elevation": {"status": "verified", "dataset": "GURS Digitalni model višin DMV 5 m (2007–2016)", "provider": "Geodetska uprava Republike Slovenije", "resolutionMeters": 5,
+    "licence": {"name": "CC BY 4.0", "url": "https://creativecommons.org/licenses/by/4.0/"},
+    "attribution": "Geodetska uprava RS, Digitalni model višin DMV 5 m (2007–2016), CC BY 4.0"},
+  "verifiedAt": "2026-12-27",
+  "review": "F6a desk review (AI-assisted) against the published itinerary and OSM; pending the user's device review. Heights added 2026-12-27 from GURS DMV 5 m (UI5). Not a field walk.",
   "thresholds": {"lengthPercent": 15, "ascentPercent": 20, "spotHeightMeters": 15, "maxStepMeters": 50}
 }

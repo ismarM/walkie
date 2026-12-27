@@ -5,6 +5,8 @@ export const trailStrings = {
   entry: 'Načrtuj pohod', fromCatalogue: 'Pot iz kataloga',
   back: 'Nazaj na pot',
   lineNote: 'Načrt uporablja natančno črto te poti iz kataloga. Poti ne računamo znova in je ne spreminjamo.',
+  lineNoteVerified: 'Načrt uporablja natančno preverjeno traso te poti. Poti ne računamo znova in je ne spreminjamo.',
+  verifiedSources: (heights: string | null) => `Viri: preverjena trasa, © OpenStreetMap contributors${heights ? ` · višine: ${heights.replace(/\.$/, '')}` : ''} · napoved: Open-Meteo.`,
   holdTitle: 'Ta pot čaka na pregled', holdAck: 'Razumem, vseeno načrtujem',
   holdBody: 'Pot ni pregledana in ima opozorilo. Načrt je mogoč, vendar preveri opis in stanje poti ter se odloči previdno.',
   directionTitle: 'Smer', oneWay: 'Samo tja', returnSame: 'Tja in nazaj', loopNote: 'Krožna pot: povratek po isti poti ni potreben.',

@@ -2,13 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import MapView, { Polyline, Marker, type Camera } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ROUTE_FIGURE_LABELS, formatHikingDistance, formatHikingDuration, formatSlovenianNumber, routeFigures, type PacePreset } from '@walkie/shared';
+import { ROUTE_FIGURE_LABELS, catalogueWalkingSeconds, formatHikingDistance, formatHikingDuration, formatSlovenianNumber, routeFigures, type PacePreset } from '@walkie/shared';
 import { mapCoordinates, routeRegion } from '../planning';
 import { EndPin, StartPin, ViaPin } from '../components/MapPins';
 import { Icon, type IconName } from '../components/ui';
 import { colors, elevation, radii, spacing, typography } from '../theme';
-import type { GeoPoint, HikePlanResponse, HomeRoute, VerifiedTrail } from '@walkie/shared';
-import { publishedDurationText, trailMapCoordinates } from '../components/VerifiedTrail';
+import type { GeoPoint, HikePlanResponse, VerifiedTrail } from '@walkie/shared';
 import { TerrainExperimentScreen } from './TerrainExperimentScreen';
 
 // Preview camera target when no route is calculated: the Julian Alps around Triglav.
@@ -40,10 +39,10 @@ export type CataloguePreviewLine = {coordinates: {latitude: number; longitude: n
 
 // Geometry source is resolved by the caller (session plan, associated plan or
 // cached route preview); this screen never picks a different route on its own.
-export function NavigationPreviewScreen({plan, trail = null, line = null, publishedRoute = null, routeName, subtitle, viaPoints = [], pace = null, active, onBack}: {
+export function NavigationPreviewScreen({plan, trail = null, line = null, routeName, subtitle, viaPoints = [], pace = null, active, onBack}: {
   pace?: PacePreset | null;
-  // F6: a verified trail is shown as-is (never mixed with a calculation); published figures stay labelled.
-  trail?: VerifiedTrail | null; publishedRoute?: HomeRoute | null;
+  // F6: a verified trail is shown as-is (never mixed with a calculation), with Walkie's time for it (UI5 §4).
+  trail?: VerifiedTrail | null;
   // F6C: a catalogue route's own line with its own measured figures and honest caption (never labelled "verified").
   line?: CataloguePreviewLine | null;
   plan: HikePlanResponse | null; routeName: string | null; subtitle?: string;
@@ -57,7 +56,7 @@ export function NavigationPreviewScreen({plan, trail = null, line = null, publis
   const [ready, setReady] = useState(false);
   const [experiment, setExperiment] = useState(false);
 
-  const coordinates = useMemo(() => (line ? line.coordinates : trail ? trailMapCoordinates(trail) : plan ? mapCoordinates(plan.route.geometry) : []), [plan, trail, line]);
+  const coordinates = useMemo(() => (line ? line.coordinates : trail ? trail.geometry.coordinates.map(([longitude, latitude]) => ({latitude, longitude})) : plan ? mapCoordinates(plan.route.geometry) : []), [plan, trail, line]);
   const routeDots = useMemo(() => sampleRouteDots(coordinates), [coordinates]);
   const camera = useMemo<Camera>(() => {
     if (coordinates.length === 0) {
@@ -81,10 +80,11 @@ export function NavigationPreviewScreen({plan, trail = null, line = null, publis
   useEffect(() => { if (active && ready) flyTo(camera); }, [camera, active, ready]);
 
   const title = routeName ?? (trail ? 'Preverjena trasa' : plan ? 'Izračunana pot' : 'Predogled navigacije');
+  const trailSeconds = trail ? catalogueWalkingSeconds(trail.stats) : null;
   const metrics: [IconName, string, string][] | null = line ? line.metrics : trail ? [
     ['arrow-left-right', 'Razdalja', formatHikingDistance(trail.stats.distanceMeters)],
     ['terrain', 'Vzpon', trail.stats.ascentMeters === null ? 'Ni preverjen' : `↑ ${formatSlovenianNumber(trail.stats.ascentMeters)} m`],
-    ...(publishedRoute ? [['clock-outline', 'Čas po viru', publishedDurationText(publishedRoute)] as [IconName, string, string]] : []),
+    ...(trailSeconds === null ? [] : [['clock-outline', ROUTE_FIGURE_LABELS.walkingTime, `≈ ${formatHikingDuration(trailSeconds)}`] as [IconName, string, string]]),
   ] : plan ? [
     ['arrow-left-right', 'Razdalja', formatHikingDistance(plan.route.distanceMeters)],
     ['clock-outline', ROUTE_FIGURE_LABELS.walkingTime, `~ ${formatHikingDuration(routeFigures(plan.route, pace).walkingSeconds!)}`],
@@ -156,7 +156,7 @@ export function NavigationPreviewScreen({plan, trail = null, line = null, publis
             </View>)}
           </View>
           <Text style={styles.sheetNote}>{line ? line.note : trail ? `Markirana pot po OpenStreetMap, preverjena glede na objavljeni opis. ${trail.stats.ascentMeters === null
-            ? 'Višina trase še ni preverjena. ' : ''}Čas je naveden po viru; Walkie ga za to traso ne računa.` : viaPoints.length
+            ? 'Višina trase še ni preverjena.' : 'Čas je ocena v eno smer brez odmorov.'}` : viaPoints.length
             ? 'Izračun openrouteservice skozi izbrane točke — čas in vzpon sta oceni usmerjevalnika, ne preverjena planinska pot.'
             : 'Izračun openrouteservice med izbranima točkama — čas in razdalja se lahko razlikujeta od objavljenega opisa poti.'}</Text>
         </> : <>

@@ -19,6 +19,8 @@ export type HikeSource = {
   plannedElapsedSeconds: number | null; plannedWalkingSeconds: number | null;
   /** Total planned ascent in metres (plan figure). */
   ascentMeters: number | null;
+  /** The line is a verified trail (UI5). Only the start screen uses it; it is not stored with the hike. */
+  verifiedLine?: boolean;
 };
 export const timelineOfSource = (source: Pick<HikeSource, 'line' | 'alongs' | 'points'>): PlanTimeline | null =>
   source.points ? buildTimeline(source.alongs, source.points, source.line.kind === 'catalogue-trail' ? profileWeigh(source.line) : null) : null;
@@ -46,7 +48,8 @@ export function hikeSourceFromTrail(input: TrailInput, now: number, validated: b
   if (!source) return null;
   const timing = built.plan.timing.available ? pointsAt(built.plan.route, input.pace, now) : null;
   return {plan: {kind: 'catalogue-trail', planId: input.planId, name: input.name}, line: source.line, alongs: source.alongs, points: timing?.points ?? null,
-    plannedElapsedSeconds: timing?.elapsed ?? null, plannedWalkingSeconds: timing?.walking ?? null, ascentMeters: built.plan.route.stats.elevationGainMeters ?? null};
+    plannedElapsedSeconds: timing?.elapsed ?? null, plannedWalkingSeconds: timing?.walking ?? null, ascentMeters: built.plan.route.stats.elevationGainMeters ?? null,
+    ...(input.copy.status === 'reviewed' ? {verifiedLine: true} : {})};
 }
 
 export type OrsInput = Pick<SavedPlan, 'request' | 'results' | 'plannedStops' | 'orderedWaypoints'> & {pace: PacePreset | null; name: string; planId: string | null; zones: string[] | null};

@@ -112,11 +112,14 @@ route. Public Overpass servers fail often, so list up to three in `OVERPASS_URL`
 UI4 "Vse poti": `packages/shared/src/route-catalogue/listed-routes.ts` turns the bundled photo routes and the catalogue index into one `ListedRoute` and
 holds search, filters, order and the walking time. The list, map, Home and "Shranjene" all use it; everything runs on the phone. In code the screen
 is still called `discover`. The gRPC catalogue is a separate screen opened from Profil. See [UI4 spec](product/UI4_VSE_POTI.md).
-F6 verified trails (read-only): `packages/shared/src/trail/` holds the schema, a pure build/verification pipeline and the
+UI5 route details: one `screens/RouteDetailsScreen.tsx` for every route. `route-info.ts` (pure) turns a photo route, a catalogue entry or a loaded
+catalogue route into one `RouteInfo`; `catalogue/PhotoRouteDetails.tsx`, `CatalogueRouteDetails.tsx` and `RemoteRouteDetails.tsx` only load the data.
+Descriptions, checks, sources and licences are in `components/RouteInfoSheet.tsx`. See [UI5 spec](product/UI5_PODROBNOSTI_POTI.md).
+F6 verified trails: `packages/shared/src/trail/` holds the schema, a pure build/verification pipeline and the
 generated, bundled trails (`VERIFIED_TRAILS`, currently Lovrenška jezera and Storžič), built by `scripts/build-trails.ts`
 from committed OSM/elevation sources in `data/trails/` (`npm run trails:check` in `verify`). Route Details and 3D show a
-route's verified trail instead of requesting the ORS auto-preview; measured figures sit beside published ones; no trail
-ETA is calculated (D12 open). ORS planning, saved plans and preparation are unchanged. See [F6 spec](product/F6_VERIFIED_GPX.md).
+route's verified trail instead of requesting the ORS auto-preview. Since UI5 `trail/plan-copy.ts` makes it a trail plan like a catalogue route:
+same time model, same saved format, no route request and no connection needed. See [F6 spec](product/F6_VERIFIED_GPX.md).
 Foreground GPS navigation, GPX import/export and PDF export are not current working features.
 
 Automated tests mock external services/native boundaries. They prove contracts

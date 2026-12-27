@@ -71,11 +71,11 @@ test('C3 app: Home → catalogue card → Details → 3D → favourite; then off
   const name = card.props.accessibilityLabel.replace('Podrobnosti: ', '') as string;
   expect(index.routes.some(r => r.name === name)).toBe(true);
   await fireEvent.press(card);
-  await waitFor(() => expect(screen.getByTestId('catalogue-details-scroll')).toBeTruthy(), {timeout: 5000});
+  await waitFor(() => expect(screen.getByTestId('route-map')).toBeTruthy(), {timeout: 5000});
   expect(screen.getByRole('header', {name})).toBeTruthy();
-  expect(screen.getByTestId('catalogue-status-chip')).toBeTruthy();
+  expect(screen.getByTestId('details-status')).toBeTruthy();
   // 3D shows this route's own line.
-  await fireEvent.press(screen.getByRole('button', {name: 'Odpri pot iz kataloga v 3D pogledu'}));
+  await fireEvent.press(screen.getByRole('button', {name: 'Odpri pot v 3D pogledu'}));
   await waitFor(() => expect(screen.getByTestId('navigation-preview-screen')).toBeTruthy());
   expect(screen.getByText('Pot iz kataloga')).toBeTruthy();
   expect(screen.getAllByTestId('route-line').length).toBeGreaterThan(0);
@@ -99,15 +99,18 @@ test('C3 app after a restart with no network: Home from the device, the opened r
   await waitFor(() => expect(screen.getByTestId('discover-note').props.children).toMatch(/^Prikazujem shranjene poti · posodobljeno /));
   await search(name);
   await fireEvent.press(all().getByRole('button', {name: `Podrobnosti: ${name}`}));
-  await waitFor(() => expect(screen.getByTestId('catalogue-details-scroll')).toBeTruthy(), {timeout: 5000});
-  expect(screen.getByTestId('catalogue-offline-note')).toBeTruthy();
+  await waitFor(() => expect(screen.getByTestId('route-map')).toBeTruthy(), {timeout: 5000});
+  expect(screen.getByTestId('details-note')).toBeTruthy();
   expect(requests.every(url => url.endsWith('manifest.json'))).toBe(true);   // only the (failed) manifest check; the route came from the device
   // A route that was never opened needs a connection the first time.
   await fireEvent.press(screen.getByRole('button', {name: 'Nazaj na prejšnji zaslon'}));
   const other = index.routes.find(r => r.name !== name)!;
   await search(other.name);
   await fireEvent.press(all().getAllByRole('button', {name: `Podrobnosti: ${other.name}`})[0]!);
-  expect(await screen.findByText('Pot potrebuje povezavo')).toBeTruthy();
+  // UI5 §3.5: its name and figures come from the saved list; only the map and the plan need the connection.
+  expect(await screen.findByText(/Pot v napravi še ni shranjena\. Poveži se/)).toBeTruthy();
+  expect(screen.getByRole('header', {name: other.name})).toBeTruthy();
+  expect(screen.getByRole('button', {name: 'Načrtuj pohod'})).toBeDisabled();
 });
 
 test('UI4 AC2/AC10 app: Home → "Vse poti" → filter → Details → Back keeps the filter; photo routes open their own Details; Back returns Home', async () => {
@@ -123,7 +126,7 @@ test('UI4 AC2/AC10 app: Home → "Vse poti" → filter → Details → Back keep
   expect(count()).toBe('12 poti');
   const name = String(all().getAllByRole('button', {name: /^Podrobnosti:/})[0]!.props.accessibilityLabel).replace('Podrobnosti: ', '');
   await fireEvent.press(all().getByRole('button', {name: `Podrobnosti: ${name}`}));
-  await waitFor(() => expect(screen.getByTestId('catalogue-details-scroll')).toBeTruthy(), {timeout: 5000});
+  await waitFor(() => expect(screen.getByTestId('route-map')).toBeTruthy(), {timeout: 5000});
   expect(screen.getByRole('header', {name})).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', {name: 'Nazaj na prejšnji zaslon'}));
   expect(count()).toBe('12 poti');
@@ -151,7 +154,7 @@ test('UI4 AC10 app: map: select a pin, open Details and come back to the same ma
   await fireEvent.press(await screen.findByTestId('map-pin-osm-r2122851'));
   const label = 'Podrobnosti: Rogla – Lovrenška jezera';
   await fireEvent.press(within(await screen.findByTestId('map-preview')).getByRole('button', {name: label}));
-  await waitFor(() => expect(screen.getByTestId('catalogue-details-scroll')).toBeTruthy(), {timeout: 5000});
+  await waitFor(() => expect(screen.getByTestId('route-map')).toBeTruthy(), {timeout: 5000});
   expect(screen.queryByTestId('discover-map')).toBeNull();   // one native map at a time
   await fireEvent.press(screen.getByRole('button', {name: 'Nazaj na prejšnji zaslon'}));
   expect(screen.getByTestId('discover-map')).toBeTruthy();

@@ -15,7 +15,7 @@ import { verifiedTrail, type HikePlanResponse } from '@walkie/shared';
 import App from '../App';
 
 // Regression suite for the physical-device sequence:
-// Home → Lovrenška jezera → Planner → calculate → Ogled v 3D → back → reopen 3D.
+// Home → Piramida → Planner → calculate → Ogled v 3D → back → reopen 3D.
 // Mocks only the native map boundary; session, navigation and effects are real.
 jest.mock('react-native-maps', () => {
   const React = require('react');
@@ -50,16 +50,13 @@ const plan: HikePlanResponse = {
 };
 const expectedLine = geometry.coordinates.map(([longitude, latitude]) => ({latitude, longitude}));
 const piramidaMarkers = [{latitude: 46.564, longitude: 15.6481}, {latitude: 46.5680831, longitude: 15.6523331}];
-const presetMarkers = [
-  {latitude: 46.53480, longitude: 15.37920}, {latitude: 46.48336, longitude: 15.31557},
-];
 
 beforeEach(() => { resetRoutePreviews(); jest.mocked(requestRoutePreview).mockReset().mockRejectedValue(new Error('preview offline')); process.env.EXPO_PUBLIC_API_URL = 'https://test.trycloudflare.com'; });
 
 async function openCalculatedPlanner() {
   await render(<App />);
-  await fireEvent.press(screen.getByRole('button', {name: 'Podrobnosti: Lovrenška jezera'}));
-  await fireEvent.press(screen.getByRole('button', {name: 'Uredi pot'}));
+  await fireEvent.press(screen.getByRole('button', {name: 'Podrobnosti: Piramida (Maribor)'}));
+  await fireEvent.press(screen.getByRole('button', {name: 'Načrtuj pohod'}));
   request.mockResolvedValueOnce(plan);
   await fireEvent.press(screen.getByRole('button', {name: 'Načrtuj pot'}));
   expect(screen.getByLabelText('Razdalja: 10,4 km')).toBeTruthy();
@@ -88,7 +85,7 @@ test('3D N1: Planner → 3D shows the same calculated geometry with statistics, 
   expect(screen.getAllByTestId('native-map')).toHaveLength(1);
   // Planner still holds endpoints, geometry and results; no second request happened.
   expect(screen.getByLabelText('Razdalja: 10,4 km')).toBeTruthy();
-  expect(planner().getAllByTestId('marker').map(marker => marker.props.coordinate)).toEqual(presetMarkers);
+  expect(planner().getAllByTestId('marker').map(marker => marker.props.coordinate)).toEqual(piramidaMarkers);
   expect(planner().getAllByTestId('route-line')[0].props.coordinates).toEqual(expectedLine);
   expect(request).toHaveBeenCalledTimes(1);
   // Reopening shows the identical current route again.
@@ -152,28 +149,25 @@ test('3D N4: without a calculated route the preview shows a clean empty state an
 
 // F6: Lovrenška and Storžič now show bundled verified trails, so the ORS auto-preview is exercised on
 // Piramida, the remaining catalogue route with endpoint presets and no verified trail.
-test('Premium D1: automatic Details preview → 3D → Back reuses geometry and retains expanded Details without editing Planner', async () => {
+test('Premium D1: automatic Details preview → 3D → Back reuses geometry without editing Planner', async () => {
   jest.mocked(requestRoutePreview).mockResolvedValueOnce(plan);
   await render(<App />);
   await fireEvent.press(screen.getByRole('button', {name: 'Podrobnosti: Piramida (Maribor)'}));
-  expect(screen.getByTestId('details-map-preview')).toBeTruthy();
-  const detailsMap = within(screen.getByTestId('details-map-preview'));
-  for (const value of ['10,4 km', '≈ 2 h 4 min', '↑ 1.162 m']) expect(detailsMap.getByText(value)).toBeTruthy();
-  expect(screen.getByLabelText('Čas po viru: ≈ 15–30 min')).toBeTruthy();
-  expect(screen.queryByTestId('verified-trail-badge')).toBeNull();
-  expect(screen.getByRole('button', {name: 'Ogled v 3D'})).toBeEnabled();
+  // The calculation has its own label and figures; the published ones stay at the top (UI5 §3.4).
+  expect(within(screen.getByTestId('route-calculated')).getByText('10,4 km · ↑ 1.162 m · ≈ 2 h 4 min')).toBeTruthy();
+  expect(within(screen.getByTestId('details-figures')).getByLabelText('Čas hoje: približno 15–30 min')).toBeTruthy();
+  expect(screen.queryByTestId('details-status')).toBeNull();
   expect(screen.queryByTestId('planner-screen', {includeHiddenElements: true})).toBeNull();
-  await fireEvent.press(screen.getByRole('button', {name: 'O poti in zahtevnosti'}));
-  await fireEvent.press(screen.getByRole('button', {name: 'Ogled v 3D'}));
+  await fireEvent.press(screen.getByRole('button', {name: 'Odpri pot v 3D pogledu'}));
   expect(screen.getAllByTestId('native-map', {includeHiddenElements: true})).toHaveLength(1);
   expect(preview().getAllByTestId('route-line')[0].props.coordinates).toEqual(expectedLine);
   for (const value of ['10,4 km', '~ 2 h 4 min', '↑ 1.162 m']) expect(preview().getByText(value)).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', {name: 'Nazaj'}));
-  expect(screen.getByRole('button', {name: 'O poti in zahtevnosti'}).props.accessibilityState.expanded).toBe(true);
+  expect(screen.getByTestId('route-calculated')).toBeTruthy();
   expect(screen.getAllByTestId('native-map', {includeHiddenElements: true})).toHaveLength(1);
   expect(jest.mocked(requestRoutePreview)).toHaveBeenCalledTimes(1);
   expect(request).not.toHaveBeenCalled();
-  await fireEvent.press(screen.getByRole('button', {name: 'Uredi pot'}));
+  await fireEvent.press(screen.getByRole('button', {name: 'Načrtuj pohod'}));
   expect(screen.getAllByTestId('marker').map(marker => marker.props.coordinate)).toEqual(piramidaMarkers);
   expect(screen.queryByLabelText('Razdalja: 10,4 km')).toBeNull(); // Preview never becomes a session calculation.
 });
@@ -184,23 +178,23 @@ test('Premium D2 (F6): a late Piramida preview cannot replace Storžič; Storži
   previewRequest.mockReturnValueOnce(new Promise(resolve => {resolveOld = resolve;}));
   await render(<App />);
   await fireEvent.press(screen.getByRole('button', {name: 'Podrobnosti: Piramida (Maribor)'}));
-  expect(screen.getByRole('button', {name: 'Ogled v 3D'})).toBeDisabled();
+  expect(screen.queryByRole('button', {name: 'Odpri pot v 3D pogledu'})).toBeNull();
   await fireEvent.press(screen.getByRole('button', {name: 'Nazaj na prejšnji zaslon'}));
   await fireEvent.press(screen.getByRole('button', {name: 'Podrobnosti: Storžič'}));
   await act(async () => resolveOld(plan));
   expect(previewRequest).toHaveBeenCalledTimes(1);
-  expect(screen.getByTestId('verified-trail-badge')).toBeTruthy();
-  expect(screen.queryByTestId('details-map-preview')).toBeNull();
-  await fireEvent.press(screen.getByRole('button', {name: 'Ogled v 3D'}));
+  expect(within(screen.getByTestId('details-status')).getByText('Preverjena trasa')).toBeTruthy();
+  expect(screen.queryByTestId('route-calculated')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', {name: 'Odpri pot v 3D pogledu'}));
   const trail = verifiedTrail('storzic')!;
   expect(preview().getAllByTestId('route-line')[0].props.coordinates)
     .toEqual(trail.geometry.coordinates.map(([longitude, latitude]) => ({latitude, longitude})));
   expect(preview().getByText('Storžič')).toBeTruthy();
   expect(preview().getByText('Preverjena trasa', {exact: true})).toBeTruthy();
   expect(preview().queryByText('Izračunana povezava')).toBeNull();
-  // D14: no unsupported elevation and no calculated time; the published time stays labelled.
-  expect(preview().getByText('Ni preverjen')).toBeTruthy();
-  expect(preview().getByText('≈ 3 h 5 min')).toBeTruthy();
+  // UI5 §4: measured ascent (GURS) and Walkie's time, as in the list, in Details and in "Priprava".
+  for (const value of ['3,5 km', '↑ 1.010 m', '≈ 2 h 45 min']) expect(preview().getByText(value)).toBeTruthy();
+  expect(preview().queryByText('≈ 3 h 5 min')).toBeNull();
   expect(preview().queryByText(/^~/)).toBeNull();
   expect(request).not.toHaveBeenCalled();
 });
@@ -210,27 +204,27 @@ test('Preview retry (F6 move from D2): a failed Piramida preview retries explici
   previewRequest.mockRejectedValueOnce(new Error('offline'));
   await render(<App />);
   await fireEvent.press(screen.getByRole('button', {name: 'Podrobnosti: Piramida (Maribor)'}));
-  expect(screen.getByRole('button', {name: 'Ogled v 3D'})).toBeDisabled();
+  expect(screen.queryByRole('button', {name: 'Odpri pot v 3D pogledu'})).toBeNull();
   const other: HikePlanResponse = {...plan, route: {...plan.route,
     geometry: {type: 'LineString', coordinates: [[15.648,46.564],[15.652,46.568]]}}};
   previewRequest.mockResolvedValueOnce(other);
-  await fireEvent.press(screen.getByRole('button', {name: 'Poskusi znova s predogledom'}));
-  await fireEvent.press(screen.getByRole('button', {name: 'Ogled v 3D'}));
+  await fireEvent.press(screen.getByRole('button', {name: 'Poskusi znova'}));
+  await fireEvent.press(screen.getByRole('button', {name: 'Odpri pot v 3D pogledu'}));
   expect(preview().getAllByTestId('route-line')[0].props.coordinates).toEqual([
     {longitude:15.648,latitude:46.564},{longitude:15.652,latitude:46.568}]);
   expect(preview().getByText('Piramida (Maribor)')).toBeTruthy();
   expect(request).not.toHaveBeenCalled();
 });
 
-test('F6: Lovrenška Details → 3D shows the verified trail with measured distance and ascent and the published time, without any ORS request', async () => {
+test('F6: Lovrenška Details → 3D shows the verified trail with the same measured figures and time, without any ORS request', async () => {
   await render(<App />);
   await fireEvent.press(screen.getByRole('button', {name: 'Podrobnosti: Lovrenška jezera'}));
   expect(jest.mocked(requestRoutePreview)).not.toHaveBeenCalled();
-  await fireEvent.press(screen.getByRole('button', {name: 'Ogled v 3D'}));
+  await fireEvent.press(screen.getByRole('button', {name: 'Odpri pot v 3D pogledu'}));
   const trail = verifiedTrail('lovrenska-jezera')!;
   expect(preview().getAllByTestId('route-line')[0].props.coordinates).toHaveLength(trail.geometry.coordinates.length);
-  for (const value of ['10,2 km', '↑ 1.053 m', '≈ 3 h 35 min']) expect(preview().getByText(value)).toBeTruthy();
-  expect(preview().getByText('Čas po viru')).toBeTruthy();
+  for (const value of ['10,2 km', '↑ 1.053 m', '≈ 4 h 10 min']) expect(preview().getByText(value)).toBeTruthy();
+  expect(preview().queryByText('Čas po viru')).toBeNull();
   expect(jest.mocked(requestRoutePreview)).not.toHaveBeenCalled();
   expect(request).not.toHaveBeenCalled();
 });

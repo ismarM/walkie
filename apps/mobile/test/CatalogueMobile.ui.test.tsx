@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, jest, test } from '@jest/globals';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { Dimensions } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { CatalogueError, CatalogueIndexSchema, catalogueWalkingSeconds, formatHikingDuration, listedCatalogueRoute, RouteDetailSchema, type CatalogueClient, type CatalogueState, type ListedRoute, type RouteResult } from '@walkie/shared';
+import { CatalogueError, CatalogueIndexSchema, catalogueWalkingSeconds, formatHikingDistance, formatHikingDuration, listedCatalogueRoute, RouteDetailSchema, type CatalogueClient, type CatalogueState, type ListedRoute, type RouteResult } from '@walkie/shared';
 import { FavoritesProvider } from '../src/FavoritesProvider';
 import { favoriteStorage } from '../src/favorite-storage';
 import { HomeScreen } from '../src/screens/HomeScreen';
@@ -102,67 +102,112 @@ test('C3 F5P: a preferred area moves its routes up and says why; the rest are no
 });
 
 async function mountDetails(id: string, client: CatalogueClient) {
-  const onBack = jest.fn(), onView3D = jest.fn(), onLoaded = jest.fn();
+  const onBack = jest.fn(), onView3D = jest.fn(), onLoaded = jest.fn(), onPlan = jest.fn();
   await render(<SafeAreaProvider initialMetrics={metrics}><FavoritesProvider><CatalogueProvider apiUrl="https://dev.test" client={client}>
-    <CatalogueRouteDetails routeId={id} onBack={onBack} onView3D={onView3D} onLoaded={onLoaded} /></CatalogueProvider></FavoritesProvider></SafeAreaProvider>);
-  return {onBack, onView3D, onLoaded};
+    <CatalogueRouteDetails routeId={id} onBack={onBack} onView3D={onView3D} onPlan={onPlan} onLoaded={onLoaded} /></CatalogueProvider></FavoritesProvider></SafeAreaProvider>);
+  return {onBack, onView3D, onLoaded, onPlan};
 }
+const loaded = () => waitFor(() => expect(screen.getByTestId('route-map')).toBeTruthy());
+const openSheet = async () => { await fireEvent.press(screen.getByRole('button', {name: 'Opis, viri in licence'})); return within(screen.getByTestId('route-sheet')); };
 
-test('C3 Details: shows the route as unreviewed with measured figures, a map, a profile, key points, checks and licences; never "verified"', async () => {
-  const summary = plain.find(r => r.ascentMeters !== null && r.keyPointNames.length > 0)!;
-  const {onView3D, onLoaded} = await mountDetails(summary.id, fakeClient());
-  await waitFor(() => expect(screen.getByTestId('catalogue-details-scroll')).toBeTruthy());
+test('C3/UI5 Details: shows the route as unreviewed with measured figures, a map and a profile; key points, checks and licences are in the sheet; never "verified"', async () => {
+  const summary = plain.find(r => r.ascentMeters !== null && r.keyPointNames.length > 0)!, detail = detailOf(summary.id);
+  const {onView3D, onLoaded, onPlan} = await mountDetails(summary.id, fakeClient());
+  await loaded();
   expect(onLoaded).toHaveBeenCalledWith(expect.objectContaining({source: 'network'}));
   expect(screen.getByRole('header', {name: summary.name})).toBeTruthy();
-  expect(within(screen.getByTestId('catalogue-status-chip')).getByText('Nepregledano')).toBeTruthy();
+  const status = screen.getByTestId('details-status');
+  expect(within(status).getByText('Nepregledano')).toBeTruthy();
+  expect(screen.queryByText(/še nihče ni ročno pregledal/)).toBeNull();
+  await fireEvent.press(status);   // a tap explains the label
+  expect(screen.getByText(/še nihče ni ročno pregledal/)).toBeTruthy();
   // UI4 §5: the same walking time as in the list and in "Priprava".
-  expect(within(screen.getByTestId('catalogue-figures')).getByText(`≈ ${formatHikingDuration(catalogueWalkingSeconds(summary)!)}`)).toBeTruthy();
-  expect(screen.queryByText(/Čas hoje še ne prikazujemo/)).toBeNull();
-  expect(screen.getByTestId('catalogue-map')).toBeTruthy();
-  expect(screen.getByTestId('catalogue-profile')).toBeTruthy();
-  expect(screen.queryByTestId('catalogue-hold-notice')).toBeNull();
+  expect(within(screen.getByTestId('details-figures')).getByText(`≈ ${formatHikingDuration(catalogueWalkingSeconds(summary)!)}`)).toBeTruthy();
+  expect(screen.getByTestId('route-profile')).toBeTruthy();
+  expect(screen.queryByTestId('details-hold')).toBeNull();
   expect(screen.queryByText(/Preverjena trasa/)).toBeNull();
-  expect(screen.getByText(/© OpenStreetMap contributors/)).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', {name: 'Odpri pot iz kataloga v 3D pogledu'}));
+  expect(screen.getByTestId('route-map-credit')).toHaveTextContent(/© OpenStreetMap contributors.*Geodetska uprava/);
+  await fireEvent.press(screen.getByRole('button', {name: 'Odpri pot v 3D pogledu'}));
   expect(onView3D).toHaveBeenCalled();
+  await fireEvent.press(screen.getByRole('button', {name: 'Načrtuj pohod'}));
+  expect(onPlan).toHaveBeenCalledTimes(1);
+  const sheet = await openSheet();
+  expect(sheet.getByText(detail.description.text)).toBeTruthy();
+  for (const point of detail.keyPoints) expect(sheet.getAllByLabelText(new RegExp(`^${point.label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}: `)).length).toBeGreaterThan(0);
+  for (const check of detail.checks) expect(sheet.getByLabelText(`${check.label}: ${check.passed ? 'izpolnjeno' : 'ni izpolnjeno'}`)).toBeTruthy();
+  expect(sheet.getByRole('link', {name: /^Relacija v OpenStreetMap/})).toBeTruthy();
+  expect(sheet.getByRole('link', {name: /^Licenca podatkov · ODbL/})).toBeTruthy();
+  expect(sheet.getByRole('link', {name: /^Licenca višin/})).toBeTruthy();
+  expect(sheet.getByRole('button', {name: 'Deli pot'})).toBeTruthy();
 });
 
-test('C3 Details: a held route says why it is not recommended; a route without elevation shows no ascent or profile', async () => {
+test('C3 Details: a held route says why it is not recommended; a route without elevation shows no ascent, time or profile', async () => {
   await mountDetails(held.id, fakeClient());
-  await waitFor(() => expect(screen.getByTestId('catalogue-hold-notice')).toBeTruthy());
-  expect(within(screen.getByTestId('catalogue-hold-notice')).getByText(/Te poti ne predlagamo/)).toBeTruthy();
+  await loaded();
+  expect(within(screen.getByTestId('details-hold')).getByText(/Te poti ne predlagamo/)).toBeTruthy();
   await screen.unmount();
   await mountDetails(noElevation.id, fakeClient());
-  await waitFor(() => expect(screen.getByTestId('catalogue-elevation-missing')).toBeTruthy());
-  expect(screen.queryByTestId('catalogue-profile')).toBeNull();
-  expect(within(screen.getByTestId('catalogue-figures')).queryByText(/↑|≈/)).toBeNull();
+  await loaded();
+  expect(screen.getByTestId('route-heights-missing')).toBeTruthy();
+  expect(screen.queryByTestId('route-profile')).toBeNull();
+  expect(within(screen.getByTestId('details-figures')).queryByText(/Vzpon|Čas hoje|≈/)).toBeNull();
 });
 
-test('C3 Details: states: needs a connection, no longer in the catalogue, and a route served from the device', async () => {
-  await mountDetails(plain[0]!.id, fakeClient({getRoute: async () => { throw new CatalogueError('NEEDS_CONNECTION', 'x'); }}));
-  await waitFor(() => expect(screen.getByText('Pot potrebuje povezavo')).toBeTruthy());
-  expect(screen.getByRole('button', {name: 'Poskusi znova'})).toBeTruthy();
+test('UI5 AC9: name, figures and warnings come from the list before the route has loaded; "Načrtuj pohod" and the sheet wait for it', async () => {
+  let finish!: (result: RouteResult) => void;
+  const {onPlan} = await mountDetails(held.id, fakeClient({getRoute: () => new Promise(resolve => { finish = resolve; })}));
+  await waitFor(() => expect(screen.getByRole('header', {name: held.name})).toBeTruthy());
+  const expected = formatHikingDistance(held.distanceMeters);
+  expect(within(screen.getByTestId('details-figures')).getByText(expected)).toBeTruthy();
+  expect(screen.getByTestId('details-hold')).toBeTruthy();
+  expect(within(screen.getByTestId('route-map-state')).getByText('Nalagam pot …')).toBeTruthy();
+  expect(screen.getByRole('button', {name: 'Načrtuj pohod'})).toBeDisabled();
+  expect(screen.getByRole('button', {name: 'Opis, viri in licence'})).toBeDisabled();
+  await act(async () => finish({detail: detailOf(held.id), source: 'network', version, outdated: false}));
+  await loaded();
+  expect(within(screen.getByTestId('details-figures')).getByText(expected)).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', {name: 'Načrtuj pohod'}));
+  expect(onPlan).toHaveBeenCalledTimes(1);
+});
+
+test('C3/UI5 Details: states: needs a connection and retries, no longer in the catalogue, invalid data, and a route served from the device', async () => {
+  const id = plain[0]!.id;
+  let online = false;
+  await mountDetails(id, fakeClient({getRoute: async route => { if (!online) throw new CatalogueError('NEEDS_CONNECTION', 'x'); return {detail: detailOf(route), source: 'network', version, outdated: false}; }}));
+  await waitFor(() => expect(within(screen.getByTestId('route-map-state')).getByText(/Poveži se in poskusi znova/)).toBeTruthy());
+  expect(screen.getByRole('header', {name: plain[0]!.name})).toBeTruthy();
+  expect(screen.getByRole('button', {name: 'Načrtuj pohod'})).toBeDisabled();
+  online = true;
+  await fireEvent.press(screen.getByRole('button', {name: 'Poskusi znova'}));
+  await loaded();
   await screen.unmount();
-  await mountDetails('osm-r424242', fakeClient({getRoute: async () => { throw new CatalogueError('NOT_FOUND', 'x'); }}));
+  // Without an entry in the list there is nothing to show yet.
+  await mountDetails('osm-r424242', fakeClient({getRoute: async () => { throw new CatalogueError('NEEDS_CONNECTION', 'x'); }}));
+  await waitFor(() => expect(screen.getByText('Pot potrebuje povezavo')).toBeTruthy());
+  await screen.unmount();
+  const {onBack} = await mountDetails('osm-r424242', fakeClient({getRoute: async () => { throw new CatalogueError('NOT_FOUND', 'x'); }}));
   await waitFor(() => expect(screen.getByText('Ta pot ni več v katalogu')).toBeTruthy());
   expect(screen.queryByRole('button', {name: 'Poskusi znova'})).toBeNull();
+  await fireEvent.press(screen.getByRole('button', {name: 'Nazaj na prejšnji zaslon'})); expect(onBack).toHaveBeenCalled();
   await screen.unmount();
-  const id = plain[0]!.id;
+  await mountDetails(id, fakeClient({getRoute: async () => { throw new CatalogueError('INTEGRITY', 'x'); }}));
+  await waitFor(() => expect(screen.getByText('Poti ni mogoče odpreti')).toBeTruthy());
+  expect(screen.queryByRole('button', {name: 'Načrtuj pohod'})).toBeNull();
+  await screen.unmount();
   await mountDetails(id, fakeClient({getRoute: async () => ({detail: detailOf(id), source: 'cache', version, outdated: true})}));
-  await waitFor(() => expect(screen.getByTestId('catalogue-offline-note')).toBeTruthy());
-  expect(screen.getByText(/starejši shranjen zapis/)).toBeTruthy();
+  await loaded();
+  expect(screen.getByTestId('details-note')).toHaveTextContent(/starejši shranjen zapis/);
 });
 
 test('C3 Details: the heart saves the catalogue id and the back button works', async () => {
   const write = jest.spyOn(favoriteStorage, 'write').mockResolvedValue(undefined);
   const id = plain[0]!.id;
   const {onBack} = await mountDetails(id, fakeClient());
-  await waitFor(() => expect(screen.getByTestId('catalogue-details-scroll')).toBeTruthy());
+  await loaded();
   const heart = screen.getByRole('button', {name: new RegExp('^Dodaj med priljubljene')});
   await waitFor(() => expect(heart.props.accessibilityState?.disabled).toBeFalsy());
   await fireEvent.press(heart);
   await waitFor(() => expect(write).toHaveBeenCalledWith(`{"version":1,"ids":["${id}"]}`));
   await fireEvent.press(screen.getByRole('button', {name: 'Nazaj na prejšnji zaslon'}));
   expect(onBack).toHaveBeenCalled();
-  void act;
 });

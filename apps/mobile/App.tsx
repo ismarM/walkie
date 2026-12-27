@@ -26,8 +26,8 @@ import { Alert, Pressable, StatusBar, StyleSheet, Text, View } from 'react-nativ
 import { NavigationContainer } from '@react-navigation/native';
 import { SafeAreaProvider, initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HomeScreen } from './src/screens/HomeScreen';
-import { RouteDetailsScreen } from './src/screens/RouteDetailsScreen';
-import { associatedRoutePlan, plannerHandoff, planningSelectionKey, resolveRouteDetails, type PlanningReference } from './src/route-details';
+import { PhotoRouteDetails } from './src/catalogue/PhotoRouteDetails';
+import { plannerHandoff, planningSelectionKey, resolveRouteDetails, type PlanningReference } from './src/route-details';
 import { cachedRoutePreview } from './src/use-route-preview';
 import { verifiedTrail } from '@walkie/shared';
 import { PlannerScreen } from './src/screens/PlannerScreen';
@@ -113,7 +113,7 @@ function Walkie() {
       if (route.name === 'routeDetails') lastDetails.current = route.params;
       if (route.name === 'savedPlans') myRoutesTab.current = route.params?.tab ?? myRoutesTab.current ?? 'plans';
       const detailsParams = lastDetails.current;
-      const Details = detailsParams?.source === 'server' ? RemoteRouteDetails : RouteDetailsScreen;
+      const Details = detailsParams?.source === 'server' ? RemoteRouteDetails : PhotoRouteDetails;
       currentDetailsId.current = route.name === 'routeDetails' ? route.params.routeId : null;
       const preparing = route.name === 'preparation' ? route.params : null;
       if (preparing?.plan === 'trail') lastTrail.current = preparing.routeId;
@@ -188,14 +188,10 @@ function Walkie() {
         {detailsParams && <ScreenHost testID="route-details-screen" active={screen === 'routeDetails'}>
           {detailsParams.source === 'catalogue' ? <CatalogueRouteDetails key={`catalogue:${detailsParams.routeId}`} routeId={detailsParams.routeId} active={screen === 'routeDetails'}
             onBack={back} onLoaded={result => setCatalogueDetail(result.detail)} onPlan={() => openTrail(detailsParams.routeId)} onView3D={() => open({name: 'navigationPreview', params: {routeId: detailsParams.routeId}})} />
-          : <Details key={`${detailsParams.source ?? 'bundled'}:${detailsParams.routeId}`} routeId={detailsParams.routeId} active={screen === 'routeDetails'}
-            associated={associatedRoutePlan(detailsParams.routeId, session)} onBack={back}
+          : <Details key={`${detailsParams.source ?? 'bundled'}:${detailsParams.routeId}`} routeId={detailsParams.routeId} active={screen === 'routeDetails'} onBack={back}
             onView3D={() => open({name: 'navigationPreview', params: {routeId: detailsParams.routeId}})}
-            onOpenPlanner={() => openPlannerFromDetails(detailsParams.routeId)} onPrepare={() => {
-              const associated = associatedRoutePlan(detailsParams.routeId, currentSession.current);
-              if (!associated) {openPlannerFromDetails(detailsParams.routeId); return;}
-              open({name: 'preparation', params: {plan: 'planner', planRevision: associated.revision}});
-            }} />}
+            // UI5 §3.3: a verified trail is planned on its own line; a route without one still goes to the Planner.
+            onPlan={() => { if (verifiedTrail(detailsParams.routeId)) openTrail(detailsParams.routeId); else openPlannerFromDetails(detailsParams.routeId); }} />}
         </ScreenHost>}
         {/* UI2: one "Priprava" per plan kind; each keeps its state while its plan exists. */}
         {trailVisited && lastTrail.current && <ScreenHost testID="trail-preparation-screen" active={preparing?.plan === 'trail'}>
@@ -246,26 +242,23 @@ function Walkie() {
         <ScreenHost testID="hike-screen" active={screen === 'hike'}>
           <HikeScreen active={screen === 'hike'} onBack={() => open({name: 'home', params: undefined})} />
         </ScreenHost>
-        {screen !== 'hike' && <HomeNavigation screen={screen} onNavigate={next => open({name: next, params: undefined})} />}
+        {/* Details have their own bottom bar with "Načrtuj pohod" (UI5 §3.1). */}
+        {screen !== 'hike' && screen !== 'routeDetails' && <HomeNavigation screen={screen} onNavigate={next => open({name: next, params: undefined})} />}
       </View>;
     }}</WalkieNavigator>
   </NavigationContainer>;
 }
 
 // Resolves what the 3D preview shows without ever switching to a different route:
-// a specific route with a verified trail shows that trail (F6); otherwise it uses the user's own matching calculation first, then that
-// route's cached automatic ORS preview; no fallback to unrelated session plans.
+// a route with a verified trail shows that trail (F6), any other photo route the automatic calculation that its Details show; no fallback to unrelated session plans.
 function preview3DContent(routeId: string | undefined, session: PlanningReference) {
   if (!routeId) {
     return {plan: session.plan, routeName: session.selectedRoute?.name ?? null, subtitle: undefined, pace: session.schedule?.state.pace ?? null};
   }
-  const published = resolveRouteDetails(routeId)?.route ?? null;
-  const name = published?.name ?? null;
+  const name = resolveRouteDetails(routeId)?.route.name ?? null;
   // F6: a route with a verified trail always previews that trail, never a calculation.
   const trail = verifiedTrail(routeId);
-  if (trail) return {plan: null, trail, publishedRoute: published, routeName: name, subtitle: 'Preverjena trasa · OpenStreetMap'};
-  const associated = associatedRoutePlan(routeId, session);
-  if (associated) return {plan: associated.plan, routeName: name, subtitle: 'Tvoj izračun (ORS)', pace: associated.pace};
+  if (trail) return {plan: null, trail, routeName: name, subtitle: 'Preverjena trasa · OpenStreetMap'};
   const cached = cachedRoutePreview(routeId);
   return {plan: cached?.plan ?? null, routeName: name,
     subtitle: cached ? 'Samodejni izračunani predogled (ORS)' : undefined};
