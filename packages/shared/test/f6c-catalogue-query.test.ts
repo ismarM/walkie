@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { emptyAnswers, type HikingArea } from '../src/hiker-profile';
-import { isRecommendable, filterCatalogue, nearby, queryCatalogue, rankCatalogue, searchScore, sortCatalogue } from '../src/route-catalogue/query';
+import { listedCatalogueRoute, rankRoutes, suggestRoutes, type RankedRoute } from '../src/route-catalogue/listed-routes';
+import { filterCatalogue, nearby, queryCatalogue, searchScore, sortCatalogue } from '../src/route-catalogue/query';
 import type { RouteSummary } from '../src/route-catalogue/schema';
 
 let counter = 0;
@@ -81,48 +82,51 @@ describe('F6C catalogue query (spec §8.1)', () => {
   });
 });
 
-describe('F6C catalogue ranking (spec §11, F5P rules)', () => {
+describe('F6C catalogue ranking (spec §11, F5P rules; one ranking for all routes since UI7)', () => {
   const answers = (over = {}) => ({...emptyAnswers(), ...over});
+  const suggest = (routes: RouteSummary[], over = {}) => suggestRoutes(routes.map(listedCatalogueRoute), answers(over));
+  const order = (ranked: RankedRoute[]) => ranked.map(item => item.route.id);
   it('an empty profile keeps the order and adds no reasons', () => {
     const routes = [summary(), summary(), summary()];
-    const ranked = rankCatalogue(routes, answers());
-    assert.deepEqual(ids(ranked.map(r => r.route)), ids(routes));
+    const ranked = suggest(routes);
+    assert.deepEqual(order(ranked), ids(routes));
     assert.ok(ranked.every(r => r.reasons.length === 0 && !r.demoted));
   });
-  it('promotes preferred areas and the home region and says why; never hides', () => {
-    const other = summary({area: 'karavanke', homeRegion: 'koroska'}), both = summary({area: 'pohorje-kozjak', homeRegion: 'podravska'}), none = summary({area: 'karavanke', homeRegion: null});
-    const ranked = rankCatalogue([other, none, both], answers({preferredAreas: ['pohorje-kozjak'], homeRegion: 'podravska'}));
-    assert.deepEqual(ids(ranked.map(r => r.route)), [both.id, other.id, none.id]);
-    assert.deepEqual(ranked[0]!.reasons.map(r => r.kind), ['area', 'home']);
-    assert.equal(ranked.length, 3);
+  it('promotes preferred areas and says why; never hides', () => {
+    const other = summary({area: 'karavanke'}), mine = summary({area: 'pohorje-kozjak'}), none = summary({area: null});
+    const ranked = suggest([other, none, mine], {preferredAreas: ['pohorje-kozjak']});
+    assert.deepEqual(order(ranked), [mine.id, other.id, none.id]);
+    assert.deepEqual(ranked[0]!.reasons.map(r => r.kind), ['area']);
   });
   it('demotes demanding routes for beginners, never treats unknown as easy', () => {
     const hard = summary({difficulty: {level: 'very-demanding', basis: 'sac-scale', sacScale: 'T4'}}), easy = summary({difficulty: {level: 'easy', basis: 'sac-scale', sacScale: 'T1'}}),
       unknown = summary({difficulty: {level: 'unknown', basis: null, sacScale: null}});
-    const ranked = rankCatalogue([hard, unknown, easy], answers({experience: 'beginner'}));
-    assert.deepEqual(ids(ranked.map(r => r.route)), [easy.id, unknown.id, hard.id]);
+    const ranked = suggest([hard, unknown, easy], {experience: 'beginner'});
+    assert.deepEqual(order(ranked), [easy.id, unknown.id, hard.id]);
     assert.deepEqual(ranked[0]!.reasons.map(r => r.kind), ['easy']);
     assert.equal(ranked.find(r => r.route.id === unknown.id)!.reasons.length, 0);
   });
-  it('leaves held routes (road-heavy, very difficult, reviewer flag) out of recommendations but keeps them searchable', () => {
+  it('leaves held routes (road-heavy, very difficult, reviewer flag) out of suggestions but keeps them searchable', () => {
     const ok = summary(), road = summary({holds: ['road-heavy']}), hard = summary({holds: ['very-difficult']}), flagged = summary({holds: ['review-flag']});
-    assert.deepEqual(ids(rankCatalogue([road, ok, hard, flagged], answers()).map(r => r.route)), [ok.id]);
-    assert.equal(rankCatalogue([road, ok, hard, flagged], answers(), {includeHeld: true}).length, 4);
-    assert.equal(isRecommendable(ok), true); assert.equal(isRecommendable(road), false);
+    assert.deepEqual(order(suggest([road, ok, hard, flagged])), [ok.id]);
+    assert.deepEqual(order(rankRoutes([road, ok, hard, flagged].map(listedCatalogueRoute), answers())), [ok.id, road.id, hard.id, flagged.id], 'the full list keeps them, last');
     assert.equal(queryCatalogue([road, ok, hard, flagged], {}).total, 4, 'search and browsing still show every route');
   });
-  it('does not rank on the provisional duration', () => {
-    const quick = summary({estimate: {seconds: 3600, model: 'din33466-x0.75', provisional: true}}), slow = summary({estimate: {seconds: 9 * 3600, model: 'din33466-x0.75', provisional: true}});
-    const ranked = rankCatalogue([slow, quick], answers({hikeLength: 'short'}));
-    assert.deepEqual(ids(ranked.map(r => r.route)), [slow.id, quick.id]);
-    assert.ok(ranked.every(r => r.reasons.length === 0));
+  it('UI7 AC7: ranks on the walking time of the card; the old estimate field and a missing time give no advantage', () => {
+    const quick = summary({distanceMeters: 2000, ascentMeters: 50, descentMeters: 50}), long = summary({distanceMeters: 30000, ascentMeters: 1500, descentMeters: 1500}),
+      unknown = summary({distanceMeters: 2000, ascentMeters: null, descentMeters: null, estimate: null});
+    const ranked = suggest([long, unknown, quick], {hikeLength: 'short'});
+    assert.deepEqual(order(ranked), [quick.id, long.id, unknown.id]);
+    assert.deepEqual(ranked.map(r => r.reasons.length), [1, 0, 0]);
+    assert.equal(suggest([quick, unknown, long], {hikeLength: 'full-day'})[0]!.route.id, long.id);
+    const estimated = summary({ascentMeters: null, descentMeters: null, estimate: {seconds: 3600, model: 'din33466-x0.75', provisional: true}});
+    assert.deepEqual(suggest([estimated], {hikeLength: 'short'})[0]!.reasons, []);
   });
-  it('limits one area to three of the first ten, unless diversification is off', () => {
+  it('limits one area to three of the first ten; nothing is dropped', () => {
     const areas: HikingArea[] = ['julijske-alpe', 'pohorje-kozjak'];
     const routes = [...Array.from({length: 8}, () => summary({area: areas[0]})), ...Array.from({length: 8}, () => summary({area: areas[1]}))];
-    const top = rankCatalogue(routes, answers()).slice(0, 10).map(r => r.route.area);
-    assert.ok(top.filter(a => a === 'julijske-alpe').length <= 3 + 0 || top.every(a => a === 'julijske-alpe') === false);
-    assert.equal(rankCatalogue(routes, answers()).length, 16, 'nothing is dropped');
-    assert.deepEqual(ids(rankCatalogue(routes, answers(), {diversify: false}).map(r => r.route)), ids(routes));
+    const ranked = suggest(routes);
+    assert.deepEqual(ranked.slice(0, 6).map(r => r.route.areas[0]), [...Array(3).fill(areas[0]), ...Array(3).fill(areas[1])]);
+    assert.equal(ranked.length, 16, 'nothing is dropped');
   });
 });

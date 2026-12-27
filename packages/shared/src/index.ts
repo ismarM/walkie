@@ -17,7 +17,6 @@ export * from './forecast';
 export * from './daylight';
 export * from './places';
 export * from './hiker-profile';
-export * from './recommendations';
 export * from './trail/schema';
 export * from './trail/registry';
 export * from './trail/plan-copy';
